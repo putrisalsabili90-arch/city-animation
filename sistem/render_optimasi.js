@@ -33,8 +33,8 @@ const ATURAN_RENDER_OPTIMASI = {
   dprAdaptifAktif: true,
   dprMin: 0.78,
   dprMinHP: 0.65,
-  ambangFpsTurunDpr: 34,
-  ambangFpsNaikDpr: 52,
+  ambangFpsTurunDpr: 30,
+  ambangFpsNaikDpr: 58,
   intervalCekAktorDetik: 0.45
 };
 
@@ -134,6 +134,7 @@ function buatPengelolaOptimasiRender(renderer, sistemLighting, opsiInit = {}) {
   let dprAktif = 1.0;
   let durasiFpsRendah = 0;
   let durasiFpsTinggi = 0;
+  let cooldownDpr = 0;
   let akumCekAktor = 99;
   let aktorBayanganAktif = 0;
   let nodeStatisBeku = 0;
@@ -208,20 +209,25 @@ function buatPengelolaOptimasiRender(renderer, sistemLighting, opsiInit = {}) {
     // 1. Adaptive DPR Scaler berdasarkan rata-rata FPS real-time
     if (ATURAN_RENDER_OPTIMASI.dprAdaptifAktif && typeof ATURAN_LOD !== 'undefined' && ATURAN_LOD.autoFps && ATURAN_LOD.aktif) {
       const fps = ATURAN_LOD.fpsRata || 60;
+      // Cooldown panjang: mengubah DPR merealokasi canvas (hang sesaat);
+      // osilasi turun-naik DPR adalah penyebab hang berkala di malam hari.
+      cooldownDpr = Math.max(0, cooldownDpr - dt);
       if (fps < ATURAN_RENDER_OPTIMASI.ambangFpsTurunDpr) {
         durasiFpsRendah += dt;
         durasiFpsTinggi = 0;
-        if (durasiFpsRendah >= 2.2 && dprSkalaAdaptif > dprLantai) {
-          dprSkalaAdaptif = Math.max(dprLantai, Number((dprSkalaAdaptif - 0.08).toFixed(2)));
+        if (durasiFpsRendah >= 3.0 && cooldownDpr <= 0 && dprSkalaAdaptif > dprLantai) {
+          dprSkalaAdaptif = Math.max(dprLantai, Number((dprSkalaAdaptif - 0.06).toFixed(2)));
           durasiFpsRendah = 0;
+          cooldownDpr = 12;
           _terapkanDpr();
         }
       } else if (fps > ATURAN_RENDER_OPTIMASI.ambangFpsNaikDpr && dprSkalaAdaptif < 1.0) {
         durasiFpsTinggi += dt;
         durasiFpsRendah = 0;
-        if (durasiFpsTinggi >= 5.0) {
-          dprSkalaAdaptif = Math.min(1.0, Number((dprSkalaAdaptif + 0.05).toFixed(2)));
+        if (durasiFpsTinggi >= 15.0 && cooldownDpr <= 0) {
+          dprSkalaAdaptif = Math.min(1.0, Number((dprSkalaAdaptif + 0.04).toFixed(2)));
           durasiFpsTinggi = 0;
+          cooldownDpr = 12;
           _terapkanDpr();
         }
       } else {

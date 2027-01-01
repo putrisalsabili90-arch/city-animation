@@ -566,6 +566,8 @@
             <div class="judulKeyBind">Kendaraan &amp; Barbershop</div>
             <div class="barisKeyBind"><span>Masuk Mobil / Naik Motor / Mulai Cukur</span><kbd>E</kbd></div>
             <div class="barisKeyBind"><span>Lampu Depan Kendaraan</span><kbd>L</kbd></div>
+            <div class="barisKeyBind"><span>Senter (Equip / Nyala-Mati)</span><kbd>F</kbd></div>
+            <div class="barisKeyBind"><span>Inventory</span><kbd>I</kbd></div>
             <div class="barisKeyBind"><span>Turbo / Standing Motor (Wheelie)</span><kbd>Space (Berkendara)</kbd></div>
             <div class="barisKeyBind"><span>Menu Keyboard / Keluar Fullscreen</span><kbd>? / Esc</kbd></div>
           </div>
@@ -896,8 +898,8 @@
 <script src="dunia/jalan/setapak_hutan_keramat.js"></script>
 <script src="sistem/proporsi.js"></script>
 <script src="sistem/physics.js"></script>
-<script src="sistem/lod.js?v=20270101b"></script>
-<script src="sistem/render_optimasi.js"></script>
+<script src="sistem/lod.js?v=20270101o"></script>
+<script src="sistem/render_optimasi.js?v=20270101o"></script>
 <script src="sistem/material_pbr.js"></script>
 <script src="sistem/water_shader.js"></script>
 <script src="sistem/volumetric_fog.js"></script>
@@ -911,7 +913,8 @@
 <script src="dunia/matahari.js"></script>
 <script src="dunia/bulan.js"></script>
 <script src="dunia/awan.js"></script>
-<script src="sistem/lighting.js"></script>
+<script src="sistem/lighting.js?v=20270101o"></script>
+<script src="sistem/inventory.js?v=20270101o"></script>
 <script src="sistem/particle.js"></script>
 <script src="dunia/terrain.js"></script>
 <script src="dunia/selokan.js"></script>
@@ -1314,6 +1317,20 @@
   let statusFokusTeksAktif = 'Default';
   let karakterAktifTerakhir = null;
   const sistemLighting = buatSistemLighting(THREE, scene, renderer);
+  const sistemInventory = typeof buatSistemInventory === 'function' ? buatSistemInventory(THREE, scene) : null;
+  const uiInventory = (sistemInventory && typeof buatUiInventory === 'function')
+    ? buatUiInventory(sistemInventory, document.getElementById('panggung')) : null;
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || !sistemInventory) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName || '')) return;
+    const kode = e.code || '';
+    if (kode === 'KeyI') { if (uiInventory) uiInventory.togglePanel(); }
+    else if (kode === 'KeyF') {
+      // F juga flaps pesawat: hanya senter saat jalan kaki di peta.
+      const jalanKaki = diPeta && !(controller && controller.state && (controller.state.sedangMengemudi || controller.state.transisiMobil));
+      if (jalanKaki) sistemInventory.toggleItem('senter');
+    }
+  });
   const postProcessingHDR = typeof buatPostProcessingHDR === 'function'
     ? buatPostProcessingHDR(THREE, renderer)
     : null;
@@ -4808,6 +4825,10 @@
         overviewPeta: pengontrolKamera.state.jarak > 280,
         fokus: controller.state.sedangMengemudi && controller.state.mobilAktif ? controller.state.mobilAktif.position : orang.position,
         ...infoLampuDrive
+      });
+      if (sistemInventory) sistemInventory.perbarui(dt, {
+        pemain: orang,
+        jalanKaki: !(controller.state.sedangMengemudi || controller.state.transisiMobil)
       });
       if (typeof sinkronUiCuacaMusim === 'function') sinkronUiCuacaMusim();
       if (typeof perbaruiUiWaktuLangit === 'function') perbaruiUiWaktuLangit();

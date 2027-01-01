@@ -556,6 +556,8 @@ function buatSistemLighting(THREE, scene, renderer) {
   let lastLampuFz = NaN;
   let lastLampuKunci = '';
   let lastJalanMenyala = 0;
+  const slotJalan = [null, null, null, null]; // kunci kandidat per slot pool (sticky)
+  const slotInterior = [null, null];
   let lastInteriorMenyala = 0;
   let infoLangitTerakhir = { jam: jamSimulasi, fase: namaWaktu, matahari: null, bulan: null, awan: null };
 
@@ -783,7 +785,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     const modeHematLampu = typeof ATURAN_LOD !== 'undefined' && ATURAN_LOD.presetAktif === 'performa';
     const kunciLampu = `${namaWaktu}|${namaCuaca}|${luar ? 1 : 0}|${DAFTAR_LAMPU_OTONOM.length}|${modeHematLampu ? 1 : 0}`;
     const geserLampuSq = Number.isFinite(lastLampuFx) ? ((fx - lastLampuFx) * (fx - lastLampuFx) + (fz - lastLampuFz) * (fz - lastLampuFz)) : Infinity;
-    if (akCekLampu >= 0.22 || kunciLampu !== lastLampuKunci || geserLampuSq > 9.0) {
+    if (akCekLampu >= 0.35 || kunciLampu !== lastLampuKunci || geserLampuSq > 9.0) {
       akCekLampu = 0;
       lastLampuKunci = kunciLampu;
       lastLampuFx = fx;
@@ -795,32 +797,45 @@ function buatSistemLighting(THREE, scene, renderer) {
         if (!ent || !ent.grup) continue;
         const terlihat = _objekTerlihat(ent.grup, scene);
         const nyala = otonomAktif && terlihat;
+        // Posisi dunia di-cache: grup lampu statis, hitung sekali saja.
+        if (!ent._wpCache && Array.isArray(ent.posisiLokal)) {
+          ent._wpCache = ent.posisiLokal.map(lp => _posisiDuniaObjek(ent.grup, lp.x || 0, lp.y || 0, lp.z || 0));
+        }
+        const wp0 = ent._wpCache && ent._wpCache[0];
+        const distGrup = wp0 ? Math.hypot(wp0.x - fx, wp0.z - fz) : 0;
 
         if (Array.isArray(ent.panelMaterial)) {
           const hexEmissive = nyala
             ? (malam ? (ent.warnaNyala ?? 0xffe8a3) : (ent.warnaSore ?? 0xffd27d))
             : (ent.warnaMati ?? 0x262d38);
-          for (let m = 0; m < ent.panelMaterial.length; m++) {
-            const mat = ent.panelMaterial[m];
-            if (mat && mat.emissive && typeof mat.emissive.setHex === 'function') {
-              mat.emissive.setHex(hexEmissive);
+          if (ent._hexEmissiveTerakhir !== hexEmissive) {
+            ent._hexEmissiveTerakhir = hexEmissive;
+            for (let m = 0; m < ent.panelMaterial.length; m++) {
+              const mat = ent.panelMaterial[m];
+              if (mat && mat.emissive && typeof mat.emissive.setHex === 'function') {
+                mat.emissive.setHex(hexEmissive);
+              }
             }
           }
         }
+        // Berkas volumetrik & pendar tanah: hanya dekat pemain. Dulu SEMUA
+        // tiang di peta menyala tiap malam (ratusan mesh transparan aditif =
+        // overdraw + draw call), penyebab utama drop FPS malam.
+        const fxTampil = nyala && distGrup <= 60;
         if (Array.isArray(ent.berkas)) {
           for (let b = 0; b < ent.berkas.length; b++) {
             const bk = ent.berkas[b];
             if (!bk) continue;
-            bk.visible = nyala;
-            if (nyala) aturIntensitasBerkasVolumetrik(bk, faktorOtonom);
+            bk.visible = fxTampil;
+            if (fxTampil) aturIntensitasBerkasVolumetrik(bk, faktorOtonom);
           }
         }
         if (Array.isArray(ent.pendar)) {
           for (let d = 0; d < ent.pendar.length; d++) {
             const pd = ent.pendar[d];
             if (!pd) continue;
-            pd.visible = nyala;
-            if (nyala && pd.material) {
+            pd.visible = fxTampil;
+            if (fxTampil && pd.material) {
               pd.material.opacity = (pd.userData.opasitasDasar || 0.32) * faktorOtonom;
             }
           }
@@ -833,11 +848,10 @@ function buatSistemLighting(THREE, scene, renderer) {
           const jarakMaks = ent.jarak ?? (ent.tipe === 'interior' ? 22 : 18);
           const batasCari = ent.tipe === 'interior' ? 95 : 75;
           for (let pt = 0; pt < ent.posisiLokal.length; pt++) {
-            const lp = ent.posisiLokal[pt];
-            const wp = _posisiDuniaObjek(ent.grup, lp.x || 0, lp.y || 0, lp.z || 0);
+            const wp = ent._wpCache[pt];
             const dist = Math.hypot(wp.x - fx, wp.z - fz);
-            if (dist <= batasCari) {
-              const rek = { wp, dist, inten, jarak: jarakMaks, warna: ent.warnaCahaya };
+            if (dist <= batasCari * 1.35) {
+              const rek = { kunci: i + ':' + pt, wp, dist, inten, jarak: jarakMaks, warna: ent.warnaCahaya, batasCari };
               if (ent.tipe === 'interior') kandidatInterior.push(rek);
               else kandidatJalan.push(rek);
             }
@@ -849,36 +863,45 @@ function buatSistemLighting(THREE, scene, renderer) {
       kandidatInterior.sort((a, b) => a.dist - b.dist);
       const batasJalan = modeHematLampu ? 2 : poolLampuJalan.length;
       const batasInt = modeHematLampu ? 1 : poolLampuInterior.length;
-      for (let i = 0; i < poolLampuJalan.length; i++) {
-        const pl = poolLampuJalan[i];
-        const kd = i < batasJalan ? kandidatJalan[i] : null;
-        if (kd && kd.inten > 0.001) {
-          pl.position.set(kd.wp.x, kd.wp.y, kd.wp.z);
-          pl.intensity = kd.inten;
-          pl.distance = kd.jarak;
-          pl.visible = true;
-          if (kd.warna !== undefined) _aturWarna(pl, kd.warna);
-        } else {
-          pl.intensity = 0;
-          pl.visible = false;
+      // Penugasan slot STICKY: lampu pool yang sudah menyala dipertahankan
+      // selama kandidatnya masih dalam jangkauan longgar. Mengubah jumlah
+      // lampu visible memaksa Three.js me-recompile shader SEMUA material
+      // (hang sesaat) — dulu itu terjadi berulang saat berjalan malam hari.
+      const terapkanPool = (pool, slot, kandidat, batas) => {
+        const petaKandidat = new Map(kandidat.map(k => [k.kunci, k]));
+        const terpakai = new Set();
+        let menyala = 0;
+        for (let i = 0; i < pool.length; i++) {
+          const pl = pool[i];
+          let kd = null;
+          if (i < batas && slot[i] && petaKandidat.has(slot[i])) {
+            const lama = petaKandidat.get(slot[i]);
+            if (lama.dist <= lama.batasCari * 1.35) kd = lama;
+          }
+          if (!kd && i < batas) {
+            for (const k of kandidat) {
+              if (k.dist <= k.batasCari && !terpakai.has(k.kunci)) { kd = k; break; }
+            }
+          }
+          if (kd && kd.inten > 0.001) {
+            slot[i] = kd.kunci;
+            terpakai.add(kd.kunci);
+            pl.position.set(kd.wp.x, kd.wp.y, kd.wp.z);
+            pl.intensity = kd.inten;
+            pl.distance = kd.jarak;
+            pl.visible = true;
+            if (kd.warna !== undefined) _aturWarna(pl, kd.warna);
+            menyala++;
+          } else {
+            slot[i] = null;
+            pl.intensity = 0;
+            pl.visible = false;
+          }
         }
-      }
-      for (let i = 0; i < poolLampuInterior.length; i++) {
-        const pi = poolLampuInterior[i];
-        const kd = i < batasInt ? kandidatInterior[i] : null;
-        if (kd && kd.inten > 0.001) {
-          pi.position.set(kd.wp.x, kd.wp.y, kd.wp.z);
-          pi.intensity = kd.inten;
-          pi.distance = kd.jarak;
-          pi.visible = true;
-          if (kd.warna !== undefined) _aturWarna(pi, kd.warna);
-        } else {
-          pi.intensity = 0;
-          pi.visible = false;
-        }
-      }
-      lastJalanMenyala = Math.min(batasJalan, kandidatJalan.length);
-      lastInteriorMenyala = Math.min(batasInt, kandidatInterior.length);
+        return menyala;
+      };
+      lastJalanMenyala = terapkanPool(poolLampuJalan, slotJalan, kandidatJalan, batasJalan);
+      lastInteriorMenyala = terapkanPool(poolLampuInterior, slotInterior, kandidatInterior, batasInt);
     }
 
     return {

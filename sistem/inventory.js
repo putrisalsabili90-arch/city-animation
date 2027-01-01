@@ -1,0 +1,324 @@
+// ============================================================================
+// SISTEM INVENTORY & EQUIP (sistem/inventory.js)
+// Registri item yang bisa diperluas: item baru cukup didaftarkan lewat
+// daftarkanItem({ id, nama, ikon, tipe, slot, deskripsi, buat }) tanpa
+// mengubah inti inventory. State (dimiliki, equip per slot, nyala per item)
+// disimpan ke localStorage agar bertahan antar sesi.
+//
+// Item pertama: SENTER (slot 'tangan'). Di-equip saat jalan kaki, menyala
+// mengikuti arah hadap karakter, bekerja siang maupun malam. Tombol F
+// equip/nyala-matikan senter, tombol I membuka panel inventory.
+// ============================================================================
+
+const REGISTRI_ITEM = {};
+const KUNCI_SIMPAN_INVENTORY = 'city-animation-inventory-v1';
+
+function daftarkanItem(def) {
+  if (!def || !def.id || typeof def.buat !== 'function') return null;
+  REGISTRI_ITEM[def.id] = {
+    id: def.id,
+    nama: def.nama || def.id,
+    ikon: def.ikon || '📦',
+    tipe: def.tipe || 'alat',
+    slot: def.slot || 'tangan',
+    deskripsi: def.deskripsi || '',
+    bisaNyala: def.bisaNyala !== false,
+    buat: def.buat
+  };
+  return REGISTRI_ITEM[def.id];
+}
+
+function buatStateInventory() {
+  const state = {
+    dimiliki: ['senter'],
+    equip: {},   // slot -> id item
+    nyala: {}    // id item -> bool
+  };
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const mentah = localStorage.getItem(KUNCI_SIMPAN_INVENTORY);
+      if (mentah) {
+        const simpan = JSON.parse(mentah);
+        if (Array.isArray(simpan.dimiliki)) state.dimiliki = simpan.dimiliki.filter(id => REGISTRI_ITEM[id]);
+        if (!state.dimiliki.includes('senter')) state.dimiliki.push('senter');
+        if (simpan.equip && typeof simpan.equip === 'object') {
+          for (const slot of Object.keys(simpan.equip)) {
+            const id = simpan.equip[slot];
+            if (REGISTRI_ITEM[id] && REGISTRI_ITEM[id].slot === slot && state.dimiliki.includes(id)) state.equip[slot] = id;
+          }
+        }
+        if (simpan.nyala && typeof simpan.nyala === 'object') state.nyala = { ...simpan.nyala };
+      }
+    }
+  } catch (_) { /* localStorage tidak tersedia: pakai state awal */ }
+  return state;
+}
+
+function simpanStateInventory(state) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(KUNCI_SIMPAN_INVENTORY, JSON.stringify({
+        dimiliki: state.dimiliki, equip: state.equip, nyala: state.nyala
+      }));
+    }
+  } catch (_) { /* abaikan */ }
+}
+
+// --- Item: Senter -----------------------------------------------------------
+// Mesh tabung kecil di tangan kanan + SpotLight + berkas volumetrik.
+// SpotLight selalu ada di scene sejak equip pertama (intensity 0 saat mati)
+// agar jumlah lampu shader tidak berubah-ubah dan memicu recompile hang.
+function buatItemSenter(THREE, konteks = {}) {
+  const grup = new THREE.Group();
+  grup.name = 'ItemSenter';
+  const matBodi = new THREE.MeshStandardMaterial
+    ? new THREE.MeshStandardMaterial({ color: 0x2b3440, roughness: 0.45, metalness: 0.55 })
+    : new THREE.MeshLambertMaterial({ color: 0x2b3440 });
+  const matAksen = new THREE.MeshLambertMaterial({ color: 0xf5a623 });
+  const tabung = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.17, 12), matBodi);
+  tabung.rotation.x = Math.PI / 2;
+  grup.add(tabung);
+  const kepala = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.07, 14), matAksen);
+  kepala.rotation.x = Math.PI / 2;
+  kepala.position.z = 0.11;
+  grup.add(kepala);
+  const matLensa = new THREE.MeshBasicMaterial({ color: 0x8a94a0 });
+  const lensa = new THREE.Mesh(new THREE.CircleGeometry(0.047, 14), matLensa);
+  lensa.position.z = 0.147;
+  grup.add(lensa);
+
+  let berkas = null;
+  if (typeof buatBerkasVolumetrik === 'function') {
+    berkas = buatBerkasVolumetrik(THREE, grup, {
+      x: 0, y: 0, z: 0.15, radiusDekat: 0.05, radiusJauh: 1.5,
+      panjang: 7.5, warna: 0xfff2cf, opacity: 0.16, kemiringan: 0.06
+    });
+  }
+  const sorot = new THREE.SpotLight(0xfff2cf, 0, 26, 0.42, 0.55, 1.25);
+  sorot.castShadow = false;
+  grup.add(sorot);
+  grup.add(sorot.target);
+  sorot.target.position.set(0, -0.55, 12);
+
+  let nyala = false;
+  function aturNyala(v) {
+    nyala = !!v;
+    sorot.intensity = nyala ? 4.2 : 0;
+    if (berkas) berkas.visible = nyala;
+    if (matLensa.color && typeof matLensa.color.setHex === 'function') {
+      matLensa.color.setHex(nyala ? 0xfff6d8 : 0x8a94a0);
+    }
+    return nyala;
+  }
+  aturNyala(false);
+  return {
+    grup,
+    aturNyala,
+    apakahNyala: () => nyala,
+    perbarui() { /* posisi mengikuti grup induk (diatur sistem inventory) */ }
+  };
+}
+
+daftarkanItem({
+  id: 'senter',
+  nama: 'Senter',
+  ikon: '🔦',
+  tipe: 'alat',
+  slot: 'tangan',
+  deskripsi: 'Senter tangan untuk jalan kaki malam hari. Tombol F untuk equip / nyala-matikan.',
+  buat: buatItemSenter
+});
+
+// --- Sistem inventory -------------------------------------------------------
+function buatSistemInventory(THREE, scene, opsi = {}) {
+  const state = buatStateInventory();
+  const instans = {}; // id -> hasil buat()
+  const pendengar = [];
+
+  function beriTahu() {
+    simpanStateInventory(state);
+    for (const fn of pendengar) { try { fn(ambilRingkasan()); } catch (_) {} }
+  }
+  function ambilRingkasan() {
+    return {
+      dimiliki: [...state.dimiliki],
+      equip: { ...state.equip },
+      nyala: { ...state.nyala },
+      item: state.dimiliki.map(id => REGISTRI_ITEM[id]).filter(Boolean)
+    };
+  }
+  function pastikanInstans(id) {
+    if (!instans[id]) {
+      const def = REGISTRI_ITEM[id];
+      if (!def) return null;
+      instans[id] = def.buat(THREE, opsi);
+      if (instans[id] && instans[id].grup) {
+        instans[id].grup.visible = false;
+        if (scene && typeof scene.add === 'function') scene.add(instans[id].grup);
+      }
+    }
+    return instans[id];
+  }
+  function tambahItem(id) {
+    if (!REGISTRI_ITEM[id] || state.dimiliki.includes(id)) return false;
+    state.dimiliki.push(id);
+    beriTahu();
+    return true;
+  }
+  function equip(id) {
+    const def = REGISTRI_ITEM[id];
+    if (!def || !state.dimiliki.includes(id)) return false;
+    state.equip[def.slot] = id;
+    const inst = pastikanInstans(id);
+    if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(state.nyala[id] !== false);
+    beriTahu();
+    return true;
+  }
+  function lepas(slot) {
+    const id = state.equip[slot];
+    if (!id) return false;
+    delete state.equip[slot];
+    if (instans[id] && instans[id].grup) instans[id].grup.visible = false;
+    beriTahu();
+    return true;
+  }
+  function aturNyala(id, v) {
+    state.nyala[id] = !!v;
+    const inst = instans[id];
+    if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(!!v);
+    beriTahu();
+    return !!v;
+  }
+  // F: belum equip -> equip + nyala; equip menyala -> mati; equip mati -> nyala.
+  function toggleItem(id) {
+    const def = REGISTRI_ITEM[id];
+    if (!def) return null;
+    if (state.equip[def.slot] !== id) {
+      state.nyala[id] = true;
+      equip(id);
+      return { equip: true, nyala: true };
+    }
+    const baru = !(state.nyala[id] !== false);
+    aturNyala(id, baru);
+    return { equip: true, nyala: baru };
+  }
+  function apakahEquip(id) {
+    const def = REGISTRI_ITEM[id];
+    return !!def && state.equip[def.slot] === id;
+  }
+  function apakahNyala(id) {
+    return apakahEquip(id) && state.nyala[id] !== false;
+  }
+
+  // Pulihkan equip tersimpan.
+  for (const slot of Object.keys(state.equip)) {
+    const id = state.equip[slot];
+    const inst = pastikanInstans(id);
+    if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(state.nyala[id] !== false);
+  }
+
+  // Posisikan item ter-equip mengikuti pemain jalan kaki.
+  // konteks: { pemain, jalanKaki } — arah hadap dari pemain.rotation.y.
+  function perbarui(dt, konteks = {}) {
+    const pemain = konteks.pemain;
+    const tampil = !!(pemain && konteks.jalanKaki);
+    for (const slot of Object.keys(state.equip)) {
+      const id = state.equip[slot];
+      const inst = instans[id];
+      if (!inst || !inst.grup) continue;
+      inst.grup.visible = tampil;
+      if (!tampil) continue;
+      const ry = (pemain.rotation && pemain.rotation.y) || 0;
+      const dx = Math.sin(ry), dz = Math.cos(ry);
+      // Tangan kanan: kanan = (cos ry, -sin ry), sedikit di depan badan.
+      const px = pemain.position.x + dx * 0.34 + Math.cos(ry) * 0.30;
+      const pz = pemain.position.z + dz * 0.34 - Math.sin(ry) * 0.30;
+      inst.grup.position.set(px, (pemain.position.y || 0) + 1.02, pz);
+      inst.grup.rotation.y = ry;
+      if (typeof inst.perbarui === 'function') inst.perbarui(dt, konteks);
+    }
+  }
+
+  return {
+    state,
+    tambahItem, equip, lepas, aturNyala, toggleItem,
+    apakahEquip, apakahNyala, ambilRingkasan, perbarui,
+    saatBerubah(fn) { if (typeof fn === 'function') pendengar.push(fn); }
+  };
+}
+
+// --- UI inventory (panel + tombol HUD) --------------------------------------
+function buatUiInventory(inventory, wadah) {
+  if (typeof document === 'undefined' || !wadah) return null;
+  const gaya = document.createElement('style');
+  gaya.textContent = `
+    #hudInventory { position:absolute; left:12px; bottom:12px; z-index:14; display:flex; gap:6px; }
+    #hudInventory button { padding:7px 11px; border-radius:999px; border:1px solid rgba(155,231,196,.45);
+      background:rgba(17,27,30,.86); color:#f3f7f4; font:700 11.5px system-ui,sans-serif; cursor:pointer; }
+    #hudInventory button.aktif { background:rgba(245,166,35,.9); color:#1c1405; border-color:#ffd98e; }
+    #panelInventory { position:absolute; left:12px; bottom:52px; z-index:15; width:230px; padding:10px;
+      border-radius:12px; border:1px solid rgba(155,231,196,.4); background:rgba(10,20,24,.94);
+      color:#effff8; font:600 12px/1.4 system-ui,sans-serif; }
+    #panelInventory[hidden] { display:none; }
+    #panelInventory h3 { margin:0 0 8px; font-size:12px; letter-spacing:.06em; color:#7df3c2; }
+    .barisItemInventory { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px;
+      background:rgba(255,255,255,.06); margin-bottom:6px; }
+    .barisItemInventory .ikonItem { font-size:20px; }
+    .barisItemInventory .infoItem { flex:1; }
+    .barisItemInventory .infoItem small { display:block; opacity:.75; font-weight:500; }
+    .barisItemInventory button { padding:5px 9px; border-radius:999px; border:1px solid rgba(155,231,196,.5);
+      background:rgba(17,27,30,.9); color:#f3f7f4; font:700 11px system-ui,sans-serif; cursor:pointer; }
+    .barisItemInventory button.aktif { background:rgba(245,166,35,.9); color:#1c1405; }`;
+  document.head.appendChild(gaya);
+
+  const hud = document.createElement('div');
+  hud.id = 'hudInventory';
+  const tombolSenter = document.createElement('button');
+  tombolSenter.type = 'button';
+  const tombolPanel = document.createElement('button');
+  tombolPanel.type = 'button';
+  tombolPanel.textContent = '🎒 Inventory [I]';
+  hud.append(tombolSenter, tombolPanel);
+
+  const panel = document.createElement('div');
+  panel.id = 'panelInventory';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Inventory');
+  wadah.append(hud, panel);
+
+  function render() {
+    const ringkas = inventory.ambilRingkasan();
+    const senterNyala = inventory.apakahNyala('senter');
+    const senterEquip = inventory.apakahEquip('senter');
+    tombolSenter.textContent = senterNyala ? '🔦 Senter NYALA [F]' : (senterEquip ? '🔦 Senter Mati [F]' : '🔦 Equip Senter [F]');
+    tombolSenter.classList.toggle('aktif', senterNyala);
+    tombolSenter.setAttribute('aria-pressed', String(senterNyala));
+    panel.innerHTML = '<h3>🎒 INVENTORY</h3>';
+    for (const def of ringkas.item) {
+      const baris = document.createElement('div');
+      baris.className = 'barisItemInventory';
+      const terEquip = ringkas.equip[def.slot] === def.id;
+      const nyala = terEquip && ringkas.nyala[def.id] !== false;
+      baris.innerHTML = `<span class="ikonItem">${def.ikon}</span>
+        <span class="infoItem">${def.nama}<small>${def.deskripsi || def.tipe}</small></span>`;
+      const tombol = document.createElement('button');
+      tombol.type = 'button';
+      tombol.textContent = nyala ? 'Matikan' : (terEquip ? 'Nyalakan' : 'Equip');
+      tombol.classList.toggle('aktif', nyala);
+      tombol.onclick = () => inventory.toggleItem(def.id);
+      baris.appendChild(tombol);
+      panel.appendChild(baris);
+    }
+  }
+  tombolSenter.onclick = () => inventory.toggleItem('senter');
+  tombolPanel.onclick = () => { panel.hidden = !panel.hidden; if (!panel.hidden) render(); };
+  inventory.saatBerubah(render);
+  render();
+
+  return {
+    render,
+    togglePanel() { panel.hidden = !panel.hidden; if (!panel.hidden) render(); return !panel.hidden; },
+    panelTerbuka: () => !panel.hidden
+  };
+}

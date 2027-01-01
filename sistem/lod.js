@@ -120,27 +120,34 @@ function ambilSkalaJarakLODEfektif() {
 // Tracker Auto-FPS Adaptive ringan
 let _durasiRendahFps = 0;
 let _durasiTinggiFps = 0;
+let _cooldownSkalaLod = 0;
 function perbaruiAutoFPS(dt) {
   if (!Number.isFinite(dt) || dt <= 0.0005 || dt > 1.0) return ATURAN_LOD.fpsRata;
   const fpsInstan = Math.min(144, 1 / dt);
-  ATURAN_LOD.fpsRata = ATURAN_LOD.fpsRata * 0.90 + fpsInstan * 0.10;
+  ATURAN_LOD.fpsRata = ATURAN_LOD.fpsRata * 0.94 + fpsInstan * 0.06;
   if (!ATURAN_LOD.autoFps || !ATURAN_LOD.aktif) return ATURAN_LOD.fpsRata;
-  if (ATURAN_LOD.fpsRata < 35) {
+  // Histeresis + cooldown panjang: skala LOD yang naik-turun berosilasi
+  // membuat ratusan objek toggle visible berulang (hang-jalan-hang malam).
+  _cooldownSkalaLod = Math.max(0, _cooldownSkalaLod - dt);
+  if (ATURAN_LOD.fpsRata < 32) {
     _durasiRendahFps += dt;
     _durasiTinggiFps = 0;
-    if (_durasiRendahFps >= 2.8) {
+    if (_durasiRendahFps >= 4.0 && _cooldownSkalaLod <= 0) {
       ATURAN_LOD.skalaAdaptif = Math.max(0.55, +(ATURAN_LOD.skalaAdaptif - 0.08).toFixed(2));
       _durasiRendahFps = 0;
+      _cooldownSkalaLod = 10;
     }
-  } else if (ATURAN_LOD.fpsRata > 54 && ATURAN_LOD.skalaAdaptif < 1.0) {
+  } else if (ATURAN_LOD.fpsRata > 58 && ATURAN_LOD.skalaAdaptif < 1.0) {
     _durasiTinggiFps += dt;
     _durasiRendahFps = 0;
-    if (_durasiTinggiFps >= 5.5) {
+    if (_durasiTinggiFps >= 15.0 && _cooldownSkalaLod <= 0) {
       ATURAN_LOD.skalaAdaptif = Math.min(1.0, +(ATURAN_LOD.skalaAdaptif + 0.05).toFixed(2));
       _durasiTinggiFps = 0;
+      _cooldownSkalaLod = 10;
     }
   } else {
     _durasiRendahFps = Math.max(0, _durasiRendahFps - dt * 0.5);
+    _durasiTinggiFps = 0;
   }
   return ATURAN_LOD.fpsRata;
 }
