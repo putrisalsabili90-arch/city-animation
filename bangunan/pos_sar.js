@@ -369,13 +369,13 @@ tambahBangunan({
       const draw = kotak(trailer, 0.09, 0.12, 2.5, abuGelap, sx * 0.30, 0.40, 3.35);
       draw.rotation.y = sx * 0.22;
     }
-    kotak(trailer, 0.22, 0.14, 0.34, hitam, 0, 0.42, 4.55); // coupler hitch
+    kotak(trailer, 0.22, 0.14, 0.34, 0x171a20, 0, 0.42, 4.55); // coupler hitch
     silinder(trailer, 0.035, 0.52, abu, 0.22, 0.28, 4.05, 8); // tiang roda joki
     const rodaJoki = tabung(trailer, 0.13, 0.13, 0.09, 14, 0x171a20, 0.22, 0.13, 4.05);
     rodaJoki.rotation.z = Math.PI / 2;
     kotak(trailer, 0.10, 0.85, 0.10, abuGelap, 0, 0.85, 2.55); // tiang winch haluan
     kotak(trailer, 0.30, 0.22, 0.24, oranyeTua, 0, 1.18, 2.55); // winch trailer
-    const rolHaluan = tabung(trailer, 0.09, 0.09, 0.30, 12, hitam, 0, 1.34, 2.42);
+    const rolHaluan = tabung(trailer, 0.09, 0.09, 0.30, 12, 0x171a20, 0, 1.34, 2.42);
     rolHaluan.rotation.z = Math.PI / 2; // rol penyangga haluan
     for (const sx of [-0.62, 0.62]) kotak(trailer, 0.16, 0.12, 0.06, merah, sx, 0.48, -2.68); // lampu belakang trailer
 
