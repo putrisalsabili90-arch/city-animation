@@ -937,16 +937,11 @@ function picuSkenarioPemakaman(opsi = {}) {
 // --- Supir Mobil Jenazah: laporan, antrean, dan alur penjemputan -----------
 function _hudSupirJenazah(teks) {
   SISTEM_SUPIR_JENAZAH.labelFase = teks;
-  if (!_pmk.hudSupirJenazah && typeof document !== 'undefined' && document.body) {
-    const hud = document.createElement('div');
-    hud.id = 'hudSupirJenazah';
-    hud.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:122px;z-index:40;' +
-      'background:rgba(20,83,45,.92);color:#fff;padding:7px 16px;border-radius:999px;' +
-      'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)';
-    document.body.appendChild(hud);
-    _pmk.hudSupirJenazah = hud;
+  // Masuk panel notifikasi terpusat (sistem/notifikasi.js), bukan pil
+  // melayang sendiri di tengah bawah yang bertumpuk dengan status lain.
+  if (typeof kirimNotifikasi === 'function') {
+    kirimNotifikasi('supir_jenazah', teks, { warna: '#2dd4bf' });
   }
-  if (_pmk.hudSupirJenazah) _pmk.hudSupirJenazah.textContent = teks;
 }
 
 function _layakProsesiJenazah(targetData, opsi = {}) {

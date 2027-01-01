@@ -77,7 +77,7 @@ function apakahAktorTimSar(aktor) {
   return !!(_sar && aktor && (_sar.personel.includes(aktor) || _sar.korban === aktor));
 }
 function apakahMisiSarAktif() { return !!(_sar && _sar.misi); }
-function bersihkanTimSar() { _sar = null; }
+function bersihkanTimSar() { _sar = null; if (typeof hapusNotifikasi === 'function') hapusNotifikasi('tim_sar'); }
 
 function _sarTanah(x, z, cadangan = 0.12) {
   if (typeof tinggiTanahNyataPeta === 'function') {
@@ -464,16 +464,10 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   }
   grupDunia.add(grupPemeriksaanRS);
 
-  // HUD status misi SAR
-  let hud = null;
-  if (typeof document !== 'undefined' && document.body) {
-    hud = document.createElement('div');
-    hud.id = 'hudTimSar';
-    hud.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:40;' +
-      'background:rgba(154,52,18,.92);color:#fff;padding:7px 16px;border-radius:999px;' +
-      'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)';
-    hud.textContent = '🛟 Tim SAR siaga di posko';
-    document.body.appendChild(hud);
+  // Status misi SAR masuk panel notifikasi terpusat (sistem/notifikasi.js)
+  const hud = null;
+  if (typeof kirimNotifikasi === 'function') {
+    kirimNotifikasi('tim_sar', '🛟 Tim SAR siaga di posko', { warna: '#fb923c' });
   }
 
   const visualJalur = (typeof buatVisualJalurSar === 'function')
@@ -519,7 +513,11 @@ const SAR_JUDUL = {
   angkut_logistik_gunung: '📦 Angkut logistik SAR ke pos gunung — Operator Hoist menurunkan muatan'
 };
 
-function _sarHud(teks) { if (_sar && _sar.hud) _sar.hud.textContent = teks; }
+function _sarHud(teks) {
+  if (typeof kirimNotifikasi === 'function') {
+    kirimNotifikasi('tim_sar', teks, { warna: '#fb923c' });
+  }
+}
 function _sarFase(misi, fase, teksHud) {
   misi.fase = fase; misi.timer = 0;
   misi.ruteSelesai = {};

@@ -287,7 +287,12 @@ function _ruteGerobakKeTpa(cfg) {
 }
 
 let _hudGerobakSampah = null;
-function _hudGerobak(teks) { if (_hudGerobakSampah) _hudGerobakSampah.textContent = teks; }
+function _hudGerobak(teks) {
+  // Masuk panel notifikasi terpusat (sistem/notifikasi.js)
+  if (typeof kirimNotifikasi === 'function') {
+    kirimNotifikasi('gerobak_sampah', teks, { warna: '#a3e635' });
+  }
+}
 
 function bersihkanSistemPengelolaanSampah() {
   for (const p of DAFTAR_PETUGAS_SAMPAH) {
@@ -310,8 +315,10 @@ function bersihkanSistemPengelolaanSampah() {
     if (obj && obj.parent) obj.parent.remove(obj);
   }
   for (const brg of _TRUK_SAMPAH.burung) if (brg.grup.parent) brg.grup.parent.remove(brg.grup);
-  if (_TRUK_SAMPAH.hud && _TRUK_SAMPAH.hud.parentNode) _TRUK_SAMPAH.hud.parentNode.removeChild(_TRUK_SAMPAH.hud);
-  if (_hudGerobakSampah && _hudGerobakSampah.parentNode) _hudGerobakSampah.parentNode.removeChild(_hudGerobakSampah);
+  if (typeof hapusNotifikasi === 'function') {
+    hapusNotifikasi('mobil_sampah');
+    hapusNotifikasi('gerobak_sampah');
+  }
   _hudGerobakSampah = null;
   Object.assign(_TRUK_SAMPAH, { truk: null, supir: null, kernet: null, fase: 'siaga', timer: 10,
     rute: [], indeks: 0, kecepatan: 0, kantong: null, hud: null, asap: null, burung: [], tumpukBongkar: null });
@@ -390,16 +397,7 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
     }
   }
 
-  if (typeof document !== 'undefined' && document.body) {
-    const hudG = document.createElement('div');
-    hudG.id = 'hudGerobakSampah';
-    hudG.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:164px;z-index:40;' +
-      'background:rgba(54,83,20,.88);color:#fff;padding:6px 16px;border-radius:999px;' +
-      'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;';
-    hudG.textContent = '🛒 Penarik gerobak memuat sampah di TPS Timur';
-    document.body.appendChild(hudG);
-    _hudGerobakSampah = hudG;
-  }
+  _hudGerobak('🛒 Penarik gerobak memuat sampah di TPS Timur');
 
   // 3. Spawn 3 Pengelola Sampah di TPA, Pabrik Daur Ulang & Insinerator
   for (const cfg of POS_PENGELOLA_SAMPAH) {
@@ -452,16 +450,7 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
     _TRUK_SAMPAH.tumpukBongkar.scale.set(0.01, 0.01, 0.01);
     _TRUK_SAMPAH.tumpukBongkar.userData.dinamis = true;
     induk.add(_TRUK_SAMPAH.tumpukBongkar);
-    if (typeof document !== 'undefined' && document.body) {
-      const hud = document.createElement('div');
-      hud.id = 'hudMobilSampah';
-      hud.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:126px;z-index:40;' +
-        'background:rgba(20,83,45,.88);color:#fff;padding:6px 16px;border-radius:999px;' +
-        'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;';
-      hud.textContent = '🚛 Mobil sampah siaga di TPA Sampah Terpadu';
-      document.body.appendChild(hud);
-      _TRUK_SAMPAH.hud = hud;
-    }
+    _hudMobilSampah('🚛 Mobil sampah siaga di TPA Sampah Terpadu');
   }
   // Asap cerobong insinerator (2 cerobong di 484/488, 105.8)
   {
@@ -706,7 +695,12 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0, opsi = {}) {
 // Rute jalan memakai cariRuteJalan (jaringan jalan) lajur kanan sehingga tidak
 // menembus bangunan; lajur internal TPA bebas struktur (lihat tpa_sampah.js).
 // ============================================================================
-function _hudMobilSampah(teks) { if (_TRUK_SAMPAH.hud) _TRUK_SAMPAH.hud.textContent = teks; }
+function _hudMobilSampah(teks) {
+  // Masuk panel notifikasi terpusat (sistem/notifikasi.js)
+  if (typeof kirimNotifikasi === 'function') {
+    kirimNotifikasi('mobil_sampah', teks, { warna: '#22c55e' });
+  }
+}
 
 function _ruteJalanMobilSampah(asal, tujuan) {
   if (typeof cariRuteJalan === 'function') {

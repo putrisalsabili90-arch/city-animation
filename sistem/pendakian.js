@@ -320,15 +320,8 @@ function inisialisasiPendakian(THREE, grupDunia, daftarAktor) {
     }
   }
 
-  let hud = null;
-  if (typeof document !== 'undefined' && document.body) {
-    hud = document.createElement('div');
-    hud.id = 'hudPendakian';
-    hud.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:126px;z-index:40;' +
-      'background:rgba(20,83,45,.92);color:#fff;padding:7px 16px;border-radius:999px;' +
-      'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);display:none';
-    document.body.appendChild(hud);
-  }
+  // Status pendakian masuk panel notifikasi terpusat (sistem/notifikasi.js)
+  const hud = null;
 
   _pendakian = {
     THREE, grup, pendaki, bendera, apiPos, hud, waktu: 0,
@@ -339,10 +332,13 @@ function inisialisasiPendakian(THREE, grupDunia, daftarAktor) {
 }
 
 function _pendakianHud(teks) {
-  if (!_pendakian || !_pendakian.hud) return;
-  if (!teks) { _pendakian.hud.style.display = 'none'; return; }
-  _pendakian.hud.style.display = 'block';
-  _pendakian.hud.textContent = teks;
+  if (!teks) {
+    if (typeof hapusNotifikasi === 'function') hapusNotifikasi('pendakian');
+    return;
+  }
+  if (typeof kirimNotifikasi === 'function') {
+    kirimNotifikasi('pendakian', teks, { warna: '#4ade80' });
+  }
 }
 function _pendakianAnim(aktor, gerak, waktu) {
   if (aktor && typeof animasikan === 'function') {
@@ -593,4 +589,4 @@ function perbaruiPendakian(dt = 0.016, opsi = {}) {
     kejadianTerakhir: _pendakian.kejadianTerakhir
   };
 }
-function bersihkanPendakian() { _pendakian = null; }
+function bersihkanPendakian() { _pendakian = null; if (typeof hapusNotifikasi === 'function') hapusNotifikasi('pendakian'); }
