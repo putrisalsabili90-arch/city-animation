@@ -29,7 +29,7 @@ const PETA_GERAK_TUGAS_TOKOH = {
   'Pendaki': 'mendaki',
   'Security': 'jaga_security',
   'Receptionist': 'terima_tamu',
-  'Boss Raden': 'bos_eksekutif',
+  'Boss Raden': 'ceo_duduk_santai',
   'Bodyguard': 'kawal_bodyguard',
   // Standby RS, Barbershop, & Karakter Baru
   'Dokter': 'cek_rekam_medis',

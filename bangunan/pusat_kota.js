@@ -68,7 +68,7 @@ tambahBangunan({
       [ux + 1.56, uz - 4.72, 0.44, 1.72, hBoss],
       // Perabot Ruangan Boss (meja eksekutif CEO, kursi pimpinan, sofa VIP barat, lemari trofi timur)
       [ux, uz + 2.35, 3.40, 1.15, 0.98],
-      [ux, uz + 4.30, 0.96, 0.90, 1.35],
+      [ux, uz + 4.25, 1.40, 1.20, 1.95],
       [ux - 5.15, uz - 0.35, 1.15, 3.10, 0.92],
       [ux - 3.75, uz - 0.35, 0.85, 1.70, 0.52],
       [ux + 6.05, uz - 0.20, 0.85, 3.80, 2.80]
@@ -300,73 +300,209 @@ tambahBangunan({
       // =====================================================================
       // 4. LANTAI PENTHOUSE: RUANGAN BOSS RYULAB (y = 31.0 .. 36.2m)
       // =====================================================================
-      // Lantai parket kayu walnut mewah + bingkai marmer & karpet eksekutif
+      // Lantai parket kayu walnut mewah berbingkai marmer + karpet eksekutif berlapis
       kotak(g, w, 0.20, d, kayuMewah, 0, yBoss - 0.10, 0);
-      kotak(g, 3.20, 0.02, 7.20, 0x7f1d1d, 0, yBoss + 0.015, -0.35);
-      kotak(g, 3.36, 0.015, 7.36, emasHex, 0, yBoss + 0.01, -0.35);
-      // Plafon Penthouse & lampu gantung bar modern
+      for (let px = -6.3; px <= 6.3; px += 1.4) kotak(g, 0.05, 0.012, d - 0.7, 0x2a170b, px, yBoss + 0.006, 0); // alur papan parket
+      kotak(g, w - 0.7, 0.014, 0.30, marmer, 0, yBoss + 0.008, d / 2 - 0.55);
+      kotak(g, w - 0.7, 0.014, 0.30, marmer, 0, yBoss + 0.008, -d / 2 + 0.55);
+      // Karpet merah eksekutif besar berbingkai emas dari lift sampai meja CEO
+      kotak(g, 4.30, 0.018, 8.60, 0x450a0a, 0, yBoss + 0.012, 0.35);
+      kotak(g, 4.02, 0.020, 8.32, emasHex, 0, yBoss + 0.014, 0.35);
+      kotak(g, 3.72, 0.022, 8.02, 0x7f1d1d, 0, yBoss + 0.016, 0.35);
+      kotak(g, 3.30, 0.024, 7.60, 0x991b1b, 0, yBoss + 0.018, 0.35);
+      // Plafon Penthouse, lampu bar emas & chandelier cincin di atas meja CEO
       kotak(g, w + 0.2, 0.24, d + 0.2, 0xf8fafc, 0, yBoss + hBoss - 0.12, 0);
       for (const lx of [-3.6, 0, 3.6]) kotak(g, 0.24, 0.05, 8.8, 0xfef9c3, lx, yBoss + hBoss - 0.26, 0.2);
-      kotak(g, 3.6, 0.10, 0.35, emasHex, 0, yBoss + hBoss - 0.55, 2.35);
-      kotak(g, 3.4, 0.06, 0.24, 0xfef08a, 0, yBoss + hBoss - 0.61, 2.35);
+      silinder(g, 0.05, 0.85, emasHex, 0, yBoss + hBoss - 0.65, 2.35, 8);
+      silinder(g, 1.05, 0.07, emasHex, 0, yBoss + hBoss - 1.08, 2.35, 24);
+      silinder(g, 0.68, 0.06, emasHex, 0, yBoss + hBoss - 0.92, 2.35, 20);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        kotak(g, 0.13, 0.13, 0.13, 0xfef08a, Math.cos(a) * 1.05, yBoss + hBoss - 1.18, 2.35 + Math.sin(a) * 1.05);
+      }
 
-      // Dinding Utara solid elegan dengan emblem RYULAB EXECUTIVE & 3 Dinding Kaca Panorama 270 derajat!
+      // Dinding Utara panel kayu vertikal + emblem emas + signage RYULAB EXECUTIVE
       kotak(g, w, hBoss, 0.36, bajaGelap, 0, yBoss + hBoss / 2, -d / 2 + 0.18);
-      tulisan(g, 'RYULAB EXECUTIVE', 3.4, merahPlang, -4.3, yBoss + 3.05, -d / 2 + 0.42);
-      tulisan(g, 'BOSS RADEN SUITE', 3.4, '#0f172a', 4.3, yBoss + 3.05, -d / 2 + 0.42);
+      for (let px = -6.5; px <= 6.5; px += 0.65) {
+        if (Math.abs(px) < 1.9) continue; // celah poros lift tengah
+        kotak(g, 0.34, hBoss - 0.7, 0.08, kayuMewah, px, yBoss + hBoss / 2, -d / 2 + 0.40);
+      }
+      kotak(g, w - 0.6, 0.10, 0.08, emasHex, 0, yBoss + 3.62, -d / 2 + 0.42);
+      kotak(g, w - 0.6, 0.10, 0.08, emasHex, 0, yBoss + 2.48, -d / 2 + 0.42);
+      silinder(g, 0.52, 0.10, emasHex, 0, yBoss + 4.35, -d / 2 + 0.44, 24).rotation.x = Math.PI / 2; // emblem bundar emas
+      tulisan(g, 'RYULAB EXECUTIVE', 3.4, merahPlang, -4.3, yBoss + 3.05, -d / 2 + 0.50);
+      tulisan(g, 'BOSS RADEN SUITE', 3.4, '#0f172a', 4.3, yBoss + 3.05, -d / 2 + 0.50);
+      // Sertifikat/piagam berbingkai emas di dinding utara
+      for (const cx of [-5.6, -3.4, 3.4, 5.6]) {
+        kotak(g, 1.15, 0.85, 0.07, emasHex, cx, yBoss + 1.55, -d / 2 + 0.42);
+        kotak(g, 1.00, 0.70, 0.08, 0xf8fafc, cx, yBoss + 1.55, -d / 2 + 0.43);
+        kotak(g, 0.62, 0.07, 0.09, merahHex, cx, yBoss + 1.72, -d / 2 + 0.44);
+        kotak(g, 0.78, 0.05, 0.09, 0x94a3b8, cx, yBoss + 1.48, -d / 2 + 0.44);
+      }
 
-      // Dinding kaca panorama Selatan (+Z, belakang meja Boss Raden menghadap pemandangan kota!)
+      // Dinding kaca panorama Selatan (+Z, belakang CEO) bermullion krom
       kotak(g, w, 0.56, 0.36, bajaGelap, 0, yBoss + 0.28, d / 2 - 0.18);
       kotak(g, w, 0.56, 0.36, bajaGelap, 0, yBoss + hBoss - 0.28, d / 2 - 0.18);
       kotakKaca(g, w - 0.8, hBoss - 1.12, 0.10, kacaLobi, 0.26, 0, yBoss + hBoss / 2, d / 2 - 0.18);
-      // Dinding kaca panorama Barat & Timur
+      for (let mx = -6.0; mx <= 6.0; mx += 2.0) kotak(g, 0.14, hBoss - 1.0, 0.20, krom, mx, yBoss + hBoss / 2, d / 2 - 0.18);
+      // Dinding kaca panorama Barat & Timur bermullion krom
       for (const s of [-1, 1]) {
         const xd = s * (w / 2 - 0.18);
         kotak(g, 0.36, 0.56, d - 0.60, bajaGelap, xd, yBoss + 0.28, 0);
         kotak(g, 0.36, 0.56, d - 0.60, bajaGelap, xd, yBoss + hBoss - 0.28, 0);
         kotakKaca(g, 0.10, hBoss - 1.12, d - 1.0, kacaLobi, 0.26, xd, yBoss + hBoss / 2, 0);
+        for (let mz = -4.5; mz <= 4.5; mz += 2.25) kotak(g, 0.20, hBoss - 1.0, 0.14, krom, xd, yBoss + hBoss / 2, mz);
       }
 
-      // Meja Eksekutif CEO Boss Raden di sisi selatan panorama (x=0, z=+2.35)
-      kotak(g, 3.36, 0.88, 1.10, kayuMewah, 0, yBoss + 0.44, 2.35);
-      kotak(g, 3.44, 0.08, 1.18, kulitGelap, 0, yBoss + 0.92, 2.35);
-      kotak(g, 3.20, 0.04, 0.06, emasHex, 0, yBoss + 0.78, 1.79); // aksen garis emas depan meja
-      // Dual monitor CEO, laptop, & papan nama BOSS RADEN
-      for (const mx of [-0.55, 0.55]) {
-        kotak(g, 0.68, 0.42, 0.05, 0x0f172a, mx, yBoss + 1.24, 2.22);
-        kotak(g, 0.62, 0.36, 0.06, 0x38bdf8, mx, yBoss + 1.24, 2.24);
-        kotak(g, 0.10, 0.16, 0.10, krom, mx, yBoss + 1.02, 2.22);
+      // ===== Meja Eksekutif CEO besar (x=0, z=+2.35) =====
+      kotak(g, 3.80, 0.10, 1.30, kayuMewah, 0, yBoss + 0.90, 2.35);          // daun meja kayu
+      kotak(g, 3.55, 0.05, 1.05, kulitGelap, 0, yBoss + 0.97, 2.35);         // alas kulit meja
+      kotak(g, 3.86, 0.06, 1.36, emasHex, 0, yBoss + 0.84, 2.35);            // lis emas tepi meja
+      for (const sx of [-1, 1]) { // pedestal laci kiri-kanan berpegangan emas
+        kotak(g, 0.95, 0.82, 1.12, kayuMewah, sx * 1.32, yBoss + 0.43, 2.35);
+        for (let ly = 0; ly < 3; ly++) {
+          kotak(g, 0.78, 0.20, 0.05, 0x2a170b, sx * 1.32, yBoss + 0.22 + ly * 0.26, 1.77);
+          kotak(g, 0.34, 0.045, 0.06, emasHex, sx * 1.32, yBoss + 0.22 + ly * 0.26, 1.74);
+        }
       }
-      const plangBoss = tulisan(g, 'BOSS RADEN - CEO', 2.4, merahPlang, 0, yBoss + 0.54, 1.76);
+      kotak(g, 1.72, 0.62, 0.08, 0x2a170b, 0, yBoss + 0.50, 2.86);           // panel belakang ruang kaki
+      // Dual monitor CEO, laptop, telepon, berkas, kopi & papan nama
+      for (const mx of [-0.58, 0.58]) {
+        kotak(g, 0.72, 0.44, 0.05, 0x0f172a, mx, yBoss + 1.30, 2.24);
+        kotak(g, 0.66, 0.38, 0.06, 0x38bdf8, mx, yBoss + 1.30, 2.26);
+        kotak(g, 0.10, 0.20, 0.10, krom, mx, yBoss + 1.06, 2.24);
+        kotak(g, 0.34, 0.04, 0.22, krom, mx, yBoss + 0.99, 2.24);
+      }
+      kotak(g, 0.52, 0.04, 0.36, 0x1e293b, 0, yBoss + 1.01, 2.62);           // laptop terbuka
+      kotak(g, 0.52, 0.36, 0.04, 0x0f172a, 0, yBoss + 1.19, 2.78);
+      kotak(g, 0.34, 0.10, 0.26, 0x111318, -1.45, yBoss + 1.04, 2.55);       // telepon meja
+      kotak(g, 0.42, 0.03, 0.30, 0xf8fafc, 1.38, yBoss + 1.01, 2.55);        // berkas kontrak
+      kotak(g, 0.36, 0.03, 0.26, 0xe2e8f0, 1.40, yBoss + 1.04, 2.53);
+      silinder(g, 0.07, 0.12, 0xf8fafc, 1.05, yBoss + 1.05, 2.75, 10);       // cangkir kopi
+      // Lampu meja eksekutif emas
+      silinder(g, 0.16, 0.05, emasHex, -1.62, yBoss + 1.01, 2.15, 12);
+      silinder(g, 0.035, 0.52, emasHex, -1.62, yBoss + 1.28, 2.15, 8);
+      kerucut(g, 0.24, 0.26, 0x7f1d1d, -1.62, yBoss + 1.62, 2.15, 14);
+      const plangBoss = tulisan(g, 'BOSS RADEN - CEO', 2.4, merahPlang, 0, yBoss + 0.54, 1.72);
       if (plangBoss && plangBoss.rotation) plangBoss.rotation.y = Math.PI;
 
-      // Kursi Eksekutif Kulit Hitam Sandaran Tinggi di belakang Boss Raden (x=0, z=+4.30)
-      silinder(g, 0.40, 0.08, krom, 0, yBoss + 0.08, 4.30, 10);
-      silinder(g, 0.08, 0.48, krom, 0, yBoss + 0.34, 4.30, 8);
-      kotak(g, 0.84, 0.14, 0.78, kulitGelap, 0, yBoss + 0.58, 4.30);
-      kotak(g, 0.82, 1.05, 0.16, kulitGelap, 0, yBoss + 1.12, 4.64);
-      kotak(g, 0.68, 0.14, 0.18, merahHex, 0, yBoss + 1.56, 4.60);
-
-      // Sofa VIP Tamu di sayap barat Penthouse & Lemari Buku/Trofi Emas di sayap timur
-      kotak(g, 1.05, 0.42, 3.00, kulitGelap, -5.15, yBoss + 0.24, -0.35);
-      kotak(g, 0.24, 0.56, 3.00, 0x27272a, -5.58, yBoss + 0.68, -0.35);
-      kotak(g, 0.82, 0.42, 1.65, marmer, -3.75, yBoss + 0.24, -0.35);
-      kotakKaca(g, 0.86, 0.05, 1.70, kacaLobi, 0.55, -3.75, yBoss + 0.48, -0.35);
-
-      kotak(g, 0.78, 2.70, 3.70, kayuMewah, 6.05, yBoss + 1.35, -0.20);
-      for (const ry of [0.65, 1.30, 1.95]) {
-        kotak(g, 0.62, 0.06, 3.45, emasHex, 5.95, yBoss + ry, -0.20);
+      // ===== Kursi Kulit Mewah Besar CEO (x=0, z=+4.15), CEO duduk santai di sini =====
+      const kulitMewah = 0x3b2314; // kulit cokelat tua premium
+      const kulitAksen = 0x5a3418;
+      // Kaki bintang lima krom beroda caster + gas lift
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.3;
+        const spoke = kotak(g, 0.62, 0.07, 0.13, krom, Math.cos(a) * 0.34, yBoss + 0.10, 4.15 + Math.sin(a) * 0.34);
+        spoke.rotation.y = -a;
+        silinder(g, 0.075, 0.07, kulitGelap, Math.cos(a) * 0.62, yBoss + 0.05, 4.15 + Math.sin(a) * 0.62, 10).rotation.z = Math.PI / 2;
       }
-      for (const tz of [-1.1, -0.2, 0.7]) {
-        silinder(g, 0.11, 0.36, emasHex, 5.88, yBoss + 2.16, tz, 10); // piala/trofi korporat
+      silinder(g, 0.09, 0.38, krom, 0, yBoss + 0.28, 4.15, 12);
+      kotak(g, 0.70, 0.09, 0.70, kulitGelap, 0, yBoss + 0.42, 4.15);         // mekanisme bawah dudukan
+      // Dudukan kulit tebal empuk (permukaan atas yBoss+0.58)
+      kotak(g, 1.18, 0.20, 1.02, kulitMewah, 0, yBoss + 0.52, 4.15);
+      kotak(g, 1.04, 0.10, 0.88, kulitAksen, 0, yBoss + 0.60, 4.12);
+      for (const sx of [-1, 1]) kotak(g, 0.20, 0.24, 0.92, kulitMewah, sx * 0.56, yBoss + 0.58, 4.15); // bolster samping dudukan
+      // Sandaran punggung tinggi membungkus, sedikit rebah santai
+      const sandaran = kotak(g, 1.16, 1.55, 0.22, kulitMewah, 0, yBoss + 1.34, 4.74);
+      sandaran.rotation.x = 0.13;
+      const sandaranDalam = kotak(g, 0.96, 1.34, 0.14, kulitAksen, 0, yBoss + 1.32, 4.63);
+      sandaranDalam.rotation.x = 0.13;
+      for (let ry = 0; ry < 4; ry++) { // jahitan horizontal bantalan punggung
+        const jahit = kotak(g, 0.92, 0.045, 0.05, emasHex, 0, yBoss + 0.92 + ry * 0.30, 4.56 + ry * 0.04);
+        jahit.rotation.x = 0.13;
       }
-      for (const [px, pz] of [[-5.6, 4.5], [5.6, 4.5]]) {
+      const headrest = kotak(g, 0.72, 0.34, 0.20, kulitMewah, 0, yBoss + 2.18, 4.86);
+      headrest.rotation.x = 0.13;
+      kotak(g, 0.56, 0.10, 0.06, merahHex, 0, yBoss + 2.18, 4.74).rotation.x = 0.13; // aksen merah headrest
+      for (const sx of [-1, 1]) { // sayap samping sandaran (bucket mewah)
+        const sayap = kotak(g, 0.20, 1.15, 0.55, kulitMewah, sx * 0.60, yBoss + 1.22, 4.58);
+        sayap.rotation.x = 0.10;
+      }
+      // Sandaran tangan kulit lebar bertiang krom (lengan CEO bertumpu di sini)
+      for (const sx of [-1, 1]) {
+        kotak(g, 0.10, 0.34, 0.12, krom, sx * 0.68, yBoss + 0.68, 4.42);
+        kotak(g, 0.10, 0.34, 0.12, krom, sx * 0.68, yBoss + 0.68, 3.88);
+        kotak(g, 0.24, 0.13, 1.02, kulitMewah, sx * 0.68, yBoss + 0.90, 4.15);
+        kotak(g, 0.20, 0.06, 0.94, kulitAksen, sx * 0.68, yBoss + 0.98, 4.15);
+      }
+
+      // Dua kursi tamu kulit menghadap meja CEO
+      for (const gx of [-1.15, 1.15]) {
+        kotak(g, 0.78, 0.16, 0.72, kulitMewah, gx, yBoss + 0.46, 0.55);
+        kotak(g, 0.78, 0.85, 0.16, kulitMewah, gx, yBoss + 0.92, 0.16);
+        kotak(g, 0.64, 0.62, 0.10, kulitAksen, gx, yBoss + 0.90, 0.26);
+        for (const sx of [-1, 1]) {
+          kotak(g, 0.14, 0.10, 0.66, kulitMewah, gx + sx * 0.44, yBoss + 0.72, 0.55);
+          kotak(g, 0.08, 0.34, 0.08, krom, gx + sx * 0.44, yBoss + 0.52, 0.80);
+          silinder(g, 0.045, 0.40, krom, gx + sx * 0.30, yBoss + 0.20, 0.82, 8);
+          silinder(g, 0.045, 0.40, krom, gx + sx * 0.30, yBoss + 0.20, 0.28, 8);
+        }
+      }
+
+      // ===== Sofa Tamu VIP sayap barat: sofa kulit 3 dudukan + bantal + meja kopi =====
+      kotak(g, 2.30, 0.02, 3.90, 0x450a0a, -4.55, yBoss + 0.012, -0.35);     // karpet area sofa
+      kotak(g, 2.02, 0.022, 3.62, 0x7f1d1d, -4.55, yBoss + 0.014, -0.35);
+      kotak(g, 1.08, 0.42, 3.05, kulitMewah, -5.18, yBoss + 0.30, -0.35);    // badan sofa
+      kotak(g, 0.26, 0.78, 3.05, kulitMewah, -5.62, yBoss + 0.72, -0.35);    // sandaran sofa
+      for (let i = 0; i < 3; i++) { // bantalan dudukan & punggung sofa
+        const cz = -1.32 + i * 0.97;
+        kotak(g, 0.88, 0.16, 0.88, kulitAksen, -5.10, yBoss + 0.56, cz);
+        kotak(g, 0.16, 0.62, 0.88, kulitAksen, -5.44, yBoss + 0.88, cz);
+      }
+      for (const az of [-1.98, 1.28]) kotak(g, 1.08, 0.62, 0.26, kulitMewah, -5.18, yBoss + 0.62, az); // lengan sofa
+      kotak(g, 0.34, 0.34, 0.14, merahHex, -5.28, yBoss + 0.82, -1.55).rotation.z = 0.2;  // bantal aksen
+      kotak(g, 0.34, 0.34, 0.14, emasHex, -5.28, yBoss + 0.82, 0.85).rotation.z = -0.2;
+      // Meja kopi marmer-kaca + majalah & vas bunga
+      kotak(g, 0.86, 0.40, 1.70, marmer, -3.78, yBoss + 0.22, -0.35);
+      kotakKaca(g, 0.94, 0.05, 1.78, kacaLobi, 0.55, -3.78, yBoss + 0.45, -0.35);
+      kotak(g, 0.34, 0.03, 0.46, merahHex, -3.78, yBoss + 0.49, -0.75);
+      silinder(g, 0.09, 0.26, emasHex, -3.78, yBoss + 0.60, 0.05, 10);
+      kerucut(g, 0.20, 0.34, 0xdb2777, -3.78, yBoss + 0.88, 0.05, 10);
+      // Lampu lantai sudut sofa
+      silinder(g, 0.20, 0.06, emasHex, -5.85, yBoss + 0.05, 1.85, 12);
+      silinder(g, 0.035, 1.55, emasHex, -5.85, yBoss + 0.82, 1.85, 8);
+      kerucut(g, 0.34, 0.42, 0xfef3c7, -5.85, yBoss + 1.78, 1.85, 14);
+
+      // ===== Rak Penghargaan sayap timur: trofi, plakat, buku & globe =====
+      kotak(g, 0.80, 2.85, 3.85, kayuMewah, 6.08, yBoss + 1.43, -0.20);      // badan lemari rak
+      kotak(g, 0.86, 0.12, 3.95, emasHex, 6.08, yBoss + 2.92, -0.20);        // mahkota rak emas
+      kotak(g, 0.86, 0.30, 3.95, 0x2a170b, 6.08, yBoss + 0.15, -0.20);       // plint rak
+      tulisan(g, 'PENGHARGAAN', 2.2, '#d9a62e', 5.62, yBoss + 2.62, -0.20).rotation.y = -Math.PI / 2;
+      for (const ry of [0.72, 1.38, 2.04]) {
+        kotak(g, 0.64, 0.06, 3.55, emasHex, 5.98, yBoss + ry, -0.20);        // papan rak
+        kotak(g, 0.05, 0.05, 3.55, 0xfef08a, 5.70, yBoss + ry + 0.42, -0.20); // lampu strip rak
+      }
+      // Trofi piala emas berderet di rak atas & tengah
+      for (const [tz, ry] of [[-1.55, 2.07], [-0.85, 2.07], [-0.15, 2.07], [0.55, 2.07], [1.25, 2.07], [-1.25, 1.41], [0.95, 1.41]]) {
+        silinder(g, 0.13, 0.06, 0x2a170b, 5.92, yBoss + ry + 0.03, tz, 10);
+        silinder(g, 0.045, 0.20, emasHex, 5.92, yBoss + ry + 0.16, tz, 8);
+        kerucut(g, 0.17, 0.30, emasHex, 5.92, yBoss + ry + 0.40, tz, 12).rotation.x = Math.PI;
+        silinder(g, 0.15, 0.05, emasHex, 5.92, yBoss + ry + 0.56, tz, 12);
+      }
+      // Plakat penghargaan berdiri
+      for (const [tz, ry] of [[-0.45, 1.41], [0.25, 1.41], [-1.55, 0.75], [1.35, 0.75]]) {
+        kotak(g, 0.06, 0.44, 0.34, emasHex, 5.90, yBoss + ry + 0.24, tz);
+        kotak(g, 0.07, 0.34, 0.26, 0x1e3a5f, 5.89, yBoss + ry + 0.24, tz);
+      }
+      // Deret buku bisnis warna-warni di rak bawah
+      const warnaBuku = [0x7f1d1d, 0x1e3a5f, 0x14532d, 0x713f12, 0x3b0764, 0x7c2d12];
+      for (let i = 0; i < 9; i++) {
+        kotak(g, 0.34, 0.52 + (i % 3) * 0.06, 0.11, warnaBuku[i % warnaBuku.length], 5.95, yBoss + 1.02, -0.85 + i * 0.15);
+      }
+      // Globe dunia di meja samping rak
+      kotak(g, 0.62, 0.72, 0.62, kayuMewah, 5.55, yBoss + 0.36, 2.35);
+      silinder(g, 0.26, 0.08, emasHex, 5.55, yBoss + 0.76, 2.35, 14);
+      silinder(g, 0.34, 0.62, 0x2563eb, 5.55, yBoss + 1.12, 2.35, 16);
+      kotak(g, 0.40, 0.20, 0.40, 0x16a34a, 5.55, yBoss + 1.20, 2.35);
+
+      // Tanaman hias sudut ruangan CEO
+      for (const [px, pz] of [[-5.9, 4.7], [5.9, 4.7], [-5.9, -3.1]]) {
         if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.potTanaman) {
-          buatProperti('potTanaman', THREE, g, { x: px, y: yBoss, z: pz, skala: 1.20, tanpaLOD: modeEtalase });
+          buatProperti('potTanaman', THREE, g, { x: px, y: yBoss, z: pz, skala: 1.35, tanpaLOD: modeEtalase });
         } else {
-          silinder(g, 0.30, 0.50, 0x1e293b, px, yBoss + 0.25, pz, 10);
-          silinder(g, 0.08, 0.85, 0x5c4033, px, yBoss + 0.88, pz, 8);
-          kerucut(g, 0.55, 1.20, 0x15803d, px, yBoss + 1.60, pz, 10);
+          silinder(g, 0.34, 0.56, 0x1e293b, px, yBoss + 0.28, pz, 10);
+          silinder(g, 0.08, 0.95, 0x5c4033, px, yBoss + 0.98, pz, 8);
+          kerucut(g, 0.60, 1.35, 0x15803d, px, yBoss + 1.80, pz, 10);
         }
       }
 
@@ -429,8 +565,8 @@ tambahBangunan({
         pasangAktorTower('Security', 'Security RYULAB', -2.75, 0.14, d / 2 + 0.95, 0.08, 'jaga_security');
         // Receptionist standby di belakang meja resepsionis lobi menghadap tamu masuk
         pasangAktorTower('Receptionist', 'Receptionist RYULAB', -3.85, 0.14, -1.25, 0.22, 'terima_tamu');
-        // Boss Raden berdiri berwibawa di belakang meja eksekutif Penthouse menghadap arah Lift (-Z)
-        pasangAktorTower('Boss Raden', 'Boss Raden (CEO RYULAB)', 0.0, yBoss, 3.35, Math.PI, 'bos_eksekutif');
+        // Boss Raden duduk santai bersandar di kursi kulit mewah belakang meja CEO menghadap arah Lift (-Z)
+        pasangAktorTower('Boss Raden', 'Boss Raden (CEO RYULAB)', 0.0, yBoss, 4.10, Math.PI, 'ceo_duduk_santai');
         // Dua Bodyguard tinggi kekar bersetelan jas hitam & kacamata hitam mengawal di kiri & kanan Boss Raden
         pasangAktorTower('Bodyguard', 'Bodyguard 1', -2.55, yBoss, 2.55, Math.PI - 0.18, 'kawal_bodyguard');
         pasangAktorTower('Bodyguard', 'Bodyguard 2', 2.55, yBoss, 2.55, Math.PI + 0.18, 'kawal_bodyguard');

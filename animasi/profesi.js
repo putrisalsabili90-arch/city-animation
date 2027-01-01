@@ -348,6 +348,29 @@ tambahAnimasi('bos_eksekutif', (s, t = 0) => {
   s.lenganKanan.siku.rotation.set(_mix(-0.86 + wibawa * 0.12, -1.48, fTelp), 0, 0);
 });
 
+// CEO duduk santai bersandar di kursi kulit mewah: kaki terbuka rileks,
+// lengan bertumpu di sandaran tangan kursi, sesekali menelepon.
+tambahAnimasi('ceo_duduk_santai', (s, t = 0) => {
+  const napas = Math.sin(t * 1.6);
+  const fTelp = _bobotFase(t, 20, 0.62, 0.88, 0.08);
+  s.pinggul.position.set(0, 0.66 + napas * 0.004, 0);
+  s.pinggul.rotation.set(-0.06, Math.sin(t * 0.45) * 0.05, 0);
+  // Badan bersandar santai ke sandaran kursi tinggi, berputar pelan kiri-kanan
+  s.badan.rotation.set(-0.17 + napas * 0.010, Math.sin(t * 0.45) * 0.10, Math.sin(t * 0.32) * 0.02);
+  _kepala(s, _mix(-0.04 + Math.sin(t * 0.9) * 0.03, 0.02, fTelp), Math.sin(t * 0.6) * 0.20, fTelp * -0.07);
+  // Kaki terbuka rileks, lutut menekuk turun, satu kaki sedikit lebih maju
+  s.kakiKiri.paha.rotation.set(-1.40, 0.10, 0.16);
+  s.kakiKiri.lutut.rotation.set(1.34, 0, 0);
+  s.kakiKanan.paha.rotation.set(-1.46, -0.10, -0.16);
+  s.kakiKanan.lutut.rotation.set(1.42, 0, 0);
+  // Lengan kiri bertumpu santai di sandaran tangan kursi
+  s.lenganKiri.bahu.rotation.set(-0.28 + napas * 0.012, 0.10, 0.42);
+  s.lenganKiri.siku.rotation.set(-0.62, 0, -0.10);
+  // Lengan kanan di sandaran tangan, sesekali terangkat menelepon ke telinga
+  s.lenganKanan.bahu.rotation.set(_mix(-0.28 + napas * 0.012, -1.30, fTelp), _mix(-0.10, 0.05, fTelp), _mix(-0.42, -0.24, fTelp));
+  s.lenganKanan.siku.rotation.set(_mix(-0.62, -1.52, fTelp), 0, _mix(0.10, 0, fTelp));
+});
+
 tambahAnimasi('kawal_bodyguard', (s, t = 0, k) => {
   const jPem = k && k.userData && Number.isFinite(k.userData._jarakPemain) ? k.userData._jarakPemain : 99;
   const sigap = jPem <= 6.5;

@@ -14,10 +14,10 @@ daftarSkenarioTambahan('ryulabTower', {
     sore: 'evaluasi_bisnis_dan_pantau_kota',
     malam: 'jaga_malam_vip_24_jam'
   },
-  animasiUtama: ['jaga_security', 'terima_tamu', 'bos_eksekutif', 'kawal_bodyguard', 'menelepon'],
+  animasiUtama: ['jaga_security', 'terima_tamu', 'ceo_duduk_santai', 'kawal_bodyguard', 'menelepon'],
   animasiPerWaktu: {
     pagi: 'jaga_security',
-    siang: 'bos_eksekutif',
+    siang: 'ceo_duduk_santai',
     sore: 'terima_tamu',
     malam: 'kawal_bodyguard'
   },
@@ -28,7 +28,7 @@ daftarSkenarioTambahan('ryulabTower', {
   aturanUtama: [
     'Security berdiri menjaga pintu kaca geser dengan radioHt dan langsung memberi hormat saat tamu mendekat <= 4.8m.',
     'Receptionist standby di meja lobi dan menyapa hangat mengarahkan tamu menuju Lift (<= 5.2m).',
-    'Boss Raden memimpin dari Ruangan Boss Penthouse (y=31m) dikawal 2 Bodyguard berkacamata hitam & earpiece.'
+    'Boss Raden duduk santai di kursi kulit mewah Ruangan Boss Penthouse (y=31m) dikawal 2 Bodyguard berkacamata hitam & earpiece.'
   ]
 });
 
