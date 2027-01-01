@@ -28,7 +28,7 @@ const SAR_SIMUL_DARAT = {
   setapak_gunung1:{ x: -88,   z: -165,   nama: 'Setapak Air Terjun 1' },
   setapak_gunung2:{ x: -132,  z: -176,   nama: 'Setapak Air Terjun 2' },
   air_terjun:     { x: -167,  z: -185,   nama: 'Air Terjun' },
-  kaki_gunung:    { x: -208,  z: -208,   nama: 'Kaki Gunung' },
+  kaki_gunung:    { x: -167,  z: -185,   nama: 'Parkir Gerbang Pendakian' }, // area parkir datar ujung setapak, BUKAN lereng
   gerbang_pendakian:{ x: -202.8, z: -202.8, nama: 'Gerbang Pendakian' },
   pos1_pendakian: { x: -208.0, z: -228.0, nama: 'Pos 1 Pendakian' },
   pos2_pendakian: { x: -237.0, z: -223.6, nama: 'Pos 2 Pendakian' },
@@ -71,7 +71,7 @@ const SAR_SISI_DARAT = [
   ['tengah_utama', 'utama_barat', 'raya'], ['utama_barat', 'simpang_pemakaman', 'raya'],
   ['simpang_pemakaman', 'jembatan_pemakaman', 'raya'], ['jembatan_pemakaman', 'pemakaman_barat', 'raya'],
   ['perumahan_utara', 'setapak_gunung1', 'setapak'], ['setapak_gunung1', 'setapak_gunung2', 'setapak'],
-  ['setapak_gunung2', 'air_terjun', 'setapak'], ['air_terjun', 'kaki_gunung', 'akses'],
+  ['setapak_gunung2', 'air_terjun', 'setapak'], ['air_terjun', 'kaki_gunung', 'akses'], // mobil berhenti di parkir datar
   ['kaki_gunung', 'gerbang_pendakian', 'setapak'], ['gerbang_pendakian', 'pos1_pendakian', 'setapak'],
   ['pos1_pendakian', 'pos2_pendakian', 'setapak'], ['pos2_pendakian', 'pos3_pendakian', 'setapak'],
   ['pos3_pendakian', 'puncak_gunung', 'setapak'],
@@ -195,7 +195,7 @@ const SAR_TAMPILKAN_JALUR = false;
 function buatVisualJalurSar(THREE, grupInduk) {
   // Dimatikan total: tidak ada pita/penanda/panah yang dibuat di scene,
   // jadi tidak mungkin tampil di fase mana pun. Pathfinding tetap internal.
-  if (!SAR_TAMPILKAN_JALUR) return null;
+  return null; // jalur internal saja: pita/penanda/panah TIDAK PERNAH dibuat di scene
   const grup = new THREE.Group();
   grup.name = 'visualJalurSar';
   grup.userData.dinamis = true;
@@ -272,7 +272,7 @@ function _sarGeometriPita(THREE, titik, lebar) {
 }
 
 function perbaruiVisualJalurSar(visual, titik, tinggiTanah, yTetap) {
-  if (!SAR_TAMPILKAN_JALUR) {
+  if (true) { // jalur internal saja, tidak ditampilkan
     if (visual && visual.grup) {
       visual.grup.visible = false;
       if (typeof visual.grup.traverse === 'function') {

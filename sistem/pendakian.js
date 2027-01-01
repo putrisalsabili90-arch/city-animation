@@ -209,6 +209,20 @@ function inisialisasiPendakian(THREE, grupDunia, daftarAktor) {
     kotak(g, 0.12, 1.5, 0.12, 0x6b4a31, 3.4, 0.75, 0.6);
   }
 
+  // ---- Area parkir datar gerbang pendakian (ujung Setapak Air Terjun) ----
+  // Mobil SAR parkir level di pelataran rata ini, tidak miring di lereng.
+  {
+    const px = -167, pz = -185, py = _pendakianTanah(px, pz);
+    const pelataran = kotak(grup, 13, 0.5, 9, 0x6b7280, px, py - 0.25, pz); // permukaan atas rata di py
+    pelataran.userData.jarakLOD = 100000; pelataran.userData.tanpaCullLOD = true;
+    for (const sx of [-4.2, 0, 4.2]) kotak(grup, 0.18, 0.04, 7.6, 0xfacc15, px + sx, py + 0.02, pz); // marka petak
+    kotak(grup, 12.6, 0.04, 0.18, 0xffffff, px, py + 0.02, pz - 4.2);
+    kotak(grup, 12.6, 0.04, 0.18, 0xffffff, px, py + 0.02, pz + 4.2);
+    const papan = papanTeks('AREA PARKIR PENDAKIAN', 5.2, '#7c2d12');
+    papan.position.set(px + 5.6, py + 2.1, pz - 3.4); papan.rotation.y = -0.6; grup.add(papan);
+    kotak(grup, 0.12, 2.1, 0.12, 0x6b4a31, px + 5.6, py + 1.05, pz - 3.4);
+  }
+
   // ---- Pos 1-3: platform, shelter, tenda, api unggun, bangku log ----
   const apiPos = [];
   for (const p of PENDAKIAN_POS) {

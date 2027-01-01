@@ -30,7 +30,18 @@ const SAR_RAMP_RY = Math.PI / 2;                  // haluan mobil/perahu ke timu
 const SAR_RAMP_TRAILER_Y = -0.30;
 const SAR_RAMP_PITCH = -0.05;
 // Rute darat/udara/air dicari di jaringan jalur khusus SAR (sistem/jalur_sar.js).
-const SAR_GUNUNG_DASAR = { x: -208, z: -208 };
+const SAR_GUNUNG_DASAR = { x: -167, z: -185 }; // area parkir datar gerbang pendakian (ujung setapak), mobil tidak naik lereng
+const SAR_GERBANG_PENDAKIAN = { x: -202.8, z: -202.8 };
+// Titik switchback jalur pendakian FISIK (gerbang -> Pos 1 -> Pos 2 -> Pos 3):
+// pencarian & evakuasi menyusuri titik-titik ini, bukan memotong lurus
+// antar-pos dan bukan menyusuri aliran air terjun (garis diagonal x=z).
+function _sarTitikJalurPendakian() {
+  if (typeof JALUR_PENDAKIAN !== 'undefined' && Array.isArray(JALUR_PENDAKIAN) && JALUR_PENDAKIAN.length >= 10) {
+    return JALUR_PENDAKIAN.slice(0, 10).map(t => [t.x, t.z]); // gerbang..Pos 3
+  }
+  return [[-202.8,-202.8],[-195.7,-225.0],[-225.8,-202.2],[-208.0,-228.0],[-231.2,-213.0],
+          [-218.6,-233.7],[-237.0,-223.5],[-229.0,-239.8],[-243.2,-233.9],[-239.1,-246.2]];
+}
 const SAR_GUNUNG_KORBAN = { x: -248, z: -246 };
 const SAR_TITIK_KECELAKAAN = { x: 206, z: -64 };
 const SAR_SERAH_AMBULANS = { x: 232, z: -70 };
@@ -711,11 +722,10 @@ function _sarNaikMobil(misi, tx, tz, kecepatan, dt, waktu) {
 // Tampilkan visualisasi jalur aktif (garis oranye putus-putus + penanda simpul)
 // selama misi berjalan; hanya dibangun ulang bila rutenya berubah.
 function _sarTampilkanJalur(misi, titik, yTetap) {
-  // Jalur tidak visible ke pemain, cukup internal sistem (pathfinding tetap jalan)
-  if (typeof SAR_TAMPILKAN_JALUR !== 'undefined' && !SAR_TAMPILKAN_JALUR) {
-    if (_sar.visualJalur) _sar.visualJalur.grup.visible = false;
-    return;
-  }
+  // Jalur TIDAK visible ke pemain, cukup internal sistem (pathfinding tetap
+  // jalan): tidak ada pita/penanda/panah yang digambar di fase mana pun.
+  if (_sar.visualJalur && _sar.visualJalur.grup) _sar.visualJalur.grup.visible = false;
+  return;
   if (!_sar.visualJalur || typeof perbaruiVisualJalurSar !== 'function') return;
   const kunci = titik.map(t => t.id || `${Math.round(t.x)},${Math.round(t.z)}`).join('>') + '|' + (yTetap || '');
   if (misi.jalurKunci === kunci && _sar.visualJalur.grup.visible) return;
@@ -1471,16 +1481,19 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
     if (misi.fase === 'berangkat') {
       if (_sarNaikMobil(misi, SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z, 26, dt, waktu)) {
         _sarAturStrobo(false);
-        _sarFase(misi, 'menyisir', '🔦 Tim pencari menyisir lereng gunung dengan senter & anjing pelacak');
+        // Parkir DATAR di area parkir gerbang pendakian: bodi level, tidak miring di lereng
+        _sar.mobilSar.position.set(SAR_GUNUNG_DASAR.x, _sarTanah(SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z), SAR_GUNUNG_DASAR.z);
+        _sar.mobilSar.rotation.x = 0; _sar.mobilSar.rotation.z = 0;
+        misi.langkah = 0;
+        _sarFase(misi, 'menyisir', '🔦 Tim pencari menyusuri jalur pendakian gerbang → Pos 1 → Pos 2 → Pos 3 dengan senter & anjing pelacak');
       }
     } else if (misi.fase === 'menyisir') {
       // Menyisir mengikuti jalur pendakian berpenanda (gerbang -> Pos 1-3)
       // lalu menyimpang ke titik korban sebenarnya
       const tkSisir = _sarTitikKorbanGunung(misi);
-      const titikSisir = [
-        [-202.8, -202.8], [-208.0, -228.0], [-237.0, -223.6], [-239.1, -246.2],
-        [tkSisir.x + 3, tkSisir.z + 2]
-      ];
+      // Semua titik switchback jalur fisik gerbang..Pos 3, baru ke korban;
+      // garis lurus antar-pos memotong aliran air terjun yang curam.
+      const titikSisir = [..._sarTitikJalurPendakian(), [tkSisir.x + 3, tkSisir.z + 2]];
       const [tx, tz] = titikSisir[Math.min(misi.langkah, titikSisir.length - 1)];
       const sampai = _sarFormasi(tx, tz, 4.6, dt, 'menyisir_senter', waktu);
       // Kerucut senter mengikuti arah hadap tiga penyisir
@@ -1510,19 +1523,33 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sar.tandu.position.set(tkDitemukan.x, _sarTanah(tkDitemukan.x, tkDitemukan.z), tkDitemukan.z);
       if (t > 6) _sarFase(misi, 'evakuasi', '🛏️ Evakuasi tandu menuruni gunung');
     } else if (misi.fase === 'evakuasi') {
-      // Dua personel menggotong tandu, dua mengawal, anjing di depan
-      const sampaiA = _sarGerak(P[0], SAR_GUNUNG_DASAR.x - 0.9, SAR_GUNUNG_DASAR.z, 4.2, dt);
-      const sampaiB = _sarGerak(P[1], SAR_GUNUNG_DASAR.x + 0.9, SAR_GUNUNG_DASAR.z - 1.8, 4.2, dt);
-      _sarGerak(P[2], SAR_GUNUNG_DASAR.x + 2.4, SAR_GUNUNG_DASAR.z + 1.2, 4.6, dt);
-      _sarGerak(P[3], SAR_GUNUNG_DASAR.x - 2.4, SAR_GUNUNG_DASAR.z + 1.2, 4.6, dt);
+      // Evakuasi tandu TURUN membalik jalur pendakian fisik Pos 3 -> Pos 2 ->
+      // Pos 1 -> gerbang -> area parkir datar tempat Mobil SAR menunggu.
+      // Garis lurus ke kaki gunung menyusuri aliran air terjun yang curam.
+      if (!misi.ruteEvakuasi) {
+        misi.ruteEvakuasi = [..._sarTitikJalurPendakian()].reverse();
+        misi.ruteEvakuasi.push([SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z]);
+        misi.langkahEvakuasi = 0;
+      }
+      const [txE, tzE] = misi.ruteEvakuasi[Math.min(misi.langkahEvakuasi, misi.ruteEvakuasi.length - 1)];
+      const sampaiA = _sarGerak(P[0], txE - 0.9, tzE, 4.2, dt);
+      const sampaiB = _sarGerak(P[1], txE + 0.9, tzE - 1.8, 4.2, dt);
+      _sarGerak(P[2], txE + 2.4, tzE + 1.2, 4.6, dt);
+      _sarGerak(P[3], txE - 2.4, tzE + 1.2, 4.6, dt);
       _sarAnim(P[0], 'gotong_tandu', waktu);
       _sarAnim(P[1], 'gotong_tandu', waktu + 0.4);
       _sarAnim(P[2], 'menyisir_senter', waktu);
       _sarAnim(P[3], 'jalan', waktu);
       _sarTanduIkutPemimpin();
       _sarKorbanDiTandu();
+      // Mobil tetap parkir datar & level selama evakuasi
+      _sar.mobilSar.rotation.x = 0; _sar.mobilSar.rotation.z = 0;
       if (sampaiA && sampaiB) {
-        _sarMulaiAntarRS(misi, 'mobil', '✅ Pencarian gunung & antar RS selesai — siaga kembali', true);
+        misi.langkahEvakuasi++;
+        if (misi.langkahEvakuasi >= misi.ruteEvakuasi.length) {
+          misi.ruteEvakuasi = null;
+          _sarMulaiAntarRS(misi, 'mobil', '✅ Pencarian gunung & antar RS selesai — siaga kembali', true);
+        }
       }
     }
   }
