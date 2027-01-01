@@ -566,7 +566,7 @@
             <div class="judulKeyBind">Kendaraan &amp; Barbershop</div>
             <div class="barisKeyBind"><span>Masuk Mobil / Naik Motor / Mulai Cukur</span><kbd>E</kbd></div>
             <div class="barisKeyBind"><span>Lampu Depan Kendaraan</span><kbd>L</kbd></div>
-            <div class="barisKeyBind"><span>Senter (Equip / Nyala-Mati)</span><kbd>F</kbd></div>
+            <div class="barisKeyBind"><span>Senter On/Off (setelah Equip di Inventory)</span><kbd>F</kbd></div>
             <div class="barisKeyBind"><span>Inventory</span><kbd>I</kbd></div>
             <div class="barisKeyBind"><span>Turbo / Standing Motor (Wheelie)</span><kbd>Space (Berkendara)</kbd></div>
             <div class="barisKeyBind"><span>Menu Keyboard / Keluar Fullscreen</span><kbd>? / Esc</kbd></div>
@@ -914,7 +914,7 @@
 <script src="dunia/bulan.js"></script>
 <script src="dunia/awan.js"></script>
 <script src="sistem/lighting.js?v=20270101o"></script>
-<script src="sistem/inventory.js?v=20270101p"></script>
+<script src="sistem/inventory.js?v=20270101q"></script>
 <script src="sistem/particle.js"></script>
 <script src="dunia/terrain.js"></script>
 <script src="dunia/selokan.js"></script>
@@ -1327,7 +1327,8 @@
     if (kode === 'KeyI') { if (uiInventory) uiInventory.togglePanel(); }
     else if (kode === 'KeyF') {
       // F juga flaps pesawat: senter hanya saat jalan kaki (Peta besar
-      // maupun Etalase), bukan saat mengemudi kendaraan apa pun.
+      // maupun Etalase), bukan saat mengemudi kendaraan apa pun. F hanya
+      // on/off bila senter sudah di-Equip dari panel inventory [I].
       const jalanKaki = !(controller && controller.state && (controller.state.sedangMengemudi || controller.state.transisiMobil));
       if (jalanKaki) sistemInventory.toggleItem('senter');
     }

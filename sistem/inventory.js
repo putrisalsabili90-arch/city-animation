@@ -5,13 +5,17 @@
 // mengubah inti inventory. State (dimiliki, equip per slot, nyala per item)
 // disimpan ke localStorage agar bertahan antar sesi.
 //
-// Item pertama: SENTER (slot 'tangan'). Di-equip saat jalan kaki, menyala
-// mengikuti arah hadap karakter, bekerja siang maupun malam. Tombol F
-// equip/nyala-matikan senter, tombol I membuka panel inventory.
+// Item pertama: SENTER (slot 'tangan'). Awalnya TIDAK ter-equip dan tidak
+// terlihat di tangan: pemain memegangnya lewat tombol Equip di panel
+// inventory (tombol I), melepasnya lewat Lepas, dan menyalakan/mematikan
+// lewat Nyalakan/Matikan di panel yang sama. Tombol F hanya on/off bila
+// senter sudah ter-equip, tidak pernah equip otomatis.
 // ============================================================================
 
 const REGISTRI_ITEM = {};
-const KUNCI_SIMPAN_INVENTORY = 'city-animation-inventory-v1';
+// v2: state lama (senter ter-equip otomatis) dibuang agar senter mulai
+// dari tidak ter-equip; state pilihan pemain sesudahnya tetap tersimpan.
+const KUNCI_SIMPAN_INVENTORY = 'city-animation-inventory-v2';
 
 function daftarkanItem(def) {
   if (!def || !def.id || typeof def.buat !== 'function') return null;
@@ -126,7 +130,7 @@ daftarkanItem({
   ikon: '🔦',
   tipe: 'alat',
   slot: 'tangan',
-  deskripsi: 'Senter tangan untuk jalan kaki malam hari. Tombol F untuk equip / nyala-matikan.',
+  deskripsi: 'Senter tangan untuk jalan kaki malam hari. Equip dari inventory, lalu Nyalakan/Matikan (F hanya on/off saat ter-equip).',
   buat: buatItemSenter
 });
 
@@ -171,7 +175,7 @@ function buatSistemInventory(THREE, scene, opsi = {}) {
     if (!def || !state.dimiliki.includes(id)) return false;
     state.equip[def.slot] = id;
     const inst = pastikanInstans(id);
-    if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(state.nyala[id] !== false);
+    if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(state.nyala[id] === true);
     beriTahu();
     return true;
   }
@@ -179,27 +183,32 @@ function buatSistemInventory(THREE, scene, opsi = {}) {
     const id = state.equip[slot];
     if (!id) return false;
     delete state.equip[slot];
-    if (instans[id] && instans[id].grup) instans[id].grup.visible = false;
+    state.nyala[id] = false;
+    if (instans[id]) {
+      if (typeof instans[id].aturNyala === 'function') instans[id].aturNyala(false);
+      if (instans[id].grup) {
+        instans[id].grup.visible = false;
+        if (scene && typeof scene.add === 'function') scene.add(instans[id].grup);
+      }
+    }
     beriTahu();
     return true;
   }
   function aturNyala(id, v) {
+    if (!apakahEquip(id)) return false;
     state.nyala[id] = !!v;
     const inst = instans[id];
     if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(!!v);
     beriTahu();
     return !!v;
   }
-  // F: belum equip -> equip + nyala; equip menyala -> mati; equip mati -> nyala.
+  // On/off saja: item yang belum ter-equip dari inventory tidak akan
+  // ter-equip otomatis (tombol F/HUD tidak memegang senter dari nol).
   function toggleItem(id) {
     const def = REGISTRI_ITEM[id];
     if (!def) return null;
-    if (state.equip[def.slot] !== id) {
-      state.nyala[id] = true;
-      equip(id);
-      return { equip: true, nyala: true };
-    }
-    const baru = !(state.nyala[id] !== false);
+    if (state.equip[def.slot] !== id) return { equip: false, nyala: false };
+    const baru = state.nyala[id] !== true;
     aturNyala(id, baru);
     return { equip: true, nyala: baru };
   }
@@ -208,14 +217,14 @@ function buatSistemInventory(THREE, scene, opsi = {}) {
     return !!def && state.equip[def.slot] === id;
   }
   function apakahNyala(id) {
-    return apakahEquip(id) && state.nyala[id] !== false;
+    return apakahEquip(id) && state.nyala[id] === true;
   }
 
   // Pulihkan equip tersimpan.
   for (const slot of Object.keys(state.equip)) {
     const id = state.equip[slot];
     const inst = pastikanInstans(id);
-    if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(state.nyala[id] !== false);
+    if (inst && typeof inst.aturNyala === 'function') inst.aturNyala(state.nyala[id] === true);
   }
 
   // Posisikan item ter-equip mengikuti pemain jalan kaki.
@@ -271,7 +280,7 @@ function buatUiInventory(inventory, wadah) {
     #hudInventory button { padding:7px 11px; border-radius:999px; border:1px solid rgba(155,231,196,.45);
       background:rgba(17,27,30,.86); color:#f3f7f4; font:700 11.5px system-ui,sans-serif; cursor:pointer; }
     #hudInventory button.aktif { background:rgba(245,166,35,.9); color:#1c1405; border-color:#ffd98e; }
-    #panelInventory { position:absolute; left:12px; bottom:52px; z-index:15; width:230px; padding:10px;
+    #panelInventory { position:absolute; left:12px; bottom:52px; z-index:15; width:270px; padding:10px;
       border-radius:12px; border:1px solid rgba(155,231,196,.4); background:rgba(10,20,24,.94);
       color:#effff8; font:600 12px/1.4 system-ui,sans-serif; }
     #panelInventory[hidden] { display:none; }
@@ -306,7 +315,7 @@ function buatUiInventory(inventory, wadah) {
     const ringkas = inventory.ambilRingkasan();
     const senterNyala = inventory.apakahNyala('senter');
     const senterEquip = inventory.apakahEquip('senter');
-    tombolSenter.textContent = senterNyala ? '🔦 Senter NYALA [F]' : (senterEquip ? '🔦 Senter Mati [F]' : '🔦 Equip Senter [F]');
+    tombolSenter.textContent = senterNyala ? '🔦 Senter NYALA [F]' : (senterEquip ? '🔦 Senter Mati [F]' : '🔦 Senter di Inventory [I]');
     tombolSenter.classList.toggle('aktif', senterNyala);
     tombolSenter.setAttribute('aria-pressed', String(senterNyala));
     panel.innerHTML = '<h3>🎒 INVENTORY</h3>';
@@ -314,19 +323,32 @@ function buatUiInventory(inventory, wadah) {
       const baris = document.createElement('div');
       baris.className = 'barisItemInventory';
       const terEquip = ringkas.equip[def.slot] === def.id;
-      const nyala = terEquip && ringkas.nyala[def.id] !== false;
+      const nyala = terEquip && ringkas.nyala[def.id] === true;
       baris.innerHTML = `<span class="ikonItem">${def.ikon}</span>
         <span class="infoItem">${def.nama}<small>${def.deskripsi || def.tipe}</small></span>`;
-      const tombol = document.createElement('button');
-      tombol.type = 'button';
-      tombol.textContent = nyala ? 'Matikan' : (terEquip ? 'Nyalakan' : 'Equip');
-      tombol.classList.toggle('aktif', nyala);
-      tombol.onclick = () => inventory.toggleItem(def.id);
-      baris.appendChild(tombol);
+      const buatTombol = (teks, aksi, aktif) => {
+        const tombol = document.createElement('button');
+        tombol.type = 'button';
+        tombol.textContent = teks;
+        tombol.classList.toggle('aktif', !!aktif);
+        tombol.onclick = aksi;
+        baris.appendChild(tombol);
+      };
+      if (!terEquip) {
+        buatTombol('Equip', () => inventory.equip(def.id), false);
+      } else {
+        if (def.bisaNyala) buatTombol(nyala ? 'Matikan' : 'Nyalakan', () => inventory.toggleItem(def.id), nyala);
+        buatTombol('Lepas', () => inventory.lepas(def.slot), false);
+      }
       panel.appendChild(baris);
     }
   }
-  tombolSenter.onclick = () => inventory.toggleItem('senter');
+  // HUD senter tidak equip dari nol: belum ter-equip -> buka panel
+  // inventory agar pemain menekan Equip di sana; ter-equip -> on/off.
+  tombolSenter.onclick = () => {
+    if (inventory.apakahEquip('senter')) inventory.toggleItem('senter');
+    else if (panel.hidden) { panel.hidden = false; render(); }
+  };
   tombolPanel.onclick = () => { panel.hidden = !panel.hidden; if (!panel.hidden) render(); };
   inventory.saatBerubah(render);
   render();
