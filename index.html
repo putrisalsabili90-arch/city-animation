@@ -1172,8 +1172,9 @@
 <script src="sistem/sensor.js"></script>
 <script src="sistem/barbershop.js"></script>
 <script src="sistem/medis.js"></script>
-<script src="sistem/jalur_sar.js?v=20270101ag"></script>
-<script src="sistem/tim_sar.js?v=20270101af"></script>
+<script src="sistem/jalur_sar.js?v=20270101ah"></script>
+<script src="sistem/tim_sar.js?v=20270101ag"></script>
+<script src="sistem/pendakian.js?v=20270101a"></script>
 <script src="sistem/pertarungan.js?v=20270101d"></script>
 <script src="sistem/traffic.js?v=20270101l"></script>
 <script src="sistem/pantai.js"></script>
@@ -4366,6 +4367,7 @@
         ? perbaruiMedis(dt, { pijakanDasar: tinggiTanahNyataPeta, pemain: orang, aktor: typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : [], waktu })
         : null;
       if (typeof perbaruiTimSar === 'function') perbaruiTimSar(dt, { waktu });
+      if (typeof perbaruiPendakian === 'function') perbaruiPendakian(dt, { waktu, cuaca, pemain: orang });
 
       if (typeof perbaruiSemuaAI === 'function') {
         perbaruiSemuaAI(dt, {

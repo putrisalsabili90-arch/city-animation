@@ -36,6 +36,19 @@ const SAR_RS_PINTU = { x: 150, z: -92.5 };
 const SAR_RS_HELIPAD = { x: 160, z: -82 };
 
 let _sar = null;
+let _sarLaporanPendaki = null;
+// Dipanggil sistem pendakian saat pendaki tersesat/cedera (sebab-akibat:
+// menyimpang dari jalur / kelelahan / cuaca buruk). Laporan mengantre dan
+// menjadi misi orang_hilang berikutnya dengan titik korban sebenarnya.
+function picuMisiSarPendaki(info) {
+  if (!info || !Number.isFinite(info.x) || !Number.isFinite(info.z)) return false;
+  _sarLaporanPendaki = { x: info.x, z: info.z, sebab: info.sebab || 'tersesat di gunung', nama: info.nama || 'Pendaki' };
+  if (_sar && !_sar.misi) _sar.jeda = Math.min(_sar.jeda, 0.5);
+  return true;
+}
+function _sarTitikKorbanGunung(misi) {
+  return (misi && misi.titikKorban) ? misi.titikKorban : SAR_GUNUNG_KORBAN;
+}
 
 function apakahAktorTimSar(aktor) {
   return !!(_sar && aktor && (_sar.personel.includes(aktor) || _sar.korban === aktor));
@@ -462,8 +475,15 @@ function _sarMulaiMisi(jenis) {
     _sar.korban.visible = true;
     _sar.korban.position.set(SAR_DANAU_KORBAN.x, SAR_MUKA_AIR + 0.35, SAR_DANAU_KORBAN.z);
   } else if (jenis === 'orang_hilang') {
+    if (_sarLaporanPendaki) {
+      misi.titikKorban = { x: _sarLaporanPendaki.x, z: _sarLaporanPendaki.z };
+      misi.sebabKorban = _sarLaporanPendaki.sebab;
+      _sarHud(`🆘 LAPORAN: ${_sarLaporanPendaki.nama} tersesat karena ${_sarLaporanPendaki.sebab} — tim pencari berangkat!`);
+      _sarLaporanPendaki = null;
+    }
+    const tk = _sarTitikKorbanGunung(misi);
     _sar.korban.visible = true;
-    _sar.korban.position.set(SAR_GUNUNG_KORBAN.x, _sarTanah(SAR_GUNUNG_KORBAN.x, SAR_GUNUNG_KORBAN.z), SAR_GUNUNG_KORBAN.z);
+    _sar.korban.position.set(tk.x, _sarTanah(tk.x, tk.z), tk.z);
     _sar.korban.rotation.y = 2.4;
   } else if (jenis === 'evakuasi_udara') {
     _sar.korban.visible = true;
@@ -685,6 +705,11 @@ function _sarNaikMobil(misi, tx, tz, kecepatan, dt, waktu) {
 // Tampilkan visualisasi jalur aktif (garis oranye putus-putus + penanda simpul)
 // selama misi berjalan; hanya dibangun ulang bila rutenya berubah.
 function _sarTampilkanJalur(misi, titik, yTetap) {
+  // Jalur tidak visible ke pemain, cukup internal sistem (pathfinding tetap jalan)
+  if (typeof SAR_TAMPILKAN_JALUR !== 'undefined' && !SAR_TAMPILKAN_JALUR) {
+    if (_sar.visualJalur) _sar.visualJalur.grup.visible = false;
+    return;
+  }
   if (!_sar.visualJalur || typeof perbaruiVisualJalurSar !== 'function') return;
   const kunci = titik.map(t => t.id || `${Math.round(t.x)},${Math.round(t.z)}`).join('>') + '|' + (yTetap || '');
   if (misi.jalurKunci === kunci && _sar.visualJalur.grup.visible) return;
@@ -1071,11 +1096,11 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
     _sarEfekKendaraan(dt, waktu);
     _sar.jeda -= dt;
     if (_sar.jeda <= 0) {
-      let jenis = SAR_JADWAL[_sar.indeksJadwal % SAR_JADWAL.length];
+      let jenis = _sarLaporanPendaki ? 'orang_hilang' : SAR_JADWAL[_sar.indeksJadwal % SAR_JADWAL.length];
       // Evakuasi kecelakaan tidak menabrak misi medis yang sedang berjalan
       if (jenis === 'evakuasi_kecelakaan' && typeof apakahMedisAktif === 'function' && apakahMedisAktif()) {
         jenis = 'patroli';
-      } else {
+      } else if (!_sarLaporanPendaki) {
         _sar.indeksJadwal++;
       }
       _sarMulaiMisi(jenis);
@@ -1404,9 +1429,12 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
         _sarFase(misi, 'menyisir', '🔦 Tim pencari menyisir lereng gunung dengan senter & anjing pelacak');
       }
     } else if (misi.fase === 'menyisir') {
-      // Sapuan zigzag naik lereng menuju titik korban
+      // Menyisir mengikuti jalur pendakian berpenanda (gerbang -> Pos 1-3)
+      // lalu menyimpang ke titik korban sebenarnya
+      const tkSisir = _sarTitikKorbanGunung(misi);
       const titikSisir = [
-        [-222, -222], [-236, -218], [-230, -234], [-244, -230], [SAR_GUNUNG_KORBAN.x + 3, SAR_GUNUNG_KORBAN.z + 2]
+        [-202.8, -202.8], [-208.0, -228.0], [-237.0, -223.6], [-239.1, -246.2],
+        [tkSisir.x + 3, tkSisir.z + 2]
       ];
       const [tx, tz] = titikSisir[Math.min(misi.langkah, titikSisir.length - 1)];
       const sampai = _sarFormasi(tx, tz, 4.6, dt, 'menyisir_senter', waktu);
@@ -1430,10 +1458,11 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
         }
       }
     } else if (misi.fase === 'ditemukan') {
-      _sarFormasi(SAR_GUNUNG_KORBAN.x + 1.6, SAR_GUNUNG_KORBAN.z + 1.6, 3.2, dt, 'jalan', waktu);
+      const tkDitemukan = _sarTitikKorbanGunung(misi);
+      _sarFormasi(tkDitemukan.x + 1.6, tkDitemukan.z + 1.6, 3.2, dt, 'jalan', waktu);
       _sarAnim(P[3], 'pertolongan_pertama', waktu);
       _sarAnim(P[0], 'lapor_radio_ht', waktu);
-      _sar.tandu.position.set(SAR_GUNUNG_KORBAN.x, _sarTanah(SAR_GUNUNG_KORBAN.x, SAR_GUNUNG_KORBAN.z), SAR_GUNUNG_KORBAN.z);
+      _sar.tandu.position.set(tkDitemukan.x, _sarTanah(tkDitemukan.x, tkDitemukan.z), tkDitemukan.z);
       if (t > 6) _sarFase(misi, 'evakuasi', '🛏️ Evakuasi tandu menuruni gunung');
     } else if (misi.fase === 'evakuasi') {
       // Dua personel menggotong tandu, dua mengawal, anjing di depan

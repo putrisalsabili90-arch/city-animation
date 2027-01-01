@@ -810,6 +810,7 @@ function buatBangunan(THREE, grup) {
   if (typeof inisialisasiPedagangKeliling === 'function') inisialisasiPedagangKeliling(THREE, grup, alat.daftarAktor);
   if (typeof inisialisasiWargaKotaAI === 'function') inisialisasiWargaKotaAI(THREE, grup, alat.daftarAktor);
   if (typeof inisialisasiTimSar === 'function') inisialisasiTimSar(THREE, grup, alat.daftarAktor);
+  if (typeof inisialisasiPendakian === 'function') inisialisasiPendakian(THREE, grup, alat.daftarAktor);
 }
 
 // Bangun satu model bangunan terisolasi untuk Etalase Bangunan (tidak mengubah daftar pintu/aktor peta)

@@ -29,6 +29,11 @@ const SAR_SIMUL_DARAT = {
   setapak_gunung2:{ x: -132,  z: -176,   nama: 'Setapak Air Terjun 2' },
   air_terjun:     { x: -167,  z: -185,   nama: 'Air Terjun' },
   kaki_gunung:    { x: -208,  z: -208,   nama: 'Kaki Gunung' },
+  gerbang_pendakian:{ x: -202.8, z: -202.8, nama: 'Gerbang Pendakian' },
+  pos1_pendakian: { x: -208.0, z: -228.0, nama: 'Pos 1 Pendakian' },
+  pos2_pendakian: { x: -237.0, z: -223.6, nama: 'Pos 2 Pendakian' },
+  pos3_pendakian: { x: -239.1, z: -246.2, nama: 'Pos 3 Pendakian' },
+  puncak_gunung:  { x: -262.9, z: -262.9, nama: 'Puncak Gunung Barat' },
   timur_utama:    { x: 200,   z: -8,     nama: 'Jl. Raya Timur x Utama' },
   pasar_utama:    { x: 105,   z: -8,     nama: 'Jl. Raya Pasar x Utama' },
   tengah_utama:   { x: 0,     z: -8,     nama: 'Jl. Raya Tengah x Utama' },
@@ -67,6 +72,9 @@ const SAR_SISI_DARAT = [
   ['simpang_pemakaman', 'jembatan_pemakaman', 'raya'], ['jembatan_pemakaman', 'pemakaman_barat', 'raya'],
   ['perumahan_utara', 'setapak_gunung1', 'setapak'], ['setapak_gunung1', 'setapak_gunung2', 'setapak'],
   ['setapak_gunung2', 'air_terjun', 'setapak'], ['air_terjun', 'kaki_gunung', 'akses'],
+  ['kaki_gunung', 'gerbang_pendakian', 'setapak'], ['gerbang_pendakian', 'pos1_pendakian', 'setapak'],
+  ['pos1_pendakian', 'pos2_pendakian', 'setapak'], ['pos2_pendakian', 'pos3_pendakian', 'setapak'],
+  ['pos3_pendakian', 'puncak_gunung', 'setapak'],
   ['tengah_utama', 'tengah_selatan', 'raya'], ['tengah_selatan', 'selatan_barat', 'raya'],
   ['selatan_barat', 'setapak_danau1', 'setapak'], ['setapak_danau1', 'setapak_danau2', 'setapak'],
   ['setapak_danau2', 'setapak_danau3', 'setapak'], ['setapak_danau3', 'setapak_danau4', 'setapak'],
@@ -173,6 +181,10 @@ function cariJalurSar(asal, tujuan, mode = 'darat') {
   return jalur;
 }
 
+// Jalur SAR TIDAK ditampilkan ke pemain (keputusan user): pathfinding
+// berjalan internal saja. Setapak pendakian fisik di tanah tetap terlihat.
+// Visualisasi pita di bawah dipertahankan untuk debug, dimatikan flag ini.
+const SAR_TAMPILKAN_JALUR = false;
 // Visualisasi jalur aktif: PITA (ribbon) tebal kontinu mengikuti waypoint,
 // bukan Line 1px yang hanya tampil sebagai serpihan tipis. Dua lapis:
 // pita luar oranye gelap lebar 2,4 m + pita dalam kuning terang 1,1 m,
@@ -308,5 +320,5 @@ function perbaruiVisualJalurSar(visual, titik, tinggiTanah, yTetap) {
     }
   }
   for (let i = idxPanah; i < visual.panah.length; i++) visual.panah[i].visible = false;
-  visual.grup.visible = true;
+  visual.grup.visible = SAR_TAMPILKAN_JALUR;
 }
