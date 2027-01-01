@@ -660,18 +660,25 @@ function buatKebunTeh(THREE, grup, opsi) {
   const bolehTanam = opsi.bolehTanam || (() => true);
   const acak = opsi.acak;
   const W = opsi.wilayah || ATURAN_KEBUN_TEH.wilayah;
-  // Posisi LOD mesh kebun HARUS di pusat kebun, bukan origin (0,0):
-  // sistem LOD mengukur jarak kamera ke posisi mesh, dan skala adaptif
-  // autoFps terburuk 0,45 (clamp ambilSkalaJarakLODEfektif) membuat
-  // jarakLOD 340 efektif hanya 153 m < jarak origin ke lokasi Kebun teh
-  // (±179 m), sehingga seluruh kebun ter-cull saat FPS rendah.
-  // Geometri/instance digeser relatif pusat ini agar render tetap sama.
+  // Mesh kebun TIDAK BOLEH ter-cull LOD sama sekali di Peta besar:
+  // seluruh kebun hanya 8 draw call (tanah, 3 varian semak, kartu daun,
+  // batang+tajuk peneduh, boardwalk), jadi penghematan LOD tidak berarti,
+  // sedangkan culling pernah menghilangkan seluruh kebun di lokasi Kebun
+  // teh (jarakLOD 340 dari origin efektif hanya 153 m pada skala adaptif
+  // terburuk 0,45 < jarak origin ke lokasi ±179 m; bahkan setelah posisi
+  // dipusatkan ke tengah kebun, tes browser masih menemukan lapangan
+  // kosong). jarakLOD dibuat sangat besar agar tidak ada skala/preset/
+  // posisi kamera yang bisa menyembunyikannya; frustumCulled juga false
+  // di semua mesh kebun. Posisi mesh tetap di pusat kebun dan
+  // geometri/instance digeser relatif pusat ini agar render tetap sama.
   const PUSAT_KEBUN = { x: (W.xMin + W.xMaks) / 2, z: (W.zMin + W.zMaks) / 2 };
-  const tandaiLOD = (mesh, jarak) => {
+  const tandaiLOD = (mesh) => {
     if (mesh.position && typeof mesh.position.set === 'function') {
       mesh.position.set(PUSAT_KEBUN.x, 0, PUSAT_KEBUN.z);
     }
-    mesh.userData.jarakLOD = jarak;
+    mesh.userData.jarakLOD = 100000;
+    mesh.userData.tanpaCullLOD = true;
+    mesh.frustumCulled = false;
   };
   const polaBaris = opsi.polaBaris || 'kontur';
   const tinggiMin = opsi.tinggiMin !== undefined ? opsi.tinggiMin : 1.1;
@@ -1126,7 +1133,7 @@ function buatKebunTeh(THREE, grup, opsi) {
   const meshTanah = new THREE.Mesh(geoTanah,
     new THREE.MeshLambertMaterial({ vertexColors: true }));
   meshTanah.frustumCulled = false;
-  tandaiLOD(meshTanah, 340);
+  tandaiLOD(meshTanah);
   grup.add(meshTanah);
 
   // --- InstancedMesh semak per varian ---------------------------------------
@@ -1157,7 +1164,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     if (m.instanceMatrix) m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.frustumCulled = false;
-    tandaiLOD(m, 340);
+    tandaiLOD(m);
     grup.add(m);
     totalInstance += daftar.length;
     drawCall++;
@@ -1218,7 +1225,7 @@ function buatKebunTeh(THREE, grup, opsi) {
       if (mKartu.instanceMatrix) mKartu.instanceMatrix.needsUpdate = true;
       if (mKartu.instanceColor) mKartu.instanceColor.needsUpdate = true;
       mKartu.frustumCulled = false;
-      tandaiLOD(mKartu, 240); // LOD: kartu dekat kamera, tapi tidak hilang di dalam kebun
+      tandaiLOD(mKartu);
       grup.add(mKartu);
       drawCall++;
     }
@@ -1296,7 +1303,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     for (const m of [mBatang, mTajuk]) {
       if (m.instanceMatrix) m.instanceMatrix.needsUpdate = true;
       m.frustumCulled = false;
-      tandaiLOD(m, 340);
+      tandaiLOD(m);
       grup.add(m);
       drawCall++;
     }
@@ -1460,7 +1467,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     if (teksturKayu) { matBoardwalk.map = teksturKayu; matBoardwalk.emissiveMap = teksturKayu; }
     const meshBoardwalk = new THREE.Mesh(geoBoardwalk, matBoardwalk);
     meshBoardwalk.frustumCulled = false;
-    tandaiLOD(meshBoardwalk, 340);
+    tandaiLOD(meshBoardwalk);
     grup.add(meshBoardwalk);
     drawCall++;
 

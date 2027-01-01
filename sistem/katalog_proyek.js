@@ -197,6 +197,7 @@ const PETA_FILE_PROPERTI = {
   "perahuSar": "properti/kendaraan/perahu_sar.js",
   "pesawatTerbang": "properti/kendaraan/pesawat_terbang.js",
   "skuterMatic": "properti/kendaraan/skuter_matic.js",
+  "motorCub": "properti/kendaraan/motor_cub.js",
   "ayamPotong": "properti/pasar/ayam_potong.js",
   "berasKarung": "properti/pasar/beras_karung.js",
   "ikanSegar": "properti/pasar/ikan_segar.js",
@@ -1581,6 +1582,11 @@ const DAFTAR_FILE_PROYEK = [
     "path": "properti/kendaraan/skuter_matic.js",
     "kategori": "properti",
     "status": "stabil"
+  },
+  {
+    "path": "properti/kendaraan/motor_cub.js",
+    "kategori": "properti",
+    "status": "baru"
   },
   {
     "path": "properti/pasar/ayam_potong.js",

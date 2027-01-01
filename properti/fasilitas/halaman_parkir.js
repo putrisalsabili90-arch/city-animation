@@ -73,12 +73,12 @@ tambahProperti('halamanParkir', (g, opsi, { THREE, kotak, tabung }) => {
     buatProperti('mobilParkir', THREE, g, { x: 3.6, y: 0.04, z: 3.4, warna: 0xf0f2f4, putarY: Math.PI });
     buatProperti('mobilParkir', THREE, g, { x: 10.8, y: 0.04, z: 3.4, warna: 0xc0392b, putarY: Math.PI });
 
-    // 2 motor sport & 2 skuter matic terparkir rapi di bawah kanopi kiri
+    // 4 motor Cub terparkir rapi di bawah kanopi kiri: merah, hijau, biru, kuning
     const daftarParkirRoda2 = [
-      { jenis: 'motorParkir', warna: 0xd9473f },
-      { jenis: 'skuterMatic', warna: 0xf1f5f9, aksen: 0x2563eb },
-      { jenis: 'motorParkir', warna: 0x2f6fb3 },
-      { jenis: 'skuterMatic', warna: 0x222933, aksen: 0xe67e22 }
+      { jenis: 'motorCub', warna: 0xc1272d },
+      { jenis: 'motorCub', warna: 0x1e7a46 },
+      { jenis: 'motorCub', warna: 0x1d5fa8 },
+      { jenis: 'motorCub', warna: 0xe8a91f }
     ];
     daftarParkirRoda2.forEach((m, idx) => {
       buatProperti(m.jenis, THREE, g, { x: -10.15 + idx * 1.30, y: 0.04, z: 2.5, warna: m.warna, aksen: m.aksen, putarY: Math.PI });

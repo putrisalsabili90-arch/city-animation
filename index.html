@@ -894,7 +894,7 @@
 <script src="dunia/jalan/setapak_hutan_keramat.js"></script>
 <script src="sistem/proporsi.js"></script>
 <script src="sistem/physics.js"></script>
-<script src="sistem/lod.js"></script>
+<script src="sistem/lod.js?v=20270101b"></script>
 <script src="sistem/render_optimasi.js"></script>
 <script src="sistem/material_pbr.js"></script>
 <script src="sistem/water_shader.js"></script>
@@ -978,7 +978,8 @@
 <script src="properti/kendaraan/motor_parkir.js"></script>
 <script src="properti/kendaraan/motor_hansip.js"></script>
 <script src="properti/kendaraan/skuter_matic.js"></script>
-<script src="properti/kendaraan/pesawat_terbang.js"></script>
+<script src="properti/kendaraan/motor_cub.js"></script>
+<script src="properti/kendaraan/pesawat_terbang.js?v=20270101b"></script>
 <script src="properti/kendaraan/helikopter.js"></script>
 <script src="properti/kendaraan/roket.js"></script>
 <script src="properti/fasilitas/rambu_parkir.js"></script>
@@ -1224,11 +1225,11 @@
 <script src="bangunan/pantai.js"></script>
 <script src="bangunan/danau_pemancingan.js"></script>
 <script src="bangunan/hutan_keramat.js"></script>
-<script src="bangunan/bandara.js"></script>
+<script src="bangunan/bandara.js?v=20270101b"></script>
 <script src="bangunan/tpa_sampah.js"></script>
 <script src="bangunan/pabrik_daur_ulang.js"></script>
 <script src="bangunan/insinerator_sampah.js"></script>
-<script src="dunia/kebun_teh.js"></script>
+<script src="dunia/kebun_teh.js?v=20270101b"></script>
 <script src="dunia/alam.js"></script>
 <script src="kamera/kamera.js"></script>
 <script src="kamera/kamera_focus_on_selected_character.js"></script>
@@ -1236,10 +1237,10 @@
 <script src="sistem/vfx.js"></script>
 <script src="sistem/kontrol_terbang_helikopter.js"></script>
 <script src="sistem/kontrol_roket.js"></script>
-<script src="sistem/kontrol_pesawat.js"></script>
+<script src="sistem/kontrol_pesawat.js?v=20270101b"></script>
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
-<script src="sistem/controller.js"></script>
+<script src="sistem/controller.js?v=20270101b"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
@@ -1544,6 +1545,15 @@
   const targetKameraRoket = {
     position: { x: 312, y: 9.6, z: -212 },
     rotation: { y: 0 },
+    scale: { y: 0.01 },
+    userData: {}
+  };
+  // Target kamera proksi pesawat: titik tengah badan (y+3,2) agar seluruh
+  // pesawat 27,4 m + fin ekor 8,4 m muat frame landscape saat taxi, climb,
+  // dan descent, bukan fokus kursi kokpit di hidung yang memotong ekor.
+  const targetKameraPesawat = {
+    position: { x: 228, y: 3.3, z: -278 },
+    rotation: { y: Math.PI / 2 },
     scale: { y: 0.01 },
     userData: {}
   };
@@ -2535,17 +2545,19 @@
       return;
     }
     if (nama === 'pesawat') {
-      // Spawn di samping hidung pesawat di apron bandara (298,-246), hidung
-      // menghadap utara ke runway; titik ambang pintu depan (298,-256,6).
-      namaAdegan = 'Apron Pesawat Bandara';
-      const px = 298, pz = -246, x = 294.6, z = -257.9;
+      // Spawn di samping hidung pesawat yang parkir siap takeoff di
+      // threshold barat runway (228,-278), hidung menghadap timur sejajar
+      // runway; titik ambang pintu depan (238,6,-278), spawn 6,5 m di
+      // selatan ambang dalam jangkauan E dan bebas kolisi sayap/mesin.
+      namaAdegan = 'Runway Pesawat Bandara';
+      const px = 228, pz = -278, x = 238.6, z = -271.5;
       let y = pijakan(x, z);
       if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
       if (y === null || y === undefined || !Number.isFinite(y)) y = 0.2;
       orang.position.set(x, y, z);
       orang.rotation.y = Math.atan2(px - x, pz - z);
       setModeKamera('orbit', {
-        diPeta: true, jarak: 40, tinggi: 0.26,
+        diPeta: true, jarak: 54, tinggi: 0.24,
         sudut: Math.atan2(x - px, z - pz), instan: true
       });
       pilihGerak('diam');
@@ -2857,6 +2869,7 @@
     motorParkir: 'Motor Pengunjung',
     motorHansip: 'Motor Patroli Hansip',
     skuterMatic: 'Skuter Matic',
+    motorCub: 'Motor Cub',
     palangParkir: 'Palang Parkir',
     troli: 'Troli Belanja',
     rambuParkir: 'Rambu Parkir',
@@ -3627,9 +3640,9 @@
         controller.masukMobil(dekat, orang);
         if (pengontrolKamera.state.mode !== 'pov1') {
           const kdDekatNaik = dekat.userData && dekat.userData.kendaraan;
-          // Pesawat: jarak 46 + tinggi 0,30 agar seluruh badan termasuk fin
-          // ekor (tinggi 8,4 m) utuh dalam frame landscape.
-          setModeKamera('ikuti', { diPeta: true, jarak: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? 44 : (kdDekatNaik && kdDekatNaik.jenis === 'pesawat' ? 46 : 10.2), tinggi: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? -0.04 : (kdDekatNaik && kdDekatNaik.jenis === 'pesawat' ? 0.30 : 0.24) });
+          // Pesawat: jarak 58 + tinggi 0,24 dengan target tengah badan agar
+          // seluruh badan termasuk fin ekor utuh dalam frame landscape.
+          setModeKamera('ikuti', { diPeta: true, jarak: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? 44 : (kdDekatNaik && kdDekatNaik.jenis === 'pesawat' ? 58 : 10.2), tinggi: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? -0.04 : (kdDekatNaik && kdDekatNaik.jenis === 'pesawat' ? 0.24 : 0.24) });
         }
         perbaruiStatusPreview();
         perbaruiUiKolisi();
@@ -4825,6 +4838,15 @@
           targetKameraRoket.rotation.y = orang ? (orang.rotation.y || 0) : 0;
           karakterKameraAkhir = targetKameraRoket;
           gerakKameraAkhir = 'diam'; // sudut bebas, tidak dipaksa ke belakang roket
+        } else if (diPeta && kdRoketCam && kdRoketCam.jenis === 'pesawat' && mRoketCam.position
+          && pengontrolKamera.state.mode !== 'pov1') {
+          const tengahPesawat = new THREE.Vector3(0, 3.2, -1.0);
+          if (mRoketCam.quaternion) tengahPesawat.applyQuaternion(mRoketCam.quaternion);
+          targetKameraPesawat.position.x = mRoketCam.position.x + tengahPesawat.x;
+          targetKameraPesawat.position.y = mRoketCam.position.y + tengahPesawat.y;
+          targetKameraPesawat.position.z = mRoketCam.position.z + tengahPesawat.z;
+          targetKameraPesawat.rotation.y = mRoketCam.rotation ? (mRoketCam.rotation.y || 0) : 0;
+          karakterKameraAkhir = targetKameraPesawat;
         } else if (diPeta && orang && karakterUntukKamera === orang
           && pengontrolKamera.state.mode === 'orbit'
           && Math.hypot(orang.position.x - 312, orang.position.z + 212) < 16) {

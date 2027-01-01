@@ -89,6 +89,7 @@ const TIPE_PROPERTI = {
   motorParkir: 'kendaraan',
   motorHansip: 'kendaraan',
   skuterMatic: 'kendaraan',
+  motorCub: 'kendaraan',
   pesawatTerbang: 'kendaraan',
 
   rambuParkir: 'fasilitas',

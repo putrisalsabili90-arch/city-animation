@@ -215,20 +215,58 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
     ];
     if (sisi < 0) seksi.reverse();
     airfoilSayap(seksi, bahanSayap);
-    // Winglet melengkung meruncing: profil extrude swept dengan ujung miring
-    // membulat, bukan balok persegi. Sumbu bentuk X = z lokal, Y = tinggi.
-    const bentukWinglet = new THREE.Shape();
-    bentukWinglet.moveTo(0.62, 0);
-    bentukWinglet.quadraticCurveTo(0.30, 0.75, -0.05, 1.38);
-    bentukWinglet.quadraticCurveTo(-0.22, 1.52, -0.42, 1.44);
-    bentukWinglet.quadraticCurveTo(-0.58, 0.80, -0.62, 0);
-    bentukWinglet.lineTo(0.62, 0);
-    const geoWinglet = new THREE.ExtrudeGeometry(bentukWinglet,
-      { depth: 0.09, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 2 });
-    const winglet = pasang(geoWinglet, bahanLivery);
-    winglet.rotation.y = -Math.PI / 2;
-    winglet.rotation.x = sisi * 0.10; // cant keluar halus
-    winglet.position.set(sisi * 12.18, 2.98, -3.28);
+    // Winglet blended: loft airfoil vertikal yang menyatu dari ujung sayap,
+    // menyapu ke belakang, meruncing, dan miring keluar (cant) makin ke atas
+    // — bukan slab persegi tegak. Seksi [y, xPusat, chord, zDepan, tebalRel].
+    const seksiWinglet = [
+      [2.92, sisi * 11.95, 1.30, -2.62, 0.085],
+      [3.35, sisi * 12.18, 1.12, -2.86, 0.080],
+      [3.85, sisi * 12.38, 0.88, -3.14, 0.075],
+      [4.30, sisi * 12.55, 0.62, -3.42, 0.070],
+      [4.58, sisi * 12.66, 0.38, -3.62, 0.065],
+      [4.72, sisi * 12.71, 0.16, -3.74, 0.060]
+    ];
+    {
+      const profilW = [];
+      const NW = 8;
+      for (let i = 0; i <= NW; i++) {
+        const t = i / NW;
+        profilW.push([t, 5 * (0.2969 * Math.sqrt(t) - 0.1260 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1015 * t ** 4)]);
+      }
+      for (let i = NW - 1; i >= 1; i--) {
+        const t = i / NW;
+        profilW.push([t, -5 * (0.2969 * Math.sqrt(t) - 0.1260 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1015 * t ** 4) * 0.72]);
+      }
+      const vertsW = [], idxW = [];
+      for (const [yW, xW, chordW, zDepanW, tebalW] of seksiWinglet) {
+        for (const [t, h] of profilW) {
+          vertsW.push(xW + sisi * h * tebalW * chordW, yW, zDepanW - t * chordW);
+        }
+      }
+      const PW = profilW.length;
+      for (let i = 0; i < seksiWinglet.length - 1; i++) {
+        for (let j = 0; j < PW; j++) {
+          const a = i * PW + j, b = a + PW;
+          const a2 = i * PW + (j + 1) % PW, b2 = (i + 1) * PW + (j + 1) % PW;
+          if (sisi > 0) idxW.push(a, b, a2, b, b2, a2);
+          else idxW.push(a, a2, b, b, a2, b2);
+        }
+      }
+      // Tutup ujung atas winglet.
+      const pusatW = vertsW.length / 3;
+      const [yU, xU, chordU, zU] = seksiWinglet[seksiWinglet.length - 1];
+      vertsW.push(xU, yU + 0.03, zU - chordU * 0.4);
+      const awalU = (seksiWinglet.length - 1) * PW;
+      for (let j = 0; j < PW; j++) {
+        const a = awalU + j, b = awalU + (j + 1) % PW;
+        if (sisi > 0) idxW.push(pusatW, a, b); else idxW.push(pusatW, b, a);
+      }
+      const geoWinglet = new THREE.BufferGeometry();
+      geoWinglet.setAttribute('position', new THREE.Float32BufferAttribute(vertsW, 3));
+      geoWinglet.setIndex(idxW);
+      geoWinglet.computeVertexNormals();
+      pasang(geoWinglet, bahanLivery);
+    }
     // Flap (dalam) & aileron (luar) di trailing edge, grup pivot untuk animasi.
     const buatPermukaan = (grup, x0, x1, zEngsel, y) => {
       grup.position.set(0, y, zEngsel);
@@ -297,7 +335,7 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
   for (const sisi of [-1, 1]) {
     // Nacelle utuh di bawah sayap: diturunkan & dimajukan agar intake di
     // depan leading edge dan badan nacelle tidak terpotong sayap.
-    const mx = sisi * 4.35, my = 1.24, mz = 2.45;
+    const mx = sisi * 4.35, my = 1.12, mz = 2.65;
     // Nacelle loft membulat: profil radius sepanjang z.
     const profilMesin = [[-1.55, 0.52], [-1.25, 0.68], [-0.6, 0.78], [0.4, 0.84], [1.15, 0.86], [1.55, 0.80], [1.72, 0.66]];
     const verts = [], idx = [], SEG = 22;
@@ -344,18 +382,22 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
     exhaust.position.set(mx, my, mz - 1.28);
     const cincinExhaust = pasang(new THREE.TorusGeometry(0.50, 0.07, 8, 22), bahanLogam);
     cincinExhaust.position.set(mx, my, mz - 1.52);
-    // Pylon berprofil airfoil miring dari atas nacelle masuk ke sayap.
+    // Pylon vertikal ramping berprofil airfoil: hanya penghubung tegak
+    // dari atas nacelle ke underside sayap, tepi atas di belakang leading
+    // edge sayap (z<0,97 di x=4,35) agar tidak menembus/duduk di atas
+    // sayap dan tidak terbaca strut diagonal. Warna terang warna badan.
+    // Sumbu bentuk X = z lokal relatif mz, Y = tinggi dari my+0,38.
     const bentukPylon = new THREE.Shape();
-    bentukPylon.moveTo(1.05, 0);
-    bentukPylon.quadraticCurveTo(0.55, 0.62, -0.15, 0.95);
-    bentukPylon.lineTo(-1.55, 0.95);
-    bentukPylon.quadraticCurveTo(-1.35, 0.35, -1.15, 0);
-    bentukPylon.lineTo(1.05, 0);
+    bentukPylon.moveTo(-0.35, 0);            // depan bawah (z=2,30, di nacelle)
+    bentukPylon.quadraticCurveTo(-1.05, 0.38, -1.72, 0.72); // depan atas z=0,93
+    bentukPylon.lineTo(-2.55, 0.78);         // tepi atas masuk underside sayap
+    bentukPylon.quadraticCurveTo(-2.30, 0.30, -2.05, 0);    // belakang bawah z=0,60
+    bentukPylon.lineTo(-0.35, 0);
     const geoPylon = new THREE.ExtrudeGeometry(bentukPylon,
-      { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
-    const pylon = pasang(geoPylon, bahanSayap);
+      { depth: 0.13, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 });
+    const pylon = pasang(geoPylon, bahanBadan);
     pylon.rotation.y = -Math.PI / 2;
-    pylon.position.set(mx + 0.08, my + 0.55, mz - 0.15);
+    pylon.position.set(mx + 0.065, my + 0.38, mz);
     // Stripe livery nacelle.
     const stripe = pasang(new THREE.TorusGeometry(0.845, 0.055, 8, 26), bahanLivery);
     stripe.position.set(mx, my, mz + 0.55);
@@ -437,8 +479,8 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
       { x: -3.0, z: -0.55, w: 3.8, d: 4.1, yMin: 1.50, yMax: 3.30 },
       { x: -6.6, z: -1.80, w: 3.8, d: 3.1, yMin: 1.75, yMax: 3.45 },
       { x: -10.1, z: -2.95, w: 3.6, d: 2.0, yMin: 1.95, yMax: 3.65 },
-      { x: 4.35, z: 2.45, w: 1.85, d: 3.7, yMin: 0.30, yMax: 2.20 },
-      { x: -4.35, z: 2.45, w: 1.85, d: 3.7, yMin: 0.30, yMax: 2.20 },
+      { x: 4.35, z: 2.65, w: 1.85, d: 3.7, yMin: 0.20, yMax: 2.05 },
+      { x: -4.35, z: 2.65, w: 1.85, d: 3.7, yMin: 0.20, yMax: 2.05 },
       { x: 2.6, z: -11.55, w: 4.8, d: 2.2, yMin: 3.65, yMax: 4.65 },
       { x: -2.6, z: -11.55, w: 4.8, d: 2.2, yMin: 3.65, yMax: 4.65 }
     ],

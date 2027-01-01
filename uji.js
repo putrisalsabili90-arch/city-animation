@@ -58,7 +58,7 @@ const daftarFileRekursif = dir => {
   }
   return hasil.sort();
 };
-const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0]); // abaikan query cache-bust ?v=...
 const fileAkar = fs.readdirSync('.').filter(f => f.endsWith('.js') && f !== 'uji.js');
 if (fileAkar.length) throw new Error('masih ada file .js tercampur di akar proyek: ' + fileAkar.join(', '));
 for (const folder of ['karakter', 'gaya_rambut', 'properti', 'bangunan', 'animasi', 'face_rig', 'dunia', 'kamera', 'sistem']) {

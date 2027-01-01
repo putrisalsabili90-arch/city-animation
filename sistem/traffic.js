@@ -358,6 +358,26 @@ function inisialisasiTrafficAI(THREE, grup, opsi = {}) {
       titik: [{ x: 125, z: -8 }, { x: 280, z: -8 }, { x: 200, z: -8 }, { x: 200, z: 135 }, { x: 0, z: 135 }, { x: 0, z: -8 }]
     },
     {
+      nama: 'Cub Merah Keliling Pasar',
+      prop: 'motorCub', jenis: 'skuter', warna: 0xc1272d, lajur: 'kanan', kec: 11.4,
+      titik: [{ x: 60, z: -8 }, { x: 200, z: -8 }, { x: 200, z: 135 }, { x: 0, z: 135 }, { x: 0, z: -8 }]
+    },
+    {
+      nama: 'Cub Hijau Antar Kota',
+      prop: 'motorCub', jenis: 'skuter', warna: 0x1e7a46, lajur: 'kanan', kec: 11.0,
+      titik: [{ x: 105, z: -140 }, { x: 0, z: -140 }, { x: 0, z: -8 }, { x: 105, z: -8 }]
+    },
+    {
+      nama: 'Cub Biru Rute Selatan',
+      prop: 'motorCub', jenis: 'skuter', warna: 0x1d5fa8, lajur: 'kanan', kec: 11.8,
+      titik: [{ x: 200, z: 135 }, { x: 200, z: -8 }, { x: 0, z: -8 }, { x: 0, z: 135 }]
+    },
+    {
+      nama: 'Cub Kuning Rute Utara',
+      prop: 'motorCub', jenis: 'skuter', warna: 0xe8a91f, lajur: 'kanan', kec: 10.8,
+      titik: [{ x: 0, z: -140 }, { x: 200, z: -140 }, { x: 200, z: -8 }, { x: 105, z: -8 }, { x: 105, z: -140 }]
+    },
+    {
       nama: 'Motor Harian Barat',
       prop: 'motorParkir', jenis: 'motor', warna: 0x7c3aed, lajur: 'kanan', kec: 13.6,
       titik: [{ x: 35, z: -8 }, { x: 190, z: -8 }, { x: 105, z: -8 }, { x: 105, z: -140 }, { x: 0, z: -140 }, { x: 0, z: -8 }]

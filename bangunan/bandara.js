@@ -234,10 +234,17 @@ tambahBangunan({
       kotak(g, 28, 0.10, 28, 0x475569, 0, 0.05, 0);
       kotak(g, 0.32, 0.02, 20, 0xfacc15, 0, 0.115, 0);
       if (typeof buatProperti === 'function') {
-        // Hidung menghadap utara (-Z) ke runway z=-278: taxi lurus lalu belok
-        // sejajar runway. Bentang sayap x 286..310, badan z -259,7..-232,3,
-        // bebas dari helipad (256,-246), totem (270,-244), pad roket (312,-212).
-        buatProperti('pesawatTerbang', THREE, g, { x: 0, y: 0.11, z: 0, putarY: Math.PI, tanpaLOD: modeEtalase });
+        // Parkir SIAP TAKEOFF di threshold barat runway (228,-278), hidung
+        // menghadap timur (+X) sejajar runway z=-278: throttle langsung
+        // menggelinding lurus di runway tanpa taxi alignment melintasi
+        // runway ke laut. Ekor x±214,4 di threshold, hidung x±241,7,
+        // bentang sayap z -290,4..-265,6. Di etalase tetap di tengah unit.
+        // Lokal terhadap unit apron (298,-246): (-70,-32).
+        if (modeEtalase) {
+          buatProperti('pesawatTerbang', THREE, g, { x: 0, y: 0.11, z: 0, putarY: Math.PI / 2, tanpaLOD: true });
+        } else {
+          buatProperti('pesawatTerbang', THREE, g, { x: -70, y: 0.11, z: -32, putarY: Math.PI / 2 });
+        }
       }
       if (!modeEtalase && typeof buatKarakter === 'function' && typeof DAFTAR_TOKOH !== 'undefined') {
         const spawn = (nm, label, lx, lz, ry, gerak) => {

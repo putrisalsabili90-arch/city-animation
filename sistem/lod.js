@@ -52,7 +52,7 @@ const ATURAN_LOD = {
     sapuBarbershop: 65, ranjangPasien: 145, mejaResepsionis: 155, kursiStandby: 145,
     cangkirKopi: 55, kemoceng: 52, rakSepatuMasjid: 95,
     // Kendaraan
-    motorParkir: 155, skuterMatic: 155, motorHansip: 190, mobilParkir: 320, mobilAmbulan: 320,
+    motorParkir: 155, skuterMatic: 155, motorCub: 155, motorHansip: 190, mobilParkir: 320, mobilAmbulan: 320,
     mobilPolisi: 320, mobilPolisiLaluLintas: 320, mobilPemadam: 320, mobilMolen: 320, trukSampah: 320, perahuSar: 240, pesawatTerbang: 320,
     // Fasilitas & Parkir (eksisting + baru)
     rambuParkir: 155, halamanParkir: 300, parkiranBarbershop: 260, plangJalan: 165,
@@ -377,6 +377,7 @@ function buatPengelolaLOD() {
           wx: pos.wx,
           wz: pos.wz,
           jarak: node.userData.jarakLOD,
+          tanpaCull: !!node.userData.tanpaCullLOD,
           adalahInterior: !!node.userData.grupInteriorLOD,
           adalahBangunan: !!node.userData.adalahBangunanPeta,
           namaBangunan: node.userData.namaBangunan || '',
@@ -418,7 +419,9 @@ function buatPengelolaLOD() {
     for (let i = 0; i < entri.length; i++) {
       const item = entri[i];
       let harusTampil = true;
-      if (!paksaPenuh) {
+      if (item.tanpaCull) {
+        harusTampil = true; // mesh besar sedikit draw call (mis. kebun teh): tidak pernah di-cull
+      } else if (!paksaPenuh) {
         if (item.adalahBangunan && adalahOverview) {
           harusTampil = true;
         } else {
