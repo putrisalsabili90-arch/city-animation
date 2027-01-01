@@ -194,6 +194,8 @@ const PETA_FILE_PROPERTI = {
   "mobilPolisiLaluLintas": "properti/kendaraan/mobil_polisi_lalulintas.js",
   "motorHansip": "properti/kendaraan/motor_hansip.js",
   "motorParkir": "properti/kendaraan/motor_parkir.js",
+  "mobilSar": "properti/kendaraan/mobil_sar.js",
+  "helikopterSar": "properti/kendaraan/helikopter_sar.js",
   "perahuSar": "properti/kendaraan/perahu_sar.js",
   "pesawatTerbang": "properti/kendaraan/pesawat_terbang.js",
   "skuterMatic": "properti/kendaraan/skuter_matic.js",

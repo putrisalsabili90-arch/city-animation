@@ -53,7 +53,7 @@ const ATURAN_LOD = {
     cangkirKopi: 55, kemoceng: 52, rakSepatuMasjid: 95,
     // Kendaraan
     motorParkir: 155, skuterMatic: 155, motorCub: 155, motorHansip: 190, mobilParkir: 320, mobilAmbulan: 320,
-    mobilPolisi: 320, mobilPolisiLaluLintas: 320, mobilPemadam: 320, mobilMolen: 320, trukSampah: 320, perahuSar: 240, pesawatTerbang: 320,
+    mobilPolisi: 320, mobilPolisiLaluLintas: 320, mobilPemadam: 320, mobilMolen: 320, trukSampah: 320, mobilSar: 320, helikopterSar: 340, perahuSar: 280, pesawatTerbang: 320,
     // Fasilitas & Parkir (eksisting + baru)
     rambuParkir: 155, halamanParkir: 300, parkiranBarbershop: 260, plangJalan: 165,
     posterRambut: 90, hiasanDinding: 90, tumpukanRambut: 65, bankRambut: 120,

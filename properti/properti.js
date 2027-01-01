@@ -85,6 +85,8 @@ const TIPE_PROPERTI = {
   mobilPolisi: 'kendaraan',
   mobilPolisiLaluLintas: 'kendaraan',
   mobilPemadam: 'kendaraan',
+  mobilSar: 'kendaraan',
+  helikopterSar: 'kendaraan',
   perahuSar: 'kendaraan',
   motorParkir: 'kendaraan',
   motorHansip: 'kendaraan',

@@ -151,6 +151,16 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   }
   if (!perahu) { perahu = new THREE.Group(); grupDunia.add(perahu); }
   const posPerahuAwal = { x: perahu.position.x, y: perahu.position.y, z: perahu.position.z, ry: perahu.rotation.y };
+  // Kendaraan SAR baru: mobil double cabin di apron + helikopter di helipad posko
+  let mobilSar = null, heliSar = null;
+  if (typeof buatProperti === 'function') {
+    mobilSar = buatProperti('mobilSar', THREE, grupDunia, { x: SAR_APRON.x + 9, y: 0.14, z: SAR_APRON.z - 4, tanpaLOD: true });
+    heliSar = buatProperti('helikopterSar', THREE, grupDunia, { x: SAR_POSKO.x - 16, y: 0.14, z: SAR_POSKO.z + 12, tanpaLOD: true });
+  }
+  if (!mobilSar) { mobilSar = new THREE.Group(); grupDunia.add(mobilSar); }
+  if (!heliSar) { heliSar = new THREE.Group(); grupDunia.add(heliSar); }
+  const posMobilAwal = { x: mobilSar.position.x, y: mobilSar.position.y, z: mobilSar.position.z, ry: mobilSar.rotation.y };
+  const posHeliAwal = { x: heliSar.position.x, y: heliSar.position.y, z: heliSar.position.z, ry: heliSar.rotation.y };
 
   // Tandu evakuasi: rangka + kain oranye + tali pengikat
   const tandu = new THREE.Group();
@@ -215,20 +225,21 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
 
   _sar = {
     THREE, grupDunia, personel, korban, anjing, kakiAnjing, perahu, posPerahuAwal,
-    tandu, posTanduAwal, pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor,
+    tandu, posTanduAwal, mobilSar, heliSar, posMobilAwal, posHeliAwal, pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor,
     posSiaga, misi: null, jeda: 18, indeksJadwal: 0, totalMisi: 0, waktu: 0
   };
   return _sar;
 }
 
-const SAR_JADWAL = ['patroli', 'tenggelam', 'latihan_tali', 'orang_hilang', 'evakuasi_kecelakaan'];
+const SAR_JADWAL = ['patroli', 'tenggelam', 'latihan_tali', 'orang_hilang', 'evakuasi_udara', 'evakuasi_kecelakaan'];
 const SAR_JUDUL = {
   siaga: '🛟 Tim SAR siaga — briefing & cek peralatan di posko',
   patroli: '🛟 Tim SAR patroli keliling posko & helipad',
   tenggelam: '🆘 LAPORAN: orang tenggelam di Danau — Tim SAR berangkat!',
   latihan_tali: '🧗 Tim SAR latihan tali & rappelling di menara pantau',
   orang_hilang: '🆘 LAPORAN: pendaki hilang di Gunung — tim pencari berangkat!',
-  evakuasi_kecelakaan: '🆘 LAPORAN: korban kecelakaan — Tim SAR evakuasi dengan tandu!'
+  evakuasi_kecelakaan: '🆘 LAPORAN: korban kecelakaan — Tim SAR evakuasi dengan tandu!',
+  evakuasi_udara: '🚁 LAPORAN: korban di gunung — Helikopter SAR evakuasi hoist!'
 };
 
 function _sarHud(teks) { if (_sar && _sar.hud) _sar.hud.textContent = teks; }
@@ -254,6 +265,9 @@ function _sarMulaiMisi(jenis) {
     _sar.korban.visible = true;
     _sar.korban.position.set(SAR_GUNUNG_KORBAN.x, _sarTanah(SAR_GUNUNG_KORBAN.x, SAR_GUNUNG_KORBAN.z), SAR_GUNUNG_KORBAN.z);
     _sar.korban.rotation.y = 2.4;
+  } else if (jenis === 'evakuasi_udara') {
+    _sar.korban.visible = true;
+    _sar.korban.position.set(SAR_GUNUNG_KORBAN.x, _sarTanah(SAR_GUNUNG_KORBAN.x, SAR_GUNUNG_KORBAN.z), SAR_GUNUNG_KORBAN.z);
   } else if (jenis === 'evakuasi_kecelakaan') {
     _sar.korban.visible = true;
     _sar.korban.position.set(SAR_TITIK_KECELAKAAN.x, _sarTanah(SAR_TITIK_KECELAKAAN.x, SAR_TITIK_KECELAKAAN.z), SAR_TITIK_KECELAKAAN.z);
@@ -269,6 +283,11 @@ function _sarSelesaiMisi(teks) {
   _sarSembunyiPeralatan();
   _sar.perahu.position.set(_sar.posPerahuAwal.x, _sar.posPerahuAwal.y, _sar.posPerahuAwal.z);
   _sar.perahu.rotation.set(0, _sar.posPerahuAwal.ry, 0);
+  _sar.mobilSar.position.set(_sar.posMobilAwal.x, _sar.posMobilAwal.y, _sar.posMobilAwal.z);
+  _sar.mobilSar.rotation.set(0, _sar.posMobilAwal.ry, 0);
+  _sar.heliSar.position.set(_sar.posHeliAwal.x, _sar.posHeliAwal.y, _sar.posHeliAwal.z);
+  _sar.heliSar.rotation.set(0, _sar.posHeliAwal.ry, 0);
+  _sarAturStrobo(false);
   _sar.tandu.position.set(_sar.posTanduAwal.x, _sar.posTanduAwal.y, _sar.posTanduAwal.z);
   _sar.tandu.rotation.set(0, 0, 0);
   _sarHud(teks || SAR_JUDUL.siaga);
@@ -356,6 +375,57 @@ function _sarKorbanDiTandu() {
   _sar.korban.rotation.y = _sar.tandu.rotation.y;
 }
 
+function _sarAturStrobo(aktif) {
+  const m = _sar.mobilSar && _sar.mobilSar.userData.mobilSar;
+  if (m && m.aturStrobo) m.aturStrobo(aktif);
+  const p = _sar.perahu && _sar.perahu.userData.kendaraan;
+  if (p && p.aturStrobo) p.aturStrobo(aktif);
+}
+function _sarEfekKendaraan(dt, waktu) {
+  const m = _sar.mobilSar && _sar.mobilSar.userData.mobilSar;
+  if (m && m.perbaruiStrobo) m.perbaruiStrobo(waktu);
+  const kdP = _sar.perahu && _sar.perahu.userData.kendaraan;
+  if (kdP) {
+    if (kdP.perbaruiStrobo) kdP.perbaruiStrobo(waktu);
+    const kec = Math.abs(kdP.kecepatan || 0) || (_sar.misi && _sar.misi.jenis === 'tenggelam' ? 8 : 0);
+    if (kdP.aturWake) kdP.aturWake(kec);
+    if (kdP.perbaruiWake) kdP.perbaruiWake(dt, kec);
+  }
+  const kdH = _sar.heliSar && _sar.heliSar.userData.kendaraan;
+  if (kdH && (_sar.misi && _sar.misi.jenis === 'evakuasi_udara')) {
+    kdH.kecepatanRotor = Math.min(30, (kdH.kecepatanRotor || 0) + dt * 14);
+    if (kdH.rotorMain) kdH.rotorMain.rotation.y += dt * kdH.kecepatanRotor;
+    if (kdH.rotorTail) kdH.rotorTail.rotation.z += dt * kdH.kecepatanRotor * 1.3;
+    const kedip = Math.sin(waktu * 9) > 0.55;
+    for (const st of [...(kdH.strobo || []), ...(kdH.beacon || [])]) {
+      if (st.bahan && st.bahan.emissive) st.bahan.emissive.setHex(kedip ? (st.warna || 0xffffff) : 0x111111);
+    }
+  }
+}
+// Tim naik Mobil SAR berangkat/kembali misi darat; true bila sampai tujuan
+function _sarNaikMobil(misi, tx, tz, kecepatan, dt, waktu) {
+  if (!misi.naikMobil) {
+    const naik = _sarFormasi(_sar.mobilSar.position.x + 2.2, _sar.mobilSar.position.z, 6.5, dt, 'lari', waktu);
+    if (!naik) return false;
+    misi.naikMobil = true;
+    _sarAturStrobo(true);
+  }
+  const sampai = _sarGerak(_sar.mobilSar, tx, tz, kecepatan, dt, 'tanah');
+  const ry = _sar.mobilSar.rotation.y;
+  const duduk = [[0.52, 0.72], [-0.52, 0.72], [0.52, -0.55], [-0.52, -0.55]];
+  _sar.personel.forEach((ak, i) => {
+    const [ox, oz] = duduk[i];
+    ak.position.set(
+      _sar.mobilSar.position.x + ox * Math.cos(ry) + oz * Math.sin(ry),
+      _sar.mobilSar.position.y + 0.55,
+      _sar.mobilSar.position.z - ox * Math.sin(ry) + oz * Math.cos(ry));
+    ak.rotation.y = ry;
+    _sarAnim(ak, i === 0 ? 'kemudi_perahu' : 'diam', waktu + i * 0.3);
+  });
+  _sar.anjing.position.set(_sar.mobilSar.position.x, _sar.mobilSar.position.y + 0.75, _sar.mobilSar.position.z - 1.9 * Math.cos(ry));
+  if (sampai) { misi.naikMobil = false; }
+  return sampai;
+}
 function perbaruiTimSar(dt = 0.016, opsi = {}) {
   if (!_sar) return null;
   const waktu = Number.isFinite(opsi.waktu) ? opsi.waktu : (_sar.waktu += dt);
@@ -369,6 +439,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarAnim(ak, i === 0 ? 'briefing_sar' : (i === 1 ? 'lapor_radio_ht' : 'pantau_sar'), waktu + i * 0.43);
     });
     _sarAnjingIkutTim(dt, waktu);
+    _sarEfekKendaraan(dt, waktu);
     _sar.jeda -= dt;
     if (_sar.jeda <= 0) {
       let jenis = SAR_JADWAL[_sar.indeksJadwal % SAR_JADWAL.length];
@@ -513,7 +584,8 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
   else if (misi.jenis === 'orang_hilang') {
     _sarAnim(_sar.korban, misi.fase === 'evakuasi' || misi.fase === 'kembali' ? 'terkapar_tandu' : 'lambai', waktu);
     if (misi.fase === 'berangkat') {
-      if (_sarFormasi(SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z, 13, dt, 'lari', waktu)) {
+      if (_sarNaikMobil(misi, SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z, 26, dt, waktu)) {
+        _sarAturStrobo(false);
         _sarFase(misi, 'menyisir', '🔦 Tim pencari menyisir lereng gunung dengan senter & anjing pelacak');
       }
     } else if (misi.fase === 'menyisir') {
@@ -563,8 +635,59 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       if (sampaiA && sampaiB) _sarFase(misi, 'kembali', '✅ Pendaki terevakuasi — Tim SAR kembali ke posko');
     } else if (misi.fase === 'kembali') {
       _sar.korban.visible = false;
-      if (_sarFormasi(SAR_APRON.x, SAR_APRON.z, 13, dt, 'lari', waktu)) {
+      if (_sarNaikMobil(misi, _sar.posMobilAwal.x, _sar.posMobilAwal.z, 26, dt, waktu)) {
         _sarSelesaiMisi('✅ Misi pencarian gunung selesai — siaga kembali');
+      }
+    }
+  }
+
+  else if (misi.jenis === 'evakuasi_udara') {
+    const heli = _sar.heliSar, kdH = heli.userData.kendaraan || {};
+    const hoverY = _sarTanah(SAR_GUNUNG_KORBAN.x, SAR_GUNUNG_KORBAN.z) + 16;
+    _sarAnim(_sar.korban, misi.fase === 'hoist_naik' || misi.fase === 'pulang' ? 'terkapar_tandu' : 'lambai', waktu);
+    if (misi.fase === 'berangkat') {
+      if (_sarFormasi(heli.position.x + 3, heli.position.z, 6.5, dt, 'lari', waktu)) {
+        if (kdH.aturSearchlight) kdH.aturSearchlight(true);
+        if (kdH.aturPintuGeser) kdH.aturPintuGeser(1);
+        _sarFase(misi, 'terbang', '🚁 Helikopter SAR lepas landas menuju gunung');
+      }
+    } else if (misi.fase === 'terbang') {
+      heli.position.y += (hoverY - heli.position.y) * Math.min(1, dt * 0.5);
+      const sampai = _sarGerak(heli, SAR_GUNUNG_KORBAN.x + 2, SAR_GUNUNG_KORBAN.z, 30, dt, heli.position.y);
+      P.forEach((ak, i) => {
+        ak.position.set(heli.position.x + (i % 2 ? 0.5 : -0.5), heli.position.y + 0.7, heli.position.z + (i < 2 ? 0.5 : -0.8));
+        ak.rotation.y = heli.rotation.y;
+        _sarAnim(ak, i === 0 ? 'kemudi_perahu' : 'lapor_radio_ht', waktu + i * 0.3);
+      });
+      if (sampai && Math.abs(heli.position.y - hoverY) < 1.5) _sarFase(misi, 'hoist_turun', '🪢 Tandu hoist diturunkan ke korban');
+    } else if (misi.fase === 'hoist_turun') {
+      const p = Math.min(1, t / 7);
+      if (kdH.aturHoist) kdH.aturHoist(p);
+      _sarAnim(P[1], 'angkat_korban_air', waktu);
+      if (p >= 1) _sarFase(misi, 'hoist_naik', '🪢 Korban diangkat dengan hoist ke helikopter');
+    } else if (misi.fase === 'hoist_naik') {
+      const p = Math.max(0, 1 - t / 7);
+      if (kdH.aturHoist) kdH.aturHoist(p);
+      _sar.korban.position.set(heli.position.x + 1.6, heli.position.y + 1.7 - p * 7.5, heli.position.z);
+      _sarAnim(P[1], 'angkat_korban_air', waktu);
+      _sarAnim(P[3], 'pertolongan_pertama', waktu);
+      if (p <= 0) _sarFase(misi, 'pulang', '🚁 Korban di kabin — helikopter kembali ke posko');
+    } else if (misi.fase === 'pulang') {
+      const sampai = _sarGerak(heli, _sar.posHeliAwal.x, _sar.posHeliAwal.z, 30, dt, Math.max(heli.position.y, 14));
+      _sar.korban.position.set(heli.position.x, heli.position.y + 0.9, heli.position.z - 0.6);
+      P.forEach((ak, i) => {
+        ak.position.set(heli.position.x + (i % 2 ? 0.5 : -0.5), heli.position.y + 0.7, heli.position.z + (i < 2 ? 0.5 : -0.8));
+        ak.rotation.y = heli.rotation.y;
+        _sarAnim(ak, i === 0 ? 'kemudi_perahu' : 'pertolongan_pertama', waktu + i * 0.3);
+      });
+      if (sampai) _sarFase(misi, 'mendarat', '🚁 Helikopter SAR mendarat di helipad posko');
+    } else if (misi.fase === 'mendarat') {
+      heli.position.y += (_sar.posHeliAwal.y - heli.position.y) * Math.min(1, dt * 0.8);
+      if (Math.abs(heli.position.y - _sar.posHeliAwal.y) < 0.15) {
+        if (kdH.aturSearchlight) kdH.aturSearchlight(false);
+        if (kdH.aturPintuGeser) kdH.aturPintuGeser(0);
+        kdH.kecepatanRotor = 0;
+        _sarSelesaiMisi('✅ Evakuasi udara selesai — siaga kembali');
       }
     }
   }
@@ -572,7 +695,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
   else if (misi.jenis === 'evakuasi_kecelakaan') {
     _sarAnim(_sar.korban, misi.fase === 'berangkat' ? 'terkapar_pingsan' : 'terkapar_tandu', waktu);
     if (misi.fase === 'berangkat') {
-      if (_sarFormasi(SAR_TITIK_KECELAKAAN.x + 2, SAR_TITIK_KECELAKAAN.z + 1.6, 7.5, dt, 'lari', waktu)) {
+      if (_sarNaikMobil(misi, SAR_TITIK_KECELAKAAN.x + 4, SAR_TITIK_KECELAKAAN.z + 2, 24, dt, waktu)) { _sarAturStrobo(false);
         _sar.tandu.position.set(SAR_TITIK_KECELAKAAN.x, _sarTanah(SAR_TITIK_KECELAKAAN.x, SAR_TITIK_KECELAKAAN.z), SAR_TITIK_KECELAKAAN.z);
         _sarFase(misi, 'angkat', '⛑️ Korban kecelakaan diangkat ke tandu');
       }
@@ -601,12 +724,13 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       if (t > 5) _sarFase(misi, 'kembali', '✅ Korban terserah ke ambulans — kembali siaga');
     } else if (misi.fase === 'kembali') {
       _sar.korban.visible = false;
-      if (_sarFormasi(SAR_APRON.x, SAR_APRON.z, 7.5, dt, 'lari', waktu)) {
+      if (_sarNaikMobil(misi, _sar.posMobilAwal.x, _sar.posMobilAwal.z, 24, dt, waktu)) {
         _sarSelesaiMisi('✅ Evakuasi kecelakaan selesai — siaga kembali');
       }
     }
   }
 
   _sarAnjingIkutTim(dt, waktu);
+  _sarEfekKendaraan(dt, waktu);
   return { status: misi.jenis, fase: misi.fase, totalMisi: _sar.totalMisi };
 }
