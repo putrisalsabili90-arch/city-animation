@@ -128,18 +128,18 @@ tambahBangunan({
     const marmer = 0xf4f4f6;
 
     // 1. Lantai papan kayu hangat bersih beralur + karpet tengah merah klasik
-    kotak(g, b.w - 0.2, 0.1, b.d - 0.2, 0x7c5a3c, 0, 0.05, 0);
+    kotak(g, b.w - 0.2, 0.08, b.d - 0.2, 0x7c5a3c, 0, 0.04, 0); // permukaan lantai tepat y=0,10 sama dengan kaki kursi & tukang cukur
     for (let ix = -8.25; ix <= 8.25; ix += 1.1) {
       const terang = Math.round((ix + 8.25) / 1.1) % 2 === 0;
-      kotak(g, 1.04, 0.016, b.d - 0.5, terang ? 0xa67c52 : 0x8f6844, ix, 0.104, 0);
+      kotak(g, 1.04, 0.016, b.d - 0.5, terang ? 0xa67c52 : 0x8f6844, ix, 0.092, 0);
     }
     for (let iz = -4.4; iz <= 4.4; iz += 2.2) {
-      kotak(g, b.w - 0.6, 0.018, 0.05, 0x6e4f33, 0, 0.106, iz); // sambungan papan
+      kotak(g, b.w - 0.6, 0.018, 0.05, 0x6e4f33, 0, 0.094, iz); // sambungan papan
     }
-    kotak(g, 7.6, 0.022, 5.6, 0x8c2f2f, 0.4, 0.112, -0.3); // karpet tengah
-    kotak(g, 7.0, 0.024, 5.0, 0xa83a34, 0.4, 0.113, -0.3);
-    kotak(g, 6.2, 0.026, 4.2, 0x8c2f2f, 0.4, 0.114, -0.3);
-    kotak(g, lp - 0.4, 0.025, 1.2, 0x1e293b, 0, 0.112, b.d / 2 - 1.0); // keset pintu masuk
+    kotak(g, 7.6, 0.022, 5.6, 0x8c2f2f, 0.4, 0.098, -0.3); // karpet tengah
+    kotak(g, 7.0, 0.024, 5.0, 0xa83a34, 0.4, 0.099, -0.3);
+    kotak(g, 6.2, 0.026, 4.2, 0x8c2f2f, 0.4, 0.100, -0.3);
+    kotak(g, lp - 0.4, 0.025, 1.2, 0x1e293b, 0, 0.098, b.d / 2 - 1.0); // keset pintu masuk
 
     // 2. Dinding bersih krem, panel bawah hijau tua klasik, lis kuningan & garis aksen merah
     const panelBawah = 0x1f4d3f;
