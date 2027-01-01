@@ -1,9 +1,10 @@
 // Kontrol dan dinamika penerbangan roket (fisika sungguhan, skala game).
-// Space harus DITAHAN sejak hitung mundur 3 detik sampai lepas landas;
-// melepas Space selama hitung mundur membatalkan peluncuran, melepasnya
-// kapan pun setelah lepas landas mematikan mesin (throttle 0). Ketukan
-// singkat tidak pernah mengunci throttle. Di udara W/S mengatur throttle
-// manual, A/D miring roll,
+// SPACE bisa ditahan fisik ATAU ditekan berulang: selama hitung mundur
+// tekanan SPACE terakhir boleh berjarak maksimal 1,2 detik, di udara thrust
+// SPACE aktif selama tekanan terakhir <0,8 detik lalu. Berhenti menekan
+// membatalkan hitung mundur / mematikan mesin, jadi ketukan tunggal tidak
+// pernah mengunci throttle. W/S mengatur throttle manual juga di landasan
+// (melewati 65% memulai peluncuran tanpa SPACE), A/D miring roll,
 // panah atas/bawah miring pitch, Shift parasut manual, R reset setelah mendarat/crash.
 //
 // Model (dibangun terpisah) menyediakan roket.userData.kendaraan dengan ref visual:
@@ -26,6 +27,11 @@
   var KECEPATAN_VERTIKAL_LEMBUT = 165;
   var PARASUT_OTOMATIS_ALT = 260;
   var PARASUT_OTOMATIS_VY = 12;
+  var JEDA_TEKNAN_SPACE_HITUNG = 1.2; // detik: jarak tekanan SPACE maks selama hitung mundur
+  var JEDA_TEKNAN_SPACE_UDARA = 0.8;  // detik: thrust SPACE mati bila tekanan terakhir lebih lama
+  var AMBANG_THROTTLE_LUNCUR = 0.65;  // throttle manual di landasan melewati ini = meluncur
+  var LOMPAT_THROTTLE_TEKNAN = 0.12;  // tambahan throttle per tekanan W/S (tekan berulang terasa)
+  var LAJU_THROTTLE_MANUAL = 0.5;     // throttle/detik selama W/S ditahan
 
   function jepit(nilai, min, maks) {
     return Math.max(min, Math.min(maks, nilai));
@@ -195,6 +201,12 @@
       kd.yCrashDasar = null;
       kd.guncangan = 0;
       kd.luncurSebelumnya = false;
+      kd.naikSebelumnya = false;
+      kd.turunSebelumnya = false;
+      kd.sejakTekananSpace = Infinity;
+      kd.abaikanTekananSpace = false;
+      kd.hitungMundurManual = false;
+      kd.jumlahTekananTerakhir = { space: null, naik: null, turun: null };
       kd.throttleManualAktif = false;
       kd.resetSebelumnya = false;
       kd.pesanSementara = null;
@@ -344,6 +356,9 @@
       kd.throttle = 0;
       kd.throttleEfektif = 0;
       kd.throttleManualAktif = false;
+      kd.sejakTekananSpace = Infinity;
+      kd.abaikanTekananSpace = false;
+      kd.hitungMundurManual = false;
       kd.bahanBakar = 100;
       kd.fase = 'landasan';
       kd.tahapTerpisah = false;
@@ -401,6 +416,9 @@
       kd.throttle = 0;
       kd.throttleEfektif = 0;
       kd.throttleManualAktif = false;
+      kd.sejakTekananSpace = Infinity;
+      kd.abaikanTekananSpace = false;
+      kd.hitungMundurManual = false;
       kd.parasutTerbuka = false;
       kd.guncangan = 1;
       kd.pesanSementara = null;
@@ -415,6 +433,9 @@
       kd.throttle = 0;
       kd.throttleEfektif = 0;
       kd.throttleManualAktif = false;
+      kd.sejakTekananSpace = Infinity;
+      kd.abaikanTekananSpace = false;
+      kd.hitungMundurManual = false;
       kd.parasutTerbuka = false;
       kd.guncangan = Math.max(kd.guncangan, 0.25);
       kd.asapMendarat = 1;
@@ -454,7 +475,7 @@
       if (kd.fase === 'hitungMundur') targetAsap = kd.asapVisual; // diatur fase hitung mundur
       else if (kd.fase === 'crash') targetAsap = Math.max(0, 1 - kd.waktuCrash / 2.2);
       else if (kd.asapMendarat > 0) targetAsap = kd.asapMendarat * 0.55;
-      else if (kd.throttleEfektif > 0 && alt < 25) {
+      else if (kd.throttleEfektif > 0 && alt < 25 && kd.fase !== 'landasan' && kd.fase !== 'mendarat') {
         targetAsap = kd.throttleEfektif * jepit(1 - alt / 25, 0, 1);
       }
       if (kd.fase !== 'hitungMundur') {
@@ -493,10 +514,11 @@
       switch (kd.fase) {
         case 'landasan':
           return kd.bahanBakar > 0
-            ? 'Di landasan — tahan [Space] untuk luncur'
+            ? 'Di landasan — tahan/tekan berulang [Space] atau [W] throttle >65% untuk luncur'
             : 'Bahan bakar kosong — [R] reset';
         case 'hitungMundur':
-          return 'Hitung mundur… ' + Math.max(1, Math.ceil(kd.hitungMundur)) + ' — tahan SPACE';
+          return 'Hitung mundur… ' + Math.max(1, Math.ceil(kd.hitungMundur)) +
+            (kd.hitungMundurManual ? ' — throttle manual' : ' — tahan/tekan berulang SPACE');
         case 'meluncur':
           return 'Meluncur — W/S throttle, A/D miring';
         case 'atmosfer':
@@ -551,10 +573,73 @@
 
       var luncur = !!input.luncur;
       var reset = !!input.reset;
+      var naikManual = !!input.throttleNaik;
+      var turunManual = !!input.throttleTurun;
       var luncurBaru = luncur && !kd.luncurSebelumnya;
       var resetBaru = reset && !kd.resetSebelumnya;
       var miringSamping = jepit(angka(input.miringSamping, 0), -1, 1);
       var miringDepan = jepit(angka(input.miringDepan, 0), -1, 1);
+
+      // Tekanan tombol yang terjadi di antara frame (keydown+keyup cepat dari
+      // otomasi browser) diteruskan controller sebagai penghitung tekanan;
+      // tanpa penghitung, tepi naik boolean dipakai (simulasi Node langsung).
+      function deltaTekanan(nama, penghitung, tepiNaik) {
+        if (Number.isFinite(penghitung)) {
+          if (kd.jumlahTekananTerakhir[nama] === null) {
+            kd.jumlahTekananTerakhir[nama] = penghitung;
+            return 0;
+          }
+          var delta = Math.max(0, penghitung - kd.jumlahTekananTerakhir[nama]);
+          kd.jumlahTekananTerakhir[nama] = penghitung;
+          return delta;
+        }
+        return tepiNaik ? 1 : 0;
+      }
+      var tekananSpaceBaru = deltaTekanan('space', input.jumlahTekananSpace, luncurBaru);
+      var tekananNaikBaru = deltaTekanan('naik', input.jumlahTekananNaik, naikManual && !kd.naikSebelumnya);
+      var tekananTurunBaru = deltaTekanan('turun', input.jumlahTekananTurun, turunManual && !kd.turunSebelumnya);
+
+      // Umur tekanan SPACE terakhir: ditahan fisik / tekanan baru = 0;
+      // tekanan berulang menyegarkan; berhenti menekan membuat umur tumbuh
+      // melewati jendela hitung mundur (1,2 dtk) lalu jendela udara (0,8 dtk).
+      if (luncur || tekananSpaceBaru > 0) {
+        kd.sejakTekananSpace = 0;
+        kd.abaikanTekananSpace = false;
+      } else if (input.umurTekananSpace === Infinity) {
+        // Controller mengirim Infinity saat SPACE fisik lama dilepas / blur:
+        // potong seketika seperti perilaku tahan-fisik sebelumnya.
+        kd.sejakTekananSpace = Infinity;
+      } else {
+        kd.sejakTekananSpace += langkah;
+        if (Number.isFinite(input.umurTekananSpace) && !kd.abaikanTekananSpace) {
+          kd.sejakTekananSpace = Math.min(kd.sejakTekananSpace, Math.max(0, input.umurTekananSpace));
+        }
+      }
+      // Tekanan S baru tanpa SPACE ditahan = niat manual memotong thrust SPACE
+      // yang masih dalam jendela tekanan; S sesudahnya mengatur throttle manual.
+      if (tekananTurunBaru > 0 && !luncur) {
+        kd.abaikanTekananSpace = true;
+        kd.sejakTekananSpace = Infinity;
+      }
+      var tekananSpaceHitung = kd.sejakTekananSpace <= JEDA_TEKNAN_SPACE_HITUNG;
+      var tekananSpaceUdara = kd.sejakTekananSpace <= JEDA_TEKNAN_SPACE_UDARA;
+
+      function sesuaikanThrottleManual() {
+        if (tekananNaikBaru > 0 || tekananTurunBaru > 0 || naikManual || turunManual) {
+          kd.throttleManualAktif = true;
+        }
+        if (tekananNaikBaru > 0) kd.throttle += LOMPAT_THROTTLE_TEKNAN * tekananNaikBaru;
+        if (tekananTurunBaru > 0) kd.throttle -= LOMPAT_THROTTLE_TEKNAN * tekananTurunBaru;
+        if (naikManual) kd.throttle += LAJU_THROTTLE_MANUAL * langkah;
+        if (turunManual) kd.throttle -= LAJU_THROTTLE_MANUAL * langkah;
+        kd.throttle = jepit(kd.throttle, 0, 1);
+      }
+      function catatInputSebelumnya() {
+        kd.luncurSebelumnya = luncur;
+        kd.naikSebelumnya = naikManual;
+        kd.turunSebelumnya = turunManual;
+        kd.resetSebelumnya = reset;
+      }
 
       if (kd.pesanTimer > 0) kd.pesanTimer = Math.max(0, kd.pesanTimer - langkah);
       kd.guncangan = Math.max(0, kd.guncangan - langkah * 1.4);
@@ -562,8 +647,7 @@
       // Reset hanya dari mendarat/crash/landasan, edge-trigger.
       if (resetBaru && (kd.fase === 'mendarat' || kd.fase === 'crash' || kd.fase === 'landasan')) {
         resetRoket(roket, kd);
-        kd.luncurSebelumnya = luncur;
-        kd.resetSebelumnya = reset;
+        catatInputSebelumnya();
         perbaruiVisual(roket, kd, langkah, 0);
         return buatStatus(roket, kd, dasar);
       }
@@ -577,36 +661,57 @@
 
       if (kd.fase === 'landasan' || kd.fase === 'mendarat') {
         kd.vx = 0; kd.vy = 0; kd.vz = 0;
-        kd.throttleEfektif = 0;
+        // W/S bekerja di landasan juga: throttle manual terlihat di HUD dan
+        // melewati ambang memulai peluncuran tanpa SPACE.
+        if (kd.bahanBakar > 0 && !kd.parasutTerbuka) sesuaikanThrottleManual();
+        else kd.throttle = 0;
+        kd.throttleEfektif = kd.throttle;
         // Tegak kembali perlahan setelah mendarat miring sedikit.
         var fTegak = Math.min(1, langkah * 3);
         kd.miringX += (0 - kd.miringX) * fTegak;
         kd.miringZ += (0 - kd.miringZ) * fTegak;
         if (roket.rotation) { roket.rotation.x = kd.miringX; roket.rotation.z = kd.miringZ; }
-        if (luncurBaru && kd.bahanBakar > 0) {
+        var mulaiSpace = (luncurBaru || tekananSpaceBaru > 0) && kd.bahanBakar > 0;
+        var mulaiManual = !mulaiSpace && kd.bahanBakar > 0 && kd.throttle > AMBANG_THROTTLE_LUNCUR;
+        if (mulaiSpace || mulaiManual) {
           kd.fase = 'hitungMundur';
+          kd.hitungMundurManual = mulaiManual;
           kd.hitungMundur = 3;
           kd.sudahTerbang = false;
           kd.waktuTerbang = 0;
           kd.ketinggianMaks = 0;
         }
       } else if (kd.fase === 'hitungMundur') {
-        if (!luncur) {
-          // SPACE dilepas selama hitung mundur: peluncuran dibatalkan,
-          // mesin/api/asap mati, kembali ke landasan. Ketukan singkat
-          // tidak boleh meluncurkan apalagi mengunci throttle 100%.
+        // W/S tetap bisa mengatur throttle manual selama hitung mundur;
+        // melewati ambang mengambil alih hitung mundur jadi mode manual.
+        if (kd.bahanBakar > 0) sesuaikanThrottleManual();
+        if (!kd.hitungMundurManual && kd.throttle > AMBANG_THROTTLE_LUNCUR) {
+          kd.hitungMundurManual = true;
+        }
+        if (luncur || tekananSpaceBaru > 0) kd.hitungMundurManual = false;
+        var hitungBerlanjut = kd.hitungMundurManual
+          ? kd.throttle > AMBANG_THROTTLE_LUNCUR
+          : tekananSpaceHitung;
+        if (!hitungBerlanjut) {
+          // Tekanan SPACE berhenti >1,2 detik (ketukan tunggal termasuk),
+          // SPACE fisik dilepas, atau throttle manual diturunkan S sampai
+          // <=65%: peluncuran batal, tidak ada throttle yang mengunci.
+          var batalManual = kd.hitungMundurManual;
           kd.fase = 'landasan';
           kd.hitungMundur = 0;
-          kd.throttle = 0;
-          kd.throttleEfektif = 0;
-          kd.throttleManualAktif = false;
+          kd.hitungMundurManual = false;
+          if (!kd.throttleManualAktif) kd.throttle = 0;
+          kd.throttleEfektif = kd.throttle;
+          kd.abaikanTekananSpace = true;
+          kd.sejakTekananSpace = Infinity;
           // apiVisual/asapVisual dibiarkan memudar lewat perbaruiVisual.
           kd.guncangan = 0;
-          pesanSementara(kd, 'Peluncuran dibatalkan — tahan SPACE untuk luncur', 3);
+          pesanSementara(kd, batalManual
+            ? 'Peluncuran dibatalkan — throttle manual di bawah 65%'
+            : 'Peluncuran dibatalkan — tahan SPACE untuk luncur', 3);
           perbaruiBooster(kd, langkah, dasar);
           perbaruiVisual(roket, kd, langkah, alt);
-          kd.luncurSebelumnya = luncur;
-          kd.resetSebelumnya = reset;
+          catatInputSebelumnya();
           return buatStatus(roket, kd, dasar);
         }
         kd.hitungMundur -= langkah;
@@ -617,8 +722,14 @@
         kd.guncangan = Math.max(kd.guncangan, 0.25 + 0.6 * progres);
         if (kd.hitungMundur <= 0) {
           kd.fase = 'meluncur';
-          kd.throttle = 1;
-          kd.throttleEfektif = kd.bahanBakar > 0 ? 1 : 0;
+          if (kd.hitungMundurManual) {
+            kd.throttleManualAktif = true;
+          } else {
+            kd.throttle = 1;
+            kd.throttleManualAktif = false;
+          }
+          kd.hitungMundurManual = false;
+          kd.throttleEfektif = kd.bahanBakar > 0 ? kd.throttle : 0;
           kd.waktuTerbang = 0;
           kd.guncangan = 1;
           pesanSementara(kd, 'Lepas landas!', 2.5);
@@ -655,20 +766,19 @@
           kd.throttle = 0;
           kd.throttleEfektif = 0;
           kd.throttleManualAktif = false;
-        } else if (luncur) {
+        } else if (tekananSpaceUdara) {
+          // Ditahan fisik atau ditekan berulang (tekanan terakhir <0,8 detik).
           kd.throttle = 1;
           kd.throttleManualAktif = false;
           kd.throttleEfektif = kd.bahanBakar > 0 ? 1 : 0;
         } else {
-          // SPACE tidak ditahan (keyup ATAU watchdog keydown berulang yang
-          // berhenti) = throttle latch dari SPACE diputus ke 0 setiap frame.
-          // Hanya input manual W/S baru setelah pelepasan yang boleh
-          // menghidupkan throttle lagi; tanpa itu tetap 0, termasuk bila
-          // SPACE sudah dilepas selama hitung mundur sebelum lepas landas.
-          if (input.throttleNaik || input.throttleTurun) kd.throttleManualAktif = true;
-          if (!kd.throttleManualAktif) kd.throttle = 0;
-          if (input.throttleNaik) kd.throttle = jepit(kd.throttle + 0.5 * langkah, 0, 1);
-          if (input.throttleTurun) kd.throttle = jepit(kd.throttle - 0.5 * langkah, 0, 1);
+          // Berhenti menekan SPACE >0,8 detik = throttle SPACE diputus ke 0.
+          // Hanya input manual W/S yang boleh menghidupkan throttle lagi.
+          if (!kd.throttleManualAktif &&
+              !(tekananNaikBaru > 0 || tekananTurunBaru > 0 || naikManual || turunManual)) {
+            kd.throttle = 0;
+          }
+          sesuaikanThrottleManual();
           kd.throttleEfektif = kd.bahanBakar > 0 ? kd.throttle : 0;
         }
 
@@ -829,8 +939,7 @@
       alt = Math.max(0, roket.position.y - dasar);
       perbaruiVisual(roket, kd, langkah, alt);
 
-      kd.luncurSebelumnya = luncur;
-      kd.resetSebelumnya = reset;
+      catatInputSebelumnya();
       return buatStatus(roket, kd, dasar);
     }
 
