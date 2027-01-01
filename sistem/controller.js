@@ -854,6 +854,10 @@ function buatControllerKarakter(opsi = {}) {
       const kd = m && m.userData && m.userData.kendaraan;
       if (!m || !kd || kd.tidakKendarai || !m.position) continue;
       let d = Math.hypot(m.position.x - posisi.x, m.position.z - posisi.z);
+      if (kd.titikMasuk) {
+        const pm = _posLokalMobil(m, kd.titikMasuk.x || 0, 0, kd.titikMasuk.z || 0);
+        d = Math.min(d, Math.hypot(pm.x - posisi.x, pm.z - posisi.z));
+      }
       if (typeof kd.ambangZ === 'number' && Math.abs(kd.ambangZ) > 0.4) {
         const pk = _posLokalMobil(m, 0, 0, kd.ambangZ);
         d = Math.min(d, Math.hypot(pk.x - posisi.x, pk.z - posisi.z));

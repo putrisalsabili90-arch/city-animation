@@ -193,10 +193,11 @@ tambahAnimasi('duduk_skuter', (s, t = 0) => {
   s.pinggul.rotation.z = miring * 0.42;
   s.badan.rotation.set(0.16 + wheelie * 0.36, 0, miring * 0.22);
   s.kepala.rotation.set(-0.10 - wheelie * 0.24, 0, -miring * 0.22);
-  s.kakiKiri.paha.rotation.set(-1.14 - wheelie * 0.08, 0, 0.10);
-  s.kakiKiri.lutut.rotation.x = 1.24;
-  s.kakiKanan.paha.rotation.set(-1.14 - wheelie * 0.08, 0, -0.10);
-  s.kakiKanan.lutut.rotation.x = 1.24;
+  // Kaki rapat di dek kaki step-through (bukan mengangkang ke footpeg samping).
+  s.kakiKiri.paha.rotation.set(-1.18 - wheelie * 0.08, 0, 0.03);
+  s.kakiKiri.lutut.rotation.x = 1.32;
+  s.kakiKanan.paha.rotation.set(-1.18 - wheelie * 0.08, 0, -0.03);
+  s.kakiKanan.lutut.rotation.x = 1.32;
   // Lengan lebih lurus menjulur ke depan agar tangan benar-benar mencapai grip
   // stang Cub/skuter (bahu lebih maju, siku hampir lurus, bukan menekuk pendek).
   s.lenganKiri.bahu.rotation.set(-1.10 - wheelie * 0.12, 0, 0.10);

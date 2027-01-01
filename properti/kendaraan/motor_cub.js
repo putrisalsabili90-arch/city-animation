@@ -14,6 +14,125 @@ const WARNA_MOTOR_CUB = [
   { nama: 'kuning', hex: 0xe8a91f }
 ];
 
+
+// --- Integrasi GLB procedural (assets/motor_cub.glb, tools/buat_cub_glb.py) ---
+// Model digambar ulang sebagai GLB dengan node bernama (RodaDepan,
+// RodaBelakang, Kemudi, Bodi, Jok, Mesin, Knalpot, ...). Instans dibangun
+// procedural dulu sebagai fallback; begitu GLB termuat, visual procedural
+// disembunyikan dan node GLB dipasang ke kerangka kontrak kendaraan yang
+// sama (porosWheelie/bodi/porosKemudi/roda spin/standar), jadi NPC parkir
+// dan traffic tetap bekerja. Warna bodi = material "Bodi" diganti per instans.
+const _instansCubGLB = [];
+let _modelCubGLB = null;
+let _janjiCubGLB = null;
+
+function _meshPertamaGLB(node) {
+  let hasil = null;
+  if (node && typeof node.traverse === 'function') {
+    node.traverse((o) => { if (!hasil && o.isMesh) hasil = o; });
+  }
+  return hasil;
+}
+
+function _terapkanCubGLB(inst) {
+  if (inst.terpasang || !_modelCubGLB) return;
+  const salinan = _modelCubGLB.buatSalinan(inst.cat);
+  const N = salinan.node;
+  if (!N.Bodi || !N.Kemudi || !N.RodaDepan || !N.RodaBelakang) return;
+  const kd = inst.g.userData.kendaraan;
+  // Sembunyikan visual procedural, pertahankan efek (api, halo, sorot, plat).
+  const pertahankan = new Set([inst.apiTurbo, inst.pendarRem,
+    inst.sorotDepan, inst.platCub]);
+  [inst.bodi, inst.forkAtasGrup, inst.wadahDepan, inst.lenganAyun,
+   inst.standar].forEach((grup) => {
+    if (grup && typeof grup.traverse === 'function') {
+      grup.traverse((o) => {
+        if (o.isMesh && !pertahankan.has(o)) o.visible = false;
+      });
+    }
+  });
+  // Node bodi: geometri GLB sudah dalam koordinat kendaraan (tanah y=0).
+  ['Bodi', 'LegShield', 'Jok', 'Mesin', 'Knalpot', 'RakBelakang',
+   'DetailBuritan', 'StandarTengah'].forEach((nama) => {
+    if (N[nama]) inst.bodi.add(N[nama]);
+  });
+  if (N.LampuRem) {
+    inst.bodi.add(N.LampuRem);
+    const meshRem = _meshPertamaGLB(N.LampuRem);
+    // Material lampu rem adalah primitif MerahLampuBelakang di node itu.
+    let meshMerah = null;
+    N.LampuRem.traverse((o) => {
+      if (o.isMesh && o.material && o.material.name === 'MerahLampuBelakang') {
+        meshMerah = o;
+      }
+    });
+    if (meshMerah || meshRem) kd.lampuRem = [meshMerah || meshRem];
+  }
+  if (N.PegasBelakang) {
+    inst.bodi.add(N.PegasBelakang);
+    kd.suspensi.pegasBelakang = N.PegasBelakang;
+  }
+  if (N.Standar) {
+    N.Standar.position.set(0, 0, 0);
+    inst.standar.add(N.Standar);
+  }
+  if (N.LenganAyun) {
+    N.LenganAyun.position.set(0, 0, 0);
+    inst.lenganAyun.add(N.LenganAyun);
+  }
+  // Roda: node GLB jadi grup spin kontrak (putaran sumbu X).
+  const pasangRoda = (nodeGLB, induk, indeks) => {
+    if (!nodeGLB) return;
+    const lama = kd.rodaSemua[indeks] && kd.rodaSemua[indeks].spin;
+    nodeGLB.position.set(0, 0, 0);
+    if (lama && lama.rotation) nodeGLB.rotation.x = lama.rotation.x;
+    induk.add(nodeGLB);
+    if (kd.rodaSemua[indeks]) kd.rodaSemua[indeks].spin = nodeGLB;
+  };
+  pasangRoda(N.RodaBelakang, inst.lenganAyun, 1);
+  // Kemudi: ForkBawah ikut wadah roda, KepalaKemudi ikut fork atas suspensi.
+  if (N.ForkBawah) {
+    N.ForkBawah.position.set(0, -inst.radiusRoda, 0);
+    inst.wadahDepan.add(N.ForkBawah);
+  }
+  pasangRoda(N.RodaDepan, inst.wadahDepan, 0);
+  if (N.KepalaKemudi) inst.forkAtasGrup.add(N.KepalaKemudi);
+  if (N.LampuDepan) {
+    let meshLampu = null;
+    N.LampuDepan.traverse((o) => {
+      if (o.isMesh && o.material && o.material.name === 'KacaLampu') {
+        meshLampu = o;
+      }
+    });
+    if (meshLampu) kd.lampuDepan = [meshLampu];
+  }
+  inst.terpasang = true;
+  inst.g.userData.motorCub.glb = true;
+  inst.g.userData.motorCub.nodeGLB = N;
+}
+
+function _daftarCubGLB(inst) {
+  _instansCubGLB.push(inst);
+  if (_modelCubGLB) {
+    _terapkanCubGLB(inst);
+    return;
+  }
+  if (_janjiCubGLB) return;
+  if (typeof muatModelGLB !== 'function' || typeof fetch !== 'function') return;
+  _janjiCubGLB = muatModelGLB(inst.THREE,
+    'assets/motor_cub.glb?v=20270101f')
+    .then((model) => {
+      _modelCubGLB = model;
+      _instansCubGLB.forEach(_terapkanCubGLB);
+    })
+    .catch((err) => {
+      // Fallback procedural tetap tampil.
+      if (typeof console !== 'undefined') {
+        console.warn('Motor Cub GLB gagal dimuat, pakai procedural:', err);
+      }
+    });
+}
+
 const _geoMotorCubCache = new WeakMap();
 
 function _ambilGeometriMotorCub(THREE) {
@@ -451,4 +570,8 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     rollJatuh: 0,
     turbo: false
   };
+  _daftarCubGLB({
+    THREE, g, cat, bodi, forkAtasGrup, wadahDepan, lenganAyun, standar,
+    radiusRoda, apiTurbo, pendarRem, sorotDepan, platCub, terpasang: false
+  });
 }, { tipe: 'kendaraan' });

@@ -2844,6 +2844,21 @@ const DAFTAR_FILE_PROYEK = [
     "status": "baru"
   },
   {
+    "path": "sistem/glb_loader.js",
+    "kategori": "sistem",
+    "status": "baru"
+  },
+  {
+    "path": "assets/motor_cub.glb",
+    "kategori": "aset",
+    "status": "baru"
+  },
+  {
+    "path": "tools/buat_cub_glb.py",
+    "kategori": "tools",
+    "status": "baru"
+  },
+  {
     "path": "sistem/traffic.js",
     "kategori": "sistem",
     "status": "upgrade"
