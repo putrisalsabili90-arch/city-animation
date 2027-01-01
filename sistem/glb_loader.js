@@ -1,7 +1,10 @@
 // Loader GLB minimal (binary glTF 2.0) karena vendor three tidak membawa
 // GLTFLoader. Mendukung: buffer BIN, accessor posisi/normal/uv/indeks,
-// material PBR (baseColorFactor, metallic, roughness, emissive, doubleSided),
+// material PBR (baseColorFactor, baseColorTexture embedded dari bufferView,
+// metallic, roughness, emissive, doubleSided), sampler wrap/filter,
 // node dengan translation/rotation(quaternion)/scale/matrix.
+// Varian warna tekstur: material bernama "TeksturC70_0X_<warna>" dipilih
+// per instans oleh buatSalinan(hex) (merah/hijau/biru/kuning).
 // API:
 //   uraiGLB(arrayBuffer, THREE) -> { scene, node: {nama: Object3D},
 //                                    buatSalinan(warnaBodiHex) }
@@ -50,6 +53,68 @@ function uraiGLB(arrayBuffer, THREE) {
     return { nilai: nilai.slice(), nKomp, count: acc.count };
   };
 
+  // Tekstur embedded: image dari bufferView -> Blob URL -> Image.
+  const buatTekstur = (indeksTekstur) => {
+    const defTekstur = (gltf.textures || [])[indeksTekstur];
+    if (!defTekstur) return null;
+    const defGambar = (gltf.images || [])[defTekstur.source];
+    if (!defGambar || defGambar.bufferView === undefined) return null;
+    const bv = gltf.bufferViews[defGambar.bufferView];
+    const mulai = bv.byteOffset || 0;
+    const bytes = new Uint8Array(bin, mulai, bv.byteLength);
+    let tekstur = null;
+    if (typeof THREE.Texture === 'function') {
+      tekstur = new THREE.Texture();
+    } else if (typeof THREE.DataTexture === 'function') {
+      tekstur = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+    }
+    if (!tekstur) return null;
+    tekstur.name = defGambar.name || ('tekstur' + indeksTekstur);
+    tekstur.userData = {
+      mimeType: defGambar.mimeType || '',
+      byteLength: bv.byteLength,
+      embedded: true
+    };
+    // UV glTF berorigin kiri-atas: jangan flip.
+    tekstur.flipY = false;
+    if (THREE.SRGBColorSpace !== undefined) {
+      tekstur.colorSpace = THREE.SRGBColorSpace;
+    } else if (THREE.sRGBEncoding !== undefined) {
+      tekstur.encoding = THREE.sRGBEncoding;
+    }
+    const sampler = (gltf.samplers || [])[defTekstur.sampler] || {};
+    const wrap = (v) => (v === 33071 ? THREE.ClampToEdgeWrapping
+      : v === 33648 ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping);
+    if (THREE.RepeatWrapping !== undefined) {
+      tekstur.wrapS = wrap(sampler.wrapS);
+      tekstur.wrapT = wrap(sampler.wrapT);
+    }
+    if (THREE.LinearFilter !== undefined) {
+      tekstur.magFilter = sampler.magFilter === 9728
+        ? THREE.NearestFilter : THREE.LinearFilter;
+      tekstur.minFilter = (sampler.minFilter === 9728 ||
+        sampler.minFilter === 9984 || sampler.minFilter === 9986)
+        ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
+    }
+    tekstur.generateMipmaps = true;
+    tekstur.anisotropy = 4;
+    if (typeof document !== 'undefined' && typeof Image !== 'undefined' &&
+        typeof Blob !== 'undefined' && typeof URL !== 'undefined' &&
+        URL.createObjectURL) {
+      const url = URL.createObjectURL(new Blob([bytes.slice()],
+        { type: defGambar.mimeType || 'image/jpeg' }));
+      const gambar = new Image();
+      gambar.onload = () => {
+        tekstur.image = gambar;
+        tekstur.needsUpdate = true;
+        URL.revokeObjectURL(url);
+      };
+      gambar.src = url;
+    }
+    return tekstur;
+  };
+  const textures = (gltf.textures || []).map((_, i) => buatTekstur(i));
+
   const buatMaterial = (def) => {
     const pbr = (def && def.pbrMetallicRoughness) || {};
     const fc = pbr.baseColorFactor || [1, 1, 1, 1];
@@ -59,6 +124,10 @@ function uraiGLB(arrayBuffer, THREE) {
       roughness: pbr.roughnessFactor !== undefined ? pbr.roughnessFactor : 1,
       side: def && def.doubleSided ? THREE.DoubleSide : THREE.FrontSide
     };
+    if (pbr.baseColorTexture &&
+        textures[pbr.baseColorTexture.index]) {
+      opsi.map = textures[pbr.baseColorTexture.index];
+    }
     if (fc[3] !== undefined && fc[3] < 1) {
       opsi.transparent = true;
       opsi.opacity = fc[3];
@@ -67,7 +136,9 @@ function uraiGLB(arrayBuffer, THREE) {
     if (typeof THREE.MeshStandardMaterial === 'function') {
       mat = new THREE.MeshStandardMaterial(opsi);
     } else {
-      mat = new THREE.MeshLambertMaterial({ color: opsi.color, side: opsi.side });
+      mat = new THREE.MeshLambertMaterial({
+        color: opsi.color, side: opsi.side, map: opsi.map || null
+      });
     }
     if (def && def.emissiveFactor && mat.emissive) {
       const e = def.emissiveFactor;
@@ -148,14 +219,28 @@ function uraiGLB(arrayBuffer, THREE) {
     node: petaNode(scene),
     gltf,
     // Salinan per instans: geometri dibagi, material diklon agar warna
-    // bodi (material bernama "Bodi") bisa diganti per kendaraan.
+    // bodi bisa diganti per kendaraan. Untuk tekstur C70, material
+    // "TeksturC70_0X_<warna>" ditukar ke varian hue-shift warna terpilih
+    // (merah = tekstur asli); material lama "Bodi" diganti warnanya.
     buatSalinan(warnaBodiHex) {
+      const namaWarna = {
+        0xc1272d: 'merah', 0x1e7a46: 'hijau',
+        0x1d5fa8: 'biru', 0xe8a91f: 'kuning'
+      }[warnaBodiHex] || 'merah';
+      const perNama = {};
+      materials.forEach((m) => { if (m.name) perNama[m.name] = m; });
       const salinan = scene.clone(true);
       const cacheMat = new Map();
       salinan.traverse((o) => {
         if (o.isMesh && o.material) {
           if (!cacheMat.has(o.material)) {
-            const klon = o.material.clone();
+            let sumber = o.material;
+            const cocok = /^TeksturC70_(0[123])_\w+$/.exec(sumber.name || '');
+            if (cocok) {
+              const varian = perNama['TeksturC70_' + cocok[1] + '_' + namaWarna];
+              if (varian) sumber = varian;
+            }
+            const klon = sumber.clone();
             if (klon.name === 'Bodi' && warnaBodiHex !== undefined &&
                 klon.color && typeof klon.color.setHex === 'function') {
               klon.color.setHex(warnaBodiHex);

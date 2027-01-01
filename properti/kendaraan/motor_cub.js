@@ -22,7 +22,8 @@ const WARNA_MOTOR_CUB = [
 // procedural dulu sebagai fallback; begitu GLB termuat, visual procedural
 // disembunyikan dan node GLB dipasang ke kerangka kontrak kendaraan yang
 // sama (porosWheelie/bodi/porosKemudi/roda spin/standar), jadi NPC parkir
-// dan traffic tetap bekerja. Warna bodi = material "Bodi" diganti per instans.
+// dan traffic tetap bekerja. Warna bodi = tekstur base color asli C70
+// (merah persis referensi; hijau/biru/kuning hue-shift piksel merah).
 const _instansCubGLB = [];
 let _modelCubGLB = null;
 let _janjiCubGLB = null;
@@ -60,7 +61,7 @@ function _terapkanCubGLB(inst) {
   if (N.LampuRem) {
     inst.bodi.add(N.LampuRem);
     const meshRem = _meshPertamaGLB(N.LampuRem);
-    // Material lampu rem adalah primitif MerahLampuBelakang di node itu.
+    // Material kini tekstur asli C70; mesh pertama node LampuRem dipakai.
     let meshMerah = null;
     N.LampuRem.traverse((o) => {
       if (o.isMesh && o.material && o.material.name === 'MerahLampuBelakang') {
@@ -105,6 +106,7 @@ function _terapkanCubGLB(inst) {
         meshLampu = o;
       }
     });
+    if (!meshLampu) meshLampu = _meshPertamaGLB(N.LampuDepan);
     if (meshLampu) kd.lampuDepan = [meshLampu];
   }
   inst.terpasang = true;
@@ -121,7 +123,7 @@ function _daftarCubGLB(inst) {
   if (_janjiCubGLB) return;
   if (typeof muatModelGLB !== 'function' || typeof fetch !== 'function') return;
   _janjiCubGLB = muatModelGLB(inst.THREE,
-    'assets/motor_cub.glb?v=20270101h')
+    'assets/motor_cub.glb?v=20270101i')
     .then((model) => {
       _modelCubGLB = model;
       _instansCubGLB.forEach(_terapkanCubGLB);

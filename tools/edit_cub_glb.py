@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""Edit model C70 unggahan user menjadi GLB siap game.
+"""Edit model C70 unggahan user menjadi GLB siap game bertekstur asli.
 
-Membaca glTF referensi (triangle-strip, satu material, satuan cm),
+Membaca glTF referensi (triangle-strip, satuan cm, UV dipertahankan),
 mengonversi ke segitiga, menskala cm->m, menggeser origin ke tengah
 wheelbase di tanah, mensegmentasi segitiga per wilayah ruang menjadi
-node bernama (RodaDepan/RodaBelakang/Kemudi/Bodi/...), memberi material
-PBR per wilayah/part, dedup vertex, lalu menulis assets/motor_cub.glb
-dan render pratinjau docs/pratinjau-cub.png.
+node bernama (RodaDepan/RodaBelakang/Kemudi/Bodi/...). Pemetaan tekstur
+base color asli (file sumber materialnya terstrip jadi satu; diverifikasi
+render grid mesh x tekstur): mesh 0 -> hondaC70_01, mesh 1 -> _02,
+mesh 2 -> _03. Tekstur di-downscale maks 1024px, di-JPEG-kan, disematkan
+ke GLB sebagai baseColorTexture; varian hijau/biru/kuning dibuat dengan
+hue-shift hanya piksel merah bodi. Menulis assets/motor_cub.glb dan
+render pratinjau docs/pratinjau-cub.png (warna tersampel UV).
 
 Jalankan di sandbox (file dari user):
   run-sandboxed --input tools/edit_cub_glb.py \
     --input ~/workspace/user/files/a118416920f24627a3af95964e56c093.gltf \
+    --input <tex01.png> --input <tex02.png> --input <tex03.png> \
     --output assets/motor_cub.glb --output docs/pratinjau-cub.png -- \
-    python3 tools/edit_cub_glb.py <file.gltf> assets/motor_cub.glb docs/pratinjau-cub.png
+    python3 tools/edit_cub_glb.py <file.gltf> assets/motor_cub.glb \
+      docs/pratinjau-cub.png <tex01.png> <tex02.png> <tex03.png>
 """
 import base64
+import io
 import json
 import math
 import struct
@@ -29,21 +36,11 @@ Z_DEPAN_M = (AS_DEPAN[1] - Z_TENGAH) * SKALA      # 0,612
 Z_BELAKANG_M = (AS_BELAKANG[1] - Z_TENGAH) * SKALA
 Y_AS_M = AS_DEPAN[0] * SKALA                      # 0,300
 
-MATERIAL = {
-    # nama: (hex, metallic, roughness, emissive_hex, double_sided)
-    "Bodi":            (0xc1272d, 0.15, 0.32, 0x000000, True),
-    "Krem":            (0xf2ead6, 0.05, 0.42, 0x000000, True),
-    "Hitam":           (0x1d2025, 0.00, 0.72, 0x000000, True),
-    "KaretBan":        (0x15181d, 0.00, 0.92, 0x000000, True),
-    "Chrome":          (0xd8dee6, 0.95, 0.16, 0x000000, True),
-    "SilverMesin":     (0xb9c0c8, 0.85, 0.38, 0x000000, True),
-    "AbuGelap":        (0x39414c, 0.55, 0.55, 0x000000, True),
-    "KacaLampu":       (0xfff6d8, 0.10, 0.18, 0x8a7134, True),
-    "OranyeSein":      (0xf59e0b, 0.05, 0.35, 0xb45309, True),
-    "MerahLampuBelakang": (0xdc2626, 0.05, 0.30, 0x3b080d, True),
-    "KacaSpion":       (0xdbeafe, 0.90, 0.08, 0x000000, True),
-    "PlatNomor":       (0x111418, 0.20, 0.60, 0x000000, True),
-}
+# Varian warna: merah = tekstur asli persis; lain = hue-shift piksel merah.
+WARNA_VARIAN = ("merah", "hijau", "biru", "kuning")
+HUE_TARGET = {"hijau": 0.38, "biru": 0.58, "kuning": 0.12}
+# mesh sumber 0/1/2 -> tekstur hondaC70_01/02/03 (terverifikasi visual)
+TEKSTUR_PER_MESH = (1, 2, 3)
 
 # ------------------------------------------------------------ baca glTF ----
 def baca_gltf(path):
@@ -86,7 +83,7 @@ def baca_gltf(path):
         return [[R[r][c] * s[c] for c in range(3)] + [t[r]]
                 for r in range(3)] + [[0, 0, 0, 1]]
 
-    segitiga = []   # [(titik cm, normal)] per sudut: (pos, nor) x3
+    segitiga = []   # per segitiga: ([(pos cm, normal, uv)] x3, mesh sumber)
 
     def jalan(idx, induk):
         nd = g["nodes"][idx]
@@ -96,6 +93,8 @@ def baca_gltf(path):
                 pos = acc(prim["attributes"]["POSITION"])
                 nor = acc(prim["attributes"]["NORMAL"]) \
                     if "NORMAL" in prim["attributes"] else [(0, 1, 0)] * len(pos)
+                uv = acc(prim["attributes"]["TEXCOORD_0"]) \
+                    if "TEXCOORD_0" in prim["attributes"] else [(0, 0)] * len(pos)
                 idxs = [v[0] for v in acc(prim["indices"])] \
                     if "indices" in prim else list(range(len(pos)))
 
@@ -117,13 +116,17 @@ def baca_gltf(path):
                             continue
                         if i % 2:
                             b, c = c, b
-                        segitiga.append([(wp[a], wn[a]), (wp[b], wn[b]),
-                                         (wp[c], wn[c])])
+                        segitiga.append(([(wp[a], wn[a], uv[a]),
+                                          (wp[b], wn[b], uv[b]),
+                                          (wp[c], wn[c], uv[c])],
+                                         nd["mesh"]))
                 else:
                     for i in range(0, len(idxs) - 2, 3):
                         a, b, c = idxs[i], idxs[i + 1], idxs[i + 2]
-                        segitiga.append([(wp[a], wn[a]), (wp[b], wn[b]),
-                                         (wp[c], wn[c])])
+                        segitiga.append(([(wp[a], wn[a], uv[a]),
+                                          (wp[b], wn[b], uv[b]),
+                                          (wp[c], wn[c], uv[c])],
+                                         nd["mesh"]))
         for anak in nd.get("children", []):
             jalan(anak, M)
 
@@ -141,8 +144,8 @@ def baca_gltf(path):
         return a
 
     terlihat = {}
-    for i, sudut in enumerate(segitiga):
-        for p, _n in sudut:
+    for i, (sudut, _mesh) in enumerate(segitiga):
+        for p, _n, _uv in sudut:
             k = tuple(round(v, 2) for v in p)
             if k in terlihat:
                 a, b = cari(i), cari(terlihat[k])
@@ -151,16 +154,17 @@ def baca_gltf(path):
             else:
                 terlihat[k] = i
     kotak = {}
-    for i, sudut in enumerate(segitiga):
+    for i, (sudut, _mesh) in enumerate(segitiga):
         r = cari(i)
         bb = kotak.setdefault(r, [[1e9, -1e9]] * 3)
         bb = [list(v) for v in bb]
-        for p, _n in sudut:
+        for p, _n, _uv in sudut:
             for a in range(3):
                 bb[a][0] = min(bb[a][0], p[a])
                 bb[a][1] = max(bb[a][1], p[a])
         kotak[r] = bb
-    return [(sudut, kotak[cari(i)]) for i, sudut in enumerate(segitiga)]
+    return [(sudut, kotak[cari(i)], mesh)
+            for i, (sudut, mesh) in enumerate(segitiga)]
 
 # --------------------------------------------------------- segmentasi ------
 def jarak_as(c, as_yz):
@@ -198,93 +202,75 @@ def klasifikasi(c, bb=None):
         return "ForkBawah"
     return "Bodi"
 
-def material_untuk(node, c, n):
-    """Material PBR per wilayah/part dari centroid cm + normal rata-rata."""
-    x, y, z = c
-    ax = abs(x)
-    # Sisa jari-jari/rem di silinder roda (komponen terpisah) tetap chrome.
-    for as_ in (AS_DEPAN, AS_BELAKANG):
-        if ax < 7 and 9 < jarak_as(c, as_) < 25.5:
-            return "Chrome"
-    if node in ("RodaDepan", "RodaBelakang"):
-        as_ = AS_DEPAN if node == "RodaDepan" else AS_BELAKANG
-        r = jarak_as(c, as_)
-        if r > 25.5:
-            return "KaretBan"
-        if r > 9.0:
-            return "Chrome"          # pelek + jari-jari
-        return "SilverMesin"         # hub tromol
-    if node == "LampuRem":
-        return "MerahLampuBelakang"
-    if node == "LampuDepan":
-        return "KacaLampu" if z > 35.5 else "Chrome"
-    if node == "KepalaKemudi":
-        if y > 108:                                   # spion
-            return "KacaSpion" if n[2] < -0.55 else "Chrome"
-        if 13.5 < ax < 20.5 and 100 < y < 108.5 and 24 < z < 34:
-            return "OranyeSein"
-        if ax > 19 and 99 < y < 108:                  # grip
-            return "Hitam"
-        if y > 100 and ax < 6 and z < 33:             # speedometer
-            return "Chrome"
-        if y > 99:                                    # stang/tuas
-            return "Chrome"
-        return "Bodi"                                 # batok/leher
-    if node == "ForkBawah":
-        if z < 54 and y < 76 and ax < 12 and jarak_as(c, AS_DEPAN) < 34:
-            # Panel depan leg shield krem (strip tengah berwarna bodi).
-            return "Bodi" if ax < 3.2 and y > 34 else "Krem"
-        if y > 56 and z > 36 and ax < 10.5:
-            return "Bodi"                             # spakbor depan
-        if y < 50:
-            return "Chrome"                           # fork bawah
-        return "Bodi"                                 # cover fork
-    # ---- Bodi ----
-    if z < -72 and y > 77:
-        return "Chrome"                               # rak belakang
-    if 67 < y < 86 and -78 < z < 2 and ax < 15.5:
-        return "Hitam"                                # jok
-    if z < -76 and 57 < y < 71 and 5 < ax < 15:
-        return "OranyeSein"                           # sein belakang
-    if z < -82 and y > 40:
-        return "Bodi"                                 # buritan
-    # Leg shield krem: panel depan rendah; strip tengah berwarna bodi.
-    if -6 < z < 32 and 18 < y < 72:
-        if ax < 3.2 and z > 8 and y > 28:
-            return "Bodi"
-        if ax > 3.0 or z <= 8:
-            return "Krem"
-    # Panel samping krem di bodi belakang.
-    if 10 < ax < 16 and 45 < y < 64 and -56 < z < -18:
-        return "Krem"
-    # Knalpot chrome rendah sisi kiri (x negatif pada model).
-    if x < -5 and 15 < y < 35 and -82 < z < 24:
-        return "Chrome"
-    # Cover rantai / swingarm berwarna bodi sisi kanan.
-    if x > 6 and 24 < y < 44 and -66 < z < -12:
-        return "Bodi"
-    # Shock belakang: pegas chrome, cover atas bodi.
-    if -84 < z < -68 and 38 < y < 74 and 5 < ax < 15:
-        return "Chrome" if y < 58 else "Bodi"
-    # Mesin silver rendah tengah.
-    if -30 < z < 20 and 13 < y < 48 and ax < 18:
-        return "SilverMesin" if y > 23 else "AbuGelap"
-    # Dek/footboard karet.
-    if 16 < y < 30 and -14 < z < 24 and ax >= 8:
-        return "Hitam"
-    # Standar / rangka bawah gelap.
-    if y < 24 and z < 6:
-        return "AbuGelap"
-    return "Bodi"
+# ------------------------------------------------------------ tekstur ------
+def _hue_shift_merah(arr, hue_target):
+    """Geser hue piksel merah bodi saja; krem/hitam/chrome/oranye utuh.
+
+    arr: numpy HxWx3 float 0..1 RGB. Deteksi merah: hue <0,035 atau
+    >0,97, saturasi >0,35, value >0,15 (sein oranye hue ~0,08 aman).
+    """
+    import numpy as np
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    mx = arr.max(axis=2)
+    mn = arr.min(axis=2)
+    d = mx - mn
+    hue = np.zeros_like(mx)
+    mask = d > 1e-6
+    idx = mask & (mx == r)
+    hue[idx] = ((g - b)[idx] / d[idx]) % 6.0
+    idx = mask & (mx == g)
+    hue[idx] = (b - r)[idx] / d[idx] + 2.0
+    idx = mask & (mx == b)
+    hue[idx] = (r - g)[idx] / d[idx] + 4.0
+    hue /= 6.0
+    sat = np.where(mx > 1e-6, d / np.maximum(mx, 1e-6), 0.0)
+    merah = ((hue < 0.035) | (hue > 0.97)) & (sat > 0.35) & (mx > 0.15)
+    # HSV -> RGB dengan hue target, S/V asli dipertahankan.
+    h6 = hue_target * 6.0
+    i = int(h6) % 6
+    f = h6 - int(h6)
+    p_ = mx * (1 - sat)
+    q = mx * (1 - f * sat)
+    t = mx * (1 - (1 - f) * sat)
+    pilihan = [(mx, t, p_), (q, mx, p_), (p_, mx, t),
+               (p_, q, mx), (t, p_, mx), (mx, p_, q)][i]
+    hasil = arr.copy()
+    for k in range(3):
+        hasil[..., k] = np.where(merah, pilihan[k], arr[..., k])
+    return hasil, float(merah.mean())
+
+def proses_tekstur(path_list):
+    """Baca 3 tekstur base color, downscale 1024, JPEG + varian hue.
+
+    Return {warna: [bytes JPEG tex01, tex02, tex03]} dan gambar merah
+    1024 untuk pratinjau.
+    """
+    import numpy as np
+    from PIL import Image
+    per_warna = {w: [] for w in WARNA_VARIAN}
+    gambar_merah = []
+    for path in path_list:
+        im = Image.open(path).convert("RGB")
+        im.thumbnail((1024, 1024), Image.LANCZOS)
+        gambar_merah.append(im)
+        arr = np.asarray(im).astype(np.float64) / 255.0
+        for warna in WARNA_VARIAN:
+            if warna == "merah":
+                hasil = im
+                fraksi = 0.0
+            else:
+                geser, fraksi = _hue_shift_merah(arr, HUE_TARGET[warna])
+                hasil = Image.fromarray(
+                    (np.clip(geser, 0, 1) * 255).astype(np.uint8))
+            buf = io.BytesIO()
+            hasil.save(buf, "JPEG", quality=82, optimize=True)
+            per_warna[warna].append(buf.getvalue())
+            print("tekstur %s %s: %d byte (piksel merah digeser %.1f%%)"
+                  % (path.split("_honda")[-1][:12], warna,
+                     len(buf.getvalue()), fraksi * 100))
+    return per_warna, gambar_merah
 
 # ------------------------------------------------------------- GLB writer --
-def srgb_ke_linear(c):
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-def warna_linear(hexcode):
-    return [srgb_ke_linear(((hexcode >> s) & 255) / 255.0)
-            for s in (16, 8, 0)] + [1.0]
-
 class PenulisGLB:
     def __init__(self):
         self.bin = bytearray()
@@ -310,32 +296,48 @@ class PenulisGLB:
         self.accessors.append(a)
         return len(self.accessors) - 1
 
-def tulis_glb(node_mesh, path):
-    """node_mesh: [(nama, translasi, {material: (posisi, normal, indeks)})]
-    plus struktur pohon tetap MotorCub > Bodi/LampuRem/Kemudi/..."""
+def tulis_glb(node_mesh, path, tekstur_per_warna):
+    """node_mesh: [(nama, translasi, {mesh_sumber: (pos, nor, uv, idx)})].
+
+    Material per mesh sumber per varian warna: TeksturC70_0X_<warna>
+    dengan baseColorTexture tersemat; primitif memakai varian merah,
+    loader menukar material per instans untuk warna lain.
+    """
     w = PenulisGLB()
-    mat_nama = list(MATERIAL.keys())
+    images = []
+    textures = []
     materials = []
-    for nama in mat_nama:
-        hexcode, metal, rough, emis, ds = MATERIAL[nama]
-        m = {"name": nama, "doubleSided": ds,
-             "pbrMetallicRoughness": {
-                 "baseColorFactor": warna_linear(hexcode),
-                 "metallicFactor": metal, "roughnessFactor": rough}}
-        if emis:
-            m["emissiveFactor"] = warna_linear(emis)[:3]
-        materials.append(m)
+    mat_index = {}
+    for warna in WARNA_VARIAN:
+        for no in TEKSTUR_PER_MESH:
+            data = tekstur_per_warna[warna][no - 1]
+            view = w.tambah_buffer(data)
+            images.append({"name": "hondaC70_0%d_%s" % (no, warna),
+                           "mimeType": "image/jpeg", "bufferView": view})
+            textures.append({"name": "hondaC70_0%d_%s" % (no, warna),
+                             "source": len(images) - 1, "sampler": 0})
+            nama = "TeksturC70_0%d_%s" % (no, warna)
+            mat_index[nama] = len(materials)
+            materials.append({
+                "name": nama, "doubleSided": True,
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                    "baseColorTexture": {"index": len(textures) - 1},
+                    "metallicFactor": 0.05, "roughnessFactor": 0.55}})
 
     meshes = []
     mesh_index = {}
     for nama, _trans, prims in node_mesh:
         prim_list = []
-        for mat, (pos, nor, idx) in sorted(prims.items()):
+        for mesh_sumber, (pos, nor, uv, idx) in sorted(prims.items()):
             if not idx:
                 continue
             data_pos = struct.pack("<%df" % len(pos), *pos)
             data_nor = struct.pack("<%df" % len(nor), *nor)
-            data_idx = struct.pack("<%dI" % len(idx), *idx)
+            data_uv = struct.pack("<%df" % len(uv), *uv)
+            kecil = max(idx) < 65536
+            data_idx = struct.pack("<%d%s" % (len(idx), "H" if kecil else "I"),
+                                   *idx)
             xs, ys, zs = pos[0::3], pos[1::3], pos[2::3]
             acc_pos = w.accessor(w.tambah_buffer(data_pos, 34962), 5126,
                                  len(pos) // 3, "VEC3",
@@ -343,12 +345,18 @@ def tulis_glb(node_mesh, path):
                                   [max(xs), max(ys), max(zs)]))
             acc_nor = w.accessor(w.tambah_buffer(data_nor, 34962), 5126,
                                  len(nor) // 3, "VEC3")
-            acc_idx = w.accessor(w.tambah_buffer(data_idx, 34963), 5125,
+            acc_uv = w.accessor(w.tambah_buffer(data_uv, 34962), 5126,
+                                len(uv) // 2, "VEC2")
+            acc_idx = w.accessor(w.tambah_buffer(data_idx, 34963),
+                                 5123 if kecil else 5125,
                                  len(idx), "SCALAR")
+            no = TEKSTUR_PER_MESH[mesh_sumber]
             prim_list.append({"attributes": {"POSITION": acc_pos,
-                                             "NORMAL": acc_nor},
+                                             "NORMAL": acc_nor,
+                                             "TEXCOORD_0": acc_uv},
                               "indices": acc_idx,
-                              "material": mat_nama.index(mat)})
+                              "material": mat_index[
+                                  "TeksturC70_0%d_merah" % no]})
         mesh_index[nama] = len(meshes)
         meshes.append({"name": nama, "primitives": prim_list})
 
@@ -387,6 +395,9 @@ def tulis_glb(node_mesh, path):
             "scene": 0,
             "scenes": [{"name": "MotorCub", "nodes": [root]}],
             "nodes": nodes, "meshes": meshes, "materials": materials,
+            "textures": textures, "images": images,
+            "samplers": [{"magFilter": 9729, "minFilter": 9987,
+                          "wrapS": 10497, "wrapT": 10497}],
             "accessors": w.accessors, "bufferViews": w.views,
             "buffers": [{"byteLength": len(w.bin)}]}
     js = json.dumps(gltf, separators=(",", ":")).encode()
@@ -456,14 +467,20 @@ def main():
         "a118416920f24627a3af95964e56c093.gltf"
     keluar = sys.argv[2] if len(sys.argv) > 2 else "assets/motor_cub.glb"
     pratinjau = sys.argv[3] if len(sys.argv) > 3 else "docs/pratinjau-cub.png"
+    tex_path = sys.argv[4:7]
+    if len(tex_path) < 3:
+        raise SystemExit("perlu 3 path tekstur base color 01/02/03")
     segitiga = baca_gltf(sumber)
     print("segitiga sumber:", len(segitiga))
+    tekstur_per_warna, gambar_merah = proses_tekstur(tex_path)
+    piksel = [im.load() for im in gambar_merah]
+    ukuran_tex = [im.size for im in gambar_merah]
 
-    # node -> material -> (posisi, normal, indeks) dengan dedup vertex
+    # node -> mesh sumber -> (posisi, normal, uv, indeks) dedup vertex
     wadah = defaultdict(lambda: defaultdict(
-        lambda: ([], [], [], {})))
+        lambda: ([], [], [], [], {})))
     hitung_node = Counter()
-    hitung_mat = Counter()
+    hitung_mesh = Counter()
     seg_warna = []
 
     def titik_lokal(node, p_cm):
@@ -479,44 +496,52 @@ def main():
             return (x, y, z - Z_DEPAN_M)
         return (x, y, z)
 
-    for sudut, bb in segitiga:
+    for sudut, bb, mesh_sumber in segitiga:
         c = tuple(sum(s[0][k] for s in sudut) / 3.0 for k in range(3))
-        n = tuple(sum(s[1][k] for s in sudut) / 3.0 for k in range(3))
         node = klasifikasi(c, bb)
-        mat = material_untuk(node, c, n)
         hitung_node[node] += 1
-        hitung_mat[mat] += 1
-        pos, nor, idx, peta = wadah[node][mat]
-        for p_cm, n_cm in sudut:
+        hitung_mesh[mesh_sumber] += 1
+        pos, nor, uv_list, idx, peta = wadah[node][mesh_sumber]
+        for p_cm, n_cm, uv in sudut:
             p = titik_lokal(node, p_cm)
             p = tuple(round(v / 0.0025) * 0.0025 for v in p)  # snap 2,5mm
             kunci = p + (round(n_cm[0], 1), round(n_cm[1], 1),
-                         round(n_cm[2], 1))
+                         round(n_cm[2], 1),
+                         round(uv[0], 4), round(uv[1], 4))
             if kunci not in peta:
                 peta[kunci] = len(pos) // 3
                 pos.extend(p)
                 nor.extend(n_cm)
+                uv_list.extend((uv[0] % 1.0, uv[1] % 1.0))
             idx.append(peta[kunci])
+        # Warna pratinjau: sampel tekstur asli pada UV centroid.
+        u = sum(s[2][0] for s in sudut) / 3.0
+        v = sum(s[2][1] for s in sudut) / 3.0
+        W, H = ukuran_tex[mesh_sumber]
+        r, g, b = piksel[mesh_sumber][
+            min(W - 1, max(0, int((u % 1.0) * W))),
+            min(H - 1, max(0, int((v % 1.0) * H)))]
         dunia = [((p[0][0]) * SKALA, p[0][1] * SKALA,
                   (p[0][2] - Z_TENGAH) * SKALA) for p in sudut]
-        seg_warna.append((dunia, MATERIAL[mat][0]))
+        seg_warna.append((dunia, (r << 16) | (g << 8) | b))
 
     print("per node:", dict(hitung_node))
-    print("per material:", dict(hitung_mat))
+    print("per mesh sumber:", dict(hitung_mesh))
 
     translasi = {"RodaDepan": (0, Y_AS_M, 0),
                  "RodaBelakang": (0, Y_AS_M, Z_BELAKANG_M)}
     node_mesh = []
     for nama in ("Bodi", "LampuRem", "ForkBawah", "RodaDepan",
                  "KepalaKemudi", "LampuDepan", "RodaBelakang"):
-        prims = {mat: (pos, nor, idx)
-                 for mat, (pos, nor, idx, _p) in wadah[nama].items()}
+        prims = {ms: (pos, nor, uv_list, idx)
+                 for ms, (pos, nor, uv_list, idx, _p)
+                 in wadah[nama].items()}
         node_mesh.append((nama, translasi.get(nama, (0, 0, 0)), prims))
         verts = sum(len(p[0]) // 3 for p in prims.values())
-        tris = sum(len(p[2]) // 3 for p in prims.values())
+        tris = sum(len(p[3]) // 3 for p in prims.values())
         print("%s: %d segitiga, %d vertex dedup" % (nama, tris, verts))
 
-    ukuran = tulis_glb(node_mesh, keluar)
+    ukuran = tulis_glb(node_mesh, keluar, tekstur_per_warna)
     print("GLB ditulis: %s (%d byte)" % (keluar, ukuran))
     render_pratinjau(seg_warna, pratinjau)
 
