@@ -10,6 +10,12 @@
 // putaran rotor ditangani controller (rotorMain.rotation.y, rotorTail
 // .rotation.z pada sumbu lokalnya), sama seperti helikopter.js.
 tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
+  // Skala realistis terhadap manusia (~1,7 m) & helipad posko 14,5 m:
+  // model dasar 9,1 m diperbesar 1,5x menjadi ±13,7 m, tinggi ±4,8 m,
+  // rotor ±10,2 m (kelas AW139/Bell 412 SAR). Semua isi model dibungkus
+  // grup berskala di akhir builder; hoist dikompensasi agar panjang tali
+  // dunia tetap 7,5 m.
+  const SKALA_HELI_SAR = 1.5;
   const bahanPutih = new THREE.MeshStandardMaterial({ color: 0xf5f7f7, roughness: 0.34, metalness: 0.22 });
   const bahanOranye = new THREE.MeshStandardMaterial({ color: opsi.warna || 0xf06414, roughness: 0.38, metalness: 0.20 });
   const bahanOranyeTua = new THREE.MeshStandardMaterial({ color: 0xc24e0a, roughness: 0.46, metalness: 0.18 });
@@ -618,7 +624,7 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
   // 7,5 m di bawah puli (untuk hover rescue). Drum ikut berputar.
   const aturHoist = progres => {
     const p = Math.max(0, Math.min(1, Number(progres) || 0));
-    const panjangTali = 0.55 + p * 6.95;
+    const panjangTali = (0.55 + p * 6.95) / SKALA_HELI_SAR; // panjang dunia tetap 0,55..7,5 m
     taliHoist.scale.y = panjangTali;
     tandu.position.set(UJUNG_LENGAN.x, UJUNG_LENGAN.y - 0.06 - panjangTali, UJUNG_LENGAN.z);
     tandu.rotation.z = Math.sin(p * Math.PI) * 0.035;
@@ -726,17 +732,24 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
   aturPintuGeser(0);
   aturSearchlight(opsi.searchlight === true);
 
+  // Bungkus seluruh isi model dalam grup berskala realistis
+  const isiHeli = new THREE.Group();
+  isiHeli.name = 'isiHelikopterSar';
+  isiHeli.scale.setScalar(SKALA_HELI_SAR);
+  [...g.children].forEach(anak => isiHeli.add(anak));
+  g.add(isiHeli);
+
   g.userData.nama = 'Helikopter SAR';
   g.userData.kendaraan = {
     jenis: 'helikopter',
     subJenis: 'sar',
     nama: 'Helikopter SAR',
-    panjang: 9.1, lebar: 6.8, tinggi: 3.2,
+    panjang: 13.7, lebar: 10.2, tinggi: 4.8,
     massa: 2600,
-    kursiSupir: { x: -0.42, y: 0.74, z: 0.42 },
-    skalaSupir: 0.60,
-    offsetAmbang: 2.1,
-    ambangZ: -0.10,
+    kursiSupir: { x: -0.63, y: 1.11, z: 0.63 },
+    skalaSupir: 0.85,
+    offsetAmbang: 3.15,
+    ambangZ: -0.15,
     ketinggianMin: 0.03,
     ketinggianMaks: 55,
     kecepatanMaju: 0,

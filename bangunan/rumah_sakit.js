@@ -207,12 +207,12 @@ tambahBangunan({
 
     // Helipad Rumah Sakit di halaman depan timur (dunia 160, -82 => lokal +10, +20):
     // titik mendarat Helikopter SAR mengantar korban langsung ke IGD.
-    kotak(g, 12.4, 0.14, 12.4, 0x334155, 10, 0.07, 20);
-    kotak(g, 11.6, 0.05, 11.6, 0x475569, 10, 0.16, 20);
+    kotak(g, 14.6, 0.14, 14.6, 0x334155, 10, 0.07, 20); // muat heli SAR 13,7 m
+    kotak(g, 13.8, 0.05, 13.8, 0x475569, 10, 0.16, 20);
     for (const [hx, hz, hw, hd] of [[-1.1, 0, 0.55, 4.6], [1.1, 0, 0.55, 4.6], [0, 0, 2.2, 0.55]]) {
       kotak(g, hw, 0.04, hd, 0xf8fafc, 10 + hx, 0.20, 20 + hz); // marka H helipad
     }
-    for (const [lx, lz] of [[4.6, 14.6], [15.4, 14.6], [4.6, 25.4], [15.4, 25.4]]) {
+    for (const [lx, lz] of [[3.4, 13.4], [16.6, 13.4], [3.4, 26.6], [16.6, 26.6]]) {
       silinder(g, 0.14, 0.30, 0xfacc15, lx, 0.28, lz); // lampu sudut helipad RS
     }
     tulisan(g, 'HELIPAD IGD', 4.6, '#facc15', 10, 0.24, 26.6);

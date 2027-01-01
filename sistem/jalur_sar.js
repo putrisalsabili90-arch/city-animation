@@ -10,8 +10,8 @@
 //  - UDARA: koridor titik aman berketinggian (helipad posko, koridor timur/
 //    utara/barat, hover danau, hover gunung, helipad RS).
 //  - AIR: jalur perahu di danau (ramp -> titik korban -> ramp).
-// Visualisasi jalur aktif: pita tebal kontinu + penanda simpul besar,
-// ditampilkan selama misi berjalan.
+// Visualisasi jalur TIDAK ditampilkan ke pemain (SAR_TAMPILKAN_JALUR=false);
+// pathfinding berjalan internal saja.
 // ============================================================================
 
 const SAR_SIMUL_DARAT = {
@@ -48,8 +48,8 @@ const SAR_SIMUL_DARAT = {
   setapak_danau3: { x: -146,  z: 116,    nama: 'Setapak Danau 3' },
   setapak_danau4: { x: -182,  z: 152,    nama: 'Setapak Danau 4' },
   danau_tepi_jalur:{ x: -182, z: 186,    nama: 'Tepi Danau (jalur)' },
-  launching:      { x: -211,  z: 143,    nama: 'Titik Launching Perahu' },
-  ramp_danau:     { x: -226,  z: 160,    nama: 'Ramp Danau' },
+  launching:      { x: -174,  z: 182,    nama: 'Titik Launching Perahu' },
+  ramp_danau:     { x: -188,  z: 177,    nama: 'Ramp Danau' },
   rs_igd:         { x: 150,   z: -85,    nama: 'IGD Rumah Sakit' },
   rs_simpang:     { x: 200,   z: -85,    nama: 'Jl. Raya Timur (RS)' },
   kecelakaan:     { x: 206,   z: -64,    nama: 'Titik Kecelakaan' },
@@ -78,7 +78,7 @@ const SAR_SISI_DARAT = [
   ['tengah_utama', 'tengah_selatan', 'raya'], ['tengah_selatan', 'selatan_barat', 'raya'],
   ['selatan_barat', 'setapak_danau1', 'setapak'], ['setapak_danau1', 'setapak_danau2', 'setapak'],
   ['setapak_danau2', 'setapak_danau3', 'setapak'], ['setapak_danau3', 'setapak_danau4', 'setapak'],
-  ['setapak_danau4', 'danau_tepi_jalur', 'setapak'], ['setapak_danau4', 'launching', 'akses'],
+  ['setapak_danau4', 'danau_tepi_jalur', 'setapak'], ['danau_tepi_jalur', 'launching', 'akses'],
   ['launching', 'ramp_danau', 'akses']
 ];
 
@@ -109,8 +109,8 @@ const SAR_SISI_UDARA = [
 ];
 
 const SAR_SIMUL_AIR = {
-  ramp_air:     { x: -232, z: 168, nama: 'Ramp Air Danau' },
-  danau_barat:  { x: -246, z: 186, nama: 'Danau Barat' },
+  ramp_air:     { x: -197, z: 177, nama: 'Ramp Air Danau' },
+  danau_barat:  { x: -220, z: 182, nama: 'Danau Barat' },
   dekat_korban: { x: -234.8, z: 176, nama: 'Dekat Korban' },
   korban_danau: { x: -238, z: 176, nama: 'Korban Danau' }
 };
@@ -193,6 +193,9 @@ const SAR_TAMPILKAN_JALUR = false;
 // plus panah arah berkala. depthTest mati + renderOrder tinggi agar jelas
 // dari kamera posko maupun peta atas. Ringan: 2 mesh pita + pool penanda.
 function buatVisualJalurSar(THREE, grupInduk) {
+  // Dimatikan total: tidak ada pita/penanda/panah yang dibuat di scene,
+  // jadi tidak mungkin tampil di fase mana pun. Pathfinding tetap internal.
+  if (!SAR_TAMPILKAN_JALUR) return null;
   const grup = new THREE.Group();
   grup.name = 'visualJalurSar';
   grup.userData.dinamis = true;
@@ -269,6 +272,15 @@ function _sarGeometriPita(THREE, titik, lebar) {
 }
 
 function perbaruiVisualJalurSar(visual, titik, tinggiTanah, yTetap) {
+  if (!SAR_TAMPILKAN_JALUR) {
+    if (visual && visual.grup) {
+      visual.grup.visible = false;
+      if (typeof visual.grup.traverse === 'function') {
+        visual.grup.traverse(o => { o.visible = false; });
+      }
+    }
+    return;
+  }
   if (!visual || !titik || titik.length < 2) {
     if (visual) visual.grup.visible = false;
     return;
