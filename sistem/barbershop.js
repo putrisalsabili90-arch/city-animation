@@ -319,7 +319,7 @@ function perbaruiBarbershop(dt = 0.016, opsi = {}) {
         if (tc && tc.position) {
           tc.position.set(st.posisiAsalTukang.x, st.posisiAsalTukang.y, st.posisiAsalTukang.z);
           if (tc.rotation) tc.rotation.y = st.posisiAsalTukang.rotY || 0;
-          if (typeof animasikan === 'function') animasikan(tc, 'diam', opsi.waktu || 0);
+          if (typeof animasikan === 'function') animasikan(tc, 'siaga_barber', opsi.waktu || 0);
         }
         baruSelesaiBersih = st;
       }

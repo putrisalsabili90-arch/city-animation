@@ -127,27 +127,39 @@ tambahBangunan({
     const kayuHangat = 0x6b442a;
     const marmer = 0xf4f4f6;
 
-    // 1. Lantai keramik papan catur slate & abu hangat interior
-    kotak(g, b.w - 0.2, 0.1, b.d - 0.2, 0x333b48, 0, 0.05, 0);
-    for (let ix = -7.5; ix <= 7.5; ix += 1.5) {
-      for (let iz = -4.5; iz <= 4.5; iz += 1.5) {
-        if ((Math.round(ix) + Math.round(iz)) % 2 === 0) {
-          kotak(g, 1.46, 0.014, 1.46, 0xdad5ca, ix, 0.105, iz);
-        }
-      }
+    // 1. Lantai papan kayu hangat bersih beralur + karpet tengah merah klasik
+    kotak(g, b.w - 0.2, 0.1, b.d - 0.2, 0x7c5a3c, 0, 0.05, 0);
+    for (let ix = -8.25; ix <= 8.25; ix += 1.1) {
+      const terang = Math.round((ix + 8.25) / 1.1) % 2 === 0;
+      kotak(g, 1.04, 0.016, b.d - 0.5, terang ? 0xa67c52 : 0x8f6844, ix, 0.104, 0);
     }
+    for (let iz = -4.4; iz <= 4.4; iz += 2.2) {
+      kotak(g, b.w - 0.6, 0.018, 0.05, 0x6e4f33, 0, 0.106, iz); // sambungan papan
+    }
+    kotak(g, 7.6, 0.022, 5.6, 0x8c2f2f, 0.4, 0.112, -0.3); // karpet tengah
+    kotak(g, 7.0, 0.024, 5.0, 0xa83a34, 0.4, 0.113, -0.3);
+    kotak(g, 6.2, 0.026, 4.2, 0x8c2f2f, 0.4, 0.114, -0.3);
     kotak(g, lp - 0.4, 0.025, 1.2, 0x1e293b, 0, 0.112, b.d / 2 - 1.0); // keset pintu masuk
 
-    // 2. Dinding belakang, kiri, & kanan dengan panel kayu bawah & cat terang di dalam
+    // 2. Dinding bersih krem, panel bawah hijau tua klasik, lis kuningan & garis aksen merah
+    const panelBawah = 0x1f4d3f;
+    const kuningan = 0xc9a24b;
     kotak(g, b.w, tinggi, t, dindingGelap, 0, tinggi / 2, -b.d / 2 + t / 2);
     kotak(g, b.w - 0.6, tinggi - 0.5, 0.05, dindingDalam, 0, tinggi / 2, -b.d / 2 + t + 0.02);
-    kotak(g, b.w - 0.6, 1.15, 0.07, kayuHangat, 0, 0.62, -b.d / 2 + t + 0.04);
+    kotak(g, b.w - 0.6, 1.15, 0.07, panelBawah, 0, 0.62, -b.d / 2 + t + 0.04);
+    kotak(g, b.w - 0.6, 0.07, 0.09, kuningan, 0, 1.23, -b.d / 2 + t + 0.04);
+    kotak(g, b.w - 0.6, 0.16, 0.06, 0xa83a34, 0, 4.35, -b.d / 2 + t + 0.03);
+    for (let px = -6; px <= 6; px += 3) {
+      kotak(g, 0.07, 1.0, 0.09, 0x2a6350, px, 0.62, -b.d / 2 + t + 0.05); // tiang panel
+    }
 
     for (const s of [-1, 1]) {
       const xd = s * (b.w / 2 - t / 2);
       kotak(g, t, tinggi, b.d, dindingGelap, xd, tinggi / 2, 0);
       kotak(g, 0.05, tinggi - 0.5, b.d - 0.6, dindingDalam, xd - s * (t * 0.5 + 0.02), tinggi / 2, 0);
-      kotak(g, 0.07, 1.15, b.d - 0.6, kayuHangat, xd - s * (t * 0.5 + 0.04), 0.62, 0);
+      kotak(g, 0.07, 1.15, b.d - 0.6, panelBawah, xd - s * (t * 0.5 + 0.04), 0.62, 0);
+      kotak(g, 0.09, 0.07, b.d - 0.6, kuningan, xd - s * (t * 0.5 + 0.04), 1.23, 0);
+      kotak(g, 0.06, 0.16, b.d - 0.6, 0xa83a34, xd - s * (t * 0.5 + 0.03), 4.35, 0);
     }
 
     // 3. Fasad depan kaca etalase lebar + kusen pintu kaca tengah + papan nama BARBERSHOP
@@ -237,13 +249,79 @@ tambahBangunan({
     // 5. Stasiun Cermin Cukur (sisi kiri), Meja Pajangan Belakang, & Meja Majalah Tunggu (sisi kanan)
     kotak(g, 0.80, 0.92, 6.4, kayuHangat, -8.05, 0.56, -0.5);
     kotak(g, 0.86, 0.08, 6.5, marmer, -8.05, 1.04, -0.5);
+    // Laci & pintu kabinet meja stasiun berpegangan kuningan, rapi sejajar
+    for (const lz of [-3.1, -1.7, 0.7, 2.1]) {
+      kotak(g, 0.04, 0.34, 1.15, 0x7d5133, -7.63, 0.78, lz);
+      kotak(g, 0.04, 0.42, 1.15, 0x7d5133, -7.63, 0.34, lz);
+      tabung(g, 0.018, 0.018, 0.34, 8, 0xc9a24b, -7.59, 0.78, lz).rotation.x = Math.PI / 2;
+      tabung(g, 0.018, 0.018, 0.34, 8, 0xc9a24b, -7.59, 0.34, lz).rotation.x = Math.PI / 2;
+    }
     for (const cz of [-2.4, 1.4]) {
-      kotak(g, 0.08, 2.15, 2.15, kayuHangat, -8.52, 2.25, cz);
-      kotakKaca(g, 0.04, 1.95, 1.95, 0xdbeafe, 0.72, -8.47, 2.25, cz);
+      // Cermin besar terang berbingkai kayu gelap, kilau diagonal, deret lampu bohlam hangat
+      kotak(g, 0.10, 2.45, 2.45, 0x3f2718, -8.52, 2.42, cz);
+      kotak(g, 0.05, 2.25, 2.25, 0xeaf6fb, -8.46, 2.42, cz);
+      kotak(g, 0.03, 2.05, 2.05, 0xcfe9f4, -8.43, 2.42, cz);
+      for (const [sy, sz, sl] of [[2.85, cz - 0.45, 1.5], [2.05, cz + 0.55, 1.1]]) {
+        const kilau = kotak(g, 0.02, 0.16, sl, 0xffffff, -8.40, sy, sz);
+        kilau.rotation.x = 0.7;
+      }
+      for (let bIdx = -2; bIdx <= 2; bIdx++) {
+        tabung(g, 0.055, 0.055, 0.07, 10, 0xffe3a3, -8.38, 3.78, cz + bIdx * 0.48).rotation.z = Math.PI / 2;
+        tabung(g, 0.055, 0.055, 0.07, 10, 0xffe3a3, -8.38, 1.16, cz + bIdx * 0.48).rotation.z = Math.PI / 2;
+      }
+      // Peralatan rapi di meja tiap stasiun: botol semprot, jar pomade, tumpukan handuk, wadah sisir
+      tabung(g, 0.055, 0.065, 0.24, 12, 0x0ea5e9, -8.25, 1.20, cz - 0.72);
+      kotak(g, 0.05, 0.05, 0.16, 0x1f242c, -8.25, 1.35, cz - 0.66);
+      tabung(g, 0.075, 0.075, 0.09, 12, 0x111827, -8.28, 1.125, cz + 0.62);
+      tabung(g, 0.078, 0.078, 0.025, 12, 0xc9a24b, -8.28, 1.18, cz + 0.62);
+      kotak(g, 0.34, 0.07, 0.26, 0xf8fafc, -8.05, 1.115, cz + 0.85);
+      kotak(g, 0.32, 0.07, 0.24, 0xbfd9e8, -8.05, 1.185, cz + 0.85);
+      tabung(g, 0.06, 0.05, 0.16, 12, 0x374151, -7.82, 1.16, cz - 0.85);
+      for (let sIdx = 0; sIdx < 3; sIdx++) {
+        kotak(g, 0.015, 0.22, 0.05, 0x11151b, -7.82, 1.32, cz - 0.89 + sIdx * 0.045).rotation.z = -0.12 + sIdx * 0.12;
+      }
     }
     kotak(g, 4.4, 0.92, 0.76, kayuHangat, 0.0, 0.56, -5.12);
     kotak(g, 4.5, 0.08, 0.82, marmer, 0.0, 1.04, -5.12);
-    for (let h = 0; h < 4; h++) kotak(g, 0.42, 0.14, 0.34, 0xf8fafc, -1.2 + h * 0.56, 1.15, -5.10); // lipatan handuk bersih
+    for (const lz of [-1.5, 0, 1.5]) {
+      kotak(g, 1.2, 0.62, 0.04, 0x7d5133, lz, 0.52, -4.72);
+      tabung(g, 0.018, 0.018, 0.4, 8, 0xc9a24b, lz, 0.52, -4.68).rotation.z = Math.PI / 2;
+    }
+    const warnaHanduk = [0xf8fafc, 0xbfd9e8, 0xf3d9c8, 0xd8ecd8];
+    for (let h = 0; h < 4; h++) kotak(g, 0.42, 0.14, 0.34, warnaHanduk[h], -1.65 + h * 0.52, 1.15, -5.10); // lipatan handuk bersih
+    // Rak produk dua tingkat di dinding belakang: botol tonik & jar pomade berderet rapi
+    const warnaProduk = [0x0ea5e9, 0xd97706, 0x16a34a, 0xb91c1c, 0x6d28d9, 0x0f766e];
+    for (const ry of [1.85, 2.55]) {
+      kotak(g, 4.2, 0.06, 0.34, kayuHangat, 0.6, ry, -5.38);
+      for (const bx of [-1.2, 2.4]) kotak(g, 0.06, 0.22, 0.28, 0x1f242c, bx, ry - 0.14, -5.40);
+      for (let pIdx = 0; pIdx < 9; pIdx++) {
+        const px = -1.15 + pIdx * 0.44;
+        if (pIdx % 2 === 0) {
+          tabung(g, 0.07, 0.08, 0.30, 12, warnaProduk[pIdx % warnaProduk.length], px, ry + 0.18, -5.38);
+          tabung(g, 0.035, 0.035, 0.07, 10, 0x1f242c, px, ry + 0.365, -5.38);
+        } else {
+          tabung(g, 0.085, 0.085, 0.13, 12, 0x1f2937, px, ry + 0.095, -5.38);
+          tabung(g, 0.088, 0.088, 0.03, 12, warnaProduk[pIdx % warnaProduk.length], px, ry + 0.175, -5.38);
+        }
+      }
+    }
+    // Tanaman pot sudut depan kanan & tempat sampah tertutup rapi
+    tabung(g, 0.30, 0.24, 0.55, 14, 0x9a4a2f, 8.05, 0.38, 4.9);
+    tabung(g, 0.05, 0.07, 0.7, 8, 0x5c3a21, 8.05, 0.95, 4.9);
+    for (let dIdx = 0; dIdx < 6; dIdx++) {
+      const daun = kotak(g, 0.16, 0.62, 0.05, dIdx % 2 ? 0x2e7d46 : 0x3d9957, 8.05 + Math.sin(dIdx * 1.05) * 0.24, 1.45, 4.9 + Math.cos(dIdx * 1.05) * 0.24);
+      daun.rotation.set(Math.cos(dIdx * 1.05) * 0.55, dIdx * 1.05, Math.sin(dIdx * 1.05) * 0.55);
+    }
+    // Papan daftar harga di dinding kanan area tunggu
+    kotak(g, 0.08, 1.5, 2.6, 0x3f2718, 8.52, 3.1, -0.8);
+    const papanHarga = tulisan(g, 'DAFTAR HARGA', 2.3, '#1f4d3f', 8.46, 3.55, -0.8);
+    papanHarga.rotation.y = -Math.PI / 2;
+    for (let hIdx = 0; hIdx < 4; hIdx++) {
+      kotak(g, 0.04, 0.07, 1.7 - hIdx * 0.18, 0xf1ede4, 8.46, 3.05 - hIdx * 0.26, -0.95);
+      kotak(g, 0.04, 0.07, 0.42, 0xc9a24b, 8.46, 3.05 - hIdx * 0.26, 0.18);
+    }
+    tabung(g, 0.24, 0.20, 0.62, 14, 0x4b5563, -7.9, 0.41, 4.9);
+    tabung(g, 0.26, 0.26, 0.06, 14, 0x374151, -7.9, 0.75, 4.9);
 
     kotak(g, 0.82, 0.48, 0.82, kayuHangat, 7.4, 0.34, 1.6); // meja sudut area tunggu
     kotak(g, 0.88, 0.06, 0.88, marmer, 7.4, 0.59, 1.6);
@@ -257,8 +335,8 @@ tambahBangunan({
 
     if (typeof buatProperti === 'function') {
       // 2 Kursi Cukur menghadap ke cermin sisi kiri (-X => rotY = -Math.PI/2)
-      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.1, z: -2.4, putarY: -Math.PI / 2 });
-      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.1, z: 1.4, putarY: -Math.PI / 2 });
+      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.1, z: -2.4, putarY: -Math.PI / 2, warna: 0x7a2e22 });
+      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.1, z: 1.4, putarY: -Math.PI / 2, warna: 0x7a2e22 });
 
       // Alat cukur listrik di meja cermin utama & stasiun kedua
       alatMejaUtama = buatProperti('alatCukur', THREE, g, { x: -7.9, y: 1.08, z: -2.15, putarY: Math.PI / 2 });
@@ -277,8 +355,9 @@ tambahBangunan({
       // Poster Model Rambut (Botak) & Hiasan Dinding Barbershop
       buatProperti('posterRambut', THREE, g, { x: -3.2, y: 2.55, z: -5.54, model: '1. BOTAK KLASIK' });
       buatProperti('posterRambut', THREE, g, { x: 8.54, y: 2.55, z: -0.8, putarY: -Math.PI / 2, model: 'MODEL: BOTAK' });
-      buatProperti('hiasanDinding', THREE, g, { x: 0.0, y: 2.45, z: -5.54 });
-      buatProperti('hiasanDinding', THREE, g, { x: 3.4, y: 2.45, z: -5.54 });
+      buatProperti('hiasanDinding', THREE, g, { x: -6.6, y: 2.7, z: -5.54 });
+      buatProperti('posterRambut', THREE, g, { x: 5.6, y: 2.7, z: -5.54, model: '2. CEPAK RAPI' });
+      buatProperti('posterRambut', THREE, g, { x: 8.54, y: 2.7, z: 2.6, putarY: -Math.PI / 2, model: '3. FADE MODERN' });
 
       // 4 Lampu gantung ruangan Barbershop
       for (const lx of [-4.2, 4.2]) {
