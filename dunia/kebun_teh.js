@@ -68,7 +68,7 @@ function buatGeometriSemakTeh(THREE, benih) {
   // bawah gelap untuk bayangan kontak, atas penuh terang.
   // Sisi/bawah jauh lebih gelap: sela antar baris terbaca bayangan tegas
   // seperti contoh kebun, permukaan atas tetap terang terkena matahari.
-  const bawah = [0.13, 0.19, 0.13], tengah = [0.42, 0.52, 0.42],
+  const bawah = [0.34, 0.44, 0.34], tengah = [0.68, 0.78, 0.68],
         atas = [1.00, 1.00, 0.96], pucuk = [1.00, 1.00, 0.82];
   for (let ix = 0; ix <= NX; ix++) {
     const fx = ix / NX;
@@ -104,7 +104,7 @@ function buatGeometriSemakTeh(THREE, benih) {
     for (let ip = 0; ip < NP; ip++) {
       const a = ix * NP + ip, b = ix * NP + (ip + 1) % NP;
       const c = (ix + 1) * NP + ip, d = (ix + 1) * NP + (ip + 1) % NP;
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c);
     }
   }
   // Tutup kedua ujung dengan kipas ke titik tengah ujung
@@ -117,7 +117,7 @@ function buatGeometriSemakTeh(THREE, benih) {
     const awal = sisi ? NX * NP : 0;
     for (let ip = 0; ip < NP; ip++) {
       const a = awal + ip, b = awal + (ip + 1) % NP;
-      if (sisi) idx.push(pusat, a, b); else idx.push(pusat, b, a);
+      if (sisi) idx.push(pusat, b, a); else idx.push(pusat, a, b);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -202,12 +202,12 @@ function _gambarRumpunTeh(ctx, skala, acak) {
   ctx.quadraticCurveTo(1.5 * skala, 0, 0, -9 * skala);
   ctx.stroke();
   const daun = [
-    [-0.95, 6, 30, '#123d18', '#1e5c24', '#3f9140'],
-    [0.85, 5, 32, '#143f1a', '#22652a', '#47a047'],
-    [-0.75, -2, 27, '#17471d', '#286f2e', '#52ad4c'],
-    [0.70, -3, 28, '#1a4d20', '#2f7a33', '#5cb855'],
-    [-0.38, -8, 23, '#1e5522', '#358539', '#6cc957'],
-    [0.34, -9, 24, '#22602a', '#3d9240', '#79d35f']
+    [-0.95, 6, 30, '#1e5c24', '#2c7031', '#52ad4c'],
+    [0.85, 5, 32, '#22652a', '#358539', '#6cc957'],
+    [-0.75, -2, 27, '#286f2e', '#3f9140', '#79d35f'],
+    [0.70, -3, 28, '#2c7031', '#47a047', '#8fd64f'],
+    [-0.38, -8, 23, '#358539', '#52ad4c', '#a5e064'],
+    [0.34, -9, 24, '#3d9240', '#5cb855', '#b2e874']
   ];
   for (const [sudut, y, p, gelap, dasar, terang] of daun) {
     ctx.save();
@@ -241,7 +241,7 @@ function _teksturDaunTeh(THREE) {
         typeof ctx.quadraticCurveTo !== 'function') return null;
     let benih = 1234567;
     const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
-    ctx.fillStyle = '#081f0e';
+    ctx.fillStyle = '#17471d';
     ctx.fillRect(0, 0, 256, 256);
     // Gambar dengan salinan wrap agar tekstur menyambung tanpa jahitan;
     // parameter dihitung SEKALI sebelum salinan agar identik di tepi.
@@ -255,10 +255,10 @@ function _teksturDaunTeh(THREE) {
       }
     };
     const palet = [
-      ['#0d3312', '#17471d', '#2c7031'],
-      ['#123d18', '#1e5c24', '#3f9140'],
-      ['#17471d', '#286f2e', '#52ad4c'],
-      ['#1e5522', '#358539', '#6cc957']
+      ['#1e5c24', '#2c7031', '#52ad4c'],
+      ['#22652a', '#358539', '#6cc957'],
+      ['#286f2e', '#3f9140', '#79d35f'],
+      ['#2f7a33', '#47a047', '#8fd64f']
     ];
     // Lapisan daun tua gelap di bawah, makin terang ke atas
     for (let lapis = 0; lapis < 3; lapis++) {
@@ -360,12 +360,17 @@ function _teksturKayuTeh(THREE) {
 // + ribbon dek, semua dengan vertex color (pengali tekstur kayu).
 function _pembuatKayuTeh() {
   const pos = [], col = [], uv = [], idx = [];
-  const warnaLinear = hex => _rgbTeh(hex).map(v => Math.pow(v, 2.2));
+  // Vertex color = tint hangat mendekati putih (pengali tekstur papan yang
+  // sudah cokelat). Warna cokelat linear x tekstur cokelat = rangka hitam.
+  const warnaLinear = hex => {
+    const f = 0.52 + 0.62 * _rgbTeh(hex)[0];
+    return [f, f * 0.93, f * 0.84];
+  };
   function quad(a, b, c, d, warna, u0, u1) {
     const awal = pos.length / 3;
     for (const p of [a, b, c, d]) { pos.push(p[0], p[1], p[2]); col.push(warna[0], warna[1], warna[2]); }
     uv.push(u0, 0, u1, 0, u1, 0.35, u0, 0.35);
-    idx.push(awal, awal + 1, awal + 2, awal, awal + 2, awal + 3);
+    idx.push(awal, awal + 2, awal + 1, awal, awal + 3, awal + 2); // winding keluar
   }
   // Balok dari p1 ke p2, penampang lebar (samping) x tebal (tegak sumbu)
   function balok(p1, p2, tebal, lebar, hex) {
@@ -696,7 +701,6 @@ function buatKebunTeh(THREE, grup, opsi) {
 
   // --- Kumpulkan instance semak --------------------------------------------
   const perVarian = [[], [], []];
-  const pucukDaftar = [];
   const sampelTanam = [];
   for (const baris of barisTanam) {
     if (baris.jalanSetapak) continue;
@@ -732,13 +736,6 @@ function buatKebunTeh(THREE, grup, opsi) {
           tint: ATURAN_KEBUN_TEH.paletTint[Math.floor(acak() * ATURAN_KEBUN_TEH.paletTint.length)]
         });
         if (sampelTanam.length < 4000) sampelTanam.push([x, y, z, h]);
-        if (acak() < 0.42) {
-          const geser = (acak() - 0.5) * 1.1;
-          pucukDaftar.push({
-            x: x + tx * geser, y: y + 0.92 * skalaY, z: z + tz * geser,
-            yaw: acak() * 6.28, skala: 0.85 + acak() * 0.75
-          });
-        }
       }
     }
   }
@@ -768,7 +765,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     for (let i = 0; i < titik.length - 1; i++) {
       for (let k = 0; k < 2; k++) {
         const p0 = awal + i * 3 + k, p1 = p0 + 1, p2 = p0 + 3, p3 = p0 + 4;
-        idxTanah.push(p0, p2, p1, p1, p2, p3);
+        idxTanah.push(p0, p1, p2, p1, p3, p2);
       }
     }
   };
@@ -778,9 +775,9 @@ function buatKebunTeh(THREE, grup, opsi) {
         tambahRibbon(segmen, 2.30, 0.020, 0.030, 0x6b5636, 0.25);  // bahu mulsa
         tambahRibbon(segmen, 1.65, 0.045, 0.065, 0xc7a56e, 0.20);  // jalan tanah terang
       } else {
-        tambahRibbon(segmen, 2.90, 0.015, 0.025, 0x1c2b15, 0.22);  // sela baris: bayangan gelap tegas
-        tambahRibbon(segmen, 1.90, 0.030, 0.175, 0x3a2817, 0.30);  // guludan cokelat gelap
-        tambahRibbon(segmen, 1.70, 0.150, 0.190, 0x101c0b, 0.15);  // bayangan kontak pekat
+        tambahRibbon(segmen, 2.90, 0.015, 0.025, 0x2a4a24, 0.22);  // sela baris: bayangan hijau gelap, bukan hitam
+        tambahRibbon(segmen, 1.90, 0.030, 0.175, 0x4c3620, 0.30);  // guludan cokelat
+        tambahRibbon(segmen, 1.70, 0.150, 0.190, 0x1e3a1a, 0.15);  // bayangan kontak
       }
     }
   }
@@ -808,7 +805,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     ];
     const sisi = [[0, 1, 2, 3], [4, 6, 5, 7], [0, 4, 1, 5], [1, 5, 2, 6], [2, 6, 3, 7], [3, 7, 0, 4]];
     for (const [a, b, cc, d2] of sisi) {
-      for (const vi of [a, b, cc, a, cc, d2]) {
+      for (const vi of [a, cc, b, a, d2, cc]) {
         const s = sudut[vi];
         posTanah.push(x + s[0], y + s[1], z + s[2]);
         colTanah.push(c[0], c[1], c[2]);
@@ -844,7 +841,7 @@ function buatKebunTeh(THREE, grup, opsi) {
 
   // --- InstancedMesh semak per varian ---------------------------------------
   const tekstur = _teksturDaunTeh(THREE);
-  const matSemak = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  const matSemak = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x020c02 });
   if (tekstur) matSemak.map = tekstur;
   const bantu = new THREE.Object3D();
   if (bantu.rotation) bantu.rotation.order = 'YXZ';
@@ -876,29 +873,9 @@ function buatKebunTeh(THREE, grup, opsi) {
     drawCall++;
   }
 
-  // --- Pucuk muda instanced --------------------------------------------------
-  if (pucukDaftar.length && typeof THREE.ConeGeometry === 'function') {
-    const geoPucuk = new THREE.ConeGeometry(0.19, 0.27, 6);
-    const matPucuk = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    const m = new THREE.InstancedMesh(geoPucuk, matPucuk, pucukDaftar.length);
-    const paletPucuk = [0xc2f07e, 0xa5e064, 0xd4f79a, 0xb2e874];
-    pucukDaftar.forEach((d, i) => {
-      bantu.position.set(d.x, d.y, d.z);
-      bantu.rotation.set(0, d.yaw, 0);
-      bantu.scale.set(d.skala, d.skala, d.skala);
-      bantu.updateMatrix();
-      m.setMatrixAt(i, bantu.matrix);
-      if (warnaInst && typeof m.setColorAt === 'function') {
-        m.setColorAt(i, warnaInst.setHex(paletPucuk[i % paletPucuk.length]));
-      }
-    });
-    if (m.instanceMatrix) m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    m.frustumCulled = false;
-    m.userData.jarakLOD = 220;
-    grup.add(m);
-    drawCall++;
-  }
+  // Pucuk muda TIDAK lagi klaster kerucut terpisah (tampil segitiga pucat
+  // tersebar seperti tenda kecil); pucuk tegak terang sudah ada di tekstur
+  // rumpun daun permukaan atas hedge.
 
   // --- Pohon peneduh (batang + tajuk, 2 draw call) ---------------------------
   if (titikPeneduh.length && typeof THREE.CylinderGeometry === 'function' &&
@@ -912,7 +889,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     const posT = geoTajuk.attributes && geoTajuk.attributes.position;
     if (posT && typeof posT.getX === 'function') {
       const colT = [];
-      const gelapT = [0.42, 0.50, 0.42], terangT = [1.0, 1.0, 0.95];
+      const gelapT = [0.62, 0.70, 0.62], terangT = [1.0, 1.0, 0.95];
       for (let i = 0; i < posT.count; i++) {
         const vx = posT.getX(i), vy = posT.getY(i), vz = posT.getZ(i);
         const n = 1 + _noiseTeh(vx * 1.4, vy * 1.4, vz * 1.4, 21) * 0.15;
@@ -924,7 +901,7 @@ function buatKebunTeh(THREE, grup, opsi) {
       geoTajuk.setAttribute('color', new THREE.Float32BufferAttribute(colT, 3));
       if (typeof geoTajuk.computeVertexNormals === 'function') geoTajuk.computeVertexNormals();
     }
-    const matTajuk = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const matTajuk = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x020c02 });
     if (tekstur) matTajuk.map = tekstur;
     const mTajuk = new THREE.InstancedMesh(geoTajuk, matTajuk, titikPeneduh.length);
     titikPeneduh.forEach(([x, z], i) => {
@@ -975,7 +952,7 @@ function buatKebunTeh(THREE, grup, opsi) {
       }
       for (let i = 0; i < nS - 1; i++) {
         const a = awal + i * 4, b = awal + (i + 1) * 4;
-        kayu.idx.push(a, b, a + 1, a + 1, b, b + 1);          // atas
+        kayu.idx.push(a, a + 1, b, a + 1, b + 1, b);          // atas
         kayu.idx.push(a + 2, a, b, a + 2, b, b + 2);          // rok kiri
         kayu.idx.push(a + 1, a + 3, b + 3, a + 1, b + 3, b + 1); // rok kanan
       }
@@ -1149,7 +1126,7 @@ function buatKebunTeh(THREE, grup, opsi) {
 
   return {
     instance: totalInstance,
-    pucuk: pucukDaftar.length,
+    pucuk: 0, // pucuk dari tekstur, tanpa klaster kerucut
     baris: barisTanam.length,
     segmen: barisTanam.reduce((n, b) => n + b.segmen.length, 0),
     tiang: jumlahTiang,
