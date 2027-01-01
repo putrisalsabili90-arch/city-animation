@@ -16,7 +16,7 @@ tambahProperti('roket', (g, opsi, { THREE }) => {
   const bahanMerah = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.40, metalness: 0.25 });
   const bahanBiru = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.40, metalness: 0.25 });
   const bahanKaca = new THREE.MeshStandardMaterial({
-    color: 0x0a1c2a, roughness: 0.06, metalness: 0.45,
+    color: 0x12344d, emissive: 0x0a2438, roughness: 0.06, metalness: 0.45,
     transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false
   });
   const bahanOranye = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide });
@@ -281,11 +281,12 @@ tambahProperti('roket', (g, opsi, { THREE }) => {
     geo.computeVertexNormals();
     return pasang(geo, mat, kapsulAtas, false);
   };
-  // 3 jendela kapsul gelap berbingkai, menghadap selatan-tenggara (sisi spawn).
-  for (const aDeg of [-38, 0, 38]) {
+  // 3 jendela kapsul besar berbingkai tinggi di kerucut (terbaca dari jarak
+  // kamera 34 m), menghadap selatan-tenggara (sisi spawn).
+  for (const aDeg of [-42, 0, 42]) {
     const a = aDeg * Math.PI / 180;
-    patchKapsul(a, 0.46, 15.48, 16.22, 0.014, bahanGelap);
-    patchKapsul(a, 0.38, 15.56, 16.14, 0.028, bahanKaca);
+    patchKapsul(a, 0.72, 15.30, 16.60, 0.014, bahanGelap);
+    patchKapsul(a, 0.60, 15.42, 16.48, 0.028, bahanKaca);
   }
 
   // Garis panel + stripe tahap atas + cincin dasar kapsul.

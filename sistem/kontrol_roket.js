@@ -1,6 +1,7 @@
 // Kontrol dan dinamika penerbangan roket (fisika sungguhan, skala game).
-// Space di landasan memulai hitung mundur 3 detik lalu lepas landas throttle penuh;
-// di udara W/S mengatur throttle, Space ditahan = throttle penuh, A/D miring roll,
+// Space di landasan memulai hitung mundur 3 detik lalu lepas landas;
+// di udara W/S mengatur throttle manual, Space ditahan = thrust penuh dan
+// Space dilepas = throttle 0 (mesin mati), A/D miring roll,
 // panah atas/bawah miring pitch, Shift parasut manual, R reset setelah mendarat/crash.
 //
 // Model (dibangun terpisah) menyediakan roket.userData.kendaraan dengan ref visual:
@@ -599,15 +600,22 @@
         // --- Fase udara: meluncur / atmosfer / luarAngkasa / turun / parasut ---
         kd.waktuTerbang += langkah;
 
+        // Space dilepas di udara = throttle 0 (mesin mati); throttle manual
+        // W/S yang diatur SETELAH pelepasan tetap berlaku. Ketuk Space sekali
+        // di landasan (lepas sebelum lepas landas) tetap meluncur throttle penuh.
+        if (!luncur && kd.luncurSebelumnya) kd.throttle = 0;
         if (input.throttleNaik) kd.throttle = jepit(kd.throttle + 0.5 * langkah, 0, 1);
         if (input.throttleTurun) kd.throttle = jepit(kd.throttle - 0.5 * langkah, 0, 1);
-        kd.throttleEfektif = kd.bahanBakar > 0 ? (luncur ? 1 : kd.throttle) : 0;
 
-        // Parasut manual kapan pun di udara (di luar angkasa belum efektif, drag diskala rho).
+        // Parasut manual kapan pun di udara; membuka parasut mematikan mesin.
         if (input.parasutManual && !kd.parasutTerbuka && kd.sudahTerbang) {
           kd.parasutTerbuka = true;
-          pesanSementara(kd, 'Parasut terbuka', 2.5);
+          kd.throttle = 0;
+          pesanSementara(kd, 'Parasut terbuka — mesin mati', 2.5);
         }
+        if (kd.parasutTerbuka) kd.throttle = 0;
+        kd.throttleEfektif = kd.bahanBakar > 0 && !kd.parasutTerbuka
+          ? (luncur ? 1 : kd.throttle) : 0;
 
         // Miring: D/kanan mencondongkan ke +X (rotation.z turun), panah atas ke depan (+Z lokal).
         if (kd.parasutTerbuka) {
@@ -648,11 +656,34 @@
         ay -= DRAG_K * rho * laju * kd.vy;
         az -= DRAG_K * rho * laju * kd.vz;
 
-        // Drag parasut menuju turun terminal ~6 m/s di permukaan, diskala rho.
+        // Drag parasut TIDAK diskala rho (di ketinggian rho~0 parasut lama
+        // tidak bekerja sama sekali): kecepatan turun terminal dibatasi
+        // bertahap 23 m/s di ketinggian -> 5 m/s di permukaan, dengan
+        // pengereman kuat dari kecepatan jatuh berapa pun.
         if (kd.parasutTerbuka) {
-          ay += jepit(rho * (14 + 3 * (-6 - kd.vy)), -45, 45);
-          ax += jepit(-rho * 2.5 * kd.vx, -35, 35);
-          az += jepit(-rho * 2.5 * kd.vz, -35, 35);
+          var vTerminalParasut = 5 + 18 * jepit(alt / 2200, 0, 1);
+          ay += jepit(g + 1.6 * (-vTerminalParasut - kd.vy), -55, 55);
+          // Horizontal diredam kuat + pemandu lembut kembali ke landasan
+          // agar kapsul tidak hanyut keluar peta ke kehampaan.
+          var tujuanX = kd.posisiAwal ? kd.posisiAwal.x : roket.position.x;
+          var tujuanZ = kd.posisiAwal ? kd.posisiAwal.z : roket.position.z;
+          var dxTujuan = tujuanX - roket.position.x;
+          var dzTujuan = tujuanZ - roket.position.z;
+          var jarakTujuan = Math.hypot(dxTujuan, dzTujuan);
+          var lajuPandu = Math.min(12, jarakTujuan * 0.025);
+          var vPanduX = jarakTujuan > 0.5 ? dxTujuan / jarakTujuan * lajuPandu : 0;
+          var vPanduZ = jarakTujuan > 0.5 ? dzTujuan / jarakTujuan * lajuPandu : 0;
+          ax += jepit(1.8 * (vPanduX - kd.vx), -50, 50);
+          az += jepit(1.8 * (vPanduZ - kd.vz), -50, 50);
+        }
+
+        // Batas lembut tepi peta 800x800: dorongan balik halus bila roket
+        // melewati ±380 m agar tidak hilang/mendarat di luar peta.
+        if (Math.abs(roket.position.x) > 380) {
+          ax -= jepit((Math.abs(roket.position.x) - 380) * 0.08, 0, 22) * Math.sign(roket.position.x);
+        }
+        if (Math.abs(roket.position.z) > 380) {
+          az -= jepit((Math.abs(roket.position.z) - 380) * 0.08, 0, 22) * Math.sign(roket.position.z);
         }
 
         // Batas vertikal lembut + pengereman langit-langit agar tidak hilang ke atas.
@@ -703,6 +734,8 @@
         // Parasut otomatis saat turun cepat di atmosfer rendah.
         if (!kd.parasutTerbuka && kd.sudahTerbang && kd.vy < -PARASUT_OTOMATIS_VY && alt < PARASUT_OTOMATIS_ALT) {
           kd.parasutTerbuka = true;
+          kd.throttle = 0;
+          kd.throttleEfektif = 0;
           if (kd.vy < -25) kd.guncangan = Math.max(kd.guncangan, 0.6);
           pesanSementara(kd, 'Parasut terbuka', 2.5);
         }
