@@ -522,9 +522,11 @@ function buatKarakter(THREE, opsi = {}) {
       }
       const telapak=new THREE.Group();siku.add(telapak);telapak.position.y=-.35;
       bola(telapak,.09,mat.kulit,0,0,0).scale.set(.9,1.2,.65);
-      for(let i=0;i<4;i++)bola(telapak,.025,mat.kulit,(i-1.5)*.037,-.09,0).scale.y=1.7;
-      bola(telapak,.034,mat.kulit,-s*.075,-.035,.018).scale.y=1.4;
-      return {bahu,siku};
+      const jari=[];
+      for(let i=0;i<4;i++){const j=bola(telapak,.025,mat.kulit,(i-1.5)*.037,-.09,0);j.scale.y=1.7;jari.push(j);}
+      const ibuJari=bola(telapak,.034,mat.kulit,-s*.075,-.035,.018);ibuJari.scale.y=1.4;
+      telapak.userData={jari,ibuJari,sisi:s};
+      return {bahu,siku,telapak};
     }
     const bahu = sendi(badan, s * (kekar ? 0.48 : 0.4), kekar ? 0.62 : 0.6, 0);
     bahu.rotation.z = s * (kekar ? 0.06 : 0.04);
@@ -537,9 +539,16 @@ function buatKarakter(THREE, opsi = {}) {
     if (!pakaianPantai) {
       tabung(siku, kekar ? 0.088 : 0.077, kekar ? 0.088 : 0.077, 0.05, punya('jasResmi') ? mat.aksen : mat.garis, 0, -0.27, 0);
     }
-    bola(siku, kekar ? 0.096 : 0.085, mat.kulit, 0, -0.365, 0).scale.set(0.95, 1.15, 0.7);
-    bola(siku, kekar ? 0.040 : 0.036, mat.kulit, -s * 0.075, -0.335, 0.025);
-    return { bahu, siku };
+    const telapak = new THREE.Group(); siku.add(telapak); telapak.position.y = -0.365;
+    bola(telapak, kekar ? 0.096 : 0.085, mat.kulit, 0, 0, 0).scale.set(0.95, 1.15, 0.7);
+    const jari = [];
+    for (let i = 0; i < 4; i++) {
+      const j = bola(telapak, 0.024, mat.kulit, (i - 1.5) * 0.036, -0.085, 0.01);
+      j.scale.y = 1.7; jari.push(j);
+    }
+    const ibuJari = bola(telapak, kekar ? 0.040 : 0.036, mat.kulit, -s * 0.075, 0.03, 0.025);
+    telapak.userData = { jari, ibuJari, sisi: s };
+    return { bahu, siku, telapak };
   }
   const daftarSepatu = [];
   const daftarTelapak = [];

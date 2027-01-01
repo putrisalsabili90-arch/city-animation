@@ -1,5 +1,13 @@
 // Pose & animasi interaksi kendaraan: duduk menyetir, masuk ke kabin mobil, & keluar dari mobil
 
+// Tangan menggenggam grip stang: telapak berputar membungkus grip (sumbu X),
+// jari menekuk ke bawah-belakang mengelilingi grip, ibu jari di sisi dalam.
+function _genggamGrip(s) {
+  for (const l of [s.lenganKiri, s.lenganKanan]) {
+    if (l && l.telapak && l.telapak.rotation) l.telapak.rotation.set(0.95, 0, 0);
+  }
+}
+
 tambahAnimasi('duduk', (s) => {
   s.pinggul.position.y = 0.72;
   if (s.pinggul.rotation) s.pinggul.rotation.set(0, 0, 0);
@@ -101,6 +109,7 @@ tambahAnimasi('duduk_motor', (s, t = 0) => {
   s.lenganKiri.siku.rotation.x = -0.22 - wheelie * 0.10;
   s.lenganKanan.bahu.rotation.set(-1.42 - wheelie * 0.12, 0.06, -0.02);
   s.lenganKanan.siku.rotation.x = -0.22 - wheelie * 0.10;
+  _genggamGrip(s);
 });
 
 // Pose pembonceng (kursiPenumpang) di jok belakang motor: duduk tegak ergonomis, lutut rapi di footpeg belakang,
@@ -194,6 +203,7 @@ tambahAnimasi('duduk_skuter', (s, t = 0) => {
   s.lenganKiri.siku.rotation.x = -0.16 - wheelie * 0.10;
   s.lenganKanan.bahu.rotation.set(-1.10 - wheelie * 0.12, 0, -0.10);
   s.lenganKanan.siku.rotation.x = -0.16 - wheelie * 0.10;
+  _genggamGrip(s);
 });
 
 tambahAnimasi('masuk_skuter', (s, t = 0) => {

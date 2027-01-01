@@ -315,25 +315,26 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   // 8. Kepala kemudi: batok berwarna, headlamp bulat chrome, speedometer, stang, spion bulat.
   const forkAtasGrup = new THREE.Group();
   porosKemudi.add(forkAtasGrup);
-  if (geo.batok) {
-    benda(forkAtasGrup, geo.batok, bahan(cat), 0, 0, -0.30);
-  } else {
-    kotak(forkAtasGrup, 0.24, 0.20, 0.20, cat, 0, 0.97, -0.30);
-  }
+  // Batok kepala kemudi benar-benar membulat (bola lonjong), bukan panel
+  // ekstrusi persegi: siluet bulat dari depan, samping, dan atas.
+  const batokBulat = benda(forkAtasGrup, new THREE.SphereGeometry(0.125, 24, 18), bahan(cat), 0, 0.97, -0.205);
+  if (batokBulat.scale) batokBulat.scale.set(0.92, 0.96, 1.30);
   // Leher kemudi penghubung batok ke leg shield.
   const leher = tabung(forkAtasGrup, 0.045, 0.055, 0.30, 10, cat, 0, 0.80, -0.24);
   leher.rotation.x = -0.36;
   // Headlamp bulat: mangkuk chrome, ring, kaca cembung menyala.
   // Headlamp bulat besar jelas (Ø~0,21): mangkuk chrome, ring chrome tebal,
   // kaca cembung bulat menonjol di depan batok, bukan kotak putih kecil.
-  const mangkukLampu = tabung(forkAtasGrup, 0.105, 0.072, 0.11, 24, chrome, 0, 0.97, -0.145);
-  mangkukLampu.rotation.x = Math.PI / 2;
-  const ringLampu = cincin(forkAtasGrup, 0.102, 0.018, 10, 28, chrome, 0, 0.97, -0.088);
+  // Mangkuk bulat chrome (bola terpotong lonjong) + ring torus + kaca bulat
+  // cembung dominan Ø~0,22 menonjol di depan batok.
+  const mangkukLampu = benda(forkAtasGrup, new THREE.SphereGeometry(0.108, 24, 18), bahan(chrome), 0, 0.97, -0.135);
+  if (mangkukLampu.scale) mangkukLampu.scale.set(1, 1, 0.78);
+  const ringLampu = cincin(forkAtasGrup, 0.104, 0.020, 12, 32, chrome, 0, 0.97, -0.062);
   const matLampuDepan = new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0x8a7134 });
-  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.094, 24, 16), matLampuDepan, 0, 0.97, -0.092);
-  if (lampuDepan.scale) lampuDepan.scale.set(1, 1, 0.45);
+  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.103, 28, 20), matLampuDepan, 0, 0.97, -0.070);
+  if (lampuDepan.scale) lampuDepan.scale.set(1, 1, 0.58);
   const sorotDepan = typeof buatBerkasVolumetrik === 'function'
-    ? buatBerkasVolumetrik(THREE, forkAtasGrup, { x: 0, y: 0.97, z: -0.08, radiusDekat: 0.09, radiusJauh: 0.85, panjang: 4.6, warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.11 })
+    ? buatBerkasVolumetrik(THREE, forkAtasGrup, { x: 0, y: 0.97, z: -0.03, radiusDekat: 0.10, radiusJauh: 0.85, panjang: 4.6, warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.11 })
     : (() => {
         const k = kerucut(forkAtasGrup, 0.72, 4.2, 14, 0xfff8cf, 0, 0.84, 2.0, { emissive: 0xfef3c7, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
         k.rotation.x = -Math.PI / 2 - 0.06;

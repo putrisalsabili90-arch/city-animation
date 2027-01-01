@@ -581,7 +581,7 @@
 <script src="karakter/model_neon_2027.js"></script>
 <script src="karakter/aturan_warna_neon.js"></script>
 <script src="karakter/wardrobe.js"></script>
-<script src="karakter/karakter.js"></script>
+<script src="karakter/karakter.js?v=20270101d"></script>
 <script src="karakter/tokoh.js"></script>
 <script src="karakter/pemuda.js"></script>
 
@@ -722,7 +722,7 @@
 <script src="gaya_rambut/gaya_rambut.js"></script>
 <script src="gaya_rambut/botak.js"></script>
 <script src="gaya_rambut/semula.js"></script>
-<script src="animasi/animasi.js"></script>
+<script src="animasi/animasi.js?v=20270101d"></script>
 <script src="animasi/pose.js"></script>
 <script src="animasi/diam.js"></script>
 <script src="animasi/jalan.js"></script>
@@ -730,7 +730,7 @@
 <script src="animasi/lambai.js"></script>
 <script src="animasi/lompat.js"></script>
 <script src="animasi/berenang.js"></script>
-<script src="animasi/kendaraan.js?v=20270101c"></script>
+<script src="animasi/kendaraan.js?v=20270101d"></script>
 <script src="animasi/jongkok.js"></script>
 <script src="animasi/tiarap.js"></script>
 <script src="animasi/duduk.js"></script>
@@ -980,12 +980,12 @@
 <script src="properti/kendaraan/motor_parkir.js"></script>
 <script src="properti/kendaraan/motor_hansip.js"></script>
 <script src="properti/kendaraan/skuter_matic.js"></script>
-<script src="properti/kendaraan/motor_cub.js?v=20270101c"></script>
+<script src="properti/kendaraan/motor_cub.js?v=20270101d"></script>
 <script src="properti/kendaraan/pesawat_terbang.js?v=20270101c"></script>
 <script src="properti/kendaraan/helikopter.js"></script>
 <script src="properti/kendaraan/roket.js"></script>
 <script src="properti/fasilitas/rambu_parkir.js"></script>
-<script src="properti/fasilitas/halaman_parkir.js?v=20270101c"></script>
+<script src="properti/fasilitas/halaman_parkir.js?v=20270101d"></script>
 <script src="properti/fasilitas/parkiran_barbershop.js"></script>
 <script src="properti/fasilitas/plang_jalan.js"></script>
 <script src="properti/fasilitas/poster_rambut.js"></script>
@@ -1164,7 +1164,7 @@
 <script src="sistem/sensor.js"></script>
 <script src="sistem/barbershop.js"></script>
 <script src="sistem/medis.js"></script>
-<script src="sistem/pertarungan.js"></script>
+<script src="sistem/pertarungan.js?v=20270101d"></script>
 <script src="sistem/traffic.js?v=20270101c"></script>
 <script src="sistem/pantai.js"></script>
 <script src="sistem/aturan_ikan.js"></script>
@@ -1204,7 +1204,7 @@
 <script src="bangunan/warung.js"></script>
 <script src="bangunan/pasar.js"></script>
 <script src="bangunan/barbershop.js"></script>
-<script src="bangunan/supermarket.js?v=20270101c"></script>
+<script src="bangunan/supermarket.js?v=20270101d"></script>
 <script src="bangunan/rumah_sakit.js"></script>
 <script src="bangunan/sekolah.js"></script>
 <script src="bangunan/kantor_polisi.js"></script>
@@ -1239,10 +1239,10 @@
 <script src="sistem/vfx.js"></script>
 <script src="sistem/kontrol_terbang_helikopter.js"></script>
 <script src="sistem/kontrol_roket.js"></script>
-<script src="sistem/kontrol_pesawat.js?v=20270101c"></script>
+<script src="sistem/kontrol_pesawat.js?v=20270101d"></script>
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
-<script src="sistem/controller.js?v=20270101b"></script>
+<script src="sistem/controller.js?v=20270101d"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
@@ -4293,7 +4293,7 @@
             const adalahHeli = hMobil.jenis === 'helikopter';
             const adalahRoket = hMobil.jenis === 'roket';
             const adalahPesawat = hMobil.jenis === 'pesawat';
-            const labelKendaraan = adalahRoket ? 'roket' : (adalahPesawat ? 'pesawat' : (adalahHeli ? 'helikopter' : (hMobil.jenis === 'skuter' ? 'skuter matic' : (adalahRoda2 ? 'sepeda motor' : 'mobil'))));
+            const labelKendaraan = adalahRoket ? 'roket' : (adalahPesawat ? 'pesawat' : (adalahHeli ? 'helikopter' : (hMobil.subJenis === 'cub' ? 'motor Cub' : (hMobil.jenis === 'skuter' ? 'skuter matic' : (adalahRoda2 ? 'sepeda motor' : 'mobil')))));
           if (hudHelikopter && adalahHeli) {
             hudHelikopter.hidden = false;
             statusMesinHeli.textContent = hMobil.mesinAktif ? 'MESIN MENYALA' : 'MESIN MATI';
@@ -4334,7 +4334,7 @@
             petunjukMobil.textContent = adalahRoket
               ? `ROKET ${Math.round(hMobil.ketinggian || 0)} m • ${hMobil.pesan || ''} • [SPACE] tahan untuk luncur & thrust (lepas = mesin mati) • [W/S] throttle manual • [A/D]+[Panah] miring • [C] kamera: ${NAMA_KAMERA_ROKET[modeKameraRoket]} • [SHIFT] parasut • [R] reset • [E] keluar di darat`
               : adalahPesawat
-              ? `PESAWAT ${kmh} km/j • ${hMobil.pesan || ''} • [W/S] throttle • [A/D] roll/steering • [Panah Atas/Bawah] pitch • [F] flaps ${hMobil.flaps || 0} • [G] gear ${hMobil.gearTurun ? 'turun' : 'naik'} • [SPACE] rem/reverse • [R] reset • [E] keluar saat berhenti`
+              ? [`PESAWAT ${kmh} km/j`, hMobil.pesan || '', '[W/S] throttle', '[A/D] roll/steering', '[Panah Atas/Bawah] pitch', `[F] flaps ${hMobil.flaps || 0}`, `[G] gear ${hMobil.gearTurun ? 'turun' : 'naik'}`, '[SPACE] rem/reverse', '[R] reset', '[E] keluar saat berhenti'].filter(Boolean).join(' • ')
               : adalahHeli
               ? `HELI ${kmh} km/j • [W] rotor & lepas landas/maju • [S] turun/mundur • [A/D] arah • [SPACE] naik • [SHIFT] turun • [E] keluar di darat`
               : `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
@@ -4539,13 +4539,18 @@
           const jenisDekat = kdDekat && kdDekat.jenis;
           const punyaPintuDekat = !!(kdDekat && kdDekat.pintu);
           petunjukMobil.hidden = false;
+          const subJenisDekat = kdDekat && kdDekat.subJenis;
           petunjukMobil.textContent = jenisDekat === 'roket'
           ? 'Tekan [E] naik roket • tahan [SPACE] luncur ke luar angkasa'
+            : (jenisDekat === 'pesawat'
+          ? 'Tekan [E] untuk masuk pesawat'
             : (jenisDekat === 'helikopter'
           ? 'Tekan [E] naik helikopter • [W] rotor & lepas landas • [S] turun • [A/D] arah'
-            : (jenisDekat === 'skuter'
+            : (subJenisDekat === 'cub'
+              ? 'Tekan [E] untuk menaiki motor Cub'
+              : (jenisDekat === 'skuter'
               ? 'Tekan [E] untuk menaiki skuter matic'
-              : (jenisDekat === 'motor' ? 'Tekan [E] untuk menaiki motor' : 'Tekan [E] untuk membuka pintu & masuk mobil')));
+              : (jenisDekat === 'motor' ? 'Tekan [E] untuk menaiki motor' : 'Tekan [E] untuk membuka pintu & masuk mobil')))));
           tombolPintuMobil.hidden = !punyaPintuDekat;
           if (punyaPintuDekat) {
             const pTerbuka = !!((kdDekat.pintu.kanan.target || 0) > 0.5);

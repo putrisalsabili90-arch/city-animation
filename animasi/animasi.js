@@ -24,6 +24,7 @@ function poseNetral(s) {
   for (const [l, sisi] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
     l.bahu.rotation.set(0, 0, sisi * 0.04);
     l.siku.rotation.set(0, 0, 0);
+    if (l.telapak && l.telapak.rotation) l.telapak.rotation.set(0, 0, 0);
   }
   for (const k of [s.kakiKiri, s.kakiKanan]) {
     k.paha.rotation.set(0, 0, 0);

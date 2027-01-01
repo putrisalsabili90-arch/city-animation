@@ -32,6 +32,7 @@
       kd.crash = false;
       kd.stall = false;
       kd._stallTimer = 0;
+      kd._rotasiAktif = false;
       kd.pesan = '';
       kd.waktu = 0;
       kd.parkir = {
@@ -50,7 +51,7 @@
       kd.gamma = 0; kd.pitch = 0; kd.roll = 0;
       kd.flaps = 0; kd.flapPos = 0;
       kd.gearTurun = true; kd.gearPos = 1;
-      kd.fase = 'parkir'; kd.crash = false; kd.stall = false; kd._stallTimer = 0;
+      kd.fase = 'parkir'; kd.crash = false; kd.stall = false; kd._stallTimer = 0; kd._rotasiAktif = false;
       kd.pesan = 'Pesawat kembali ke parkir apron';
     }
 
@@ -181,15 +182,21 @@
         // dibatasi ±10 derajat agar tidak langsung stall saat lepas landas.
         const vRotasi = 40 - kd.flapPos * 6;
         if (inputPitch > 0 && kd.kecepatan >= vRotasi) {
+          // Rotasi sungguhan: hanya input pitch (ArrowUp) pada/lewat Vr yang
+          // mengangkat hidung; throttle saja tidak pernah melepas landas.
+          kd._rotasiAktif = true;
           kd.pitch = Math.min(0.18, kd.pitch + inputPitch * 0.22 * langkah);
         } else {
           kd.pitch += (0 - kd.pitch) * Math.min(1, langkah * 2.2);
+          if (kd.pitch < 0.02 || kd.kecepatan < vRotasi * 0.85) kd._rotasiAktif = false;
         }
         kd.roll += (0 - kd.roll) * Math.min(1, langkah * 3);
         kd.gamma = 0;
         pesawat.position.y = yTanah;
-        // Lepas landas bila lift mengalahkan berat.
-        if (lift > G * 1.02 && kd.pitch > 0.05) {
+        // Lepas landas hanya sesudah rotasi aktif dan lift mengalahkan berat.
+        // Di darat tanpa rotasi lift dibatasi (spoiler/ground effect): pesawat
+        // tetap menggelinding di runway walau throttle penuh dan kecepatan tinggi.
+        if (kd._rotasiAktif && lift > G * 1.02 && kd.pitch > 0.05) {
           kd.gamma = 0.045;
           pesawat.position.y = yTanah + 0.06;
           kd.fase = 'takeoff';
@@ -250,6 +257,7 @@
               : 'CRASH! Sayap menyentuh tanah. [R] reset';
           } else {
             kd.gamma = 0;
+            kd._rotasiAktif = false;
             kd.fase = 'landing';
             kd.pesan = 'Touchdown! [SPACE] rem + reverse, [W/S] throttle';
           }

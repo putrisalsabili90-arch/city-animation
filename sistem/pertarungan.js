@@ -428,6 +428,40 @@ function perbaruiPertarungan(dt = 0.016, opsi = {}) {
           }
         }
       }
+      // Watchdog anti-tergeletak-permanen: korban pingsan/tewas di jalan
+      // (mis. zebra cross) tidak boleh diam selamanya bila misi medis macet
+      // atau antrean hilang. Panggil ulang medis berkala; bila tetap tidak
+      // ditangani melewati batas, korban pingsan sadar & bangkit sendiri,
+      // korban tewas dievakuasi/respawn sehat di posisi asalnya.
+      const sedangDitangani = t._sedangDievakuasiMedis
+        || (typeof DAFTAR_UNIT_MEDIS !== 'undefined' && Array.isArray(DAFTAR_UNIT_MEDIS)
+          && DAFTAR_UNIT_MEDIS.some(u => u && u.misi && u.misi.target === t
+            && !['selesai', 'batal'].includes(u.misi.fase)));
+      if (!sedangDitangani) {
+        t._timerTungguEvakuasi = (t._timerTungguEvakuasi || 0) + langkah;
+        if (t._timerTungguEvakuasi > 20 && Math.floor(t._timerTungguEvakuasi) % 20 === 0
+            && typeof panggilTimMedis === 'function') {
+          if (panggilTimMedis(t)) t.sudahPanggilMedis = true;
+        }
+        const batasTunggu = t.status === 'tewas' ? 120 : 75;
+        if (t._timerTungguEvakuasi >= batasTunggu) {
+          t._timerTungguEvakuasi = 0;
+          t.sudahPanggilMedis = false;
+          t.timerMedisTunggu = 0;
+          if (t.status === 'tewas') {
+            if (t.asalDunia) _aturPosisiDuniaAktor(kar, t.asalDunia.x, t.asalDunia.y ?? 0.1, t.asalDunia.z, t.asalDunia.rotY || 0);
+            t.status = 'sehat'; t.hp = t.hpMaks; t.memar = false; t.terluka = false;
+            t.hitCount = 0; t.hitJatuhCount = 0;
+            if (typeof animasikan === 'function') animasikan(kar, 'diam', waktu, langkah);
+          } else {
+            t.status = 'bangkit_berdiri';
+            t.timerBangkit = 0;
+            t.hp = Math.max(t.hp || 0, 35);
+          }
+        }
+      } else {
+        t._timerTungguEvakuasi = 0;
+      }
     } else if (t.status === 'sembuh_pulang') {
       const pd = t.posisiDunia;
       const diDalamRS = pd.z < -92.8 && pd.x >= 134.0 && pd.x <= 166.0;

@@ -2013,6 +2013,7 @@ function buatControllerKarakter(opsi = {}) {
     return {
       mengemudi: true,
       jenis: jenisK,
+      subJenis: kd.subJenis || null,
       pose: jenisK === 'skuter' ? 'duduk_skuter' : (jenisK === 'motor' ? 'duduk_motor' : 'duduk'),
       sudutMiring: kd.bodi && kd.bodi.rotation ? kd.bodi.rotation.z : 0,
       sudutWheelie: state.wheelie.sudut || 0,

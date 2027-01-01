@@ -24,6 +24,14 @@ tambahProperti('halamanParkir', (g, opsi, { THREE, kotak, tabung }) => {
   }
   kotak(g, 20.0, 0.18, 0.28, kanstin, 0, 0.09, 6.72); // pembatas taman depan antara gerbang masuk & keluar
 
+  // Tiang pembatas baja kuning-hitam di depan pintu kaca (z lokal -6,1):
+  // pejalan kaki lewat sela, motor/mobil tidak bisa masuk menembus kaca.
+  for (let bx = -2.0; bx <= 2.01; bx += 0.8) {
+    tabung(g, 0.075, 0.085, 0.80, 12, kuningStop, bx, 0.47, -6.1);
+    tabung(g, 0.078, 0.078, 0.16, 12, gelap, bx, 0.72, -6.1);
+    tabung(g, 0.11, 0.13, 0.07, 12, gelap, bx, 0.10, -6.1);
+  }
+
   // 3. Zebra Cross penyeberangan depan pintu masuk Supermarket (x = -2.2 .. +2.2)
   for (let zx = -1.8; zx <= 1.8; zx += 0.72) {
     kotak(g, 0.40, 0.018, 2.7, garisPutih, zx, 0.069, -2.7);
