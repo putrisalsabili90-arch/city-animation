@@ -397,11 +397,11 @@ tambahBangunan({
         silinder(g, 0.075, 0.07, kulitGelap, Math.cos(a) * 0.62, yBoss + 0.05, 4.15 + Math.sin(a) * 0.62, 10).rotation.z = Math.PI / 2;
       }
       silinder(g, 0.09, 0.38, krom, 0, yBoss + 0.28, 4.15, 12);
-      kotak(g, 0.70, 0.09, 0.70, kulitGelap, 0, yBoss + 0.42, 4.15);         // mekanisme bawah dudukan
-      // Dudukan kulit tebal empuk (permukaan atas yBoss+0.58)
-      kotak(g, 1.18, 0.20, 1.02, kulitMewah, 0, yBoss + 0.52, 4.15);
-      kotak(g, 1.04, 0.10, 0.88, kulitAksen, 0, yBoss + 0.60, 4.12);
-      for (const sx of [-1, 1]) kotak(g, 0.20, 0.24, 0.92, kulitMewah, sx * 0.56, yBoss + 0.58, 4.15); // bolster samping dudukan
+      kotak(g, 0.70, 0.09, 0.70, kulitGelap, 0, yBoss + 0.28, 4.15);         // mekanisme bawah dudukan
+      // Dudukan kulit tebal empuk (permukaan atas yBoss+0.45, sejajar pantat CEO)
+      kotak(g, 1.18, 0.20, 1.02, kulitMewah, 0, yBoss + 0.32, 4.15);
+      kotak(g, 1.04, 0.10, 0.88, kulitAksen, 0, yBoss + 0.40, 4.12);
+      for (const sx of [-1, 1]) kotak(g, 0.20, 0.24, 0.92, kulitMewah, sx * 0.56, yBoss + 0.38, 4.15); // bolster samping dudukan
       // Sandaran punggung tinggi membungkus, sedikit rebah santai
       const sandaran = kotak(g, 1.16, 1.55, 0.22, kulitMewah, 0, yBoss + 1.34, 4.74);
       sandaran.rotation.x = 0.13;
@@ -566,7 +566,7 @@ tambahBangunan({
         // Receptionist standby di belakang meja resepsionis lobi menghadap tamu masuk
         pasangAktorTower('Receptionist', 'Receptionist RYULAB', -3.85, 0.14, -1.25, 0.22, 'terima_tamu');
         // Boss Raden duduk santai bersandar di kursi kulit mewah belakang meja CEO menghadap arah Lift (-Z)
-        pasangAktorTower('Boss Raden', 'Boss Raden (CEO RYULAB)', 0.0, yBoss, 4.10, Math.PI, 'ceo_duduk_santai');
+        pasangAktorTower('Boss Raden', 'Boss Raden (CEO RYULAB)', 0.0, yBoss, 4.32, Math.PI, 'ceo_duduk_santai'); // punggung menempel sandaran, pantat di tengah dudukan
         // Dua Bodyguard tinggi kekar bersetelan jas hitam & kacamata hitam mengawal di kiri & kanan Boss Raden
         pasangAktorTower('Bodyguard', 'Bodyguard 1', -2.55, yBoss, 2.55, Math.PI - 0.18, 'kawal_bodyguard');
         pasangAktorTower('Bodyguard', 'Bodyguard 2', 2.55, yBoss, 2.55, Math.PI + 0.18, 'kawal_bodyguard');

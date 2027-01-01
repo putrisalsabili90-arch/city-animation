@@ -353,16 +353,16 @@ tambahAnimasi('bos_eksekutif', (s, t = 0) => {
 tambahAnimasi('ceo_duduk_santai', (s, t = 0) => {
   const napas = Math.sin(t * 1.6);
   const fTelp = _bobotFase(t, 20, 0.62, 0.88, 0.08);
-  s.pinggul.position.set(0, 0.66 + napas * 0.004, 0);
+  s.pinggul.position.set(0, 0.73 + napas * 0.004, 0); // pantat tepat di dudukan kursi CEO (atas dudukan yBoss+0,45)
   s.pinggul.rotation.set(-0.06, Math.sin(t * 0.45) * 0.05, 0);
   // Badan bersandar santai ke sandaran kursi tinggi, berputar pelan kiri-kanan
   s.badan.rotation.set(-0.17 + napas * 0.010, Math.sin(t * 0.45) * 0.10, Math.sin(t * 0.32) * 0.02);
   _kepala(s, _mix(-0.04 + Math.sin(t * 0.9) * 0.03, 0.02, fTelp), Math.sin(t * 0.6) * 0.20, fTelp * -0.07);
   // Kaki terbuka rileks, lutut menekuk turun, satu kaki sedikit lebih maju
-  s.kakiKiri.paha.rotation.set(-1.40, 0.10, 0.16);
-  s.kakiKiri.lutut.rotation.set(1.34, 0, 0);
-  s.kakiKanan.paha.rotation.set(-1.46, -0.10, -0.16);
-  s.kakiKanan.lutut.rotation.set(1.42, 0, 0);
+  s.kakiKiri.paha.rotation.set(-1.35, 0.10, 0.16);
+  s.kakiKiri.lutut.rotation.set(1.25, 0, 0);
+  s.kakiKanan.paha.rotation.set(-1.42, -0.10, -0.16);
+  s.kakiKanan.lutut.rotation.set(1.34, 0, 0);
   // Lengan kiri bertumpu santai di sandaran tangan kursi
   s.lenganKiri.bahu.rotation.set(-0.28 + napas * 0.012, 0.10, 0.42);
   s.lenganKiri.siku.rotation.set(-0.62, 0, -0.10);
