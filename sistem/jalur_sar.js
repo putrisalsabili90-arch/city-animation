@@ -10,7 +10,7 @@
 //  - UDARA: koridor titik aman berketinggian (helipad posko, koridor timur/
 //    utara/barat, hover danau, hover gunung, helipad RS).
 //  - AIR: jalur perahu di danau (ramp -> titik korban -> ramp).
-// Visualisasi jalur aktif: satu garis putus-putus + penanda titik ringan,
+// Visualisasi jalur aktif: pita tebal kontinu + penanda simpul besar,
 // ditampilkan selama misi berjalan.
 // ============================================================================
 
@@ -173,54 +173,140 @@ function cariJalurSar(asal, tujuan, mode = 'darat') {
   return jalur;
 }
 
-// Visualisasi jalur aktif: garis putus-putus oranye + penanda simpul kecil.
-// Ringan: 1 Line + penanda dipakai ulang. Kembalikan grup; panggil
-// perbaruiVisualJalurSar untuk mengganti rute, sembunyikan dengan visible=false.
+// Visualisasi jalur aktif: PITA (ribbon) tebal kontinu mengikuti waypoint,
+// bukan Line 1px yang hanya tampil sebagai serpihan tipis. Dua lapis:
+// pita luar oranye gelap lebar 2,4 m + pita dalam kuning terang 1,1 m,
+// disubdivisi tiap ±3,5 m dan mengikuti tinggi tanah agar tidak tenggelam
+// di jalan/tanah miring. Penanda simpul berupa cakram datar besar + bola,
+// plus panah arah berkala. depthTest mati + renderOrder tinggi agar jelas
+// dari kamera posko maupun peta atas. Ringan: 2 mesh pita + pool penanda.
 function buatVisualJalurSar(THREE, grupInduk) {
   const grup = new THREE.Group();
   grup.name = 'visualJalurSar';
   grup.userData.dinamis = true;
-  const bahanGaris = new THREE.LineDashedMaterial({
-    color: 0xf97316, dashSize: 2.2, gapSize: 1.4, transparent: true, opacity: 0.95, depthTest: false
-  });
-  const garis = new THREE.Line(new THREE.BufferGeometry(), bahanGaris);
-  garis.renderOrder = 20;
-  garis.frustumCulled = false;
-  grup.add(garis);
+  const buatPita = (warna, urutan) => {
+    const bahan = new THREE.MeshBasicMaterial({
+      color: warna, transparent: true, opacity: 0.92,
+      depthTest: false, depthWrite: false, side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), bahan);
+    mesh.renderOrder = urutan;
+    mesh.frustumCulled = false;
+    grup.add(mesh);
+    return mesh;
+  };
+  const pitaLuar = buatPita(0xea580c, 20);
+  const pitaDalam = buatPita(0xfde047, 21);
   const penanda = [];
-  const geoPenanda = new THREE.SphereGeometry(0.55, 10, 8);
-  const bahanPenanda = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95, depthTest: false });
-  for (let i = 0; i < 28; i++) {
-    const m = new THREE.Mesh(geoPenanda, bahanPenanda);
-    m.renderOrder = 21;
+  const geoCakram = new THREE.CylinderGeometry(1.55, 1.55, 0.22, 20);
+  const geoBola = new THREE.SphereGeometry(0.72, 12, 10);
+  const bahanCakram = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+  const bahanBola = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98, depthTest: false, depthWrite: false });
+  for (let i = 0; i < 40; i++) {
+    const g = new THREE.Group();
+    const cakram = new THREE.Mesh(geoCakram, bahanCakram);
+    cakram.renderOrder = 22; cakram.frustumCulled = false;
+    const bola = new THREE.Mesh(geoBola, bahanBola);
+    bola.position.y = 0.55; bola.renderOrder = 23; bola.frustumCulled = false;
+    g.add(cakram); g.add(bola);
+    g.visible = false;
+    grup.add(g);
+    penanda.push(g);
+  }
+  const panah = [];
+  const geoPanah = new THREE.ConeGeometry(1.05, 2.6, 4);
+  const bahanPanah = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+  for (let i = 0; i < 48; i++) {
+    const m = new THREE.Mesh(geoPanah, bahanPanah);
+    m.renderOrder = 22;
     m.frustumCulled = false;
     m.visible = false;
     grup.add(m);
-    penanda.push(m);
+    panah.push(m);
   }
   grup.visible = false;
   grupInduk.add(grup);
-  return { grup, garis, penanda, THREE };
+  return { grup, pitaLuar, pitaDalam, penanda, panah, THREE };
 }
+
+// Bangun geometri pita dari daftar titik subdivisi {x,y,z}: tiap titik
+// dilebarkan tegak lurus arah jalur (rata-rata arah segmen tetangga agar
+// sambungan di belokan tidak putus), diindeks jadi strip segitiga kontinu.
+function _sarGeometriPita(THREE, titik, lebar) {
+  const posisi = [];
+  const indeks = [];
+  const n = titik.length;
+  for (let i = 0; i < n; i++) {
+    const a = titik[Math.max(0, i - 1)];
+    const b = titik[Math.min(n - 1, i + 1)];
+    let dx = b.x - a.x, dz = b.z - a.z;
+    const panjang = Math.hypot(dx, dz) || 1;
+    dx /= panjang; dz /= panjang;
+    const px = -dz * lebar / 2, pz = dx * lebar / 2;
+    posisi.push(titik[i].x - px, titik[i].y, titik[i].z - pz);
+    posisi.push(titik[i].x + px, titik[i].y, titik[i].z + pz);
+    if (i > 0) {
+      const k = (i - 1) * 2;
+      indeks.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(posisi, 3));
+  geo.setIndex(indeks);
+  return geo;
+}
+
 function perbaruiVisualJalurSar(visual, titik, tinggiTanah, yTetap) {
   if (!visual || !titik || titik.length < 2) {
     if (visual) visual.grup.visible = false;
     return;
   }
   const THREE = visual.THREE;
-  const vektor = [];
+  const yDi = (t, x, z) => Number.isFinite(yTetap) ? yTetap
+    : (Number.isFinite(t.y) ? t.y : ((typeof tinggiTanah === 'function' ? tinggiTanah(x, z) : 0) + 0.38));
+  // Subdivisi tiap segmen waypoint agar pita mengikuti kontur tanah/jalan
+  // dan tidak melayang/memotong di tengah segmen panjang.
+  const halus = [];
+  for (let i = 0; i < titik.length - 1; i++) {
+    const a = titik[i], b = titik[i + 1];
+    const jarak = Math.hypot(b.x - a.x, b.z - a.z);
+    const langkah = Math.max(1, Math.ceil(jarak / 3.5));
+    for (let s = 0; s < langkah; s++) {
+      const f = s / langkah;
+      const x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
+      const yA = yDi(a, x, z), yB = yDi(b, x, z);
+      halus.push({ x, y: yA + (yB - yA) * f, z });
+    }
+  }
+  const akhir = titik[titik.length - 1];
+  halus.push({ x: akhir.x, y: yDi(akhir, akhir.x, akhir.z), z: akhir.z });
+  if (THREE) {
+    visual.pitaLuar.geometry.dispose();
+    visual.pitaLuar.geometry = _sarGeometriPita(THREE, halus, 2.4);
+    visual.pitaDalam.geometry.dispose();
+    visual.pitaDalam.geometry = _sarGeometriPita(
+      THREE, halus.map(t => ({ x: t.x, y: t.y + 0.06, z: t.z })), 1.1);
+  }
   titik.forEach((t, i) => {
-    const y = Number.isFinite(yTetap) ? yTetap
-      : (Number.isFinite(t.y) ? t.y : ((typeof tinggiTanah === 'function' ? tinggiTanah(t.x, t.z) : 0) + 0.55));
-    if (THREE) vektor.push(new THREE.Vector3(t.x, y, t.z));
     const m = visual.penanda[i];
-    if (m) { m.position.set(t.x, y, t.z); m.visible = true; }
+    if (m) { m.position.set(t.x, yDi(t, t.x, t.z) + 0.1, t.z); m.visible = true; }
   });
   for (let i = titik.length; i < visual.penanda.length; i++) visual.penanda[i].visible = false;
-  if (THREE) {
-    visual.garis.geometry.dispose();
-    visual.garis.geometry = new THREE.BufferGeometry().setFromPoints(vektor);
+  // Panah arah datar tiap ±22 m sepanjang pita, menunjuk arah perjalanan.
+  let sisa = 11, idxPanah = 0;
+  for (let i = 1; i < halus.length && idxPanah < visual.panah.length; i++) {
+    const a = halus[i - 1], b = halus[i];
+    sisa -= Math.hypot(b.x - a.x, b.z - a.z);
+    if (sisa <= 0) {
+      const m = visual.panah[idxPanah++];
+      m.position.set(b.x, b.y + 0.16, b.z);
+      m.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z), 0);
+      m.rotateX(Math.PI / 2); // ujung kerucut rebah menunjuk arah perjalanan
+      m.scale.set(1, 1, 0.28);
+      m.visible = true;
+      sisa = 22;
+    }
   }
-  if (typeof visual.garis.computeLineDistances === 'function') visual.garis.computeLineDistances();
+  for (let i = idxPanah; i < visual.panah.length; i++) visual.panah[i].visible = false;
   visual.grup.visible = true;
 }
