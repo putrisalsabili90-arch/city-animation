@@ -1221,6 +1221,8 @@
 <script src="sistem/vfx.js"></script>
 <script src="sistem/kontrol_terbang_helikopter.js"></script>
 <script src="sistem/kontrol_roket.js"></script>
+<script src="karakter/hewan/capung.js"></script>
+<script src="sistem/perilaku_capung.js"></script>
 <script src="sistem/controller.js"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
@@ -2296,7 +2298,7 @@
 
   // Mode kebun teh & peta besar
   let dunia = null, diDunia = false, pemain = null, indeksTokoh = Math.max(0, DAFTAR_TOKOH.findIndex(t => t.modelNeon)), posisiZ = -20, arah = 1, cuaca = 'cerah';
-  let peta = null, diPeta = false, orang = null, efekKendaraan = null;
+  let peta = null, diPeta = false, orang = null, efekKendaraan = null, sistemCapung = null;
   const pilihLokasi = document.createElement('select');
   pilihLokasi.setAttribute('aria-label', 'Pergi ke lokasi');
   const pilihPintu = document.createElement('select');
@@ -2477,6 +2479,33 @@
       perbaruiUiKolisi();
       return;
     }
+    if (nama === 'capung') {
+      // Spawn di tepi danau utara menghadap titik hinggap utama capung
+      // (-240,145) dan danau. Titik awal z=150 masih air dalam (tepi air
+      // utara z~142), jadi geser ke utara sampai pijakan valid di darat.
+      namaAdegan = 'Capung Danau';
+      const titikCapung = (sistemCapung && sistemCapung.titikHinggapUtama) || { x: -240, z: 145 };
+      const px = titikCapung.x, pz = titikCapung.z, x = -240;
+      let z = 150, y = pijakan(x, z);
+      for (let zz = 150; zz >= 132 && (y === null || y === undefined || !Number.isFinite(y) || y < MUKA_AIR + 0.35); zz -= 0.25) {
+        z = zz; y = pijakan(x, z);
+      }
+      if (y === null || y === undefined || !Number.isFinite(y) || y < MUKA_AIR + 0.35) {
+        z = 138; y = tinggiTanahNyataPeta(x, z);
+      }
+      if (y === null || y === undefined || !Number.isFinite(y)) y = 1.45;
+      orang.position.set(x, y, z);
+      orang.rotation.y = Math.atan2(px - x, pz - z); // menghadap ranting capung & danau
+      setModeKamera('orbit', {
+        diPeta: true, jarak: 4.5, tinggi: 0.18,
+        // Kamera di belakang pemain, digeser sedikit agar capung di ranting
+        // tidak tertutup badan pemain dan tetap terbaca.
+        sudut: Math.atan2(x - px, z - pz) + 0.38, instan: true
+      });
+      pilihGerak('diam');
+      perbaruiUiKolisi();
+      return;
+    }
     const L = LOKASI_PETA[nama];
     namaAdegan = L.nama;
     let x = L.x, z = L.z + (L.nama === 'Jembatan' ? 0 : TERBANGUN[L.nama] && L.r ? L.r * 0.8 : 4);
@@ -2620,10 +2649,16 @@
       if (typeof buatSistemVFX === 'function') {
         efekKendaraan = buatSistemVFX(THREE, peta.grup);
       }
+      if (typeof buatSistemCapung === 'function' && typeof buatCapung === 'function') {
+        try {
+          sistemCapung = buatSistemCapung(THREE, peta.grup, { tinggiPeta, mukaAir: MUKA_AIR });
+        } catch (e) { sistemCapung = null; }
+      }
       pilihLokasi.add(new Option('Lihat seluruh peta', ''));
       LOKASI_PETA.forEach((L, i) => pilihLokasi.add(new Option(L.nama, i)));
       pilihLokasi.add(new Option('Helikopter (Helipad)', 'helikopter'));
       pilihLokasi.add(new Option('Roket (Landasan Luncur)', 'roket'));
+      pilihLokasi.add(new Option('Capung (Danau)', 'capung'));
       pilihLokasi.onchange = () => keLokasi(pilihLokasi.value);
     }
     gantiOrangPeta();
@@ -4055,7 +4090,7 @@
   // Akses cepat: ?spawn=helikopter langsung masuk Peta besar di helipad.
   try {
     const _spawnAwal = new URLSearchParams(window.location.search).get('spawn');
-    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket') {
+    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket' || _spawnAwal === 'capung') {
       if (!diPeta) tombolPeta.click();
       pilihLokasi.value = _spawnAwal;
       keLokasi(_spawnAwal);
@@ -4622,6 +4657,12 @@
         sedangMengemudi: !!controller.state.sedangMengemudi,
         daftarKendaraan: typeof DAFTAR_KENDARAAN !== 'undefined' ? DAFTAR_KENDARAAN : []
       });
+      if (sistemCapung) {
+        sistemCapung.perbarui(dt, {
+          pemainPos: orang.position, kameraPos: kamera.position,
+          waktuHari: waktuHariKini, waktu
+        });
+      }
       if (typeof perbaruiUiLaluLintas === 'function') perbaruiUiLaluLintas();
       if (typeof perbaruiUiMemancingIkan === 'function') perbaruiUiMemancingIkan();
       if (_petaLabelRef !== peta || Math.abs(lebar - _lebarLabelLalu) > 0.08) {
