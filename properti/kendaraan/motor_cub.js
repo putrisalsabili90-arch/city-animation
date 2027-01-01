@@ -1,4 +1,7 @@
-// Properti Motor Cub klasik gaya Honda C70 (panjang ~1,85m, roda Ø0,62m, jok ~0,78m):
+// Properti Motor Cub klasik gaya Honda C70, proporsi hasil analisis model 3D user
+// (docs/analisis-c70.md): panjang 1,88m, wheelbase 1,25m, roda Ø0,60m, jok 0,81m,
+// leg shield 0,63m, stang 1,03m, puncak spion 1,19m. Dibangun procedural mengikuti
+// angka pengukuran model, bukan menyalin vertex/mesh-nya.
 // rangka step-through dengan leg shield besar krem melengkung, dek tengah rendah, bodi belakang
 // membulat berwarna, headlamp bulat chrome, spion bulat bertangkai, roda jari-jari rem tromol,
 // mesin horizontal silver bersirip, knalpot chrome rendah, cover rantai tertutup, rak belakang chrome.
@@ -40,45 +43,47 @@ function _ambilGeometriMotorCub(THREE) {
   };
 
   // Leg shield krem besar melengkung khas Cub: dari dek rendah naik melengkung ke leher kemudi.
+  // Leg shield model: puncak hanya 0,63 di z~0,15, muka melengkung ke dek 0,21.
   res.legShield = buatEkstrusi((s) => {
-    s.moveTo(0.10, 0.20);
-    s.quadraticCurveTo(0.42, 0.18, 0.56, 0.34);
-    s.quadraticCurveTo(0.66, 0.52, 0.60, 0.74);
-    s.quadraticCurveTo(0.55, 0.92, 0.42, 0.98);
-    s.quadraticCurveTo(0.34, 0.90, 0.33, 0.66);
-    s.quadraticCurveTo(0.32, 0.42, 0.22, 0.30);
-    s.quadraticCurveTo(0.14, 0.24, 0.10, 0.20);
-  }, 0.26, 0.055, 0.045);
+    s.moveTo(-0.02, 0.18);
+    s.quadraticCurveTo(0.30, 0.16, 0.44, 0.28);
+    s.quadraticCurveTo(0.52, 0.42, 0.46, 0.56);
+    s.quadraticCurveTo(0.40, 0.66, 0.26, 0.65);
+    s.quadraticCurveTo(0.16, 0.60, 0.14, 0.42);
+    s.quadraticCurveTo(0.12, 0.28, 0.05, 0.22);
+    s.quadraticCurveTo(0.0, 0.19, -0.02, 0.18);
+  }, 0.24, 0.055, 0.045);
 
   // Bodi belakang membulat berwarna: tangki di bawah jok menyatu ke buritan dan spakbor belakang.
   res.bodiBelakang = buatEkstrusi((s) => {
-    s.moveTo(0.16, 0.34);
-    s.quadraticCurveTo(0.10, 0.58, 0.02, 0.70);
-    s.lineTo(-0.52, 0.74);
-    s.quadraticCurveTo(-0.78, 0.74, -0.88, 0.60);
-    s.quadraticCurveTo(-0.94, 0.46, -0.86, 0.38);
-    s.quadraticCurveTo(-0.60, 0.30, -0.30, 0.30);
-    s.quadraticCurveTo(0.02, 0.30, 0.16, 0.34);
-  }, 0.24, 0.045, 0.038);
+    s.moveTo(0.14, 0.32);
+    s.quadraticCurveTo(0.08, 0.56, 0.0, 0.72);
+    s.lineTo(-0.58, 0.76);
+    s.quadraticCurveTo(-0.84, 0.76, -0.92, 0.62);
+    s.quadraticCurveTo(-0.96, 0.48, -0.88, 0.40);
+    s.quadraticCurveTo(-0.62, 0.30, -0.30, 0.30);
+    s.quadraticCurveTo(0.0, 0.30, 0.14, 0.32);
+  }, 0.23, 0.045, 0.038);
 
   // Jok panjang hitam membulat, permukaan pengendara y ~0,78.
+  // Jok model: permukaan 0,81, panjang z -0,73..-0,02.
   res.jok = buatEkstrusi((s) => {
-    s.moveTo(0.10, 0.70);
-    s.quadraticCurveTo(0.12, 0.78, 0.02, 0.79);
-    s.lineTo(-0.58, 0.80);
-    s.quadraticCurveTo(-0.72, 0.80, -0.72, 0.74);
-    s.quadraticCurveTo(-0.72, 0.69, -0.60, 0.69);
-    s.lineTo(-0.02, 0.68);
-    s.quadraticCurveTo(0.08, 0.68, 0.10, 0.70);
-  }, 0.22, 0.035, 0.030);
+    s.moveTo(0.04, 0.72);
+    s.quadraticCurveTo(0.05, 0.80, -0.04, 0.81);
+    s.lineTo(-0.62, 0.81);
+    s.quadraticCurveTo(-0.74, 0.81, -0.74, 0.75);
+    s.quadraticCurveTo(-0.74, 0.70, -0.62, 0.70);
+    s.lineTo(-0.04, 0.69);
+    s.quadraticCurveTo(0.03, 0.69, 0.04, 0.72);
+  }, 0.21, 0.035, 0.030);
 
   // Cover rantai tertutup berwarna di sisi kiri, dari gir depan ke poros roda belakang.
   res.coverRantai = buatEkstrusi((s) => {
     s.moveTo(0.02, 0.24);
     s.quadraticCurveTo(0.06, 0.34, -0.04, 0.38);
-    s.lineTo(-0.52, 0.40);
-    s.quadraticCurveTo(-0.66, 0.40, -0.66, 0.31);
-    s.quadraticCurveTo(-0.66, 0.22, -0.52, 0.22);
+    s.lineTo(-0.54, 0.40);
+    s.quadraticCurveTo(-0.68, 0.40, -0.68, 0.31);
+    s.quadraticCurveTo(-0.68, 0.22, -0.54, 0.22);
     s.lineTo(-0.06, 0.20);
     s.quadraticCurveTo(0.0, 0.20, 0.02, 0.24);
   }, 0.035, 0.012, 0.010);
@@ -107,9 +112,9 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   const geo = _ambilGeometriMotorCub(THREE);
   g.userData.tipe = 'kendaraan';
 
-  const radiusRoda = 0.31;
-  const zDepan = 0.62;
-  const zBelakang = -0.60;
+  const radiusRoda = 0.30;
+  const zDepan = 0.64;
+  const zBelakang = -0.61;
   const porosWheelie = new THREE.Group();
   porosWheelie.position.set(0, radiusRoda, zBelakang);
   g.add(porosWheelie);
@@ -123,20 +128,20 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   const buatRodaCub = (induk, lebarBan) => {
     const spin = new THREE.Group();
     induk.add(spin);
-    const ban = cincin(spin, 0.245, 0.065, 12, 28, 0x171a1f, 0, 0, 0);
+    const ban = cincin(spin, 0.238, 0.062, 12, 32, 0x171a1f, 0, 0, 0);
     ban.rotation.y = Math.PI / 2;
     ban.scale.set(1, 1, lebarBan / 0.13);
     // Alur ban: dua garis melingkar tipis di permukaan tapak.
     for (const dx of [-0.028, 0.028]) {
-      const alur = cincin(spin, 0.307, 0.006, 6, 28, 0x2b3038, dx, 0, 0);
+      const alur = cincin(spin, 0.297, 0.006, 6, 32, 0x2b3038, dx, 0, 0);
       alur.rotation.y = Math.PI / 2;
     }
-    const pelek = cincin(spin, 0.215, 0.016, 8, 28, chrome, 0, 0, 0);
+    const pelek = cincin(spin, 0.208, 0.016, 8, 32, chrome, 0, 0, 0);
     pelek.rotation.y = Math.PI / 2;
-    for (let j = 0; j < 16; j++) {
-      const a = (j * Math.PI * 2) / 16;
+    for (let j = 0; j < 24; j++) {
+      const a = (j * Math.PI * 2) / 24;
       const miring = (j % 2 === 0 ? 1 : -1) * 0.018;
-      const jari = tabung(spin, 0.0035, 0.0035, 0.20, 5, chrome, miring, Math.cos(a) * 0.125, Math.sin(a) * 0.125);
+      const jari = tabung(spin, 0.0028, 0.0028, 0.19, 5, chrome, miring, Math.cos(a) * 0.12, Math.sin(a) * 0.12);
       jari.rotation.x = a;
       jari.rotation.z = miring * 2.2;
     }
@@ -160,17 +165,36 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     kotak(bodi, 0.27, 0.11, 0.78, jokWarna, 0, 0.75, -0.30);
   }
   // Strip chrome tengah leg shield + emblem kecil + karet dek kaki kiri-kanan.
-  kotak(bodi, 0.035, 0.52, 0.02, chrome, 0, 0.62, 0.615).rotation.x = -0.18;
-  kotak(bodi, 0.09, 0.07, 0.02, cat, 0, 0.86, 0.565).rotation.x = -0.30;
+  kotak(bodi, 0.035, 0.40, 0.02, chrome, 0, 0.45, 0.50).rotation.x = -0.22;
+  kotak(bodi, 0.09, 0.07, 0.02, cat, 0, 0.60, 0.44).rotation.x = -0.35;
   for (const sx of [-1, 1]) {
-    kotak(bodi, 0.13, 0.025, 0.34, gelap, sx * 0.20, 0.235, 0.16);
+    kotak(bodi, 0.13, 0.025, 0.34, gelap, sx * 0.20, 0.215, 0.10);
     for (let k = 0; k < 4; k++) {
-      kotak(bodi, 0.11, 0.012, 0.022, trimAbu, sx * 0.20, 0.252, 0.05 + k * 0.075);
+      kotak(bodi, 0.11, 0.012, 0.022, trimAbu, sx * 0.20, 0.232, -0.01 + k * 0.075);
     }
     // Strip samping bodi belakang + panel samping krem kecil khas Cub.
     kotak(bodi, 0.015, 0.045, 0.52, chrome, sx * 0.165, 0.60, -0.42);
     kotak(bodi, 0.015, 0.13, 0.30, krem, sx * 0.160, 0.48, -0.30);
   }
+  // Tonjolan lutut leg shield kiri-kanan + list jok + tutup tangki di bawah jok depan.
+  for (const sx of [-1, 1]) {
+    const lutut = benda(bodi, new THREE.SphereGeometry(0.13, 18, 14), bahan(krem), sx * 0.15, 0.42, 0.34);
+    if (lutut.scale) lutut.scale.set(0.55, 1.25, 1.05);
+    kotak(bodi, 0.012, 0.02, 0.62, chrome, sx * 0.125, 0.725, -0.38);
+  }
+  const tutupTangki = tabung(bodi, 0.035, 0.035, 0.02, 14, chrome, 0, 0.735, -0.02);
+  // Kepala silinder mesin menghadap depan bawah leg shield (khas Cub horizontal).
+  const kepalaSilinder = tabung(bodi, 0.065, 0.075, 0.16, 12, silverMesin, 0, 0.32, 0.24);
+  kepalaSilinder.rotation.x = Math.PI / 2 - 0.35;
+  for (let f = 0; f < 4; f++) {
+    kotak(bodi, 0.17, 0.014, 0.10, trimAbu, 0, 0.27 + f * 0.032, 0.27 - f * 0.012);
+  }
+  // Spakbor belakang menyatu buritan + mudflap kecil.
+  const spakborBelakang = cincin(bodi, 0.335, 0.028, 8, 20, cat, 0, radiusRoda, zBelakang, Math.PI * 0.62);
+  spakborBelakang.rotation.y = Math.PI / 2;
+  spakborBelakang.rotation.x = 0.85;
+  spakborBelakang.scale.set(1, 1, 2.0);
+  kotak(bodi, 0.13, 0.14, 0.015, gelap, 0, 0.30, -0.945).rotation.x = 0.25;
   // Rangka tengah rendah penghubung leg shield ke bodi belakang (di bawah dek).
   kotak(bodi, 0.16, 0.14, 0.55, cat, 0, 0.30, 0.02);
 
@@ -238,11 +262,11 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
 
   // 5. Rak belakang chrome, lampu belakang merah, sein belakang oranye, plat nomor.
   for (const dx of [-0.11, -0.055, 0, 0.055, 0.11]) {
-    const jeruji = tabung(bodi, 0.008, 0.008, 0.30, 6, chrome, dx, 0.815, -0.80);
+    const jeruji = tabung(bodi, 0.008, 0.008, 0.30, 6, chrome, dx, 0.835, -0.80);
     jeruji.rotation.x = Math.PI / 2;
   }
   for (const dz of [-0.94, -0.80, -0.66]) {
-    const palangRak = tabung(bodi, 0.008, 0.008, 0.27, 6, chrome, 0, 0.815, dz);
+    const palangRak = tabung(bodi, 0.008, 0.008, 0.27, 6, chrome, 0, 0.835, dz);
     palangRak.rotation.z = Math.PI / 2;
   }
   for (const sx of [-1, 1]) {
@@ -364,11 +388,11 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     kotak(forkAtasGrup, 0.11, 0.012, 0.018, chrome, sx * 0.27, 1.005, -0.315).rotation.y = sx * 0.15;
     kotak(forkAtasGrup, 0.045, 0.04, 0.045, gelap, sx * 0.215, 1.02, -0.36);
     // Spion bulat chrome bertangkai panjang khas Cub.
-    const tangkai = tabung(forkAtasGrup, 0.006, 0.006, 0.24, 6, chrome, sx * 0.27, 1.14, -0.30);
+    const tangkai = tabung(forkAtasGrup, 0.006, 0.006, 0.20, 6, chrome, sx * 0.27, 1.08, -0.32);
     tangkai.rotation.z = -sx * 0.22;
-    const rumahSpion = tabung(forkAtasGrup, 0.058, 0.058, 0.018, 20, chrome, sx * 0.325, 1.26, -0.30);
+    const rumahSpion = tabung(forkAtasGrup, 0.055, 0.055, 0.018, 20, chrome, sx * 0.30, 1.135, -0.32);
     rumahSpion.rotation.x = Math.PI / 2;
-    const kacaSpion = tabung(forkAtasGrup, 0.050, 0.050, 0.006, 20, 0xdbeafe, sx * 0.325, 1.26, -0.312);
+    const kacaSpion = tabung(forkAtasGrup, 0.047, 0.047, 0.006, 20, 0xdbeafe, sx * 0.30, 1.135, -0.332);
     kacaSpion.rotation.x = Math.PI / 2;
   }
 
@@ -412,9 +436,9 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     kursiPenumpang: { x: 0, y: 0.54, z: -0.52 },
     titikMasuk: { x: 0.85, y: 0, z: -0.12 },
     skalaSupir: typeof ATURAN_PROPORSI !== 'undefined' ? ATURAN_PROPORSI.skalaKarakterPeta : 0.72,
-    panjang: 1.85,
-    lebar: 0.72,
-    tinggi: 1.32,
+    panjang: 1.88,
+    lebar: 0.71,
+    tinggi: 1.19,
     lebarSumbu: 0.42,
     panjangSumbu: zDepan - zBelakang,
     radiusRoda,
