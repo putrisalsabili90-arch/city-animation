@@ -422,8 +422,14 @@ function perbaruiPertarungan(dt = 0.016, opsi = {}) {
 
       if (!t.sudahPanggilMedis) {
         t.timerMedisTunggu += langkah;
-        if (t.timerMedisTunggu >= ATURAN_PERTARUNGAN.jedaPanggilMedis && typeof panggilTimMedis === 'function') {
-          if (panggilTimMedis(t)) {
+        if (t.timerMedisTunggu >= ATURAN_PERTARUNGAN.jedaPanggilMedis) {
+          // Yang TEWAS dijemput supir mobil jenazah (laporan kematian),
+          // yang pingsan dievakuasi ambulan Tim Medis.
+          if (t.status === 'tewas' && typeof laporKematianKeSupirJenazah === 'function') {
+            if (laporKematianKeSupirJenazah(t, { alasan: 'Meninggal di lokasi kejadian' })) {
+              t.sudahPanggilMedis = true;
+            }
+          } else if (typeof panggilTimMedis === 'function' && panggilTimMedis(t)) {
             t.sudahPanggilMedis = true;
           }
         }
@@ -433,15 +439,18 @@ function perbaruiPertarungan(dt = 0.016, opsi = {}) {
       // atau antrean hilang. Panggil ulang medis berkala; bila tetap tidak
       // ditangani melewati batas, korban pingsan sadar & bangkit sendiri,
       // korban tewas dievakuasi/respawn sehat di posisi asalnya.
-      const sedangDitangani = t._sedangDievakuasiMedis
+      const sedangDitangani = t._sedangDievakuasiMedis || t._menungguMobilJenazah || t._dalamPemakaman
         || (typeof DAFTAR_UNIT_MEDIS !== 'undefined' && Array.isArray(DAFTAR_UNIT_MEDIS)
           && DAFTAR_UNIT_MEDIS.some(u => u && u.misi && u.misi.target === t
             && !['selesai', 'batal'].includes(u.misi.fase)));
       if (!sedangDitangani) {
         t._timerTungguEvakuasi = (t._timerTungguEvakuasi || 0) + langkah;
-        if (t._timerTungguEvakuasi > 20 && Math.floor(t._timerTungguEvakuasi) % 20 === 0
-            && typeof panggilTimMedis === 'function') {
-          if (panggilTimMedis(t)) t.sudahPanggilMedis = true;
+        if (t._timerTungguEvakuasi > 20 && Math.floor(t._timerTungguEvakuasi) % 20 === 0) {
+          if (t.status === 'tewas' && typeof laporKematianKeSupirJenazah === 'function') {
+            if (laporKematianKeSupirJenazah(t, { alasan: 'Meninggal di lokasi kejadian' })) t.sudahPanggilMedis = true;
+          } else if (typeof panggilTimMedis === 'function' && panggilTimMedis(t)) {
+            t.sudahPanggilMedis = true;
+          }
         }
         const batasTunggu = t.status === 'tewas' ? 120 : 75;
         if (t._timerTungguEvakuasi >= batasTunggu) {

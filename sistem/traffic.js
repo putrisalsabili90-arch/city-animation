@@ -510,7 +510,10 @@ function catatKecelakaanLaluLintas(kendaraan, targetKorban, kecepatanTabrak = 10
     ? 'tewas'
     : (targetKorban.status === 'pingsan' ? 'pingsan' : 'terluka');
 
-  if ((kondisi === 'pingsan' || kondisi === 'tewas') && typeof panggilTimMedis === 'function') {
+  if (kondisi === 'tewas' && typeof laporKematianKeSupirJenazah === 'function') {
+    // Korban kecelakaan yang tewas dijemput supir mobil jenazah di TKP
+    laporKematianKeSupirJenazah(targetKorban, { alasan: 'Meninggal akibat kecelakaan lalu lintas' });
+  } else if (kondisi === 'pingsan' && typeof panggilTimMedis === 'function') {
     panggilTimMedis(targetKorban);
   }
 

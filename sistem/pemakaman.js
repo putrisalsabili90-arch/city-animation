@@ -126,6 +126,10 @@ const _pmk = {
   vfxGali: null,
   vfxUkir: null,
   vfxBunga: null,
+  // Supir mobil jenazah (penjemputan)
+  tanduJenazah: null,
+  hudSupirJenazah: null,
+  timerSiagaSupir: 0,
   // Target medis / korban asli
   targetAsli: null,
   mobilPulang: false,
@@ -133,6 +137,26 @@ const _pmk = {
 };
 
 const _setAktorPemakaman = new Set();
+
+// ============================================================================
+// SUPIR MOBIL JENAZAH: alur penjemputan jenazah yang jelas & tidak terlewat.
+// Laporan kematian (lapangan / IGD RS) -> antrean -> supir siaga di Ruang
+// Jenazah menerima laporan -> jalan ke mobil -> berangkat menjemput ->
+// turun & buka pintu belakang -> keluarkan tandu -> dorong tandu ke jenazah
+// -> angkat jenazah ke tandu -> dorong kembali -> muat ke mobil -> antar ke
+// Ruang Jenazah RS -> turunkan & dorong masuk -> serah terima -> kembali
+// siaga. Laporan yang masuk saat prosesi/misi lain berjalan ANTRE, tidak
+// hilang. Sesudah serah terima, warga sipil lanjut prosesi pemakaman 14 fase.
+// ============================================================================
+const SISTEM_SUPIR_JENAZAH = {
+  fase: 'siaga',
+  labelFase: 'Supir mobil jenazah siaga di Ruang Jenazah RS',
+  antrean: [],
+  misi: null,
+  totalLaporan: 0,
+  totalJemput: 0,
+  riwayatFase: []
+};
 
 function _sudutPmk(dari, ke) {
   let d = ke - dari;
@@ -333,6 +357,13 @@ function bersihkanSistemPemakaman() {
   _setAktorPemakaman.clear();
   _pmk.mobilJenazah = null;
   _pmk.supirJenazah = null;
+  _hapusNodeAman(_pmk.tanduJenazah);
+  _pmk.tanduJenazah = null;
+  SISTEM_SUPIR_JENAZAH.fase = 'siaga';
+  SISTEM_SUPIR_JENAZAH.labelFase = 'Supir mobil jenazah siaga di Ruang Jenazah RS';
+  SISTEM_SUPIR_JENAZAH.antrean = [];
+  SISTEM_SUPIR_JENAZAH.misi = null;
+  SISTEM_SUPIR_JENAZAH.riwayatFase = [];
   _pmk.penggali = [];
   _pmk.pengukir = null;
   _pmk.grupPemakaman = null;
@@ -436,7 +467,10 @@ function _pindahKeFase(idx) {
       tg.terluka = false;
       tg.sudahPanggilMedis = false;
       tg._dalamPemakaman = false;
-      if (tg.karakter) tg.karakter.visible = true;
+      if (tg.karakter) {
+        tg.karakter.visible = true;
+        _setAktorPemakaman.delete(tg.karakter);
+      }
       _pmk.targetAsli = null;
     }
 
@@ -848,16 +882,478 @@ function picuSkenarioPemakaman(opsi = {}) {
   };
 }
 
-// Dipanggil dari sistem/medis.js ketika warga sipil NPC berstatus 'tewas' tiba di RS
-function terimaJenazahDariMedis(targetData, opsi = {}) {
-  if (!ATURAN_PEMAKAMAN.autoAktif || !targetData) return false;
-  if (SISTEM_PEMAKAMAN.aktif) return false;
-  const res = picuSkenarioPemakaman({
-    nama: targetData.nama || 'Warga Kota',
-    alasan: opsi.alasan || 'Korban tewas dirujuk ke Ruang Jenazah RS',
-    targetData
+// --- Supir Mobil Jenazah: laporan, antrean, dan alur penjemputan -----------
+function _hudSupirJenazah(teks) {
+  SISTEM_SUPIR_JENAZAH.labelFase = teks;
+  if (!_pmk.hudSupirJenazah && typeof document !== 'undefined' && document.body) {
+    const hud = document.createElement('div');
+    hud.id = 'hudSupirJenazah';
+    hud.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:122px;z-index:40;' +
+      'background:rgba(20,83,45,.92);color:#fff;padding:7px 16px;border-radius:999px;' +
+      'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+    document.body.appendChild(hud);
+    _pmk.hudSupirJenazah = hud;
+  }
+  if (_pmk.hudSupirJenazah) _pmk.hudSupirJenazah.textContent = teks;
+}
+
+function _layakProsesiJenazah(targetData, opsi = {}) {
+  if (typeof opsi.layakProsesi === 'boolean') return opsi.layakProsesi;
+  if (!targetData || targetData.tanpaPemakaman) return false;
+  const kar = targetData.karakter;
+  const ud = (kar && kar.userData) || {};
+  if (ud.peranPenjahat || ud.peranPolisi || ud.peranHansip || ud.entriTrafficMotor) return false;
+  return true;
+}
+
+function _posisiJenazahDariTarget(targetData, opsi = {}) {
+  if (opsi.posisi && Number.isFinite(opsi.posisi.x) && Number.isFinite(opsi.posisi.z)) {
+    return { x: opsi.posisi.x, y: opsi.posisi.y ?? 0.14, z: opsi.posisi.z };
+  }
+  if (typeof _ambilPosisiDuniaAktor === 'function' && targetData.karakter) {
+    const pd = _ambilPosisiDuniaAktor(targetData.karakter);
+    if (pd && Number.isFinite(pd.x)) return { x: pd.x, y: pd.y ?? 0.14, z: pd.z };
+  }
+  if (targetData.posisiDunia) return { ...targetData.posisiDunia };
+  const kar = targetData.karakter;
+  if (kar && kar.position) return { x: kar.position.x, y: kar.position.y, z: kar.position.z };
+  return { x: ATURAN_PEMAKAMAN.lokasiRS.xPintu, y: 0.14, z: ATURAN_PEMAKAMAN.lokasiRS.zPintu };
+}
+
+// Laporan kematian masuk ke supir mobil jenazah. TIDAK PERNAH terlewat:
+// bila supir/prosesi sedang bertugas, laporan masuk antrean (dedupe per target).
+function laporKematianKeSupirJenazah(targetData, opsi = {}) {
+  if (!targetData) return false;
+  if (targetData._laporanJenazahAktif) return true;
+  const sudahAntre = SISTEM_SUPIR_JENAZAH.antrean.some(l => l.target === targetData)
+    || (SISTEM_SUPIR_JENAZAH.misi && SISTEM_SUPIR_JENAZAH.misi.target === targetData);
+  if (sudahAntre) { targetData._laporanJenazahAktif = true; return true; }
+  targetData._laporanJenazahAktif = true;
+  targetData._menungguMobilJenazah = true;
+  targetData.sudahPanggilMedis = true; // jenazah dijemput mobil jenazah, bukan ambulan
+  if (targetData.karakter) _setAktorPemakaman.add(targetData.karakter);
+  SISTEM_SUPIR_JENAZAH.antrean.push({
+    target: targetData,
+    nama: String(opsi.nama || targetData.nama || 'Warga Kota'),
+    alasan: String(opsi.alasan || 'Meninggal dunia'),
+    sumber: opsi.sumber || 'lapangan',
+    layakProsesi: _layakProsesiJenazah(targetData, opsi),
+    posisi: _posisiJenazahDariTarget(targetData, opsi)
   });
-  return Boolean(res && res.ok);
+  SISTEM_SUPIR_JENAZAH.totalLaporan += 1;
+  const lap = SISTEM_SUPIR_JENAZAH.antrean[SISTEM_SUPIR_JENAZAH.antrean.length - 1];
+  _hudSupirJenazah(`⚰️ LAPORAN KEMATIAN: ${lap.nama} (${lap.sumber === 'igd_rs' ? 'IGD RS' : 'lapangan'}) — supir mobil jenazah ${SISTEM_SUPIR_JENAZAH.misi || SISTEM_PEMAKAMAN.aktif ? 'mengantrekan penjemputan' : 'bersiap menjemput'} (antrean ${SISTEM_SUPIR_JENAZAH.antrean.length})`);
+  return true;
+}
+
+// Dipanggil dari sistem/medis.js ketika korban berstatus 'tewas' selesai
+// ditangani di IGD RS: supir menjemput jenazah di IGD dan mengantarnya ke
+// Ruang Jenazah (bukan langsung prosesi; prosesi mulai sesudah serah terima).
+function terimaJenazahDariMedis(targetData, opsi = {}) {
+  return laporKematianKeSupirJenazah(targetData, {
+    ...opsi,
+    sumber: 'igd_rs',
+    alasan: opsi.alasan || 'Korban tewas dirujuk dari IGD RS'
+  });
+}
+
+function _titikLokalMobilJenazah(lx, ly, lz) {
+  const mj = _pmk.mobilJenazah;
+  const ry = (mj && mj.rotation && mj.rotation.y) || 0;
+  const s = Math.sin(ry), c = Math.cos(ry);
+  return {
+    x: mj.position.x + s * lz + c * lx,
+    y: mj.position.y + ly,
+    z: mj.position.z + c * lz - s * lx,
+    rotY: ry
+  };
+}
+
+function _gerakSupirJenazah(wx, wz, kec, animGerak, animDiam, rotAkhir, dt, waktu) {
+  const ak = _pmk.supirJenazah;
+  if (!ak || !ak.position) return true;
+  ak.visible = true;
+  const yFn = typeof tinggiPermukaanPeta === 'function' ? tinggiPermukaanPeta : (() => 0.14);
+  const dx = wx - ak.position.x, dz = wz - ak.position.z;
+  const dist = Math.hypot(dx, dz);
+  ak.position.y = Math.max(0.12, yFn(ak.position.x, ak.position.z) ?? 0.14);
+  let sampai = true;
+  let anim = animDiam || 'diam';
+  if (dist > 0.22) {
+    sampai = false;
+    const langkah = Math.min(dist, kec * dt);
+    ak.position.x += (dx / dist) * langkah;
+    ak.position.z += (dz / dist) * langkah;
+    if (ak.rotation) ak.rotation.y += _sudutPmk(ak.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
+    anim = animGerak || 'jalan';
+  } else {
+    ak.position.x = wx; ak.position.z = wz;
+    if (ak.rotation && typeof rotAkhir === 'number') {
+      ak.rotation.y += _sudutPmk(ak.rotation.y, rotAkhir) * Math.min(1, dt * 9);
+    }
+  }
+  ak.userData = ak.userData || {};
+  ak.userData._gerakAktif = anim;
+  ak.userData._mimikPaksa = 'murung';
+  if (typeof animasikan === 'function') animasikan(ak, anim, waktu, dt);
+  return sampai;
+}
+
+function _supirDudukDiMobil(waktu) {
+  const ak = _pmk.supirJenazah;
+  if (!ak || !_pmk.mobilJenazah) return;
+  const kursi = _titikLokalMobilJenazah(-0.55, 0.42, 0.82);
+  ak.visible = true;
+  ak.position.set(kursi.x, kursi.y, kursi.z);
+  if (ak.rotation) ak.rotation.y = kursi.rotY;
+  ak.userData = ak.userData || {};
+  ak.userData._gerakAktif = 'duduk';
+  if (typeof animasikan === 'function') animasikan(ak, 'duduk', waktu);
+}
+
+function _pastikanTanduJenazah() {
+  if (_pmk.tanduJenazah) return _pmk.tanduJenazah;
+  if (!_pmk.THREE || !_pmk.grupDunia || typeof buatProperti !== 'function') return null;
+  if (typeof DAFTAR_PROPERTI === 'undefined' || !DAFTAR_PROPERTI.tanduMedis) return null;
+  _pmk.tanduJenazah = buatProperti('tanduMedis', _pmk.THREE, _pmk.grupDunia, {
+    x: _pmk.posParkirRS.x, y: 0.14, z: _pmk.posParkirRS.z, warna: 0x14532d, tanpaLOD: true
+  });
+  if (_pmk.tanduJenazah) {
+    _pmk.tanduJenazah.visible = false;
+    _pmk.tanduJenazah.userData = _pmk.tanduJenazah.userData || {};
+    _pmk.tanduJenazah.userData.nama = 'Tandu Mobil Jenazah';
+    delete _pmk.tanduJenazah.userData.jarakLOD;
+  }
+  return _pmk.tanduJenazah;
+}
+
+function _sinkronJenazahDiTandu(misi) {
+  const tandu = _pmk.tanduJenazah;
+  const kar = misi && misi.target && misi.target.karakter;
+  if (!tandu || !kar) return;
+  kar.visible = true;
+  const rot = tandu.rotation ? tandu.rotation.y : 0;
+  if (typeof _aturPosisiDuniaAktor === 'function') {
+    _aturPosisiDuniaAktor(kar, tandu.position.x, tandu.position.y + 0.80, tandu.position.z, rot);
+  } else if (kar.position) {
+    kar.position.set(tandu.position.x, tandu.position.y + 0.80, tandu.position.z);
+    if (kar.rotation) kar.rotation.y = rot;
+  }
+  if (typeof animasikan === 'function') animasikan(kar, 'terkapar_tewas', 0);
+}
+
+// Geser tandu menuju titik; supir mendorong dari belakang tandu (dorong_tandu).
+function _dorongTanduJenazah(misi, tx, tz, dt, waktu, bawaJenazah = false) {
+  const tandu = _pastikanTanduJenazah();
+  if (!tandu) return true;
+  tandu.visible = true;
+  const dx = tx - tandu.position.x, dz = tz - tandu.position.z;
+  const dist = Math.hypot(dx, dz);
+  const yFn = typeof tinggiPermukaanPeta === 'function' ? tinggiPermukaanPeta : (() => 0.14);
+  let sampai = true;
+  if (dist > 0.18) {
+    sampai = false;
+    const langkah = Math.min(dist, 2.1 * dt);
+    tandu.position.x += (dx / dist) * langkah;
+    tandu.position.z += (dz / dist) * langkah;
+    if (tandu.rotation) tandu.rotation.y += _sudutPmk(tandu.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
+  } else {
+    tandu.position.x = tx; tandu.position.z = tz;
+  }
+  tandu.position.y = Math.max(0.12, yFn(tandu.position.x, tandu.position.z) ?? 0.14);
+  if (bawaJenazah) _sinkronJenazahDiTandu(misi);
+  const rot = tandu.rotation ? tandu.rotation.y : 0;
+  const belakangX = tandu.position.x - Math.sin(rot) * 1.30;
+  const belakangZ = tandu.position.z - Math.cos(rot) * 1.30;
+  _gerakSupirJenazah(belakangX, belakangZ, 3.2, 'dorong_tandu', 'dorong_tandu', rot, dt, waktu);
+  return sampai;
+}
+
+function _faseSupirJenazah(misi, fase, teksHud) {
+  misi.fase = fase;
+  misi.timer = 0;
+  SISTEM_SUPIR_JENAZAH.fase = fase;
+  if (!SISTEM_SUPIR_JENAZAH.riwayatFase.includes(fase)) SISTEM_SUPIR_JENAZAH.riwayatFase.push(fase);
+  if (teksHud) _hudSupirJenazah(teksHud);
+}
+
+function _mulaiMisiSupirJenazah(laporan) {
+  const rs = ATURAN_PEMAKAMAN.lokasiRS;
+  const dariIGD = laporan.sumber === 'igd_rs';
+  const titikParkir = dariIGD
+    ? { x: 150.0, z: -86.0, rotY: 0 }
+    : (typeof _titikParkirAmbulan === 'function'
+      ? _titikParkirAmbulan(laporan.posisi)
+      : { x: laporan.posisi.x + 4.5, z: laporan.posisi.z - 5.5, rotY: 0 });
+  const parkir = _pmk.posParkirRS;
+  let jalurPergi;
+  if (dariIGD) {
+    jalurPergi = [
+      { x: parkir.x, z: parkir.z }, { x: parkir.x, z: -80.0 },
+      { x: 156.0, z: -80.0 }, { x: titikParkir.x, z: titikParkir.z }
+    ];
+  } else if (typeof _buatJalurAmbulan === 'function') {
+    jalurPergi = [
+      { x: parkir.x, z: parkir.z }, { x: parkir.x, z: -76.0 }, { x: 140.0, z: -76.0 },
+      ..._buatJalurAmbulan({ x: 128.0, z: -82.0 }, titikParkir).slice(1)
+    ];
+  } else {
+    jalurPergi = [{ x: parkir.x, z: parkir.z }, { x: titikParkir.x, z: titikParkir.z }];
+  }
+  const misi = {
+    ...laporan,
+    fase: 'laporan_masuk',
+    timer: 0,
+    titikParkir,
+    jalurPergi,
+    jalurPulang: jalurPergi.slice().reverse().map(p => ({ ...p })),
+    idxJalur: 0,
+    posAmbil: dariIGD
+      ? { x: 150.0, z: -92.6 }
+      : { x: laporan.posisi.x, z: laporan.posisi.z }
+  };
+  SISTEM_SUPIR_JENAZAH.misi = misi;
+  SISTEM_SUPIR_JENAZAH.fase = 'laporan_masuk';
+  SISTEM_SUPIR_JENAZAH.riwayatFase = ['laporan_masuk'];
+  _hudSupirJenazah(`⚰️ Laporan kematian diterima: ${misi.nama} — supir mobil jenazah bersiap menjemput jenazah`);
+  return misi;
+}
+
+function _selesaiMisiSupirJenazah(misi) {
+  SISTEM_SUPIR_JENAZAH.misi = null;
+  SISTEM_SUPIR_JENAZAH.fase = 'siaga';
+  SISTEM_SUPIR_JENAZAH.totalJemput += 1;
+  _aturPintuMobilJenazah(0, 1);
+  _aturSirineMobilJenazah(false, 0);
+  if (_pmk.tanduJenazah) _pmk.tanduJenazah.visible = false;
+  const target = misi.target;
+  target._laporanJenazahAktif = false;
+  target._menungguMobilJenazah = false;
+  if (misi.layakProsesi && ATURAN_PEMAKAMAN.autoAktif && !SISTEM_PEMAKAMAN.aktif) {
+    _hudSupirJenazah(`⚰️ Jenazah ${misi.nama} diserahterimakan di Ruang Jenazah — prosesi pemakaman dimulai, supir kembali siaga`);
+    picuSkenarioPemakaman({ nama: misi.nama, alasan: misi.alasan, targetData: target });
+    return;
+  }
+  // Bukan warga sipil / auto-prosesi mati: jenazah tetap diantar & diserahkan
+  // ke Ruang Jenazah, lalu NPC dipulihkan ke posisi asal (tidak tergeletak).
+  target.status = 'sehat';
+  target.hp = target.hpMaks || 100;
+  target.memar = false;
+  target.terluka = false;
+  target.sudahPanggilMedis = false;
+  target._dalamPemakaman = false;
+  if (target.karakter) {
+    target.karakter.visible = true;
+    _setAktorPemakaman.delete(target.karakter);
+    const asal = target.asalDunia;
+    if (asal && typeof _aturPosisiDuniaAktor === 'function') {
+      _aturPosisiDuniaAktor(target.karakter, asal.x, asal.y ?? 0.14, asal.z, asal.rotY || 0);
+    }
+    if (typeof animasikan === 'function') animasikan(target.karakter, 'diam', 0);
+  }
+  _hudSupirJenazah('⚰️ Supir mobil jenazah kembali siaga di Ruang Jenazah RS');
+}
+
+// Jalankan state machine penjemputan. Mengembalikan true bila misi berjalan.
+function _perbaruiSupirJenazah(dt, waktu) {
+  const supir = _pmk.supirJenazah;
+  const mobil = _pmk.mobilJenazah;
+  if (!supir || !mobil) return false;
+  if (!SISTEM_SUPIR_JENAZAH.misi) {
+    if (SISTEM_PEMAKAMAN.aktif || _pmk.mobilPulang || !SISTEM_SUPIR_JENAZAH.antrean.length) return false;
+    _mulaiMisiSupirJenazah(SISTEM_SUPIR_JENAZAH.antrean.shift());
+  }
+  const misi = SISTEM_SUPIR_JENAZAH.misi;
+  misi.timer += dt;
+  const f = misi.fase;
+  const rs = ATURAN_PEMAKAMAN.lokasiRS;
+  const parkir = _pmk.posParkirRS;
+  const batas = (f === 'berangkat_jemput' || f === 'antar_ke_ruang_jenazah') ? 120 : 25;
+  const paksa = misi.timer >= batas;
+  const pintuSupir = _titikLokalMobilJenazah(-1.55, 0, 0.82);
+  const belakangMobil = _titikLokalMobilJenazah(0, 0, -4.55);
+  const slotMobil = _titikLokalMobilJenazah(0, 0.62, -1.18);
+
+  if (f === 'laporan_masuk') {
+    _gerakSupirJenazah(parkir.x - 2.1, parkir.z + 0.5, 3.4, 'jalan', 'lapor_radio_ht', 0, dt, waktu);
+    if (misi.timer >= 1.8 || paksa) {
+      _faseSupirJenazah(misi, 'jalan_ke_mobil', `⚰️ Supir mobil jenazah berjalan ke mobil untuk menjemput jenazah ${misi.nama}`);
+    }
+  } else if (f === 'jalan_ke_mobil') {
+    const sampai = _gerakSupirJenazah(pintuSupir.x, pintuSupir.z, 3.4, 'jalan', 'diam', mobil.rotation ? mobil.rotation.y : 0, dt, waktu);
+    if (sampai || paksa) {
+      misi.idxJalur = 0;
+      _faseSupirJenazah(misi, 'berangkat_jemput', `⚰️ Mobil jenazah berangkat menjemput jenazah ${misi.nama} di ${misi.sumber === 'igd_rs' ? 'IGD RS' : 'lokasi kejadian'}`);
+    }
+  } else if (f === 'berangkat_jemput' || f === 'antar_ke_ruang_jenazah') {
+    _supirDudukDiMobil(waktu);
+    _aturPintuMobilJenazah(0, dt);
+    _aturSirineMobilJenazah(true, waktu);
+    const jalur = f === 'berangkat_jemput' ? misi.jalurPergi : misi.jalurPulang;
+    const tujuanAkhir = f === 'berangkat_jemput' ? misi.titikParkir : parkir;
+    const rotAkhir = f === 'berangkat_jemput' ? (misi.titikParkir.rotY ?? null) : parkir.rot;
+    let tiba = false;
+    if (misi.idxJalur < jalur.length) {
+      const tp = jalur[misi.idxJalur];
+      const terakhir = misi.idxJalur === jalur.length - 1;
+      if (_gerakMobilPmk(mobil, tp.x, tp.z, 13.5, dt, terakhir ? rotAkhir : null)) misi.idxJalur += 1;
+    } else {
+      tiba = _gerakMobilPmk(mobil, tujuanAkhir.x, tujuanAkhir.z, 6.0, dt, rotAkhir);
+    }
+    if (tiba || paksa) {
+      mobil.position.set(tujuanAkhir.x, Math.max(0.12, mobil.position.y), tujuanAkhir.z);
+      if (typeof rotAkhir === 'number' && mobil.rotation) mobil.rotation.y = rotAkhir;
+      _aturSirineMobilJenazah(false, waktu);
+      if (f === 'berangkat_jemput') {
+        _faseSupirJenazah(misi, 'turun_buka_pintu', '⚰️ Mobil jenazah tiba — supir turun dan membuka pintu belakang');
+      } else {
+        _faseSupirJenazah(misi, 'turun_buka_pintu_rs', '⚰️ Mobil jenazah tiba di Ruang Jenazah — supir turun dan membuka pintu belakang');
+      }
+    }
+  } else if (f === 'turun_buka_pintu' || f === 'turun_buka_pintu_rs') {
+    _aturPintuMobilJenazah(1, dt);
+    const sisiBelakang = _titikLokalMobilJenazah(-1.45, 0, -3.15);
+    const sampai = _gerakSupirJenazah(sisiBelakang.x, sisiBelakang.z, 3.4, 'jalan', 'angkat_tandu', mobil.rotation ? mobil.rotation.y + Math.PI : Math.PI, dt, waktu);
+    if ((sampai && misi.timer >= 1.4) || paksa) {
+      const tandu = _pastikanTanduJenazah();
+      if (tandu) {
+        tandu.visible = true;
+        tandu.position.set(slotMobil.x, slotMobil.y, slotMobil.z);
+        if (tandu.rotation) tandu.rotation.y = mobil.rotation ? mobil.rotation.y : 0;
+      }
+      if (f === 'turun_buka_pintu') {
+        _faseSupirJenazah(misi, 'keluarkan_tandu', '⚰️ Supir mengeluarkan tandu dari mobil jenazah');
+      } else {
+        _faseSupirJenazah(misi, 'keluarkan_tandu_rs', '⚰️ Supir mengeluarkan tandu jenazah dari mobil');
+      }
+    }
+  } else if (f === 'keluarkan_tandu' || f === 'keluarkan_tandu_rs') {
+    _aturPintuMobilJenazah(1, dt);
+    const tandu = _pastikanTanduJenazah();
+    let sampai = true;
+    if (tandu) {
+      tandu.visible = true;
+      const dx = belakangMobil.x - tandu.position.x, dz = belakangMobil.z - tandu.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.15) {
+        sampai = false;
+        const langkah = Math.min(dist, 1.5 * dt);
+        tandu.position.x += (dx / dist) * langkah;
+        tandu.position.z += (dz / dist) * langkah;
+        tandu.position.y += ((0.14) - tandu.position.y) * Math.min(1, dt * 3);
+      } else {
+        tandu.position.set(belakangMobil.x, 0.14, belakangMobil.z);
+      }
+      if (f === 'keluarkan_tandu_rs') _sinkronJenazahDiTandu(misi);
+    }
+    const belakangTandu = _titikLokalMobilJenazah(0, 0, -5.85);
+    _gerakSupirJenazah(belakangTandu.x, belakangTandu.z, 3.2, 'jalan', 'tarik_masuk_tandu', mobil.rotation ? mobil.rotation.y : 0, dt, waktu);
+    if (sampai || paksa) {
+      if (f === 'keluarkan_tandu') {
+        _faseSupirJenazah(misi, 'dorong_tandu_ke_jenazah', `⚰️ Supir mendorong tandu menuju jenazah ${misi.nama}`);
+      } else {
+        _faseSupirJenazah(misi, 'dorong_ke_ruang_jenazah', '⚰️ Supir mendorong tandu jenazah masuk ke Ruang Jenazah');
+      }
+    }
+  } else if (f === 'dorong_tandu_ke_jenazah') {
+    _aturPintuMobilJenazah(1, dt);
+    const sampai = _dorongTanduJenazah(misi, misi.posAmbil.x, misi.posAmbil.z, dt, waktu, false);
+    if (sampai || paksa) {
+      _faseSupirJenazah(misi, 'angkat_jenazah', `⚰️ Supir mengangkat jenazah ${misi.nama} ke atas tandu`);
+    }
+  } else if (f === 'angkat_jenazah') {
+    const tandu = _pastikanTanduJenazah();
+    if (tandu) {
+      const rot = tandu.rotation ? tandu.rotation.y : 0;
+      const sisiX = tandu.position.x + Math.cos(rot) * 0.85;
+      const sisiZ = tandu.position.z - Math.sin(rot) * 0.85;
+      _gerakSupirJenazah(sisiX, sisiZ, 3.2, 'jalan', 'angkat_tandu', rot - Math.PI / 2, dt, waktu);
+    }
+    if (misi.timer >= 1.0) _sinkronJenazahDiTandu(misi);
+    if (misi.timer >= 2.2 || paksa) {
+      _sinkronJenazahDiTandu(misi);
+      _faseSupirJenazah(misi, 'dorong_tandu_ke_mobil', '⚰️ Supir mendorong tandu jenazah kembali ke mobil jenazah');
+    }
+  } else if (f === 'dorong_tandu_ke_mobil') {
+    _aturPintuMobilJenazah(1, dt);
+    const sampai = _dorongTanduJenazah(misi, belakangMobil.x, belakangMobil.z, dt, waktu, true);
+    if (sampai || paksa) {
+      _faseSupirJenazah(misi, 'muat_jenazah', '⚰️ Supir memuat tandu jenazah ke dalam mobil dan menutup pintu belakang');
+    }
+  } else if (f === 'muat_jenazah') {
+    const tandu = _pastikanTanduJenazah();
+    let sampai = true;
+    if (misi.timer < 1.8) {
+      _aturPintuMobilJenazah(1, dt);
+      if (tandu) {
+        tandu.visible = true;
+        const dx = slotMobil.x - tandu.position.x, dz = slotMobil.z - tandu.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.12) {
+          sampai = false;
+          const langkah = Math.min(dist, 1.5 * dt);
+          tandu.position.x += (dx / dist) * langkah;
+          tandu.position.z += (dz / dist) * langkah;
+          tandu.position.y += (slotMobil.y - tandu.position.y) * Math.min(1, dt * 3);
+        } else {
+          tandu.position.set(slotMobil.x, slotMobil.y, slotMobil.z);
+        }
+        _sinkronJenazahDiTandu(misi);
+      }
+      const belakangTandu = _titikLokalMobilJenazah(0, 0, -5.85);
+      _gerakSupirJenazah(belakangTandu.x, belakangTandu.z, 3.2, 'jalan', 'dorong_tandu', mobil.rotation ? mobil.rotation.y : 0, dt, waktu);
+    } else {
+      if (tandu) tandu.visible = false;
+      if (misi.target.karakter) misi.target.karakter.visible = false;
+      _aturPintuMobilJenazah(0, dt);
+    }
+    if ((sampai && misi.timer >= 2.8) || paksa) {
+      if (tandu) tandu.visible = false;
+      if (misi.target.karakter) misi.target.karakter.visible = false;
+      _faseSupirJenazah(misi, 'naik_mobil', '⚰️ Jenazah termuat — supir berjalan ke kabin mobil jenazah');
+    }
+  } else if (f === 'naik_mobil') {
+    _aturPintuMobilJenazah(0, dt);
+    const sampai = _gerakSupirJenazah(pintuSupir.x, pintuSupir.z, 3.4, 'jalan', 'diam', mobil.rotation ? mobil.rotation.y : 0, dt, waktu);
+    if (sampai || paksa) {
+      misi.idxJalur = 0;
+      _faseSupirJenazah(misi, 'antar_ke_ruang_jenazah', `⚰️ Mobil jenazah mengantar jenazah ${misi.nama} ke Ruang Jenazah RS`);
+    }
+  } else if (f === 'dorong_ke_ruang_jenazah') {
+    _aturPintuMobilJenazah(1, dt);
+    const sampai = _dorongTanduJenazah(misi, rs.xRuang, rs.zRuang + 3.4, dt, waktu, true);
+    if (sampai || paksa) {
+      _faseSupirJenazah(misi, 'serah_terima', `⚰️ Supir menyerahkan jenazah ${misi.nama} kepada petugas Ruang Jenazah`);
+    }
+  } else if (f === 'serah_terima') {
+    _gerakSupirJenazah(rs.xRuang + 1.3, rs.zRuang + 3.4, 3.2, 'jalan', 'lapor_radio_ht', -Math.PI / 2, dt, waktu);
+    if (misi.timer >= 2.0 || paksa) {
+      if (_pmk.tanduJenazah) _pmk.tanduJenazah.visible = false;
+      if (misi.target.karakter) misi.target.karakter.visible = false;
+      _faseSupirJenazah(misi, 'kembali_siaga', '⚰️ Serah terima selesai — supir mobil jenazah kembali siaga di Ruang Jenazah');
+    }
+  } else if (f === 'kembali_siaga') {
+    _aturPintuMobilJenazah(0, dt);
+    _aturSirineMobilJenazah(false, waktu);
+    const sampai = _gerakSupirJenazah(parkir.x - 2.1, parkir.z + 0.5, 3.4, 'jalan', 'diam', 0, dt, waktu);
+    if (sampai || paksa) {
+      _selesaiMisiSupirJenazah(misi);
+      return false;
+    }
+  }
+  return true;
+}
+
+function ambilRingkasanSupirJenazah() {
+  return {
+    fase: SISTEM_SUPIR_JENAZAH.fase,
+    labelFase: SISTEM_SUPIR_JENAZAH.labelFase,
+    antrean: SISTEM_SUPIR_JENAZAH.antrean.length,
+    namaJenazah: SISTEM_SUPIR_JENAZAH.misi ? SISTEM_SUPIR_JENAZAH.misi.nama : '',
+    totalLaporan: SISTEM_SUPIR_JENAZAH.totalLaporan,
+    totalJemput: SISTEM_SUPIR_JENAZAH.totalJemput,
+    riwayatFase: SISTEM_SUPIR_JENAZAH.riwayatFase.slice()
+  };
 }
 
 // Tombol UI: lompat instan ke fase prosesi berikutnya
@@ -876,6 +1372,20 @@ function lompatFasePemakaman() {
 function perbaruiSistemPemakaman(dt, waktu = 0) {
   const step = Math.min(Math.max(dt || 0, 0), 0.12);
 
+  // Supir mobil jenazah: jalankan penjemputan jenazah (antrean laporan
+  // kematian) sebelum prosesi; misi hanya mulai bila prosesi tidak aktif
+  // agar mobil/supir tidak dipakai dua sistem sekaligus.
+  const misiSupirBerjalan = _perbaruiSupirJenazah(step, waktu);
+  if (misiSupirBerjalan && !SISTEM_PEMAKAMAN.aktif) {
+    _pmk.penggali.forEach((ak, i) => {
+      _gerakStafMakam(ak, _pmk.oxMakam + 12.2 + i * 1.8, _pmk.ozMakam + 8.6, Math.PI, 'diam', step, waktu + i);
+    });
+    if (_pmk.pengukir) {
+      _gerakStafMakam(_pmk.pengukir, _pmk.oxMakam + 11.2, _pmk.ozMakam + 12.4, Math.PI * 0.5, 'ukir_nisan', step, waktu);
+    }
+    return;
+  }
+
   // Animasikan petugas Pemakaman standby bila tidak ada prosesi aktif
   if (!SISTEM_PEMAKAMAN.aktif) {
     if (_pmk.mobilPulang && _pmk.mobilJenazah) {
@@ -890,7 +1400,15 @@ function perbaruiSistemPemakaman(dt, waktu = 0) {
     if (_pmk.supirJenazah) {
       _pmk.supirJenazah.visible = !_pmk.mobilPulang;
       if (_pmk.supirJenazah.visible) {
-        _gerakAktorDuniaPmk(_pmk.supirJenazah, _pmk.posParkirRS.x - 2.1, _pmk.posParkirRS.z + 0.5, 0, 'diam', 'netral', step, waktu);
+        // Siaga di samping mobil di Ruang Jenazah: bergilir diam, cek radio
+        // HT, dan menelepon, siap menerima laporan kematian berikutnya.
+        _pmk.timerSiagaSupir += step;
+        const siklus = _pmk.timerSiagaSupir % 14;
+        const animSiaga = siklus < 6 ? 'diam' : (siklus < 10 ? 'lapor_radio_ht' : 'menelepon');
+        _gerakAktorDuniaPmk(_pmk.supirJenazah, _pmk.posParkirRS.x - 2.1, _pmk.posParkirRS.z + 0.5, 0, animSiaga, 'netral', step, waktu);
+        if (SISTEM_SUPIR_JENAZAH.fase === 'siaga' && !SISTEM_SUPIR_JENAZAH.antrean.length) {
+          _hudSupirJenazah('⚰️ Supir mobil jenazah siaga di Ruang Jenazah RS');
+        }
       }
     }
     _pmk.penggali.forEach((ak, i) => {
@@ -1289,7 +1807,8 @@ function ambilRingkasanPemakaman() {
     pelayatHitam: typeof jumlahAktorBeroutfitDuka === 'function' ? jumlahAktorBeroutfitDuka() : 0,
     totalPemakaman: SISTEM_PEMAKAMAN.totalPemakaman,
     daftarMakam: SISTEM_PEMAKAMAN.daftarMakamSelesai.slice(-6),
-    riwayatFase: SISTEM_PEMAKAMAN.riwayatFase.slice()
+    riwayatFase: SISTEM_PEMAKAMAN.riwayatFase.slice(),
+    supirJenazah: ambilRingkasanSupirJenazah()
   };
 }
 

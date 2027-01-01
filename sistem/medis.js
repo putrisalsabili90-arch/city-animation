@@ -1157,8 +1157,16 @@ function perbaruiMedis(dt = 0.016, opsi = {}) {
           !target || target.tanpaPemakaman ||
           (korban && korban.userData && (korban.userData.peranPenjahat || korban.userData.peranPolisi || korban.userData.peranHansip || korban.userData.entriTrafficMotor))
         );
-        if (m.statusAwalKorban === 'tewas' && adalahWargaSipil && !dikecualikan &&
-            typeof terimaJenazahDariMedis === 'function' && terimaJenazahDariMedis(target, { alasan: 'Korban tewas dirujuk dari IGD RS' })) {
+        // Semua korban tewas (termasuk yang tewas saat ditangani, dan yang
+        // bukan warga sipil) dilaporkan ke supir mobil jenazah agar dijemput
+        // di IGD dan diantar ke Ruang Jenazah; prosesi pemakaman hanya untuk
+        // warga sipil yang layak. Laporan antre, tidak pernah terlewat.
+        if ((m.statusAwalKorban === 'tewas' || (target && target.status === 'tewas')) &&
+            typeof terimaJenazahDariMedis === 'function' &&
+            terimaJenazahDariMedis(target, {
+              alasan: 'Korban tewas dirujuk dari IGD RS',
+              layakProsesi: adalahWargaSipil && !dikecualikan
+            })) {
           unit.totalEvakuasi += 1;
           unit.misi = null;
           continue;
