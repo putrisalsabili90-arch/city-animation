@@ -248,8 +248,9 @@ tambahBangunan({
         kotak(g, 1.45, 0.035, 0.24, 0xf4f8fb, side * 1.22, 0.25, 0);
       }
       if (typeof buatProperti === 'function') {
-        // Skid duduk tepat di atas dek helipad; rotor punya ruang bebas.
-        buatProperti('helikopter', THREE, g, { x: 0, y: 0.03, z: 0, warna: 0x20b857, tanpaLOD: modeEtalase });
+        // Roda duduk tepat di atas dek helipad; rotor punya ruang bebas.
+        // Merah seperti referensi AW139 user, stripe putih ada di modelnya.
+        buatProperti('helikopter', THREE, g, { x: 0, y: 0.03, z: 0, warna: 0xc81e1e, tanpaLOD: modeEtalase });
       }
     },
 

@@ -1950,6 +1950,24 @@
       perbaruiUiKolisi();
       return;
     }
+    if (nama === 'helikopter') {
+      // Spawn point dekat helikopter di helipad bandara (256,-246), hidung +Z.
+      // Titik spawn dalam jangkauan prompt E (4.8) tapi di luar kotak kolisi heli.
+      namaAdegan = 'Helipad Helikopter';
+      const hx = 256, hz = -246, x = 252.8, z = -243.2;
+      let y = pijakan(x, z);
+      if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
+      if (y === null || y === undefined || !Number.isFinite(y)) y = 0.2;
+      orang.position.set(x, y, z);
+      orang.rotation.y = Math.atan2(hx - x, hz - z); // menghadap helikopter
+      setModeKamera('orbit', {
+        diPeta: true, jarak: 11, tinggi: 0.28,
+        sudut: Math.atan2(x - hx, z - hz), instan: true // kamera di belakang pemain, memandang heli
+      });
+      pilihGerak('diam');
+      perbaruiUiKolisi();
+      return;
+    }
     const L = LOKASI_PETA[nama];
     namaAdegan = L.nama;
     let x = L.x, z = L.z + (L.nama === 'Jembatan' ? 0 : TERBANGUN[L.nama] && L.r ? L.r * 0.8 : 4);
@@ -2095,6 +2113,7 @@
       }
       pilihLokasi.add(new Option('Lihat seluruh peta', ''));
       LOKASI_PETA.forEach((L, i) => pilihLokasi.add(new Option(L.nama, i)));
+      pilihLokasi.add(new Option('Helikopter (Helipad)', 'helikopter'));
       pilihLokasi.onchange = () => keLokasi(pilihLokasi.value);
     }
     gantiOrangPeta();
@@ -3512,6 +3531,15 @@
     }
     return stateDasar;
   }
+
+  // Akses cepat: ?spawn=helikopter langsung masuk Peta besar di helipad.
+  try {
+    if (new URLSearchParams(window.location.search).get('spawn') === 'helikopter') {
+      if (!diPeta) tombolPeta.click();
+      pilihLokasi.value = 'helikopter';
+      keLokasi('helikopter');
+    }
+  } catch (e) { /* parameter URL tidak valid: perilaku awal tidak berubah */ }
 
   let msLalu = 0;
   let _lebarLabelLalu = -1;
