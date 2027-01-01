@@ -251,7 +251,9 @@ function tambahKolisi3D(x, yMin, z, w, h, d, opsi = {}) {
     kemiringan: !!opsi.kemiringan,
     dinamis: !!opsi.dinamis,
     aktif: opsi.aktif !== false,
-    kategori: opsi.kategori || (h < 3.8 && yMin < 2 ? 'objek' : 'bangunan')
+    kategori: opsi.kategori || (h < 3.8 && yMin < 2 ? 'objek' : 'bangunan'),
+    kolisiHelikopter: !!opsi.kolisiHelikopter,
+    nama: opsi.nama || null
   };
   RINTANGAN_3D.push(entri);
   if (_jumlahTerindeksKolisi === RINTANGAN_3D.length - 1) {
@@ -259,6 +261,155 @@ function tambahKolisi3D(x, yMin, z, w, h, d, opsi = {}) {
     _jumlahTerindeksKolisi = RINTANGAN_3D.length;
   }
   return entri;
+}
+
+// ============================================================================
+// PERMUKAAN PENDARATAN & KOLISI KHUSUS HELIKOPTER
+// Helipad di atap (mis. Ryulab City Tower) bukan tanah: lantai terbang harus
+// berhenti di permukaan pad, dan badan/atap tower harus solid dari samping.
+// Kontak roda/skid kedua model helikopter berada di y lokal +0,13, sedangkan
+// kontrol terbang memakai ketinggianMin 0,03 di atas "dasar"; karena itu
+// yDasar permukaan = yPermukaan - 0,16 agar roda/skid tepat menyentuh pad.
+// ============================================================================
+const DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER = [];
+const KOLISI_HELIKOPTER = [];
+
+function tambahPermukaanPendaratanHelikopter(opsi = {}) {
+  const id = opsi.id || ('pad-' + DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER.length);
+  const lama = DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER.find(p => p.id === id);
+  const yPermukaan = Number.isFinite(opsi.yPermukaan) ? opsi.yPermukaan
+    : (Number.isFinite(opsi.y) ? opsi.y : 0);
+  const entri = {
+    id,
+    nama: opsi.nama || id,
+    x: Number(opsi.x) || 0,
+    z: Number(opsi.z) || 0,
+    yPermukaan,
+    yDuduk: yPermukaan - 0.13,
+    yDasar: yPermukaan - 0.16,
+    w: Number.isFinite(opsi.w) ? opsi.w : null,
+    d: Number.isFinite(opsi.d) ? opsi.d : null,
+    radius: Number.isFinite(opsi.radius) ? opsi.radius : null,
+    rotY: Number.isFinite(opsi.rotY) ? opsi.rotY : 0
+  };
+  if (lama) Object.assign(lama, entri);
+  else DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER.push(entri);
+  return lama || entri;
+}
+
+function _titikDiPermukaanPendaratan(p, x, z, margin = 0) {
+  const dx = x - p.x, dz = z - p.z;
+  if (p.radius) return Math.hypot(dx, dz) <= p.radius + margin;
+  const c = Math.cos(p.rotY || 0), s = Math.sin(p.rotY || 0);
+  const lx = dx * c - dz * s;
+  const lz = dx * s + dz * c;
+  return Math.abs(lx) <= (p.w || 0) / 2 + margin && Math.abs(lz) <= (p.d || 0) / 2 + margin;
+}
+
+function ambilPermukaanPendaratanHelikopter(x, z) {
+  let terbaik = null;
+  for (const p of DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER) {
+    if (_titikDiPermukaanPendaratan(p, x, z) && (!terbaik || p.yPermukaan > terbaik.yPermukaan)) {
+      terbaik = p;
+    }
+  }
+  return terbaik;
+}
+
+// Dasar terbang efektif: tanah biasa, atau permukaan pad/atap terdaftar bila
+// helikopter berada di atasnya. Pendekatan dari samping di bawah permukaan
+// TIDAK diangkat ke pad (itu ditangani kolisi horizontal), jadi tidak ada
+// teleport naik saat menabrak sisi tower.
+function hitungDasarPendaratanHelikopter(x, z, dasarTanah = 0, opsi = {}) {
+  const dasarAwal = Number.isFinite(dasarTanah) ? dasarTanah : 0;
+  const ySaatIni = Number.isFinite(opsi.ySaatIni) ? opsi.ySaatIni : Infinity;
+  const rotY = Number.isFinite(opsi.rotY) ? opsi.rotY : 0;
+  const setengahLebar = Math.max(0.4, (Number(opsi.lebar) || 2.6) * 0.28);
+  const setengahPanjang = Math.max(0.5, (Number(opsi.panjang) || 4.5) * 0.28);
+  const c = Math.cos(rotY), s = Math.sin(rotY);
+  const sampel = [[0, 0],
+    [-setengahLebar, -setengahPanjang], [setengahLebar, -setengahPanjang],
+    [-setengahLebar, setengahPanjang], [setengahLebar, setengahPanjang]
+  ].map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);
+
+  let terbaik = null;
+  for (const p of DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER) {
+    if (ySaatIni < p.yDasar - 0.35) continue; // datang dari bawah/samping: bukan pendaratan
+    let kena = 0;
+    for (const [sx, sz] of sampel) if (_titikDiPermukaanPendaratan(p, sx, sz)) kena++;
+    const pusatKena = _titikDiPermukaanPendaratan(p, x, z);
+    if ((pusatKena || kena >= 3) && (!terbaik || p.yDasar > terbaik.yDasar)) terbaik = p;
+  }
+  if (terbaik && terbaik.yDasar > dasarAwal) {
+    return { dasar: terbaik.yDasar, permukaan: terbaik, diPermukaan: true };
+  }
+  return { dasar: dasarAwal, permukaan: terbaik, diPermukaan: false };
+}
+
+// Kotak solid yang hanya menghalangi helikopter (tidak mengganggu pemain
+// berjalan di dalam gedung, kamera ruangan, atau kendaraan darat).
+function tambahKolisiHelikopter(x, yMin, z, w, h, d, opsi = {}) {
+  const entri = {
+    x, yMin, yMax: yMin + h, z, w, h, d,
+    rotY: Number.isFinite(opsi.rotY) ? opsi.rotY : 0,
+    nama: opsi.nama || null
+  };
+  KOLISI_HELIKOPTER.push(entri);
+  return entri;
+}
+
+function _obbHelikopterTabrakKotak(x, z, rotY, setengahLebar, setengahPanjang, b) {
+  // SAT 2D: sumbu kotak (x/z dunia atau rotY kotak) + sumbu helikopter.
+  const sumbu = [[1, 0], [0, 1]];
+  if (b.rotY) sumbu.push([Math.cos(b.rotY), -Math.sin(b.rotY)], [Math.sin(b.rotY), Math.cos(b.rotY)]);
+  const c = Math.cos(rotY), s = Math.sin(rotY);
+  sumbu.push([c, -s], [s, c]);
+  const dx = x - b.x, dz = z - b.z;
+  const bc = Math.cos(b.rotY || 0), bs = Math.sin(b.rotY || 0);
+  for (const [ax, az] of sumbu) {
+    const jarak = Math.abs(dx * ax + dz * az);
+    const rHeli = setengahLebar * Math.abs(ax * c - az * s)
+      + setengahPanjang * Math.abs(ax * s + az * c);
+    const rKotak = (b.w / 2) * Math.abs(ax * bc - az * bs)
+      + (b.d / 2) * Math.abs(ax * bs + az * bc);
+    if (jarak > rHeli + rKotak) return false;
+  }
+  return true;
+}
+
+function _posisiHelikopterTabrak(x, z, y, opsi = {}) {
+  const rotY = Number.isFinite(opsi.rotY) ? opsi.rotY : 0;
+  // Jejak badan/rotor diperkecil sedikit dari dimensi penuh agar mendarat di
+  // pad sempit tetap bisa, tetapi fuselage tidak pernah menembus tower.
+  const setengahLebar = Math.max(0.5, (Number(opsi.lebar) || 2.6) * 0.36);
+  const setengahPanjang = Math.max(0.6, (Number(opsi.panjang) || 4.5) * 0.42);
+  const tinggi = Number(opsi.tinggi) || 3.2;
+  const yBawah = y + 0.13; // kontak roda/skid
+  const yAtas = y + tinggi;
+  const cek = (b) => b && b.aktif !== false
+    && b.yMax > yBawah + 0.04 && b.yMin < yAtas - 0.05
+    && _obbHelikopterTabrakKotak(x, z, rotY, setengahLebar, setengahPanjang, b);
+  for (const b of KOLISI_HELIKOPTER) if (cek(b)) return b;
+  for (const b of RINTANGAN_3D) if (b.kolisiHelikopter && cek(b)) return b;
+  return null;
+}
+
+// Selesaikan gerak horizontal helikopter terhadap kolisi khusus helikopter:
+// coba posisi penuh, lalu geser sumbu x saja / z saja, terakhir batalkan.
+function selesaikanKolisiHelikopter(gerak = {}) {
+  const xLama = Number(gerak.xLama) || 0, zLama = Number(gerak.zLama) || 0;
+  const xBaru = Number(gerak.xBaru) || 0, zBaru = Number(gerak.zBaru) || 0;
+  const y = Number.isFinite(gerak.y) ? gerak.y : 0;
+  const opsi = { rotY: gerak.rotY, lebar: gerak.lebar, panjang: gerak.panjang, tinggi: gerak.tinggi };
+  const tabrak = _posisiHelikopterTabrak(xBaru, zBaru, y, opsi);
+  if (!tabrak) return { x: xBaru, z: zBaru, tertabrak: false, kotak: null };
+  if (!_posisiHelikopterTabrak(xBaru, zLama, y, opsi)) {
+    return { x: xBaru, z: zLama, tertabrak: true, kotak: tabrak };
+  }
+  if (!_posisiHelikopterTabrak(xLama, zBaru, y, opsi)) {
+    return { x: xLama, z: zBaru, tertabrak: true, kotak: tabrak };
+  }
+  return { x: xLama, z: zLama, tertabrak: true, kotak: tabrak };
 }
 
 function _numKolisi(v, def = 0) {

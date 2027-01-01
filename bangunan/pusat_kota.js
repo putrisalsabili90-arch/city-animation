@@ -77,6 +77,39 @@ tambahBangunan({
       tambahKolisi3D(cx, yBoss, cz, cw, ch, cd, { kategori: ch > 3.5 ? 'bangunan' : 'objek' });
     }
 
+    // Atap + helipad Ryulab City Tower PADAT untuk helikopter: permukaan atas
+    // pelat atap y=39,625 dan pad lingkaran y=39,64 (lihat pembuat menaraUtama).
+    // Badan menara & mahkota solid dari samping agar helikopter tidak tembus,
+    // dan permukaan pendaratan terdaftar agar pemain/NPC bisa mendarat &
+    // lepas landas dari helipad tower.
+    const yAtapTower = ut + 1.625;
+    const yHelipadTower = ut + 1.64;
+    tambahKolisi3D(ux, yHelipadTower - 0.36, uz, uw + 0.8, 0.36, ud + 0.8,
+      { kategori: 'lantai', nama: 'Atap Ryulab City Tower' });
+    if (typeof tambahKolisiHelikopter === 'function') {
+      tambahKolisiHelikopter(ux, 0, uz, uw + 0.4, ut, ud + 0.4,
+        { nama: 'Badan Ryulab City Tower' });
+      tambahKolisiHelikopter(ux, ut, uz, uw + 0.8, yHelipadTower - ut, ud + 0.8,
+        { nama: 'Mahkota & atap Ryulab City Tower' });
+      // Plang nama di band mahkota (di bawah atap) + antena di sudut atap.
+      tambahKolisiHelikopter(ux, ut - 1.75, uz + ud / 2 + 0.15, uw + 0.4, 1.7, 0.45,
+        { nama: 'Plang Ryulab City Tower selatan' });
+      tambahKolisiHelikopter(ux, ut - 1.75, uz - ud / 2 - 0.15, uw + 0.4, 1.7, 0.45,
+        { nama: 'Plang Ryulab City Tower utara' });
+      tambahKolisiHelikopter(ux + 6.4, yHelipadTower, uz - 5.2, 0.55, 7.5, 0.55,
+        { nama: 'Antena Ryulab City Tower' });
+    }
+    if (typeof tambahPermukaanPendaratanHelikopter === 'function') {
+      tambahPermukaanPendaratanHelikopter({
+        id: 'ryulab-tower-atap', nama: 'Atap Ryulab City Tower',
+        x: ux, z: uz, yPermukaan: yAtapTower, w: uw + 0.8, d: ud + 0.8
+      });
+      tambahPermukaanPendaratanHelikopter({
+        id: 'ryulab-tower-helipad', nama: 'Helipad Ryulab City Tower',
+        x: ux, z: uz, yPermukaan: yHelipadTower, radius: 4.2
+      });
+    }
+
     // 2. Empat Gedung Perkantoran Modern Pendukung — masing-masing memiliki Lobi Kaca Lantai 1 berruangan & pintu fungsional!
     [
       [-16, -12, 24, 0x476582, 'GRAHA RYULAB'],
@@ -523,19 +556,27 @@ tambahBangunan({
       kotak(g, w + 0.6, 1.4, d + 0.6, bajaGelap, 0, t + 0.7, 0);
       kotak(g, w + 0.8, 0.35, d + 0.8, merahHex, 0, t + 1.45, 0);
 
-      kotak(g, 14.4, 3.0, 0.45, merahHex, 0, t + 2.9, d / 2 + 0.15);
-      tulisan(g, 'RYULAB CITY TOWER', 14.0, merahPlang, 0, t + 2.9, d / 2 + 0.42);
-      const plangBel = tulisan(g, 'RYULAB CITY TOWER', 14.0, merahPlang, 0, t + 2.9, -d / 2 - 0.42);
+      // Plang nama di band mahkota DI BAWAH permukaan atap (y 36,25..37,95)
+      // agar helipad di atasnya bebas hambatan untuk mendarat/lepas landas.
+      kotak(g, 14.4, 1.7, 0.45, merahHex, 0, t - 0.9, d / 2 + 0.15);
+      kotak(g, 14.4, 1.7, 0.45, merahHex, 0, t - 0.9, -d / 2 - 0.15);
+      tulisan(g, 'RYULAB CITY TOWER', 14.0, merahPlang, 0, t - 0.9, d / 2 + 0.42);
+      const plangBel = tulisan(g, 'RYULAB CITY TOWER', 14.0, merahPlang, 0, t - 0.9, -d / 2 - 0.42);
       if (plangBel && plangBel.rotation) plangBel.rotation.y = Math.PI;
       kotak(g, 8.8, 1.85, 0.28, merahHex, 0, 5.65, d / 2 + 3.05);
       tulisan(g, 'RYULAB CITY TOWER', 8.5, merahPlang, 0, 5.65, d / 2 + 3.22);
 
+      // Dek helipad padat: permukaan atas pad y=t+1,64, marka H rata di atasnya,
+      // lampu sudut rendah, antena di sudut atap jauh dari lingkaran pad.
       silinder(g, 4.2, 0.18, 0x334155, 0, t + 1.55, 0, 20);
       kotak(g, 0.45, 0.05, 3.0, 0xfacc15, -1.1, t + 1.66, 0);
       kotak(g, 0.45, 0.05, 3.0, 0xfacc15, 1.1, t + 1.66, 0);
       kotak(g, 2.2, 0.05, 0.45, 0xfacc15, 0, t + 1.66, 0);
-      silinder(g, 0.16, 7.5, krom, 4.6, t + 5.2, -3.6, 8);
-      kotak(g, 0.45, 0.45, 0.45, 0xef4444, 4.6, t + 9.0, -3.6);
+      for (const [lx, lz] of [[-5.9, -4.9], [5.9, -4.9], [-5.9, 4.9], [5.9, 4.9]]) {
+        silinder(g, 0.13, 0.16, 0xfacc15, lx, t + 1.70, lz, 8);
+      }
+      silinder(g, 0.16, 7.5, krom, 6.4, t + 5.2, -5.2, 8);
+      kotak(g, 0.45, 0.45, 0.45, 0xef4444, 6.4, t + 9.0, -5.2);
 
       // =====================================================================
       // 6. KARAKTER RYULAB CITY TOWER:

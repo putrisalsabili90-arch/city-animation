@@ -98,6 +98,10 @@ const SAR_SIMUL_UDARA = {
   koridor_danau: { x: -160, z: 60,  y: 28, nama: 'Koridor Udara Danau' },
   hover_danau:   { x: -238, z: 174, y: 14, nama: 'Hover Danau' },
   koridor_kota:  { x: 20,   z: -40, y: 30, nama: 'Koridor Udara Kota' },
+  // Helipad Ryulab City Tower (60,-112): pendekatan vertikal di atas pad
+  // y=52, touchdown di permukaan pad y=39,64 (origin heli duduk y=39,51).
+  koridor_tower: { x: 60,   z: -112, y: 52, nama: 'Koridor Pendekatan Ryulab City Tower' },
+  helipad_tower: { x: 60,   z: -112, y: 39.51, nama: 'Helipad Ryulab City Tower' },
   hover_pasar:   { x: 105,  z: -70, y: 26, nama: 'Hover Pasar (pantau lalu lintas)' },
   koridor_bandara:{ x: 270, z: -215, y: 28, nama: 'Koridor Udara Bandara' }
 };
@@ -110,6 +114,8 @@ const SAR_SISI_UDARA = [
   ['koridor_danau', 'hover_danau'], ['koridor_utara', 'koridor_danau'],
   ['helipad_rs', 'koridor_utara'], ['koridor_utara', 'koridor_kota'],
   ['koridor_kota', 'hover_pasar'], ['hover_pasar', 'koridor_rs'],
+  ['koridor_kota', 'koridor_tower'], ['koridor_tower', 'hover_pasar'],
+  ['koridor_tower', 'koridor_utara'], ['koridor_tower', 'helipad_tower'],
   ['koridor_kota', 'koridor_danau'], ['koridor_timur', 'koridor_bandara'],
   ['koridor_bandara', 'helipad_posko']
 ];

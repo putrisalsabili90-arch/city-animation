@@ -947,8 +947,19 @@ function buatControllerKarakter(opsi = {}) {
     };
     let hasil = { ..._posLokalMobil(mobil, -jarakSisi, 0, ambangZ), sisi: 'kanan' };
     hasil.y = yAirKeluar(hasil.x, hasil.z, mobil.position.y);
+    // Helikopter mendarat di helipad atap (mis. Ryulab City Tower): karakter
+    // turun ke permukaan pad/atap, bukan jatuh menembus gedung ke tanah.
+    const permukaanHeli = kd.jenis === 'helikopter'
+      && typeof ambilPermukaanPendaratanHelikopter === 'function'
+      ? ambilPermukaanPendaratanHelikopter(mobil.position.x, mobil.position.z) : null;
     for (const k of kandidat) {
       const wp = _posLokalMobil(mobil, k.lx, 0, k.lz);
+      if (permukaanHeli) {
+        const permKandidat = ambilPermukaanPendaratanHelikopter(wp.x, wp.z);
+        if (!permKandidat) continue;
+        hasil = { x: wp.x, y: permKandidat.yPermukaan, z: wp.z, sisi: k.sisi };
+        break;
+      }
       const yD = typeof ambilTinggiDasarFisik === 'function'
         ? ambilTinggiDasarFisik(wp.x, wp.z, { ...konteks, pijakanDasar: pDasar })
         : (typeof pDasar === 'function' ? pDasar(wp.x, wp.z) : mobil.position.y);
@@ -1585,16 +1596,42 @@ function buatControllerKarakter(opsi = {}) {
     // Heli lives inside the airport pad group, so its local x/z are not map coordinates.
     // Sample the world terrain, then convert that floor height back to the heli's local space.
     let xDunia = heli.position.x;
+    let yDunia = heli.position.y;
     let zDunia = heli.position.z;
+    let rotDunia = (heli.rotation && heli.rotation.y) || 0;
     let dasarLokal = 0;
     if (heli.parent && typeof heli.parent.worldToLocal === 'function' && typeof heli.getWorldPosition === 'function' && typeof window !== 'undefined' && window.THREE) {
       heli.parent.updateWorldMatrix(true, false);
       const posisiDunia = heli.getWorldPosition(new window.THREE.Vector3());
       xDunia = posisiDunia.x;
+      yDunia = posisiDunia.y;
       zDunia = posisiDunia.z;
+      let induk = heli.parent;
+      while (induk) {
+        rotDunia += (induk.rotation && induk.rotation.y) || 0;
+        induk = induk.parent;
+      }
     }
-    const dasar = typeof konteks.pijakanDasar === 'function'
+    // Bila helikopter terlanjur berada di dalam atap (mis. posisi lama di
+    // bawah permukaan helipad tower), angkat ke permukaan pad agar tidak
+    // terjebak menembus atap.
+    if (typeof ambilPermukaanPendaratanHelikopter === 'function') {
+      const permukaanDiBawah = ambilPermukaanPendaratanHelikopter(xDunia, zDunia);
+      if (permukaanDiBawah && yDunia < permukaanDiBawah.yDuduk
+          && yDunia > permukaanDiBawah.yDuduk - 3.2) {
+        heli.position.y += permukaanDiBawah.yDuduk - yDunia;
+        yDunia = permukaanDiBawah.yDuduk;
+      }
+    }
+    const dasarTanah = typeof konteks.pijakanDasar === 'function'
       ? konteks.pijakanDasar(xDunia, zDunia) : 0;
+    // Lantai terbang = permukaan pendaratan terdaftar (helipad/atap tower)
+    // bila helikopter di atasnya, selain itu tanah biasa.
+    const dasar = typeof hitungDasarPendaratanHelikopter === 'function'
+      ? hitungDasarPendaratanHelikopter(xDunia, zDunia,
+          Number.isFinite(dasarTanah) ? dasarTanah : 0,
+          { ySaatIni: yDunia, rotY: rotDunia, lebar: kd.lebar, panjang: kd.panjang }).dasar
+      : dasarTanah;
     if (Number.isFinite(dasar)) {
       if (heli.parent && typeof heli.parent.worldToLocal === 'function' && typeof window !== 'undefined' && window.THREE) {
         const posisiLantaiLokal = heli.parent.worldToLocal(new window.THREE.Vector3(xDunia, dasar, zDunia));
@@ -1613,6 +1650,35 @@ function buatControllerKarakter(opsi = {}) {
           turun: tombol.has('shift')
         }, dt, dasarLokal)
       : { aktif: false, ketinggian: Math.max(0, heli.position.y - dasarLokal), kecepatan: 0, rotor: 0, mesinAktif: false };
+    // Kolisi horizontal: badan/mahkota/atap tower solid, helikopter tidak
+    // bisa menembus dari samping; gerak digeser menyusuri sisi bila bisa.
+    if (typeof selesaikanKolisiHelikopter === 'function') {
+      let xBaruDunia = heli.position.x, yBaruDunia = heli.position.y, zBaruDunia = heli.position.z;
+      if (heli.parent && typeof heli.getWorldPosition === 'function' && typeof window !== 'undefined' && window.THREE) {
+        heli.parent.updateWorldMatrix(true, false);
+        const posisiBaru = heli.getWorldPosition(new window.THREE.Vector3());
+        xBaruDunia = posisiBaru.x; yBaruDunia = posisiBaru.y; zBaruDunia = posisiBaru.z;
+      }
+      const hasilKolisi = selesaikanKolisiHelikopter({
+        xLama: xDunia, zLama: zDunia, xBaru: xBaruDunia, zBaru: zBaruDunia,
+        y: yBaruDunia, rotY: rotDunia,
+        lebar: kd.lebar, panjang: kd.panjang, tinggi: kd.tinggi
+      });
+      if (hasilKolisi.tertabrak) {
+        if (heli.parent && typeof heli.parent.worldToLocal === 'function' && typeof window !== 'undefined' && window.THREE) {
+          const lokal = heli.parent.worldToLocal(
+            new window.THREE.Vector3(hasilKolisi.x, yBaruDunia, hasilKolisi.z));
+          heli.position.x = lokal.x;
+          heli.position.z = lokal.z;
+        } else {
+          heli.position.x = hasilKolisi.x;
+          heli.position.z = hasilKolisi.z;
+        }
+        if (hasilKolisi.x === xDunia && hasilKolisi.z === zDunia) {
+          kd.kecepatanMaju = (kd.kecepatanMaju || 0) * 0.2;
+        }
+      }
+    }
     state.kelajuanMobil = kd.kecepatanMaju || 0;
     state.aktifInput = Math.abs(maju) > 0 || Math.abs(samping) > 0 || tombol.has('space') || tombol.has('shift');
     if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(heli);

@@ -1015,9 +1015,20 @@ function _sarTerbangRute(misi, asalId, tujuanId, kecepatan, dt, waktu, indeksPer
   // helipad) agar jalur tidak menembus gunung/bangunan; naik lebih cepat
   // daripada turun, dan melambat mendatar selagi masih di bawah clearance.
   const diHelipad = titik.id && titik.id.startsWith('helipad');
-  const lantaiAman = diHelipad ? 0 : Math.max(
+  let lantaiAman = diHelipad ? 0 : Math.max(
     _sarTanah(_sar.heliSar.position.x, _sar.heliSar.position.z),
     _sarTanah(titik.x, titik.z)) + 13;
+  // Permukaan pendaratan terdaftar (helipad/atap Ryulab City Tower) solid:
+  // rute yang melintas di atasnya harus clear di atas permukaan, kecuali
+  // memang sedang menuju touchdown di helipad tower itu sendiri.
+  if (titik.id !== 'helipad_tower'
+      && typeof ambilPermukaanPendaratanHelikopter === 'function') {
+    const permukaanDiBawah = ambilPermukaanPendaratanHelikopter(
+      _sar.heliSar.position.x, _sar.heliSar.position.z);
+    if (permukaanDiBawah) {
+      lantaiAman = Math.max(lantaiAman, permukaanDiBawah.yPermukaan + 3);
+    }
+  }
   const yTujuan = Math.max(Number.isFinite(titik.y) ? titik.y : 22, lantaiAman);
   const lajuY = yTujuan > _sar.heliSar.position.y ? 1.25 : 0.55;
   _sar.heliSar.position.y += (yTujuan - _sar.heliSar.position.y) * Math.min(1, dt * lajuY);
@@ -1958,7 +1969,10 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
         ['helipad_posko', 'hover_danau', '🔦 Patroli udara: menyisir permukaan Danau dengan searchlight'],
         ['hover_danau', 'hover_gunung', '🔦 Patroli udara: memeriksa lereng Gunung'],
         ['hover_gunung', 'koridor_kota', '🔦 Patroli udara: melintas di atas Kota'],
-        ['koridor_kota', 'helipad_posko', '🚁 Patroli udara selesai — kembali ke helipad posko']
+        ['koridor_kota', 'koridor_tower', '🔦 Patroli udara: pendekatan helipad Ryulab City Tower'],
+        ['koridor_tower', 'helipad_tower', '🚁 Mendarat di helipad Ryulab City Tower'],
+        ['helipad_tower', 'koridor_tower', '🚁 Lepas landas dari helipad Ryulab City Tower'],
+        ['koridor_tower', 'helipad_posko', '🚁 Patroli udara selesai — kembali ke helipad posko']
       ],
       pantau_lalu_lintas: [
         ['helipad_posko', 'hover_pasar', '🚦 Pemantauan lalu lintas: hover di atas Pasar'],
@@ -2006,7 +2020,12 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       if (_sarTerbangRute(misi, leg[0], leg[1], 34, dt, waktu)) {
         misi.langkah++;
         misi.ruteSelesai = {};
-        if ((misi.jenis === 'latihan_hoist' && misi.langkah === 1) ||
+        if (leg[1] === 'helipad_tower') {
+          misi.towerSentuhPada = null;
+          _sarFase(misi, 'mendarat_tower', '🚁 Helikopter SAR touchdown di helipad Ryulab City Tower');
+        } else if (leg[0] === 'helipad_tower') {
+          _sarFase(misi, 'lepas_landas_tower', '🚁 Helikopter SAR lepas landas vertikal dari helipad Ryulab City Tower');
+        } else if ((misi.jenis === 'latihan_hoist' && misi.langkah === 1) ||
             (misi.jenis === 'siram_api' && misi.langkah <= 2)) {
           _sarFase(misi, 'hoist_latihan', misi.jenis === 'siram_api'
             ? (misi.langkah === 1 ? '🪣 Bucket diturunkan mengambil air Danau' : '💧 Operator Hoist melepas air bucket ke titik api')
@@ -2041,6 +2060,38 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarAnim(P[2], 'angkat_pasien', Math.min(1, t / 4));
       _sarAnim(P[3], 'lapor_radio_ht', waktu);
       if (t > 6) _sarFase(misi, 'terbang', LEG[Math.min(misi.langkah, LEG.length - 1)][2]);
+    } else if (misi.fase === 'mendarat_tower' || misi.fase === 'lepas_landas_tower') {
+      // Touchdown / lepas landas vertikal tepat di tengah helipad tower:
+      // XZ dikunci di pad, hidung timur-barat agar ekor/rotor bebas plang.
+      const permukaanTower = typeof ambilPermukaanPendaratanHelikopter === 'function'
+        ? ambilPermukaanPendaratanHelikopter(60, -112) : null;
+      const yDudukTower = permukaanTower ? permukaanTower.yDuduk : 39.51;
+      heli.position.x += (60 - heli.position.x) * Math.min(1, dt * 1.6);
+      heli.position.z += (-112 - heli.position.z) * Math.min(1, dt * 1.6);
+      let selisihYaw = (Math.PI / 2 - heli.rotation.y) % (Math.PI * 2);
+      if (selisihYaw > Math.PI) selisihYaw -= Math.PI * 2;
+      if (selisihYaw < -Math.PI) selisihYaw += Math.PI * 2;
+      heli.rotation.y += selisihYaw * Math.min(1, dt * 1.2);
+      _sarPersonelDiHeli(waktu, false);
+      if (misi.fase === 'mendarat_tower') {
+        heli.position.y = Math.max(yDudukTower,
+          heli.position.y + (yDudukTower - heli.position.y) * Math.min(1, dt * 0.55));
+        if (Math.abs(heli.position.y - yDudukTower) < 0.05) {
+          heli.position.y = yDudukTower;
+          if (misi.towerSentuhPada === null || misi.towerSentuhPada === undefined) {
+            misi.towerSentuhPada = t;
+            _sarHud('🚁 Helikopter SAR mendarat di helipad Ryulab City Tower — cek pad & siaga');
+          } else if (t - misi.towerSentuhPada > 4) {
+            _sarFase(misi, 'terbang', LEG[Math.min(misi.langkah, LEG.length - 1)][2]);
+          }
+        }
+      } else {
+        const yClearTower = yDudukTower + 12.5;
+        heli.position.y += (yClearTower - heli.position.y) * Math.min(1, dt * 0.8);
+        if (heli.position.y > yClearTower - 0.6) {
+          _sarFase(misi, 'terbang', LEG[Math.min(misi.langkah, LEG.length - 1)][2]);
+        }
+      }
     } else if (misi.fase === 'mendarat') {
       heli.position.y += (_sar.posHeliAwal.y - heli.position.y) * Math.min(1, dt * 0.8);
       heli.position.x += (_sar.posHeliAwal.x - heli.position.x) * Math.min(1, dt * 0.8);
