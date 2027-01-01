@@ -120,6 +120,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
 
   // Anjing pelacak sederhana: badan, kepala, telinga, ekor, 4 kaki, rompi SAR
   const anjing = new THREE.Group();
+  anjing.userData.dinamis = true; // jangan dibekukan optimasi render: anjing bergerak mengikuti tim
   const cokelat = 0x8a5a33;
   kotakKe(anjing, 0.42, 0.42, 0.95, cokelat, 0, 0.55, 0);
   kotakKe(anjing, 0.46, 0.30, 0.55, 0xf97316, 0, 0.62, -0.05); // rompi anjing SAR
@@ -130,7 +131,13 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   ekor.rotation.x = -0.7;
   const kakiAnjing = [];
   for (const [kx, kz] of [[-0.15, 0.34], [0.15, 0.34], [-0.15, -0.34], [0.15, -0.34]]) {
-    kakiAnjing.push(kotakKe(anjing, 0.11, 0.42, 0.11, cokelat, kx, 0.21, kz));
+    // Poros kaki di pinggul/bahu agar ayunan berlari natural, bukan berputar di tengah kaki
+    const porosKaki = new THREE.Group();
+    porosKaki.position.set(kx, 0.42, kz);
+    porosKaki.userData.dinamis = true;
+    kotakKe(porosKaki, 0.11, 0.42, 0.11, cokelat, 0, -0.21, 0);
+    anjing.add(porosKaki);
+    kakiAnjing.push(porosKaki);
   }
   anjing.position.set(SAR_APRON.x + 5.2, _sarTanah(SAR_APRON.x + 5.2, SAR_APRON.z), SAR_APRON.z);
   grupDunia.add(anjing);
@@ -208,7 +215,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
 
   _sar = {
     THREE, grupDunia, personel, korban, anjing, kakiAnjing, perahu, posPerahuAwal,
-    tandu, posTanduAwal, pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud,
+    tandu, posTanduAwal, pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor,
     posSiaga, misi: null, jeda: 18, indeksJadwal: 0, totalMisi: 0, waktu: 0
   };
   return _sar;
@@ -277,12 +284,67 @@ function _sarFormasi(cx, cz, kecepatan, dt, anim, waktu, yMengikuti = 'tanah') {
   });
   return semua;
 }
+function _sarAnjingAnimasiBergerak(kecepatanNyata, waktu) {
+  const bergerak = kecepatanNyata > 0.25;
+  const f = waktu * (7 + Math.min(8, kecepatanNyata * 1.15));
+  // Gait diagonal: kaki depan-kiri + belakang-kanan sefase, pasangan lain berlawanan
+  const faseKaki = [0, Math.PI, Math.PI, 0];
+  _sar.kakiAnjing.forEach((k, i) => {
+    k.rotation.x = bergerak ? Math.sin(f + faseKaki[i]) * Math.min(0.72, 0.34 + kecepatanNyata * 0.055) : 0;
+  });
+  if (_sar.ekorAnjing) _sar.ekorAnjing.rotation.y = Math.sin(waktu * (bergerak ? 9 : 4)) * 0.35;
+  return bergerak ? Math.abs(Math.sin(f)) * 0.035 : 0;
+}
 function _sarAnjingIkut(tx, tz, kecepatan, dt, waktu) {
+  const x0 = _sar.anjing.position.x, z0 = _sar.anjing.position.z;
   const sampai = _sarGerak(_sar.anjing, tx, tz, kecepatan, dt, 'tanah');
-  const f = waktu * 11;
-  _sar.kakiAnjing.forEach((k, i) => { k.rotation.x = sampai ? 0 : Math.sin(f + (i % 2) * Math.PI) * 0.55; });
-  _sar.anjing.position.y += sampai ? 0 : Math.abs(Math.sin(f)) * 0.02;
+  const kecepatanNyata = dt > 0 ? Math.hypot(_sar.anjing.position.x - x0, _sar.anjing.position.z - z0) / dt : 0;
+  _sar.anjing.position.y += _sarAnjingAnimasiBergerak(kecepatanNyata, waktu);
   return sampai;
+}
+// Anjing SELALU mengikuti tim di semua fase (patroli, danau/perahu, gunung,
+// evakuasi, kembali ke posko) di samping pawangnya (personel 1), bukan
+// tertinggal di pagar posko. Dipanggil sekali per frame dari perbaruiTimSar.
+function _sarAnjingIkutTim(dt, waktu) {
+  const misi = _sar.misi;
+  const diPerahu = misi && misi.jenis === 'tenggelam' &&
+    ['meluncur', 'ke_korban', 'berenang', 'angkat', 'ke_tepi', 'kembali'].includes(misi.fase);
+  if (diPerahu) {
+    // Ikut naik perahu karet, duduk di samping pawang di dek
+    const ry = _sar.perahu.rotation.y;
+    const ox = 0.78, oz = 0.25;
+    _sar.anjing.position.set(
+      _sar.perahu.position.x + ox * Math.cos(ry) + oz * Math.sin(ry),
+      _sar.perahu.position.y + 0.52,
+      _sar.perahu.position.z - ox * Math.sin(ry) + oz * Math.cos(ry));
+    _sar.anjing.rotation.y = ry;
+    _sarAnjingAnimasiBergerak(0, waktu);
+    return;
+  }
+  const pawang = (misi && misi.jenis === 'latihan_tali' && misi.fase === 'rappelling')
+    ? _sar.personel[1] : _sar.personel[0];
+  const ry = pawang.rotation.y;
+  const majuX = Math.sin(ry), majuZ = Math.cos(ry);
+  const kananX = Math.cos(ry), kananZ = -Math.sin(ry);
+  // Saat menyisir/evakuasi anjing memimpin di depan; selain itu di samping pawang
+  const memimpin = misi && ((misi.jenis === 'orang_hilang' && (misi.fase === 'menyisir' || misi.fase === 'evakuasi')) ||
+    (misi.jenis === 'evakuasi_kecelakaan' && misi.fase === 'gotong'));
+  const depan = memimpin ? 2.7 : 0.45;
+  const samping = memimpin ? 0.7 : 1.15;
+  const tx = pawang.position.x + majuX * depan + kananX * samping;
+  const tz = pawang.position.z + majuZ * depan + kananZ * samping;
+  const jarak = Math.hypot(tx - _sar.anjing.position.x, tz - _sar.anjing.position.z);
+  if (jarak > 30) {
+    // Transisi jauh (mis. selesai misi di lokasi lain): anjing menyusul tim,
+    // tidak ditinggal di posko/lokasi lama
+    _sar.anjing.position.set(tx, _sarTanah(tx, tz), tz);
+    _sar.anjing.rotation.y = ry;
+    _sarAnjingAnimasiBergerak(0, waktu);
+    return;
+  }
+  // Kecepatan adaptif: cukup cepat mengejar tim yang berlari/berangkat jauh
+  const kecepatan = Math.min(16, Math.max(4.6, jarak * 1.9));
+  _sarAnjingIkut(tx, tz, kecepatan, dt, waktu);
 }
 function _sarTanduIkutPemimpin(yAngkat = 0.55) {
   const [a, b] = [_sar.personel[0], _sar.personel[1]];
@@ -306,7 +368,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarGerak(ak, _sar.posSiaga[i].x, _sar.posSiaga[i].z, 3.2, dt);
       _sarAnim(ak, i === 0 ? 'briefing_sar' : (i === 1 ? 'lapor_radio_ht' : 'pantau_sar'), waktu + i * 0.43);
     });
-    _sarAnjingIkut(SAR_APRON.x + 5.2, SAR_APRON.z, 3.2, dt, waktu);
+    _sarAnjingIkutTim(dt, waktu);
     _sar.jeda -= dt;
     if (_sar.jeda <= 0) {
       let jenis = SAR_JADWAL[_sar.indeksJadwal % SAR_JADWAL.length];
@@ -335,7 +397,6 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       misi.langkah++;
       if (misi.langkah >= titik.length) _sarSelesaiMisi('✅ Patroli selesai — Tim SAR kembali siaga');
     }
-    _sarAnjingIkut(P[0].position.x + 1.8, P[0].position.z + 1.2, 4.2, dt, waktu);
   }
 
   else if (misi.jenis === 'latihan_tali') {
@@ -455,7 +516,6 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       if (_sarFormasi(SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z, 13, dt, 'lari', waktu)) {
         _sarFase(misi, 'menyisir', '🔦 Tim pencari menyisir lereng gunung dengan senter & anjing pelacak');
       }
-      _sarAnjingIkut(P[0].position.x + 2, P[0].position.z + 1.4, 14, dt, waktu);
     } else if (misi.fase === 'menyisir') {
       // Sapuan zigzag naik lereng menuju titik korban
       const titikSisir = [
@@ -463,7 +523,6 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       ];
       const [tx, tz] = titikSisir[Math.min(misi.langkah, titikSisir.length - 1)];
       const sampai = _sarFormasi(tx, tz, 4.6, dt, 'menyisir_senter', waktu);
-      _sarAnjingIkut(tx + 2.6, tz - 1.6, 5.4, dt, waktu);
       // Kerucut senter mengikuti arah hadap tiga penyisir
       for (let i = 0; i < 3; i++) {
         const ak = P[i], k = _sar.kerucutSenter[i];
@@ -501,14 +560,12 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarAnim(P[3], 'jalan', waktu);
       _sarTanduIkutPemimpin();
       _sarKorbanDiTandu();
-      _sarAnjingIkut(P[2].position.x + 1.6, P[2].position.z + 1.6, 5.2, dt, waktu);
       if (sampaiA && sampaiB) _sarFase(misi, 'kembali', '✅ Pendaki terevakuasi — Tim SAR kembali ke posko');
     } else if (misi.fase === 'kembali') {
       _sar.korban.visible = false;
       if (_sarFormasi(SAR_APRON.x, SAR_APRON.z, 13, dt, 'lari', waktu)) {
         _sarSelesaiMisi('✅ Misi pencarian gunung selesai — siaga kembali');
       }
-      _sarAnjingIkut(P[0].position.x + 2, P[0].position.z + 1.4, 14, dt, waktu);
     }
   }
 
@@ -519,7 +576,6 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
         _sar.tandu.position.set(SAR_TITIK_KECELAKAAN.x, _sarTanah(SAR_TITIK_KECELAKAAN.x, SAR_TITIK_KECELAKAAN.z), SAR_TITIK_KECELAKAAN.z);
         _sarFase(misi, 'angkat', '⛑️ Korban kecelakaan diangkat ke tandu');
       }
-      _sarAnjingIkut(P[0].position.x + 2, P[0].position.z + 1.4, 8.5, dt, waktu);
     } else if (misi.fase === 'angkat') {
       _sarAnim(P[0], 'angkat_pasien', Math.min(1, t / 4));
       _sarAnim(P[1], 'angkat_pasien', Math.min(1, t / 4));
@@ -537,7 +593,6 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarAnim(P[3], 'jalan', waktu + 0.5);
       _sarTanduIkutPemimpin();
       _sarKorbanDiTandu();
-      _sarAnjingIkut(P[2].position.x + 1.6, P[2].position.z + 1.6, 5.4, dt, waktu);
       if (sampaiA && sampaiB) _sarFase(misi, 'serah', '🚑 Serah terima korban ke ambulans');
     } else if (misi.fase === 'serah') {
       _sarAnim(P[3], 'pertolongan_pertama', waktu);
@@ -549,9 +604,9 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       if (_sarFormasi(SAR_APRON.x, SAR_APRON.z, 7.5, dt, 'lari', waktu)) {
         _sarSelesaiMisi('✅ Evakuasi kecelakaan selesai — siaga kembali');
       }
-      _sarAnjingIkut(P[0].position.x + 2, P[0].position.z + 1.4, 8.5, dt, waktu);
     }
   }
 
+  _sarAnjingIkutTim(dt, waktu);
   return { status: misi.jenis, fase: misi.fase, totalMisi: _sar.totalMisi };
 }
