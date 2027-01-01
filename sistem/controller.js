@@ -1829,14 +1829,92 @@ function buatControllerKarakter(opsi = {}) {
     const grup = new T.Group();
     grup.name = 'parasutPemain';
     const mat = (warna, ekstra = {}) => new T.MeshLambertMaterial({ color: warna, side: T.DoubleSide, ...ekstra });
-    // Ransel parasut di punggung (terlihat saat jatuh bebas).
+    // Ransel parasut detail di punggung: kontainer utama + cadangan,
+    // flap, tali bahu/dada, gesper, pegangan ripcord, label, jahitan.
+    // Sumbu lokal: +Z ke depan badan, sisi luar ransel menghadap -Z.
     const ransel = new T.Group();
-    const pak = new T.Mesh(new T.BoxGeometry(0.52, 0.68, 0.26), mat(0x2e7d4f));
-    pak.castShadow = true;
-    ransel.add(pak);
-    const tutupPak = new T.Mesh(new T.BoxGeometry(0.56, 0.16, 0.30), mat(0xf2b705));
-    tutupPak.position.y = 0.30;
-    ransel.add(tutupPak);
+    ransel.name = 'ranselParasut';
+    const kotak = (w, h, d, warna, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(warna));
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+      m.castShadow = true; ransel.add(m); return m;
+    };
+    const tabung = (r, len, warna, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+      const m = new T.Mesh(new T.CylinderGeometry(r, r, len, 12), mat(warna));
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+      m.castShadow = true; ransel.add(m); return m;
+    };
+    const HIJAU = 0x1f6b43, HIJAU_GELAP = 0x14402a, KUNING = 0xf2b705,
+      MERAH = 0xd7263d, HITAM = 0x1c2126, LOGAM = 0xb8c0c8;
+    // Badan kontainer berlapis agar tidak terbaca kotak polos.
+    kotak(0.46, 0.60, 0.22, HIJAU, 0, 0, 0);
+    kotak(0.50, 0.52, 0.16, HIJAU_GELAP, 0, -0.02, 0.035);
+    tabung(0.115, 0.46, HIJAU, 0, 0.30, 0, 0, 0, Math.PI / 2); // bahu atas membulat
+    tabung(0.10, 0.42, HIJAU_GELAP, 0, -0.30, 0, 0, 0, Math.PI / 2); // dasar membulat
+    // Flap cadangan (atas) + flap utama (bawah) di sisi luar.
+    kotak(0.40, 0.25, 0.045, 0x2e8b57, 0, 0.17, -0.125);
+    kotak(0.42, 0.32, 0.045, 0x256f47, 0, -0.14, -0.125);
+    kotak(0.40, 0.055, 0.052, KUNING, 0, 0.015, -0.128); // garis pemisah flap
+    // Chevron merah-putih penanda flap cadangan.
+    for (const s of [-1, 1]) {
+      kotak(0.20, 0.045, 0.012, MERAH, s * 0.085, 0.20, -0.152, 0, 0, s * -0.55);
+      kotak(0.20, 0.045, 0.012, 0xf5f2ea, s * 0.085, 0.135, -0.152, 0, 0, s * -0.55);
+    }
+    // Kantong pilot chute di bawah + pegangan lempar.
+    kotak(0.26, 0.13, 0.07, HIJAU_GELAP, 0, -0.30, -0.10);
+    tabung(0.035, 0.16, MERAH, 0.10, -0.38, -0.10, 0, 0, Math.PI / 2);
+    // Kantong samping + tali kompresi vertikal/horizontal + gesper.
+    for (const s of [-1, 1]) {
+      kotak(0.09, 0.34, 0.18, HIJAU_GELAP, s * 0.265, -0.06, 0);
+      kotak(0.055, 0.62, 0.02, HITAM, s * 0.14, 0, -0.155);
+      kotak(0.09, 0.07, 0.03, LOGAM, s * 0.14, -0.24, -0.16);
+    }
+    kotak(0.48, 0.05, 0.02, HITAM, 0, -0.26, -0.155);
+    // Jahitan tepi flap (garis tipis terang).
+    for (const s of [-1, 1]) kotak(0.014, 0.54, 0.012, 0xd8e6c8, s * 0.20, 0, -0.152);
+    kotak(0.41, 0.014, 0.012, 0xd8e6c8, 0, 0.285, -0.152);
+    // Label nama di flap utama (canvas bila tersedia, pelat polos bila tidak).
+    let matLabel = mat(0xf5f2ea);
+    try {
+      if (typeof document !== 'undefined' && document.createElement) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+        const g = c.getContext('2d');
+        g.fillStyle = '#f5f2ea'; g.fillRect(0, 0, 256, 96);
+        g.fillStyle = '#d7263d'; g.fillRect(0, 0, 256, 20); g.fillRect(0, 76, 256, 20);
+        g.fillStyle = '#14402a'; g.font = '900 40px system-ui, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('PARASUT', 128, 50);
+        const tex = new T.CanvasTexture(c); tex.needsUpdate = true;
+        matLabel = new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide });
+      }
+    } catch (e) { /* label polos */ }
+    const label = new T.Mesh(new T.BoxGeometry(0.30, 0.11, 0.014), matLabel);
+    label.position.set(0, -0.14, -0.155); ransel.add(label);
+    // Pegangan jinjing atas + cincin D logam.
+    if (T.TorusGeometry) {
+      const jinjing = new T.Mesh(new T.TorusGeometry(0.09, 0.018, 8, 16, Math.PI), mat(HITAM));
+      jinjing.position.set(0, 0.40, 0); ransel.add(jinjing);
+      for (const s of [-1, 1]) {
+        const cincin = new T.Mesh(new T.TorusGeometry(0.045, 0.012, 8, 16), mat(LOGAM));
+        cincin.position.set(s * 0.20, 0.30, 0.10); ransel.add(cincin);
+      }
+    }
+    // Tali bahu melengkung ke depan dada + bantalan + gesper dada.
+    for (const s of [-1, 1]) {
+      kotak(0.10, 0.05, 0.34, HITAM, s * 0.16, 0.34, 0.20, 0.35, 0, 0); // di atas bahu
+      kotak(0.11, 0.42, 0.045, 0x2a3138, s * 0.16, 0.08, 0.38, 0.10, 0, 0); // turun di dada
+      kotak(0.13, 0.16, 0.055, HIJAU_GELAP, s * 0.16, 0.20, 0.39, 0.10, 0, 0); // bantalan
+      kotak(0.09, 0.07, 0.03, LOGAM, s * 0.16, -0.10, 0.40); // gesper bawah
+      kotak(0.05, 0.30, 0.04, HITAM, s * 0.24, -0.22, 0.22, 0.7, 0, s * 0.25); // tali pinggang
+    }
+    kotak(0.34, 0.055, 0.04, HITAM, 0, 0.10, 0.42); // tali dada
+    kotak(0.09, 0.07, 0.035, LOGAM, 0, 0.10, 0.435); // gesper dada
+    // Pegangan ripcord merah (kanan dada) + cutaway kuning (kiri dada).
+    tabung(0.028, 0.13, MERAH, 0.16, -0.02, 0.43, 0, 0, Math.PI / 2);
+    kotak(0.13, 0.05, 0.04, KUNING, -0.16, -0.02, 0.43);
+    // Altimeter bulat di tali dada.
+    tabung(0.055, 0.03, HITAM, 0.09, 0.10, 0.45, Math.PI / 2, 0, 0);
+    tabung(0.042, 0.034, 0xf5f2ea, 0.09, 0.10, 0.452, Math.PI / 2, 0, 0);
     grup.add(ransel);
     // Kanopi: 12 panel gore merah-putih bergantian, kubah setengah bola pipih.
     const kanopi = new T.Group();
@@ -2003,13 +2081,22 @@ function buatControllerKarakter(opsi = {}) {
       if (kanopi) kanopi.visible = false;
       if (ransel) {
         ransel.visible = true;
+        ransel.position.set(0, 0, 0);
+        ransel.rotation.set(0, 0, 0);
         // Ransel menempel di punggung yang menghadap ke atas saat jatuh bebas.
         model.position.set(p.x, p.y + 1.05, p.z);
         model.rotation.set(0.9, ps.yaw, 0);
       }
       return;
     }
-    if (ransel) ransel.visible = ps.fase !== 'mendarat' && ps.fase !== 'terkapar' && ps.fase !== 'bangkit';
+    if (ransel) {
+      ransel.visible = ps.fase !== 'mendarat' && ps.fase !== 'terkapar' && ps.fase !== 'bangkit';
+      // Model berporos di kanopi; ransel diturunkan kembali menempel di
+      // punggung karakter (bukan melayang di dekat kanopi).
+      const bukaAwal = Math.max(0.02, ps.terbuka);
+      ransel.position.set(0, -(1.62 + 2.55 * bukaAwal) + 1.02, -0.30);
+      ransel.rotation.set(0, 0, 0);
+    }
     if (!kanopi) return;
     kanopi.visible = true;
     const buka = Math.max(0.02, ps.terbuka);
@@ -2045,6 +2132,7 @@ function buatControllerKarakter(opsi = {}) {
         ps.fase = 'membuka';
         ps.waktuFase = 0;
         ps.mintaBuka = false;
+        ps.pernahBuka = true;
         guncangan = 0.35;
         state.ekspresiOtomatis = { mimik: 'kaget', sisa: 0.8 };
       }
@@ -2141,6 +2229,8 @@ function buatControllerKarakter(opsi = {}) {
           // Tanpa parasut / membuka terlalu rendah: cedera berat, pingsan lama.
           ps.fase = 'terkapar'; ps.waktuFase = 0; ps.cedera = 'berat';
           ps.durasiTerkapar = 5.5;
+          // Belum sempat membuka parasut: UI ASTAGA gaya GTA di index.
+          ps.astaga = !ps.pernahBuka || ps.terbuka < 0.35;
           guncangan = 0.95;
           state.ekspresiOtomatis = { mimik: 'meringis', sisa: 6.0 };
         }
@@ -2200,6 +2290,9 @@ function buatControllerKarakter(opsi = {}) {
       kecepatanTurun: Math.abs(ps.vy),
       kecepatanMaju: Math.hypot(ps.vx, ps.vz),
       cedera: ps.cedera,
+      astaga: !!ps.astaga && (ps.fase === 'terkapar' || ps.fase === 'bangkit'),
+      waktuAstaga: ps.fase === 'bangkit'
+        ? (ps.durasiTerkapar || 0) + ps.waktuFase : ps.waktuFase,
       heliMendarat: ps.heliMendarat,
       benturan,
       guncangan,
@@ -2244,6 +2337,8 @@ function buatControllerKarakter(opsi = {}) {
       yaw: opsi.yaw || 0,
       terbuka: 0,
       mintaBuka: false,
+      pernahBuka: false,
+      astaga: false,
       heli: opsi.heli || null,
       heliMendarat: false,
       dariJetpack: !!opsi.dariJetpack,

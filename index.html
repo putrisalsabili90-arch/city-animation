@@ -119,6 +119,25 @@
   #letterboxAtas { top: 0; bottom: auto; box-shadow: inset 0 -1px 0 rgba(255,255,255,.10); }
   #letterboxBawah { bottom: 0; top: auto; box-shadow: inset 0 1px 0 rgba(255,255,255,.10); }
   .letterboxRoket.aktif { display: block; opacity: 1; visibility: visible; }
+  /* UI ASTAGA gaya GTA: layar gelap, tulisan besar, lalu fade out. */
+  #uiAstaga {
+    position: absolute; inset: 0; z-index: 30; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.55) 0%, rgba(0,0,0,.92) 78%);
+    opacity: 0; visibility: hidden;
+  }
+  #uiAstaga .astagaJudul {
+    font-family: Impact, 'Arial Black', system-ui, sans-serif;
+    font-size: clamp(44px, 13vw, 110px); font-weight: 900; line-height: 1;
+    letter-spacing: .22em; margin-left: .22em; color: #b91c1c;
+    text-shadow: 0 0 26px rgba(185,28,28,.65), 0 4px 0 rgba(0,0,0,.85), 0 10px 34px rgba(0,0,0,.9);
+    filter: grayscale(.25) contrast(1.15);
+  }
+  #uiAstaga .astagaSub {
+    margin-top: 14px; font: 600 clamp(14px, 3.4vw, 22px)/1.35 system-ui, sans-serif;
+    letter-spacing: .06em; color: #f8fafc; text-align: center;
+    text-shadow: 0 2px 10px rgba(0,0,0,.95);
+  }
   #hudHelikopter .isiHudHeli, #hudRoket .isiHudRoket, #hudPesawat .isiHudPesawat, #hudJetpack .isiHudJetpack { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
   #lapisanStatus3D {
     position: absolute; inset: 0; z-index: 10; pointer-events: none; overflow: hidden;
@@ -545,6 +564,10 @@
         </div>
         <div class="letterboxRoket" id="letterboxAtas"></div>
         <div class="letterboxRoket" id="letterboxBawah"></div>
+        <div id="uiAstaga" hidden aria-live="assertive">
+          <div class="astagaJudul">ASTAGA</div>
+          <div class="astagaSub">kamu lupa membuka parasut</div>
+        </div>
         <div id="petunjukMobil" hidden></div>
         <button id="tombolBukaRambutFloat" type="button" hidden>Gaya Rambut</button>
         <div id="menuGayaRambut" role="dialog" aria-label="Menu Gaya Rambut" hidden>
@@ -929,7 +952,7 @@
 <script src="sistem/cuaca.js"></script>
 <script src="sistem/vfx/vfx_cuaca_global.js"></script>
 <script src="sistem/sampah.js"></script>
-<script src="dunia/matahari.js"></script>
+<script src="dunia/matahari.js?v=20270101a"></script>
 <script src="dunia/bulan.js"></script>
 <script src="dunia/awan.js"></script>
 <script src="sistem/lighting.js?v=20270101o"></script>
@@ -1273,7 +1296,7 @@
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
 <script src="sistem/jetpack.js?v=20270101a"></script>
-<script src="sistem/controller.js?v=20270101ap"></script>
+<script src="sistem/controller.js?v=20270101aq"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
@@ -1285,6 +1308,23 @@
   const wadahPanggung = document.getElementById('wadahPanggung');
   const statusPreview = document.getElementById('statusPreview');
   const petunjukMobil = document.getElementById('petunjukMobil');
+  const uiAstaga = document.getElementById('uiAstaga');
+  // Layar ASTAGA: fade in cepat, tahan, fade out; game tetap berjalan
+  // di belakangnya dan pemain bangkit sesudahnya.
+  function aturUiAstaga(tampil, waktuAstaga = 0) {
+    if (!uiAstaga) return;
+    if (!tampil) { uiAstaga.hidden = true; uiAstaga.style.opacity = '0'; uiAstaga.style.visibility = 'hidden'; return; }
+    const t = Math.max(0, waktuAstaga || 0);
+    const masuk = Math.min(1, t / 0.45);
+    const keluar = t > 3.1 ? Math.max(0, 1 - (t - 3.1) / 1.1) : 1;
+    const op = Math.min(masuk, keluar);
+    if (op <= 0.01 && t > 3.1) { uiAstaga.hidden = true; uiAstaga.style.opacity = '0'; uiAstaga.style.visibility = 'hidden'; return; }
+    uiAstaga.hidden = false;
+    uiAstaga.style.visibility = 'visible';
+    uiAstaga.style.opacity = String(op);
+    const judul = uiAstaga.firstElementChild;
+    if (judul) judul.style.transform = `scale(${0.92 + masuk * 0.08})`;
+  }
   const hudHelikopter = document.getElementById('hudHelikopter');
   const statusMesinHeli = document.getElementById('statusMesinHeli');
   const statusRotorHeli = document.getElementById('statusRotorHeli');
@@ -4581,6 +4621,7 @@
     if (hudRoket) hudRoket.hidden = true;
     if (hudPesawat) hudPesawat.hidden = true;
     if (hudJetpack) hudJetpack.hidden = true;
+    aturUiAstaga(false);
     perbaruiStateFaceRig(stateFaceRig, dt);
     perbaruiStateFaceRig(stateFaceRigNpc, dt);
     if (diPeta) {
@@ -4694,6 +4735,7 @@
         if (hParasut.guncangan > 0.05) pengontrolKamera.guncang(hParasut.guncangan, 0.34);
         if (hParasut.benturan) infoEfekKendaraan.benturan = hParasut.benturan;
         if (hParasut.berenang) { statusDiAir = true; skalaRiakAir = 0.85; }
+        aturUiAstaga(!!hParasut.astaga, hParasut.waktuAstaga || 0);
         petunjukMobil.hidden = false;
         const altP = Math.round(hParasut.ketinggian || 0);
         const turunP = Math.round(hParasut.kecepatanTurun || 0);
