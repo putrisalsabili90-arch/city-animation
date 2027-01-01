@@ -221,7 +221,7 @@ def tube_kurva(mesh, material, titik, radius, segmen=10, sampel=8, radius_akhir=
         cincin.append(cincin_titik(p, u, v, r, segmen))
     loft_cincin(mesh, material, cincin)
 
-def lathe(mesh, material, asal, arah, profil, segmen=24):
+def lathe(mesh, material, asal, arah, profil, segmen=24, tutup=True):
     """Revolve profil [(jarak_sepanjang_sumbu, radius)] mengelilingi sumbu."""
     a = vnorm(arah)
     u, v = kerangka(a)
@@ -229,7 +229,7 @@ def lathe(mesh, material, asal, arah, profil, segmen=24):
     for jarak, radius in profil:
         pusat = vadd(asal, vmul(a, jarak))
         cincin.append(cincin_titik(pusat, u, v, max(radius, 0.0001), segmen))
-    loft_cincin(mesh, material, cincin)
+    loft_cincin(mesh, material, cincin, tutup, tutup)
 
 def ellipsoid(mesh, material, pusat, jari, seg_u=20, seg_v=14, pangkat=1.0):
     """Bola lonjong; pangkat<1 = superellipsoid (kotak membulat)."""
@@ -346,31 +346,30 @@ def buat_roda(nama, lebar_ban):
     m = Mesh(nama)
     # Ban: lathe mengelilingi sumbu X, profil tapak berlekuk (alur).
     hw = lebar_ban / 2
-    profil = [(-hw, 0.212), (-hw, 0.262), (-hw * 0.82, 0.288),
-              (-hw * 0.45, 0.298), (-hw * 0.30, 0.292), (-hw * 0.12, 0.300),
-              (0.0, 0.294), (hw * 0.12, 0.300), (hw * 0.30, 0.292),
-              (hw * 0.45, 0.298), (hw * 0.82, 0.288), (hw, 0.262),
-              (hw, 0.212)]
+    profil = [(-hw, 0.228), (-hw, 0.278), (-hw * 0.80, 0.300),
+              (-hw * 0.42, 0.308), (-hw * 0.24, 0.303), (0.0, 0.310),
+              (hw * 0.24, 0.303), (hw * 0.42, 0.308),
+              (hw * 0.80, 0.300), (hw, 0.278), (hw, 0.228)]
     lathe(m, "KaretBan", (-0.0, 0, 0), (1, 0, 0),
-          [(x, r) for x, r in profil], segmen=36)
+          [(x, r) for x, r in profil], segmen=40, tutup=False)
     # Dinding ban dalam menuju pelek.
     for sx in (-1, 1):
         lathe(m, "KaretBan", (0, 0, 0), (1, 0, 0),
-              [(sx * hw, 0.212), (sx * hw * 0.72, 0.205)], segmen=36)
+              [(sx * hw, 0.228), (sx * hw * 0.70, 0.222)], segmen=40, tutup=False)
     # Pelek chrome: kanal U melingkar.
     lathe(m, "Chrome", (0, 0, 0), (1, 0, 0),
-          [(-0.030, 0.218), (-0.030, 0.202), (-0.012, 0.196),
-           (0.012, 0.196), (0.030, 0.202), (0.030, 0.218)], segmen=36)
+          [(-0.024, 0.234), (-0.024, 0.220), (-0.010, 0.214),
+           (0.010, 0.214), (0.024, 0.220), (0.024, 0.234)], segmen=40, tutup=False)
     # Hub tromol silver + tutup + as.
     tabung_antara(m, "SilverMesin", (-0.038, 0, 0), (0.038, 0, 0),
-                  0.078, 0.078, segmen=28)
+                  0.058, 0.058, segmen=28)
     for sx in (-1, 1):
         lathe(m, "AbuGelap", (0, 0, 0), (1, 0, 0),
-              [(sx * 0.038, 0.078), (sx * 0.046, 0.062),
-               (sx * 0.048, 0.030)], segmen=28)
+              [(sx * 0.038, 0.058), (sx * 0.045, 0.046),
+               (sx * 0.047, 0.024)], segmen=28)
         # Flensa jari-jari.
         tabung_antara(m, "SilverMesin", (sx * 0.030, 0, 0), (sx * 0.038, 0, 0),
-                      0.058, 0.058, segmen=24)
+                      0.045, 0.045, segmen=24)
     tabung_antara(m, "AbuGelap", (-0.075, 0, 0), (0.075, 0, 0),
                   0.013, 0.013, segmen=10)
     # 36 jari-jari menyilang bergantian dari flensa hub ke pelek.
@@ -378,78 +377,85 @@ def buat_roda(nama, lebar_ban):
         a = j * 2 * math.pi / 36
         sx = 1 if j % 2 == 0 else -1
         a_hub = a + sx * 0.42
-        p_hub = (sx * 0.034, math.cos(a_hub) * 0.054, math.sin(a_hub) * 0.054)
-        p_rim = (-sx * 0.008, math.cos(a) * 0.200, math.sin(a) * 0.200)
+        p_hub = (sx * 0.034, math.cos(a_hub) * 0.042, math.sin(a_hub) * 0.042)
+        p_rim = (-sx * 0.007, math.cos(a) * 0.218, math.sin(a) * 0.218)
         tabung_antara(m, "Chrome", p_hub, p_rim, 0.0029, 0.0029,
                       segmen=5, tutup=False)
     return m
 
 # ------------------------------------------------------------- bodi --------
 def buat_bodi():
+    """Bodi belakang ramping dari profil samping C70, bukan slab loft.
+
+    Siluet: punggung rendah di bawah jok menurun ke buritan, perut bodi
+    terangkat di atas as belakang agar roda belakang terlihat penuh,
+    celah step-through kosong antara leg shield dan jok.
+    """
     m = Mesh("Bodi")
-    # Bodi belakang membulat: loft penampang superellipse sepanjang z.
-    loft_z(m, "Bodi", [
-        (-0.94, 0.48, 0.070, 0.100),
-        (-0.90, 0.52, 0.118, 0.150),
-        (-0.78, 0.56, 0.145, 0.180),
-        (-0.58, 0.58, 0.155, 0.190),
-        (-0.35, 0.58, 0.158, 0.195),
-        (-0.12, 0.56, 0.152, 0.195),
-        (0.02, 0.53, 0.138, 0.190),
-        (0.12, 0.49, 0.105, 0.155),
-        (0.18, 0.46, 0.065, 0.110),
-    ], segmen=26)
-    # Tulang tengah step-through rendah penghubung dek ke bodi.
-    loft_z(m, "Bodi", [
-        (-0.10, 0.34, 0.085, 0.130),
-        (0.05, 0.33, 0.095, 0.135),
-        (0.20, 0.34, 0.090, 0.140),
-        (0.30, 0.40, 0.075, 0.150),
-    ], segmen=24)
-    # Panel samping krem + strip chrome bodi.
+    # Profil samping (z,y) bodi belakang: lebar hanya 0,23 m.
+    extrude_profil_zy(m, "Bodi", [
+        (0.06, 0.60), (-0.04, 0.695), (-0.24, 0.72), (-0.50, 0.70),
+        (-0.72, 0.66), (-0.87, 0.59), (-0.93, 0.51), (-0.92, 0.44),
+        (-0.85, 0.42), (-0.74, 0.50), (-0.60, 0.545), (-0.42, 0.54),
+        (-0.22, 0.515), (-0.02, 0.52), (0.05, 0.55),
+    ], 0, 0.23, bevel=0.035)
+    # Tulang tengah sangat ramping dari bawah jok turun ke dek rendah;
+    # menyisakan celah step-through terbuka di depannya.
+    extrude_profil_zy(m, "Bodi", [
+        (0.10, 0.30), (0.06, 0.48), (-0.02, 0.62), (-0.14, 0.66),
+        (-0.20, 0.52), (-0.18, 0.34), (-0.08, 0.27), (0.04, 0.26),
+    ], 0, 0.13, bevel=0.025)
+    # Panel samping krem kecil pipih mengikuti bodi (bukan ellipsoid bola).
     for sx in (-1, 1):
-        ellipsoid(m, "Krem", (sx * 0.158, 0.48, -0.30),
-                  (0.028, 0.105, 0.235), seg_u=18, seg_v=14)
+        extrude_profil_zy(m, "Krem", [
+            (-0.18, 0.58), (-0.30, 0.612), (-0.46, 0.605), (-0.55, 0.575),
+            (-0.48, 0.552), (-0.30, 0.548), (-0.20, 0.56),
+        ], sx * 0.118, 0.014, bevel=0.008)
+        # Strip chrome tipis di atas panel.
         tube_kurva(m, "Chrome",
-                   [(sx * 0.170, 0.615, -0.68), (sx * 0.176, 0.625, -0.42),
-                    (sx * 0.168, 0.60, -0.16)],
-                   0.008, segmen=8, sampel=6)
-        # Dek kaki karet + rusuk.
-        kotak_bulat(m, "Hitam", (sx * 0.20, 0.215, 0.10),
-                    (0.14, 0.028, 0.36))
+                   [(sx * 0.122, 0.665, -0.10), (sx * 0.126, 0.675, -0.34),
+                    (sx * 0.118, 0.64, -0.62)],
+                   0.006, segmen=8, sampel=6)
+        # Dek kaki datar rendah terlihat jelas di samping tulang tengah.
+        kotak_bulat(m, "Hitam", (sx * 0.155, 0.205, 0.08),
+                    (0.17, 0.022, 0.34))
         for k in range(5):
-            kotak_bulat(m, "AbuGelap", (sx * 0.20, 0.232, -0.03 + k * 0.07),
-                        (0.115, 0.010, 0.020))
-    # Spakbor belakang menyatu buritan + mudflap.
-    spakbor(m, "Bodi", (0, 0.30, -0.61), 0.325, 0.20, 0.022,
-            -0.35, 1.85, arah=-1)
+            kotak_bulat(m, "AbuGelap", (sx * 0.155, 0.219, -0.04 + k * 0.065),
+                        (0.14, 0.008, 0.018))
+    # Spakbor belakang tipis rapat roda, menyatu buritan + mudflap kecil.
+    spakbor(m, "Bodi", (0, 0.31, -0.62), 0.335, 0.145, 0.016,
+            -0.55, 1.72, arah=-1)
     extrude_profil_zy(m, "Hitam",
-                      [(-0.895, 0.42), (-0.935, 0.40), (-0.94, 0.24),
-                       (-0.915, 0.20), (-0.89, 0.30)],
-                      0, 0.13, bevel=0.008)
-    # Cover rantai tertutup kiri sampai as belakang.
+                      [(-0.905, 0.40), (-0.94, 0.38), (-0.945, 0.24),
+                       (-0.92, 0.21), (-0.895, 0.30)],
+                      0, 0.11, bevel=0.008)
+    # Cover rantai ramping kiri sampai as belakang.
     extrude_profil_zy(m, "Bodi",
-                      [(0.05, 0.26), (0.03, 0.365), (-0.12, 0.395),
-                       (-0.50, 0.405), (-0.65, 0.385), (-0.68, 0.30),
-                       (-0.63, 0.225), (-0.30, 0.205), (-0.02, 0.21)],
-                      -0.125, 0.045, bevel=0.014)
-    # Tutup tangki chrome di bawah jok depan.
-    lathe(m, "Chrome", (0, 0.725, -0.02), (0, 1, 0),
-          [(0.0, 0.040), (0.012, 0.042), (0.022, 0.030)], segmen=20)
+                      [(0.02, 0.27), (0.00, 0.35), (-0.16, 0.375),
+                       (-0.48, 0.385), (-0.63, 0.365), (-0.66, 0.30),
+                       (-0.62, 0.24), (-0.30, 0.215), (-0.04, 0.225)],
+                      -0.095, 0.035, bevel=0.012)
+    # Tutup tangki chrome kecil di bawah jok depan.
+    lathe(m, "Chrome", (0, 0.70, -0.03), (0, 1, 0),
+          [(0.0, 0.034), (0.010, 0.036), (0.018, 0.026)], segmen=20)
     return m
 
 def buat_leg_shield():
-    """Panel krem melengkung: grid depan/belakang per seksi tinggi."""
+    """Panel krem TIPIS melengkung miring mengikuti fork, lebar sempit.
+
+    Bukan bola/telur: ketebalan hanya 0,035 m, lebar maks 0,30 m,
+    puncak 0,66 m, muka hampir rata dengan tepi melengkung mundur.
+    """
     m = Mesh("LegShield")
     # (y, setengah lebar, z muka tengah, tebal)
     seksi = [
-        (0.16, 0.145, 0.205, 0.075),
-        (0.24, 0.175, 0.265, 0.080),
-        (0.36, 0.190, 0.310, 0.082),
-        (0.48, 0.185, 0.325, 0.080),
-        (0.58, 0.165, 0.315, 0.075),
-        (0.645, 0.130, 0.285, 0.065),
-        (0.66, 0.095, 0.260, 0.055),
+        (0.17, 0.082, 0.165, 0.032),
+        (0.26, 0.118, 0.230, 0.034),
+        (0.38, 0.150, 0.285, 0.036),
+        (0.50, 0.148, 0.310, 0.035),
+        (0.59, 0.132, 0.305, 0.034),
+        (0.65, 0.105, 0.285, 0.032),
+        (0.67, 0.078, 0.268, 0.030),
     ]
     nx = 13
     depan, belakang = [], []
@@ -458,10 +464,10 @@ def buat_leg_shield():
         for i in range(nx):
             fx = -1 + 2 * i / (nx - 1)
             x = fx * hw
-            # muka cembung: tengah maju, tepi melengkung mundur (tonjolan lutut)
-            z_muka = zc + 0.038 * (1 - fx * fx) - 0.055 * abs(fx) ** 3
+            # muka nyaris rata: cembung tengah sangat tipis, tepi mundur
+            z_muka = zc + 0.026 * (1 - fx * fx) - 0.060 * abs(fx) ** 2.5
             baris_d.append((x, y, z_muka))
-            baris_b.append((x * 0.96, y, z_muka - tebal))
+            baris_b.append((x * 0.97, y, z_muka - tebal))
         depan.append(baris_d)
         belakang.append(baris_b)
     posisi, indeks = [], []
@@ -474,15 +480,12 @@ def buat_leg_shield():
         return grid_i * ny * nx + r * nx + i
     for r in range(ny - 1):
         for i in range(nx - 1):
-            # muka depan menghadap +Z
             indeks.extend((idx(0, r, i), idx(0, r, i + 1), idx(0, r + 1, i),
                            idx(0, r, i + 1), idx(0, r + 1, i + 1),
                            idx(0, r + 1, i)))
-            # muka belakang menghadap -Z
             indeks.extend((idx(1, r, i), idx(1, r + 1, i), idx(1, r, i + 1),
                            idx(1, r, i + 1), idx(1, r + 1, i),
                            idx(1, r + 1, i + 1)))
-    # tepi keliling
     keliling = ([(0, i) for i in range(nx)] +
                 [(r, nx - 1) for r in range(1, ny)] +
                 [(ny - 1, i) for i in range(nx - 2, -1, -1)] +
@@ -493,56 +496,52 @@ def buat_leg_shield():
         indeks.extend((idx(0, r1, i1), idx(1, r1, i1), idx(0, r2, i2),
                        idx(0, r2, i2), idx(1, r1, i1), idx(1, r2, i2)))
     m.tambah("Krem", posisi, indeks, grup_halus=grup_baru())
-    # Strip chrome tengah + emblem bodi.
-    tube_kurva(m, "Chrome",
-               [(0, 0.22, 0.315), (0, 0.38, 0.365), (0, 0.55, 0.372),
-                (0, 0.63, 0.345)],
-               0.011, segmen=8, sampel=6)
-    ellipsoid(m, "Bodi", (0, 0.585, 0.352), (0.045, 0.035, 0.014),
+    # Strip tengah berwarna bodi + emblem kecil, mengikuti kemiringan panel.
+    tube_kurva(m, "Bodi",
+               [(0, 0.24, 0.265), (0, 0.40, 0.312), (0, 0.56, 0.332),
+                (0, 0.64, 0.318)],
+               0.016, segmen=10, sampel=6)
+    ellipsoid(m, "Chrome", (0, 0.575, 0.338), (0.034, 0.044, 0.010),
               seg_u=18, seg_v=12)
     return m
 
 def buat_jok():
+    """Jok panjang rendah membulat dari profil samping, lebar 0,24 m."""
     m = Mesh("Jok")
-    loft_z(m, "Hitam", [
-        (-0.755, 0.745, 0.085, 0.045),
-        (-0.72, 0.765, 0.125, 0.048),
-        (-0.55, 0.770, 0.140, 0.042),
-        (-0.30, 0.770, 0.142, 0.042),
-        (-0.10, 0.765, 0.132, 0.045),
-        (0.02, 0.750, 0.105, 0.048),
-        (0.055, 0.725, 0.065, 0.040),
-    ], segmen=30, pangkat=0.62)
-    # List chrome keliling bawah jok.
+    extrude_profil_zy(m, "Hitam", [
+        (0.045, 0.735), (0.02, 0.785), (-0.12, 0.812), (-0.38, 0.818),
+        (-0.62, 0.808), (-0.74, 0.782), (-0.775, 0.742), (-0.74, 0.712),
+        (-0.50, 0.700), (-0.18, 0.702), (0.01, 0.712),
+    ], 0, 0.24, bevel=0.065)
     for sx in (-1, 1):
         tube_kurva(m, "Chrome",
-                   [(sx * 0.105, 0.725, 0.02), (sx * 0.140, 0.730, -0.30),
-                    (sx * 0.128, 0.730, -0.62), (sx * 0.090, 0.725, -0.74)],
-                   0.007, segmen=8, sampel=6)
+                   [(sx * 0.105, 0.718, 0.0), (sx * 0.122, 0.712, -0.34),
+                    (sx * 0.112, 0.718, -0.64), (sx * 0.082, 0.728, -0.755)],
+                   0.006, segmen=8, sampel=6)
     return m
 
 def buat_rak_belakang():
     m = Mesh("RakBelakang")
     for dx in (-0.11, -0.055, 0.0, 0.055, 0.11):
         tube_kurva(m, "Chrome",
-                   [(dx, 0.828, -0.64), (dx, 0.838, -0.80),
-                    (dx, 0.830, -0.935)],
+                   [(dx, 0.785, -0.68), (dx, 0.795, -0.82),
+                    (dx, 0.788, -0.925)],
                    0.008, segmen=8, sampel=5)
-    for dz in (-0.66, -0.80, -0.93):
-        tabung_antara(m, "Chrome", (-0.135, 0.835, dz), (0.135, 0.835, dz),
+    for dz in (-0.70, -0.82, -0.92):
+        tabung_antara(m, "Chrome", (-0.125, 0.792, dz), (0.125, 0.792, dz),
                       0.008, segmen=8)
     for sx in (-1, 1):
-        tabung_antara(m, "Chrome", (sx * 0.11, 0.83, -0.92),
+        tabung_antara(m, "Chrome", (sx * 0.11, 0.79, -0.92),
                       (sx * 0.115, 0.68, -0.86), 0.009, segmen=8)
-        tabung_antara(m, "Chrome", (sx * 0.11, 0.83, -0.68),
+        tabung_antara(m, "Chrome", (sx * 0.11, 0.79, -0.70),
                       (sx * 0.13, 0.70, -0.64), 0.009, segmen=8)
     return m
 
 def buat_lampu_belakang():
     m = Mesh("LampuRem")
-    kotak_bulat(m, "Chrome", (0, 0.66, -0.898), (0.135, 0.105, 0.045))
-    ellipsoid(m, "MerahLampuBelakang", (0, 0.66, -0.922),
-              (0.052, 0.040, 0.022), seg_u=20, seg_v=14)
+    kotak_bulat(m, "Chrome", (0, 0.60, -0.905), (0.11, 0.09, 0.04))
+    ellipsoid(m, "MerahLampuBelakang", (0, 0.60, -0.928),
+              (0.044, 0.034, 0.020), seg_u=20, seg_v=14)
     return m
 
 def buat_detail_buritan():
@@ -566,31 +565,31 @@ def buat_detail_buritan():
 def buat_mesin():
     m = Mesh("Mesin")
     # Bak mesin / crankcase membulat.
-    ellipsoid(m, "SilverMesin", (0, 0.285, -0.03), (0.135, 0.115, 0.175),
+    ellipsoid(m, "SilverMesin", (0, 0.27, -0.03), (0.105, 0.095, 0.145),
               seg_u=20, seg_v=14, pangkat=0.78)
     for sx in (-1, 1):
-        lathe(m, "SilverMesin", (sx * 0.115, 0.28, -0.02), (sx, 0, 0),
-              [(0.0, 0.098), (0.022, 0.100), (0.040, 0.082),
-               (0.048, 0.040)], segmen=26)
-        tabung_antara(m, "AbuGelap", (sx * 0.155, 0.28, -0.02),
-                      (sx * 0.172, 0.28, -0.02), 0.022, segmen=10)
+        lathe(m, "SilverMesin", (sx * 0.09, 0.27, -0.02), (sx, 0, 0),
+              [(0.0, 0.080), (0.020, 0.082), (0.036, 0.066),
+               (0.044, 0.034)], segmen=26)
+        tabung_antara(m, "AbuGelap", (sx * 0.128, 0.27, -0.02),
+                      (sx * 0.142, 0.27, -0.02), 0.018, segmen=10)
     # Blok silinder horizontal menghadap depan, miring turun, bersirip.
-    pangkal = (0, 0.345, 0.055)
-    ujung = (0, 0.275, 0.285)
-    tabung_antara(m, "AbuGelap", pangkal, ujung, 0.058, 0.052, segmen=16)
+    pangkal = (0, 0.33, 0.04)
+    ujung = (0, 0.265, 0.25)
+    tabung_antara(m, "AbuGelap", pangkal, ujung, 0.046, 0.042, segmen=16)
     arah = vnorm(vsub(ujung, pangkal))
     for f in range(7):
         t = 0.12 + f * 0.125
         c = vlerp(pangkal, ujung, t)
         # sirip: pelat kotak membulat tegak lurus sumbu silinder (aproksimasi
         # miring mengikuti sumbu lewat ellipsoid pipih yang diputar manual)
-        lebar = 0.210 - f * 0.007
-        ellipsoid(m, "AbuGelap", c, (lebar / 2, 0.092, 0.012),
+        lebar = 0.170 - f * 0.006
+        ellipsoid(m, "AbuGelap", c, (lebar / 2, 0.074, 0.010),
                   seg_u=20, seg_v=12, pangkat=0.55)
     # Kepala silinder + tutup klep silver di ujung depan.
-    ellipsoid(m, "SilverMesin", (0, 0.268, 0.305), (0.082, 0.075, 0.055),
+    ellipsoid(m, "SilverMesin", (0, 0.262, 0.268), (0.066, 0.062, 0.046),
               seg_u=18, seg_v=12, pangkat=0.7)
-    kotak_bulat(m, "SilverMesin", (0, 0.335, 0.27), (0.13, 0.045, 0.13))
+    kotak_bulat(m, "SilverMesin", (0, 0.318, 0.235), (0.105, 0.038, 0.105))
     # Kick starter kanan, pedal persneling kiri, pedal rem kanan.
     tube_kurva(m, "Chrome",
                [(0.145, 0.30, -0.10), (0.20, 0.30, -0.14),
@@ -619,13 +618,13 @@ def buat_knalpot():
                [(0.055, 0.265, 0.30), (0.13, 0.20, 0.28),
                 (0.155, 0.175, 0.12), (0.16, 0.20, -0.08),
                 (0.165, 0.235, -0.28)],
-               0.027, segmen=14, sampel=6)
+               0.021, segmen=14, sampel=6)
     # Muffler lathe meruncing memanjang ke buritan.
     lathe(m, "Chrome", (0.165, 0.24, -0.26), (0, 0.012, -1),
-          [(0.0, 0.030), (0.06, 0.048), (0.20, 0.058), (0.38, 0.056),
-           (0.50, 0.046), (0.545, 0.038)], segmen=26)
+          [(0.0, 0.020), (0.06, 0.032), (0.20, 0.038), (0.38, 0.036),
+           (0.50, 0.032), (0.545, 0.024)], segmen=26)
     lathe(m, "Hitam", (0.165, 0.246, -0.80), (0, 0, -1),
-          [(0.0, 0.034), (0.035, 0.030), (0.045, 0.018)], segmen=20)
+          [(0.0, 0.027), (0.035, 0.024), (0.045, 0.014)], segmen=20)
     # Klem + gantungan muffler.
     tabung_antara(m, "AbuGelap", (0.165, 0.30, -0.62), (0.14, 0.42, -0.60),
                   0.009, segmen=8)
@@ -699,31 +698,31 @@ def buat_fork_bawah():
     m = Mesh("ForkBawah")
     for sx in (-1, 1):
         # Tabung fork bawah chrome dari as roda naik miring ke belakang.
-        tabung_antara(m, "Chrome", (sx * 0.085, 0.30, 0.0),
-                      (sx * 0.085, 0.60, -0.165), 0.017, 0.019, segmen=12)
+        tabung_antara(m, "Chrome", (sx * 0.070, 0.31, 0.0),
+                      (sx * 0.070, 0.60, -0.165), 0.013, 0.015, segmen=12)
         # Cover fork atas berwarna bodi, meruncing.
-        tabung_antara(m, "Bodi", (sx * 0.085, 0.52, -0.12),
-                      (sx * 0.082, 0.84, -0.295), 0.044, 0.034, segmen=16)
+        tabung_antara(m, "Bodi", (sx * 0.070, 0.52, -0.12),
+                      (sx * 0.068, 0.84, -0.295), 0.034, 0.027, segmen=16)
         # Baut as + dudukan spakbor.
-        tabung_antara(m, "AbuGelap", (sx * 0.07, 0.30, 0.0),
-                      (sx * 0.105, 0.30, 0.0), 0.020, segmen=10)
-        tabung_antara(m, "Chrome", (sx * 0.085, 0.44, -0.075),
-                      (sx * 0.085, 0.60, -0.10), 0.007, segmen=7)
+        tabung_antara(m, "AbuGelap", (sx * 0.055, 0.31, 0.0),
+                      (sx * 0.090, 0.31, 0.0), 0.016, segmen=10)
+        tabung_antara(m, "Chrome", (sx * 0.070, 0.46, -0.085),
+                      (sx * 0.070, 0.60, -0.11), 0.006, segmen=7)
     # Segitiga bawah penghubung fork.
     kotak_bulat(m, "AbuGelap", (0, 0.80, -0.28), (0.20, 0.055, 0.09))
     # Spakbor depan melengkung rapat roda, ujung depan turun.
-    spakbor(m, "Bodi", (0, 0.30, 0.0), 0.355, 0.185, 0.020,
+    spakbor(m, "Bodi", (0, 0.31, 0.0), 0.340, 0.135, 0.016,
             -1.28, 0.92, arah=1)
     return m
 
 def buat_kepala_kemudi():
     m = Mesh("KepalaKemudi")
     # Batok kepala membulat berwarna bodi + leher kemudi ke leg shield.
-    ellipsoid(m, "Bodi", (0, 0.975, -0.385), (0.112, 0.118, 0.155),
+    ellipsoid(m, "Bodi", (0, 0.99, -0.395), (0.068, 0.082, 0.105),
               seg_u=20, seg_v=14, pangkat=0.82)
     tube_kurva(m, "Bodi",
                [(0, 0.90, -0.40), (0, 0.76, -0.36), (0, 0.64, -0.315)],
-               0.052, segmen=14, sampel=6, radius_akhir=0.062)
+               0.040, segmen=14, sampel=6, radius_akhir=0.048)
     # Sein depan oranye bertangkai chrome.
     for sx in (-1, 1):
         tabung_antara(m, "Chrome", (sx * 0.10, 0.94, -0.37),
@@ -767,11 +766,11 @@ def buat_kepala_kemudi():
                    [(sx * 0.205, 1.05, -0.39), (sx * 0.255, 1.10, -0.40),
                     (sx * 0.295, 1.125, -0.40)],
                    0.006, segmen=8, sampel=6)
-        lathe(m, "Chrome", (sx * 0.30, 1.135, -0.385), (0, 0, -1),
-              [(0.0, 0.020), (0.012, 0.052), (0.024, 0.058),
-               (0.030, 0.055)], segmen=26)
-        lathe(m, "KacaSpion", (sx * 0.30, 1.135, -0.413), (0, 0, -1),
-              [(0.0, 0.050), (0.005, 0.050)], segmen=26)
+        lathe(m, "Chrome", (sx * 0.305, 1.13, -0.385), (0, 0, -1),
+              [(0.0, 0.018), (0.012, 0.058), (0.024, 0.064),
+               (0.030, 0.060)], segmen=26)
+        lathe(m, "KacaSpion", (sx * 0.305, 1.13, -0.413), (0, 0, -1),
+              [(0.0, 0.056), (0.005, 0.056)], segmen=26)
         # Kabel rem turun mengikuti fork.
         tube_kurva(m, "Hitam",
                    [(sx * 0.21, 1.02, -0.37), (sx * 0.13, 0.88, -0.33),
@@ -782,16 +781,15 @@ def buat_kepala_kemudi():
 def buat_lampu_depan():
     m = Mesh("LampuDepan")
     # Mangkuk chrome lathe + ring + kaca cembung bulat Ø0,21.
-    lathe(m, "Chrome", (0, 1.02, -0.395), (0, 0, 1),
-          [(0.0, 0.045), (0.03, 0.085), (0.065, 0.104),
-           (0.09, 0.108)], segmen=26)
-    lathe(m, "Chrome", (0, 1.02, -0.305), (0, 0, 1),
-          [(0.0, 0.108), (0.014, 0.112), (0.026, 0.104)], segmen=26)
-    ellipsoid(m, "KacaLampu", (0, 1.02, -0.292), (0.100, 0.100, 0.045),
+    lathe(m, "Chrome", (0, 1.02, -0.40), (0, 0, 1),
+          [(0.0, 0.036), (0.03, 0.066), (0.06, 0.080),
+           (0.082, 0.083)], segmen=26)
+    lathe(m, "Chrome", (0, 1.02, -0.318), (0, 0, 1),
+          [(0.0, 0.083), (0.012, 0.087), (0.022, 0.080)], segmen=26)
+    ellipsoid(m, "KacaLampu", (0, 1.02, -0.306), (0.077, 0.077, 0.034),
               seg_u=18, seg_v=14)
-    # Reflektor dalam terang di belakang kaca.
-    lathe(m, "SilverMesin", (0, 1.02, -0.315), (0, 0, 1),
-          [(0.0, 0.030), (0.02, 0.080), (0.035, 0.096)], segmen=28)
+    lathe(m, "SilverMesin", (0, 1.02, -0.326), (0, 0, 1),
+          [(0.0, 0.024), (0.02, 0.062), (0.032, 0.074)], segmen=28)
     return m
 
 # ------------------------------------------------------------- rakitan -----
@@ -805,10 +803,10 @@ def bangun_model():
     root.tambah_anak(Node("RakBelakang", mesh=buat_rak_belakang()))
     root.tambah_anak(Node("LampuRem", mesh=buat_lampu_belakang()))
     root.tambah_anak(Node("DetailBuritan", mesh=buat_detail_buritan()))
-    root.tambah_anak(Node("LenganAyun", (0, 0.30, -0.61),
+    root.tambah_anak(Node("LenganAyun", (0, 0.31, -0.62),
                           mesh=buat_lengan_ayun()))
-    root.tambah_anak(Node("RodaBelakang", (0, 0.30, -0.61),
-                          mesh=buat_roda("RodaBelakang", 0.11)))
+    root.tambah_anak(Node("RodaBelakang", (0, 0.31, -0.62),
+                          mesh=buat_roda("RodaBelakang", 0.085)))
     root.tambah_anak(Node("PegasBelakang", (0, 0.68, -0.52),
                           mesh=buat_pegas_belakang()))
     root.tambah_anak(Node("Standar", (-0.15, 0.26, -0.08),
@@ -816,8 +814,8 @@ def bangun_model():
     root.tambah_anak(Node("StandarTengah", mesh=buat_standar_tengah()))
     kemudi = root.tambah_anak(Node("Kemudi", (0, 0, 0.64)))
     kemudi.tambah_anak(Node("ForkBawah", mesh=buat_fork_bawah()))
-    kemudi.tambah_anak(Node("RodaDepan", (0, 0.30, 0),
-                            mesh=buat_roda("RodaDepan", 0.10)))
+    kemudi.tambah_anak(Node("RodaDepan", (0, 0.31, 0),
+                            mesh=buat_roda("RodaDepan", 0.075)))
     kepala = kemudi.tambah_anak(Node("KepalaKemudi",
                                      mesh=buat_kepala_kemudi()))
     kepala.tambah_anak(Node("LampuDepan", mesh=buat_lampu_depan()))
@@ -943,6 +941,72 @@ def tulis_glb(root, path):
         f.write(bin_data)
     return total_seg
 
+
+# ------------------------------------------------------------- pratinjau ---
+def render_pratinjau(root, path):
+    """Rasterizer PIL sederhana: proyeksi samping + 3/4, painter sort."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        print("PIL tidak tersedia, pratinjau dilewati")
+        return
+    segitiga = []  # (titik dunia, hex material)
+    def jalan(node, offset):
+        off = vadd(offset, node.translasi)
+        if node.mesh is not None:
+            for mat, (pos, nor, uv, idx) in node.mesh.primitif.items():
+                hexcode = MATERIAL[mat][0]
+                for t in range(0, len(idx), 3):
+                    titik = []
+                    for ii in idx[t:t + 3]:
+                        titik.append((pos[ii * 3] + off[0],
+                                      pos[ii * 3 + 1] + off[1],
+                                      pos[ii * 3 + 2] + off[2]))
+                    segitiga.append((titik, hexcode))
+        for anak in node.anak:
+            jalan(anak, off)
+    jalan(root, (0, 0, 0))
+    W, H = 1600, 760
+    img = Image.new("RGB", (W, H), (52, 54, 58))
+    dr = ImageDraw.Draw(img)
+    panel = [(30, 30, 790, 700, "samping"), (820, 30, 1570, 700, "3/4 depan")]
+    for x0, y0, x1, y1, mode in panel:
+        dr.rectangle([x0, y0, x1, y1], fill=(66, 68, 72))
+        if mode == "samping":
+            # kamera dari +X: layar z->kanan (depan kanan), y ke atas
+            proyek = [( [(p[2], p[1], p[0]) for p in t], h) for t, h in segitiga]
+        else:
+            ca, sa = math.cos(0.65), math.sin(0.65)
+            proyek = []
+            for t, h in segitiga:
+                q = []
+                for p in t:
+                    # putar yaw lalu sedikit pitch
+                    rx = p[0] * ca + p[2] * sa
+                    rz = -p[0] * sa + p[2] * ca
+                    q.append((rx, p[1] - rz * 0.18, rz))
+                proyek.append((q, h))
+        proyek.sort(key=lambda th: sum(p[2] for p in th[0]))
+        skala = min((x1 - x0 - 60) / 2.05, (y1 - y0 - 60) / 1.32)
+        cx, dasar = (x0 + x1) / 2, y1 - 45
+        for titik, hexcode in proyek:
+            # bayangan sederhana dari normal wajah terhadap cahaya atas-depan
+            n = vnorm(vcross(vsub(titik[1], titik[0]), vsub(titik[2], titik[0])))
+            terang = 0.45 + 0.55 * abs(n[1] * 0.7 + n[2] * 0.45 + n[0] * 0.3)
+            r = min(255, int(((hexcode >> 16) & 255) * terang))
+            g = min(255, int(((hexcode >> 8) & 255) * terang))
+            b = min(255, int((hexcode & 255) * terang))
+            poli = [(cx + p[0] * skala, dasar - p[1] * skala) for p in titik]
+            dr.polygon(poli, fill=(r, g, b))
+        dr.line([x0 + 20, dasar, x1 - 20, dasar], fill=(150, 150, 150), width=2)
+        dr.text((x0 + 18, y0 + 12), mode, fill=(230, 230, 230))
+    img.save(path)
+    print("pratinjau siluet: %s" % path)
+    # Angka siluet kunci
+    print("siluet: roda Ø0,62 / panjang 1,92 = %.2f; jok 0,82; "
+          "leg shield puncak 0,67 lebar 0,30; celah step-through "
+          "z 0,06..0,27 di atas dek 0,21" % (0.62 / 1.92))
+
 # ------------------------------------------------------------- verifikasi --
 def verifikasi(path):
     data = Path(path).read_bytes()
@@ -1024,6 +1088,7 @@ def main():
     seg = tulis_glb(root, tujuan)
     print("ditulis %s (%d segitiga)" % (tujuan, seg))
     verifikasi(tujuan)
+    render_pratinjau(root, akar / "docs" / "pratinjau-cub.png")
 
 if __name__ == "__main__":
     main()
