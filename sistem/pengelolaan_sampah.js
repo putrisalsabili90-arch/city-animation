@@ -27,7 +27,7 @@ const _STATE_SIKLUS_SAMPAH = {
 // Titik spawn petugas (di tepi jalan/fasilitas bersih, bebas tabrakan badan jalan)
 const POS_PENYAPU_JALAN = [
   { id: 'penyapu_warung', lokasi: 'Warung', x1: -58, z1: -19.5, x2: -42, z2: -19.5, rot: 0 },
-  { id: 'penyapu_pasar', lokasi: 'Pasar', x1: 28, z1: -19.5, x2: 52, z2: -19.5, rot: 0 },
+  { id: 'penyapu_pasar', lokasi: 'Pasar', x1: 31.5, z1: -26, x2: 48.5, z2: -26, rot: 0 },
   { id: 'penyapu_pusat_kota', lokasi: 'Pusat kota', x1: 48, z1: -73.5, x2: 72, z2: -73.5, rot: 0 }
 ];
 
@@ -55,10 +55,122 @@ function _tinggiSampahLantai(x, z) {
   return 0.14;
 }
 
+
+let _THREE_SAMPAH = null;
+let _INDUK_SAMPAH = null;
+
+// Gerak petugas dengan kolisi 3D agar tidak tembus lapak/pedagang/bangunan.
+// Mengembalikan jarak tersisa ke target.
+function _gerakPetugasSampah(p, tx, tz, kecepatan, step) {
+  const pos = p.aktor.position;
+  const dx = tx - pos.x, dz = tz - pos.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.05) return 0;
+  const maju = Math.min(dist, kecepatan * step);
+  let nx = pos.x + (dx / dist) * maju;
+  let nz = pos.z + (dz / dist) * maju;
+  let ny = _tinggiSampahLantai(nx, nz);
+  if (typeof gerakDenganKolisi3D === 'function') {
+    const sk = (p.aktor.scale && p.aktor.scale.y) || 0.72;
+    const r3 = gerakDenganKolisi3D({
+      x: pos.x, y: pos.y, z: pos.z, nx, nz, skala: sk,
+      pijakanDasar: _tinggiSampahLantai,
+      konteks: { abaikanAktor: p.aktor, rotY: Math.atan2(dx, dz) }
+    });
+    nx = r3.x; nz = r3.z; ny = Math.max(ny, r3.lantaiY || 0);
+  }
+  const bergerak = Math.hypot(nx - pos.x, nz - pos.z);
+  pos.set(nx, ny, nz);
+  if (p.aktor.rotation) {
+    let beda = Math.atan2(dx, dz) - p.aktor.rotation.y;
+    while (beda > Math.PI) beda -= Math.PI * 2;
+    while (beda < -Math.PI) beda += Math.PI * 2;
+    p.aktor.rotation.y += beda * Math.min(1, step * 8);
+  }
+  // Terhalang total (mis. lapak): geser menyamping agar tidak memaksa tembus
+  if (bergerak < maju * 0.25 && dist > 0.6) {
+    const sx = pos.x + (-dz / dist) * kecepatan * step * (p.arahGeser || 1);
+    const sz = pos.z + (dx / dist) * kecepatan * step * (p.arahGeser || 1);
+    if (typeof gerakDenganKolisi3D === 'function') {
+      const sk = (p.aktor.scale && p.aktor.scale.y) || 0.72;
+      const r3 = gerakDenganKolisi3D({ x: pos.x, y: pos.y, z: pos.z, nx: sx, nz: sz, skala: sk,
+        pijakanDasar: _tinggiSampahLantai, konteks: { abaikanAktor: p.aktor, rotY: p.aktor.rotation.y } });
+      if (Math.hypot(r3.x - pos.x, r3.z - pos.z) < kecepatan * step * 0.25) p.arahGeser = -(p.arahGeser || 1);
+      pos.set(r3.x, Math.max(_tinggiSampahLantai(r3.x, r3.z), r3.lantaiY || 0), r3.z);
+    }
+  }
+  return Math.hypot(tx - pos.x, tz - pos.z);
+}
+
+// Efek debu sapuan: partikel kecil beterbangan dari ujung sapu yang digosok.
+function _buatDebuSapu() {
+  if (!_THREE_SAMPAH || !_INDUK_SAMPAH) return null;
+  const N = 48;
+  const geo = new _THREE_SAMPAH.BufferGeometry();
+  const arr = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) arr[i * 3 + 1] = -50;
+  geo.setAttribute('position', new _THREE_SAMPAH.BufferAttribute(arr, 3));
+  const mat = new _THREE_SAMPAH.PointsMaterial({ color: 0xd8c9a3, size: 0.10, transparent: true, opacity: 0.55, depthWrite: false });
+  const titik = new _THREE_SAMPAH.Points(geo, mat);
+  titik.frustumCulled = false;
+  titik.userData.dinamis = true;
+  _INDUK_SAMPAH.add(titik);
+  return { titik, arr, vel: new Float32Array(N * 3), umur: new Float32Array(N), indeks: 0, N };
+}
+
+function _semburDebuSapu(debu, x, y, z, arahX, arahZ, kuat) {
+  if (!debu) return;
+  for (let k = 0; k < 3; k++) {
+    const i = debu.indeks; debu.indeks = (debu.indeks + 1) % debu.N;
+    debu.arr[i * 3] = x + (Math.random() - 0.5) * 0.35;
+    debu.arr[i * 3 + 1] = y + Math.random() * 0.06;
+    debu.arr[i * 3 + 2] = z + (Math.random() - 0.5) * 0.35;
+    debu.vel[i * 3] = arahX * kuat * (0.4 + Math.random() * 0.7);
+    debu.vel[i * 3 + 1] = 0.25 + Math.random() * 0.45;
+    debu.vel[i * 3 + 2] = arahZ * kuat * (0.4 + Math.random() * 0.7);
+    debu.umur[i] = 0.55 + Math.random() * 0.4;
+  }
+}
+
+function _perbaruiDebuSapu(debu, step) {
+  if (!debu) return;
+  for (let i = 0; i < debu.N; i++) {
+    if (debu.umur[i] <= 0) continue;
+    debu.umur[i] -= step;
+    if (debu.umur[i] <= 0) { debu.arr[i * 3 + 1] = -50; continue; }
+    debu.arr[i * 3] += debu.vel[i * 3] * step;
+    debu.arr[i * 3 + 1] += debu.vel[i * 3 + 1] * step;
+    debu.arr[i * 3 + 2] += debu.vel[i * 3 + 2] * step;
+    debu.vel[i * 3 + 1] -= 0.55 * step;
+    debu.vel[i * 3] *= (1 - step * 1.6);
+    debu.vel[i * 3 + 2] *= (1 - step * 1.6);
+  }
+  debu.titik.geometry.attributes.position.needsUpdate = true;
+}
+
+// Kantong sampah yang dibawa penyapu dari titik sapuan ke tong sampah.
+function _buatKantongSampah() {
+  if (!_THREE_SAMPAH || !_INDUK_SAMPAH) return null;
+  const g = new _THREE_SAMPAH.Group();
+  const bahan = new _THREE_SAMPAH.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.9 });
+  const badan = new _THREE_SAMPAH.Mesh(new _THREE_SAMPAH.SphereGeometry(0.21, 10, 8), bahan);
+  badan.scale.set(1, 1.18, 1);
+  const ikat = new _THREE_SAMPAH.Mesh(new _THREE_SAMPAH.ConeGeometry(0.09, 0.16, 8), bahan);
+  ikat.position.y = 0.30;
+  g.add(badan); g.add(ikat);
+  g.visible = false;
+  g.userData.dinamis = true;
+  _INDUK_SAMPAH.add(g);
+  return g;
+}
+
 function bersihkanSistemPengelolaanSampah() {
   for (const p of DAFTAR_PETUGAS_SAMPAH) {
     if (p.aktor && p.aktor.parent && typeof p.aktor.parent.remove === 'function') p.aktor.parent.remove(p.aktor);
     if (p.gerobak && p.gerobak.parent && typeof p.gerobak.parent.remove === 'function') p.gerobak.parent.remove(p.gerobak);
+    if (p.debu && p.debu.titik.parent) p.debu.titik.parent.remove(p.debu.titik);
+    if (p.kantong && p.kantong.parent) p.kantong.parent.remove(p.kantong);
+    if (p.tong && p.tong.parent) p.tong.parent.remove(p.tong);
   }
   DAFTAR_PETUGAS_SAMPAH.length = 0;
   for (const tp of DAFTAR_TUMPUKAN_SAMPAH_PETA) {
@@ -70,6 +182,7 @@ function bersihkanSistemPengelolaanSampah() {
 
 function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
   bersihkanSistemPengelolaanSampah();
+  _THREE_SAMPAH = THREE; _INDUK_SAMPAH = induk;
   if (!THREE || !induk || typeof buatKarakter !== 'function' || typeof DAFTAR_TOKOH === 'undefined') {
     return DAFTAR_PETUGAS_SAMPAH;
   }
@@ -101,9 +214,21 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
   // 1. Spawn 3 Penyapu Jalan (bolak-balik menyapu bahu jalan dengan sapuJalan)
   for (const cfg of POS_PENYAPU_JALAN) {
     const ent = spawnPekerja('Penyapu Jalan', cfg.id, cfg.lokasi, cfg.x1, cfg.z1, cfg.rot, {
-      jenis: 'penyapu', x1: cfg.x1, z1: cfg.z1, x2: cfg.x2, z2: cfg.z2, fase: 0, arah: 1, timerFase: 0
+      jenis: 'penyapu', x1: cfg.x1, z1: cfg.z1, x2: cfg.x2, z2: cfg.z2, fase: 0, arah: 1,
+      mode: 'sapu', timerMode: 0, timerSapu: Math.random() * 6, arahGeser: 1,
+      tongX: (cfg.x1 + cfg.x2) / 2, tongZ: cfg.z1 + 1.9, debu: null, kantong: null, tong: null
     });
-    if (ent) DAFTAR_PETUGAS_SAMPAH.push(ent);
+    if (ent) {
+      ent.debu = _buatDebuSapu();
+      ent.kantong = _buatKantongSampah();
+      if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.tempatSampah) {
+        ent.tong = buatProperti('tempatSampah', THREE, induk, {
+          x: ent.tongX, y: _tinggiSampahLantai(ent.tongX, ent.tongZ), z: ent.tongZ, tanpaLOD: true
+        });
+        if (ent.tong) { ent.tong.userData = ent.tong.userData || {}; ent.tong.userData.dinamis = true; }
+      }
+      DAFTAR_PETUGAS_SAMPAH.push(ent);
+    }
   }
 
   // 2. Spawn 2 Penarik Sampah + gerobakSampah di depannya
@@ -222,19 +347,54 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
     }
 
     if (p.jenis === 'penyapu') {
-      p.timerFase += step;
-      const sedangJalan = (p.timerFase % 10.0) < 3.6;
-      if (sedangJalan) {
-        p.fase += p.arah * step * 0.14;
+      _perbaruiDebuSapu(p.debu, step);
+      p.timerMode += step;
+      const pos = p.aktor.position;
+      const rotY = p.aktor.rotation ? p.aktor.rotation.y : 0;
+      const fx = Math.sin(rotY), fz = Math.cos(rotY);
+      // Kantong sampah mengikuti tangan di depan badan saat dibawa
+      if (p.kantong) {
+        p.kantong.position.set(pos.x + fx * 0.48, pos.y + 0.52, pos.z + fz * 0.48);
+        p.kantong.rotation.y = rotY;
+      }
+      if (p.mode === 'sapu') {
+        // Menyapu sambil maju perlahan menyusuri rute (kolisi: tidak tembus lapak)
+        p.fase += p.arah * step * (0.42 / Math.max(1, Math.hypot(p.x2 - p.x1, p.z2 - p.z1)));
         if (p.fase >= 1) { p.fase = 1; p.arah = -1; }
         if (p.fase <= 0) { p.fase = 0; p.arah = 1; }
-        const nx = p.x1 + (p.x2 - p.x1) * p.fase;
-        const nz = p.z1 + (p.z2 - p.z1) * p.fase;
-        p.aktor.position.set(nx, _tinggiSampahLantai(nx, nz), nz);
-        if (p.aktor.rotation) p.aktor.rotation.y = Math.atan2((p.x2 - p.x1) * p.arah, (p.z2 - p.z1) * p.arah);
-        if (fAnim) fAnim(p.aktor, 'jalan', waktu * 1.1 + i, step);
-      } else {
+        const tx = p.x1 + (p.x2 - p.x1) * p.fase;
+        const tz = p.z1 + (p.z2 - p.z1) * p.fase;
+        _gerakPetugasSampah(p, tx, tz, 0.55, step);
         if (fAnim) fAnim(p.aktor, 'menyapu_jalan', waktu + i * 0.7, step);
+        // Debu beterbangan dari ujung sapu yang digosok ke jalan
+        const ayun = Math.sin((waktu + i * 0.7) * 3.1);
+        const ujungX = pos.x + fx * 0.95 + fz * ayun * 0.55;
+        const ujungZ = pos.z + fz * 0.95 - fx * ayun * 0.55;
+        _semburDebuSapu(p.debu, ujungX, _tinggiSampahLantai(ujungX, ujungZ) + 0.05, ujungZ,
+          fz * Math.sign(Math.cos((waktu + i * 0.7) * 3.1) || 1), -fx * Math.sign(Math.cos((waktu + i * 0.7) * 3.1) || 1), 0.8);
+        p.timerSapu += step;
+        if (p.timerSapu >= 16) { p.timerSapu = 0; p.mode = 'angkat'; p.timerMode = 0; }
+      } else if (p.mode === 'angkat') {
+        if (fAnim) fAnim(p.aktor, 'angkat_sampah_jalan', waktu + i * 0.7, step);
+        if (p.timerMode >= 1.7) {
+          if (p.kantong) p.kantong.visible = true;
+          p.mode = 'ke_tong'; p.timerMode = 0;
+        }
+      } else if (p.mode === 'ke_tong') {
+        const sisa = _gerakPetugasSampah(p, p.tongX, p.tongZ - 0.95, 1.55, step);
+        if (fAnim) fAnim(p.aktor, 'jalan', waktu * 1.15 + i, step);
+        if (sisa < 0.45 || p.timerMode > 14) { p.mode = 'buang'; p.timerMode = 0; }
+      } else if (p.mode === 'buang') {
+        if (p.aktor.rotation) p.aktor.rotation.y = Math.atan2(p.tongX - pos.x, p.tongZ - pos.z);
+        if (fAnim) fAnim(p.aktor, 'buang_sampah_tong', p.timerMode + i * 0.3, step);
+        if (p.timerMode >= 1.8 && p.kantong) p.kantong.visible = false; // isi kantong jatuh ke tong
+        if (p.timerMode >= 3.4) { p.mode = 'kembali'; p.timerMode = 0; }
+      } else { // kembali ke titik rute
+        const tx = p.x1 + (p.x2 - p.x1) * p.fase;
+        const tz = p.z1 + (p.z2 - p.z1) * p.fase;
+        const sisa = _gerakPetugasSampah(p, tx, tz, 1.55, step);
+        if (fAnim) fAnim(p.aktor, 'jalan', waktu * 1.15 + i, step);
+        if (sisa < 0.5 || p.timerMode > 14) { p.mode = 'sapu'; p.timerMode = 0; }
       }
     } else if (p.jenis === 'penarik') {
       p.fase += p.arah * step * 0.085;
