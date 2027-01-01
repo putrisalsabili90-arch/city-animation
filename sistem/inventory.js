@@ -69,61 +69,8 @@ function simpanStateInventory(state) {
 }
 
 // --- Item: Senter -----------------------------------------------------------
-// Mesh tabung kecil di tangan kanan + SpotLight + berkas volumetrik.
-// SpotLight selalu ada di scene sejak equip pertama (intensity 0 saat mati)
-// agar jumlah lampu shader tidak berubah-ubah dan memicu recompile hang.
-function buatItemSenter(THREE, konteks = {}) {
-  const grup = new THREE.Group();
-  grup.name = 'ItemSenter';
-  const matBodi = new THREE.MeshStandardMaterial
-    ? new THREE.MeshStandardMaterial({ color: 0xd94f1e, roughness: 0.4, metalness: 0.3 })
-    : new THREE.MeshLambertMaterial({ color: 0xd94f1e });
-  const matAksen = new THREE.MeshLambertMaterial({ color: 0xf5a623 });
-  const tabung = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.22, 14), matBodi);
-  tabung.rotation.x = Math.PI / 2;
-  grup.add(tabung);
-  for (const zz of [-0.06, -0.01, 0.04]) { const cincin = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.009, 8, 18), matAksen); cincin.position.z = zz; grup.add(cincin); }
-  const kepala = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.09, 16), matAksen);
-  kepala.rotation.x = Math.PI / 2;
-  kepala.position.z = 0.145;
-  grup.add(kepala);
-  const matLensa = new THREE.MeshBasicMaterial({ color: 0x8a94a0 });
-  const lensa = new THREE.Mesh(new THREE.CircleGeometry(0.064, 16), matLensa);
-  lensa.position.z = 0.192;
-  grup.add(lensa);
-
-  let berkas = null;
-  if (typeof buatBerkasVolumetrik === 'function') {
-    berkas = buatBerkasVolumetrik(THREE, grup, {
-      x: 0, y: 0, z: 0.19, radiusDekat: 0.065, radiusJauh: 1.9,
-      panjang: 8.5, warna: 0xfff2cf, opacity: 0.30, kemiringan: 0.13
-    });
-  }
-  const sorot = new THREE.SpotLight(0xfff2cf, 0, 26, 0.42, 0.55, 1.25);
-  sorot.castShadow = false;
-  grup.add(sorot);
-  grup.add(sorot.target);
-  sorot.target.position.set(0, -1.35, 10);
-
-  let nyala = false;
-  function aturNyala(v) {
-    nyala = !!v;
-    sorot.intensity = nyala ? 6.5 : 0;
-    if (berkas) berkas.visible = nyala;
-    if (matLensa.color && typeof matLensa.color.setHex === 'function') {
-      matLensa.color.setHex(nyala ? 0xfff6d8 : 0x8a94a0);
-    }
-    return nyala;
-  }
-  aturNyala(false);
-  return {
-    grup,
-    aturNyala,
-    apakahNyala: () => nyala,
-    perbarui() { /* posisi mengikuti grup induk (diatur sistem inventory) */ }
-  };
-}
-
+// Model, pose tangan stabil, berkas, dan partikel dikelola file khusus
+// sistem/senter.js (buatItemSenter). Inventory hanya equip/on/off.
 daftarkanItem({
   id: 'senter',
   nama: 'Senter',
@@ -238,28 +185,7 @@ function buatSistemInventory(THREE, scene, opsi = {}) {
       if (!inst || !inst.grup) continue;
       inst.grup.visible = tampil;
       if (!tampil) continue;
-      // Tempel langsung ke telapak tangan kanan agar model terlihat di
-      // genggaman dan mengikuti ayunan animasi jalan. Sumbu lokal telapak
-      // sejajar badan saat lengan rileks, jadi senter (+Z lokal) mengarah
-      // ke depan sesuai hadap karakter; pitch kecil menundukkan berkas.
-      const sendi = pemain.userData && pemain.userData.sendi;
-      const telapak = sendi && sendi.lenganKanan && sendi.lenganKanan.telapak;
-      if (telapak && typeof telapak.add === 'function') {
-        if (inst.grup.parent !== telapak) telapak.add(inst.grup);
-        inst.grup.position.set(0, -0.02, 0.10);
-        inst.grup.rotation.set(0.10, 0, 0);
-        inst.grup.scale.setScalar(1.15);
-      } else {
-        const ry = (pemain.rotation && pemain.rotation.y) || 0;
-        const dx = Math.sin(ry), dz = Math.cos(ry);
-        const px = pemain.position.x + dx * 0.34 - Math.cos(ry) * 0.42;
-        const pz = pemain.position.z + dz * 0.34 + Math.sin(ry) * 0.42;
-        if (scene && inst.grup.parent !== scene) scene.add(inst.grup);
-        inst.grup.position.set(px, (pemain.position.y || 0) + 1.02, pz);
-        inst.grup.rotation.set(0.10, ry, 0);
-        inst.grup.scale.setScalar(1.15);
-      }
-      if (typeof inst.perbarui === 'function') inst.perbarui(dt, konteks);
+      if (typeof inst.perbarui === 'function') inst.perbarui(dt, { ...konteks, scene });
     }
   }
 
