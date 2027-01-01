@@ -353,7 +353,7 @@ tambahAnimasi('bos_eksekutif', (s, t = 0) => {
 tambahAnimasi('ceo_duduk_santai', (s, t = 0) => {
   const napas = Math.sin(t * 1.6);
   const fTelp = _bobotFase(t, 20, 0.62, 0.88, 0.08);
-  s.pinggul.position.set(0, 0.73 + napas * 0.004, 0); // pantat tepat di dudukan kursi CEO (atas dudukan yBoss+0,45)
+  s.pinggul.position.set(0, 0.90 + napas * 0.004, 0); // pantat terukur di atas bantalan & bolster kursi CEO, tidak tembus dudukan
   s.pinggul.rotation.set(-0.06, Math.sin(t * 0.45) * 0.05, 0);
   // Badan bersandar santai ke sandaran kursi tinggi, berputar pelan kiri-kanan
   s.badan.rotation.set(-0.17 + napas * 0.010, Math.sin(t * 0.45) * 0.10, Math.sin(t * 0.32) * 0.02);

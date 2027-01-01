@@ -27,10 +27,10 @@ tambahBangunan({
     // meja pajangan belakang, wadah bank rambut, sapu & pengki, kursi tunggu 3 dudukan (dudukan, sandaran, & ujung lengan terpisah), meja majalah
     const objekInterior = [
       [x - 8.05, z - 0.5, 0.82, 6.4, 1.05],   // meja rias & cermin sisi kiri
-      [x - 6.24, z - 2.4, 0.54, 0.54, 0.58, 0.26],  // dasar & jok kursi cukur utama di lantai terlihat y=0,26
-      [x - 5.88, z - 2.4, 0.14, 0.54, 1.24, 0.26],  // sandaran belakang kursi cukur utama
-      [x - 6.24, z + 1.4, 0.54, 0.54, 0.58, 0.26],  // dasar & jok kursi cukur 2
-      [x - 5.88, z + 1.4, 0.14, 0.54, 1.24, 0.26],  // sandaran belakang kursi cukur 2
+      [x - 6.24, z - 2.4, 0.54, 0.54, 0.58, 0.10],  // dasar & jok kursi cukur utama di lantai terlihat y=0,10
+      [x - 5.88, z - 2.4, 0.14, 0.54, 1.24, 0.10],  // sandaran belakang kursi cukur utama
+      [x - 6.24, z + 1.4, 0.54, 0.54, 0.58, 0.10],  // dasar & jok kursi cukur 2
+      [x - 5.88, z + 1.4, 0.14, 0.54, 1.24, 0.10],  // sandaran belakang kursi cukur 2
       [x + 0.0, z - 5.05, 4.6, 0.80, 1.05],   // meja pajangan handuk & perlengkapan belakang
       [x - 3.4, z - 4.95, 0.58, 0.58, 1.22],  // wadah Bank Rambut sisi kiri belakang
       [x + 7.34, z - 0.8, 0.52, 2.20, 0.47],  // jok bantalan kursi tunggu (karakter duduk di atas y=0.58)
@@ -57,19 +57,19 @@ tambahBangunan({
         nama: 'Kursi Cukur Barbershop',
         pose: 'duduk_cukur',
         x: x - 6.26,
-        y: 0.57,
-        yDasar: 0.26,
+        y: 0.70,
+        yDasar: 0.10,
         z: z - 2.4,
         rotY: -Math.PI / 2,
         radius: 2.8,
         kursi: [
           {
-            x: x - 6.26, y: 0.57, z: z - 2.4, rotY: -Math.PI / 2,
-            asal: { x: x - 5.15, y: 0.26, z: z - 2.4, rotY: -Math.PI / 2 }
+            x: x - 6.26, y: 0.70, z: z - 2.4, rotY: -Math.PI / 2,
+            asal: { x: x - 5.15, y: 0.12, z: z - 2.4, rotY: -Math.PI / 2 }
           },
           {
-            x: x - 6.26, y: 0.57, z: z + 1.4, rotY: -Math.PI / 2,
-            asal: { x: x - 5.15, y: 0.26, z: z + 1.4, rotY: -Math.PI / 2 }
+            x: x - 6.26, y: 0.70, z: z + 1.4, rotY: -Math.PI / 2,
+            asal: { x: x - 5.15, y: 0.12, z: z + 1.4, rotY: -Math.PI / 2 }
           }
         ]
       });
@@ -218,7 +218,7 @@ tambahBangunan({
     kotak(g, b.w + 0.52, 0.96, b.d + 0.52, 0x2f3e52, 0, tinggi + 0.34, 0);
     kotak(g, b.w + 0.72, 0.16, b.d + 0.72, 0xd4dbe4, 0, tinggi + 0.88, 0); // coping cornice atas terang
     kotak(g, b.w + 0.34, 0.20, b.d + 0.34, kayuHangat, 0, tinggi - 0.10, 0);
-    kotak(g, b.w + 0.22, 0.42, b.d + 0.22, 0x4b5563, 0, 0.21, 0); // plint pondasi bawah
+    kotak(g, b.w + 0.22, 0.42, b.d + 0.22, 0x4b5563, 0, -0.12, 0); // plint pondasi diturunkan: permukaan atas y=0,09 di bawah lantai kayu y=0,10, tidak menembus interior
     // Pilaster vertikal & sirip aksen dinding samping/belakang agar tidak tampak kotak polos
     for (const sx of [-1, 1]) {
       for (const sz of [-b.d / 2 + 0.18, -b.d / 6, b.d / 6, b.d / 2 - 0.18]) {
@@ -335,8 +335,8 @@ tambahBangunan({
 
     if (typeof buatProperti === 'function') {
       // 2 Kursi Cukur menghadap ke cermin sisi kiri (-X => rotY = -Math.PI/2)
-      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.26, z: -2.4, putarY: -Math.PI / 2, warna: 0x7a2e22 });
-      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.26, z: 1.4, putarY: -Math.PI / 2, warna: 0x7a2e22 });
+      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.10, z: -2.4, putarY: -Math.PI / 2, warna: 0x7a2e22 });
+      buatProperti('kursiCukur', THREE, g, { x: -6.2, y: 0.10, z: 1.4, putarY: -Math.PI / 2, warna: 0x7a2e22 });
 
       // Alat cukur listrik di meja cermin utama & stasiun kedua
       alatMejaUtama = buatProperti('alatCukur', THREE, g, { x: -7.9, y: 1.08, z: -2.15, putarY: Math.PI / 2 });
@@ -402,7 +402,7 @@ tambahBangunan({
       tukangCukur = buatKarakter(THREE, { ...dataBarber, lambai: false });
       const skBarber = typeof skalaProporsionalPeta === 'function' ? skalaProporsionalPeta(dataBarber.tinggi || 0.98) : 0.72;
       tukangCukur.scale.setScalar(skBarber);
-      tukangCukur.position.set(-4.9, 0.26, -3.5); // telapak tepat di permukaan lantai terlihat
+      tukangCukur.position.set(-4.9, 0.12, -3.5); // telapak tepat di permukaan lantai terlihat
       tukangCukur.rotation.y = Math.PI * 0.25;
       tukangCukur.userData.nama = 'Tukang Cukur';
       tukangCukur.userData.peranTukangCukur = true;
@@ -458,12 +458,12 @@ tambahBangunan({
         id: 'barbershop_utama',
         nama: 'Barbershop',
         tukangCukur,
-        posisiAsalTukang: { x: -4.9, y: 0.26, z: -3.5, rotY: Math.PI * 0.25 },
-        posisiMencukur: { x: -5.25, y: 0.26, z: -2.4, rotY: -Math.PI / 2 },
-        posisiSapu: { x: -5.55, y: 0.26, z: -2.4, rotY: -Math.PI / 2 },
-        posisiBankRambut: { x: -3.4, y: 0.26, z: -4.20, rotY: Math.PI },
-        kursiPos: { x: bx - 6.26, y: 0.57, z: bz - 2.4, rotY: -Math.PI / 2 },
-        tinggiLantai: 0.26,
+        posisiAsalTukang: { x: -4.9, y: 0.12, z: -3.5, rotY: Math.PI * 0.25 },
+        posisiMencukur: { x: -5.25, y: 0.12, z: -2.4, rotY: -Math.PI / 2 },
+        posisiSapu: { x: -5.55, y: 0.12, z: -2.4, rotY: -Math.PI / 2 },
+        posisiBankRambut: { x: -3.4, y: 0.12, z: -4.20, rotY: Math.PI },
+        kursiPos: { x: bx - 6.26, y: 0.70, z: bz - 2.4, rotY: -Math.PI / 2 },
+        tinggiLantai: 0.10,
         alatMeja: alatMejaUtama,
         alatTangan,
         sapuStand,
