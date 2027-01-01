@@ -902,7 +902,7 @@
 <script src="sistem/lod.js?v=20270101o"></script>
 <script src="sistem/render_optimasi.js?v=20270101o"></script>
 <script src="sistem/material_pbr.js"></script>
-<script src="sistem/water_shader.js"></script>
+<script src="sistem/water_shader.js?v=20270101a"></script>
 <script src="sistem/volumetric_fog.js"></script>
 <script src="sistem/aturan_warna_ekosistem.js"></script>
 <script src="sistem/post_processing.js"></script>
@@ -1374,64 +1374,102 @@
   bintangLuarAngkasa.visible = false;
   bintangLuarAngkasa.frustumCulled = false;
   scene.add(bintangLuarAngkasa);
-  // Planet Bumi untuk ketinggian roket. Diagnosis cacat lama: cakram datar
-  // radius 1700 di y=-2,4 berada DI BAWAH bidang air persegi 3400x3400
-  // (y=-1,2) dan dasar laut persegi, jadi yang terlihat hanya lempeng pucat/
-  // baji tepi persegi. Sekarang bola planet sungguhan radius 3200 berpusat
-  // di bawah peta (puncak bola y=-3, peta kota 800x800 adalah daratan di
-  // puncaknya; radius 2400 memberi limb melengkung jelas dari 600-2600 m),
-  // bidang air/dasar laut persegi disembunyikan saat faktor
-  // luar angkasa tinggi, dan rim atmosfer BackSide memberi halo biru tipis.
+  // Planet Bumi untuk horizon pesawat + POV luar angkasa roket.
+  // Bola planet berpusat di bawah peta (puncak bola selalu y=-3, peta kota
+  // adalah daratan di puncaknya). Di ketinggian pesawat radius 2400 memberi
+  // limb/horizon melengkung jelas dan tepi persegi samudra dipudarkan
+  // melingkar di shader air. Makin tinggi roket (750-1850 m) bola menyusut
+  // mulus ke radius 1120 (puncak tetap y=-3) sehingga dari ~1900 m ke atas
+  // cakram Bumi UTUH muat frame POV sinematik; bola + lapisan awannya
+  // berotasi perlahan mengelilingi pulau kota di kutubnya.
   const RADIUS_PLANET_ROKET = 2400;
+  const RADIUS_PLANET_UTUH = 1120;
+  const halus01 = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+  // 0 = horizon pesawat (bola besar), 1 = Bumi utuh dari luar angkasa.
+  function hitungFaktorBumiUtuh(altRoket) {
+    return halus01(((altRoket || 0) - 750) / (1850 - 750));
+  }
   function buatTeksturPlanetRoket() {
     try {
       const kanvas = document.createElement('canvas');
       kanvas.width = 1024; kanvas.height = 512;
       const ctx = kanvas.getContext('2d');
-      // Samudra biru tua dominan dan merata; kutub atas (tempat peta kota)
-      // dan kutub bawah dibiarkan samudra polos agar pemetaan UV kutub
-      // tidak membentuk artefak strip/pusaran (pinwheel) di tengah bola.
+      // Samudra biru hidup (bukan navy gelap lama yang terbaca hitam dari
+      // luar angkasa); kutub atas tempat peta kota dibiarkan samudra polos
+      // agar pemetaan UV kutub tidak membentuk pinwheel di tengah cakram.
       const grad = ctx.createLinearGradient(0, 0, 0, 512);
-      grad.addColorStop(0, '#052a47');
-      grad.addColorStop(0.4, '#06304f');
-      grad.addColorStop(0.72, '#052c4a');
-      grad.addColorStop(1, '#04253f');
+      grad.addColorStop(0, '#0a5d8f');
+      grad.addColorStop(0.38, '#0d6ea6');
+      grad.addColorStop(0.68, '#0a5a8c');
+      grad.addColorStop(1, '#074a78');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1024, 512);
       let benih = 1234567;
       const acak = () => { benih = (benih * 1103515245 + 12345) & 0x7fffffff; return benih / 0x7fffffff; };
-      // Benua kecil-kecil tersebar wajar, hijau-cokelat redup (bukan
-      // hijau-kuning menyala), jauh dari kedua kutub. Digambar juga pada
-      // offset x ±1024 agar sambungan UV (seam) tidak terlihat.
-      const warnaBenua = ['#274d33', '#315c3a', '#44582f', '#5d5138', '#2b5340'];
-      for (let i = 0; i < 30; i++) {
+      // Benua besar terbaca dari luar angkasa: klaster hijau/tan di pita
+      // lintang cy 120-370 (muncul menyebar di cakram, bukan hanya di limb),
+      // digambar juga pada offset x ±1024 agar seam UV tidak terlihat.
+      const warnaBenua = ['#2e6b3e', '#3a7d46', '#5d7a35', '#8a7a4a', '#2b6b52', '#6d8a3f'];
+      for (let i = 0; i < 26; i++) {
         const cx = acak() * 1024;
-        const cy = 185 + acak() * 190;
-        const r = 10 + acak() * 30;
+        const cy = 122 + acak() * 248;
+        const r = 26 + acak() * 58;
         ctx.fillStyle = warnaBenua[i % warnaBenua.length];
-        ctx.globalAlpha = 0.92;
-        for (let j = 0; j < 7; j++) {
+        ctx.globalAlpha = 0.96;
+        for (let j = 0; j < 9; j++) {
           const a = acak() * Math.PI * 2;
-          const d = acak() * r * 0.72;
-          const rr = r * (0.28 + acak() * 0.42);
+          const d = acak() * r * 0.78;
+          const rr = r * (0.30 + acak() * 0.46);
           for (const geserX of [-1024, 0, 1024]) {
             ctx.beginPath();
             ctx.ellipse(cx + geserX + Math.cos(a) * d, cy + Math.sin(a) * d * 0.55, rr, rr * 0.62, a, 0, Math.PI * 2);
             ctx.fill();
           }
         }
+        // Dataran tinggi tan di tengah klaster agar benua tidak rata hijau.
+        ctx.fillStyle = '#9a8a5c';
+        ctx.globalAlpha = 0.55;
+        for (const geserX of [-1024, 0, 1024]) {
+          ctx.beginPath();
+          ctx.ellipse(cx + geserX, cy, r * 0.34, r * 0.20, acak() * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-      // Awan putih halus kecil-kecil, alpha rendah, jauh dari kutub agar
-      // tidak berpusar besar di sekitar pulau kota.
-      ctx.globalAlpha = 0.13;
+      // Tudung es kutub bawah (dan tipis di atas, tertutup pulau kota).
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#eef6fb';
+      ctx.fillRect(0, 492, 1024, 20);
+      ctx.globalAlpha = 0.55;
+      ctx.fillRect(0, 0, 1024, 10);
+      ctx.globalAlpha = 1;
+      const tekstur = new THREE.CanvasTexture(kanvas);
+      tekstur.colorSpace = THREE.SRGBColorSpace || tekstur.colorSpace;
+      return tekstur;
+    } catch (e) { return null; }
+  }
+  // Lapisan awan terpisah: berotasi sedikit lebih cepat dari permukaan
+  // sehingga rotasi Bumi terbaca jelas dari POV luar angkasa. Alpha nol di
+  // dekat kutub atas agar tidak menutupi pulau kota dengan selubung putih.
+  function buatTeksturAwanPlanet() {
+    try {
+      const kanvas = document.createElement('canvas');
+      kanvas.width = 1024; kanvas.height = 512;
+      const ctx = kanvas.getContext('2d');
+      ctx.clearRect(0, 0, 1024, 512);
+      let benih = 987654;
+      const acak = () => { benih = (benih * 1103515245 + 12345) & 0x7fffffff; return benih / 0x7fffffff; };
       ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 140; i++) {
-        const cx = acak() * 1024, cy = 155 + acak() * 245;
-        const w = 16 + acak() * 52, h = 3 + acak() * 6;
-        const miring = (acak() - 0.5) * 0.3;
+      for (let i = 0; i < 210; i++) {
+        const cx = acak() * 1024, cy = 105 + acak() * 330;
+        const w = 22 + acak() * 78, h = 4 + acak() * 10;
+        const miring = (acak() - 0.5) * 0.45;
+        ctx.globalAlpha = 0.16 + acak() * 0.38;
         for (const geserX of [-1024, 0, 1024]) {
           ctx.beginPath();
           ctx.ellipse(cx + geserX, cy, w, h, miring, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(cx + geserX + w * 0.35, cy + h * 0.8, w * 0.55, h * 0.8, miring, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1452,17 +1490,66 @@
   );
   samudraPlanet.frustumCulled = false;
   samudraPlanet.renderOrder = -2;
+  samudraPlanet.rotation.y = 0.6;
   grupPlanetRoket.add(samudraPlanet);
-  const atmosferPlanetRoket = new THREE.Mesh(
-    new THREE.SphereGeometry(RADIUS_PLANET_ROKET * 1.018, 72, 44),
+  const awanPlanetRoket = new THREE.Mesh(
+    new THREE.SphereGeometry(RADIUS_PLANET_ROKET * 1.008, 72, 44),
     new THREE.MeshBasicMaterial({
-      color: 0x46b6ff, transparent: true, opacity: 0, fog: false,
-      side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending
+      map: buatTeksturAwanPlanet(), transparent: true, opacity: 0,
+      fog: false, depthWrite: false
+    })
+  );
+  awanPlanetRoket.frustumCulled = false;
+  awanPlanetRoket.renderOrder = 0;
+  awanPlanetRoket.rotation.y = 1.1;
+  grupPlanetRoket.add(awanPlanetRoket);
+  // Atmosfer fresnel: rim biru tipis tepat di limb (bukan cincin BackSide
+  // tebal lama yang terbaca sebagai donat biru raksasa di screenshot).
+  const uniformAtmosferPlanet = {
+    uOpacity: { value: 0 },
+    uColor: { value: new THREE.Color(0x5fc2ff) }
+  };
+  const atmosferPlanetRoket = new THREE.Mesh(
+    new THREE.SphereGeometry(RADIUS_PLANET_ROKET * 1.022, 72, 44),
+    new THREE.ShaderMaterial({
+      uniforms: uniformAtmosferPlanet,
+      transparent: true, depthWrite: false, fog: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec3 vNormalW;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }`,
+      fragmentShader: `
+        uniform float uOpacity;
+        uniform vec3 uColor;
+        varying vec3 vNormalW;
+        varying vec3 vWorldPos;
+        void main() {
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float fres = pow(1.0 - max(dot(normalize(vNormalW), V), 0.0), 3.0);
+          gl_FragColor = vec4(uColor, fres * uOpacity);
+        }`
     })
   );
   atmosferPlanetRoket.frustumCulled = false;
   atmosferPlanetRoket.renderOrder = 1;
   grupPlanetRoket.add(atmosferPlanetRoket);
+  // Halo luar sangat tipis di luar limb agar tepi atmosfer tidak keras.
+  const haloPlanetRoket = new THREE.Mesh(
+    new THREE.SphereGeometry(RADIUS_PLANET_ROKET * 1.045, 72, 44),
+    new THREE.MeshBasicMaterial({
+      color: 0x3d9be0, transparent: true, opacity: 0, fog: false,
+      side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending
+    })
+  );
+  haloPlanetRoket.frustumCulled = false;
+  haloPlanetRoket.renderOrder = 1;
+  grupPlanetRoket.add(haloPlanetRoket);
   grupPlanetRoket.visible = false;
   scene.add(grupPlanetRoket);
   // Cincin garis pantai tidak beraturan penutup glitch kotak: polar mesh
@@ -1490,8 +1577,8 @@
       return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     });
     const hijau = srgbKeLinear(0x2c5233), hijauMuda = srgbKeLinear(0x3d663c);
-    const pasir = srgbKeLinear(0x9a8a63), toska = srgbKeLinear(0x0d4a63);
-    const samudra = srgbKeLinear(0x06304f), samudraDalam = srgbKeLinear(0x052a47);
+    const pasir = srgbKeLinear(0x9a8a63), toska = srgbKeLinear(0x14779b);
+    const samudra = srgbKeLinear(0x0b5d8c), samudraDalam = srgbKeLinear(0x084a78);
     for (let i = 0; i <= segSudut; i++) {
       const a = (i / segSudut) * Math.PI * 2;
       const noiseSudut = Math.sin(a * 3 + 0.7) * 0.45 + Math.sin(a * 7 - 1.3) * 0.32
@@ -1550,24 +1637,26 @@
     scene.add(mesh);
     return mesh;
   })();
-  // Bidang air + dasar laut persegi peta: disembunyikan hanya saat planet
-  // tampil agar tepi perseginya tidak jadi baji; dipulihkan saat turun.
+  // Bidang air + dasar laut persegi peta. Bidang air TIDAK disembunyikan
+  // (danau/sungai harus tetap berair dari pesawat): tepi perseginya
+  // dipudarkan melingkar lewat uniform shader air. Dasar laut persegi
+  // dipudarkan opasitasnya. Keduanya pulih penuh saat turun ke permukaan.
   let _objekSamudraPeta = null;
   function objekSamudraPeta() {
     if (_objekSamudraPeta) return _objekSamudraPeta;
-    const daftar = [];
+    const hasil = { air: null, dasar: [] };
     try {
       if (typeof peta !== 'undefined' && peta) {
-        if (peta.meshAir) daftar.push(peta.meshAir);
+        if (peta.meshAir) hasil.air = peta.meshAir;
         if (peta.grup && typeof peta.grup.traverse === 'function') {
           peta.grup.traverse(o => {
-            if (o && o.userData && o.userData.adalahDasarLaut) daftar.push(o);
+            if (o && o.userData && o.userData.adalahDasarLaut) hasil.dasar.push(o);
           });
         }
       }
     } catch (e) { /* peta belum dibuat */ }
-    if (daftar.length) _objekSamudraPeta = daftar;
-    return daftar;
+    if (hasil.air || hasil.dasar.length) _objekSamudraPeta = hasil;
+    return hasil;
   }
   // Target kamera proksi roket: titik tengah badan roket (y+8,2) agar seluruh
   // roket 18 m + api + asap muat frame landscape, bukan fokus kapsul/tanah.
@@ -1755,27 +1844,29 @@
         tujuanLihat = tujuanPos.clone().addScaledVector(arah, 60);
         tujuanFov = 58;
       } else {
-        // POV Bumi Sinematik: kamera tinggi di samping-belakang roket,
-        // aim menunduk curam (~66 derajat) melewati roket ke Bumi.
-        // Geometri lama hanya menunduk ~25 derajat: kerucut Bumi dari
-        // 2591 m (radius sudut ~28,6 derajat di sekitar nadir, planet
-        // R=2400) seluruhnya di bawah frame (pusat Bumi NDC y=-2,85,
-        // hanya bintang) dan ujung kapsul terpotong (y=1,01). Geometri
-        // ini diverifikasi dengan menjalankan jalur kode kamera ini
-        // sendiri di Node (THREE vendor, proyeksi NDC): pusat Bumi
-        // (-0,18,-0,54), permukaan bawah roket (-0,11,-0,64), horizon
-        // (-0,66,0,13), ujung kapsul (-0,80,0,53), tengah (-0,61,0,21),
-        // dasar (-0,50,0,02), Bumi menutupi ~43% frame — Bumi dominan di
-        // frame bawah/tengah, roket utuh
-        // di tepi kiri, letterbox terbaca di atas Bumi/langit.
+        // POV Bumi Sinematik: berbaur mengikuti ketinggian. Rendah: kamera
+        // tinggi di samping-belakang roket, aim menunduk curam melewati
+        // roket ke Bumi melengkung. Luar angkasa (faktor Bumi utuh -> 1,
+        // bola menyusut ke R=1120): kamera lebih jauh di samping-atas,
+        // aim hampir lurus ke pusat Bumi sehingga cakram Bumi UTUH
+        // (diameter sudut ~38 derajat di 2268 m) muat frame di antara
+        // letterbox, roket utuh di kiri depan Bumi.
         const sudutDrift = 0.85 + Math.sin(waktu * 0.05) * 0.08;
         const samping = new THREE.Vector3(
           Math.sin(yaw + sudutDrift), 0, Math.cos(yaw + sudutDrift));
-        tujuanPos = dasar.clone().addScaledVector(atas, 38)
-          .addScaledVector(samping, 22).addScaledVector(depan, -24);
-        tujuanLihat = dasar.clone().addScaledVector(atas, -90)
-          .addScaledVector(samping, -30);
-        tujuanFov = 50;
+        const fUtuh = hitungFaktorBumiUtuh(Math.max(0, dasar.y || 0));
+        const campur = (a, b) => a + (b - a) * fUtuh;
+        // Geometri utuh diverifikasi proyeksi NDC (THREE vendor) di
+        // 2268 m: cakram Bumi x[-0,49,0,11] y[-0,55,0,52] (utuh),
+        // ujung kapsul (-0,61,0,64), dasar roket (-0,48,0,42) — roket
+        // utuh di kiri depan Bumi; selama transisi 600-2600 m ujung
+        // kapsul maks NDC y 0,73, tidak terpotong letterbox.
+        tujuanPos = dasar.clone().addScaledVector(atas, campur(38, 66))
+          .addScaledVector(samping, campur(22, 32))
+          .addScaledVector(depan, campur(-24, -42));
+        tujuanLihat = dasar.clone().addScaledVector(atas, campur(-90, -520))
+          .addScaledVector(samping, campur(-30, -42));
+        tujuanFov = campur(50, 55);
       }
     }
 
@@ -1885,60 +1976,124 @@
   }
   const _warnaLangitRoket = new THREE.Color(0x8ecdf5);
   const _warnaHitamAngkasa = new THREE.Color(0x010208);
-  // Gelapkan langit + tipiskan kabut + tampilkan bintang mengikuti ketinggian roket.
-  // Dipanggil sesudah sistemLighting.perbarui tiap frame; saat faktor 0 tidak menyentuh
-  // apa pun sehingga lighting memulihkan langit/kabut normal frame berikutnya.
-  function terapkanLuarAngkasa() {
-    let alt = 0;
+  const _warnaPlanetPesawat = new THREE.Color(0xcfe4f2); // pucat berkabut di horizon pesawat
+  const _warnaPlanetAngkasa = new THREE.Color(0xffffff); // vivid dari luar angkasa
+  // Horizon melengkung + Bumi utuh berotasi mengikuti ketinggian.
+  // - faktorHorizon (pesawat/heli/roket/kamera tinggi, 55-165 m): bola
+  //   planet + cincin pantai muncul, tepi persegi samudra dipudarkan
+  //   melingkar di shader air, dasar laut persegi memudar. Langit TIDAK
+  //   digelapkan (pesawat tetap siang).
+  // - faktorRuang (roket saja, 120-650 m): langit menghitam, bintang
+  //   muncul, kabut menipis.
+  // - faktorUtuh (roket 750-1850 m): bola menyusut 2400 -> 1120 (puncak
+  //   tetap y=-3), cincin pantai + radius pudar air ikut mengecil, sampai
+  //   cakram Bumi utuh muat frame. Permukaan + awan berotasi terus.
+  // Dipanggil sesudah sistemLighting.perbarui tiap frame; saat semua
+  // faktor 0 planet disembunyikan dan samudra persegi dipulihkan penuh.
+  function terapkanLuarAngkasa(dt) {
+    let altRoket = 0, altTerbang = 0;
     try {
       const mAktif = controller && (controller.state.sedangMengemudi || controller.state.transisiMobil)
         ? controller.state.mobilAktif : null;
       const kdAktif = mAktif && mAktif.userData && mAktif.userData.kendaraan;
-      if (kdAktif && kdAktif.jenis === 'roket' && mAktif.position) alt = Math.max(0, mAktif.position.y);
-    } catch (e) { alt = 0; }
-    const t = Math.min(1, Math.max(0, (alt - 120) / (650 - 120)));
-    const faktor = t * t * (3 - 2 * t);
-    if (faktor <= 0.001) {
+      if (kdAktif && mAktif.position
+        && (kdAktif.jenis === 'roket' || kdAktif.jenis === 'pesawat' || kdAktif.jenis === 'helikopter')) {
+        altTerbang = Math.max(0, mAktif.position.y);
+        if (kdAktif.jenis === 'roket') altRoket = altTerbang;
+      }
+    } catch (e) { altRoket = 0; altTerbang = 0; }
+    // Kamera peta yang sangat tinggi (overview) juga melihat horizon bulat.
+    let altKamera = 0;
+    try { if (diPeta && kamera.position) altKamera = Math.max(0, kamera.position.y); } catch (e) { altKamera = 0; }
+    const faktorHorizon = halus01((Math.max(altTerbang, altKamera) - 55) / (165 - 55));
+    const faktorRuang = halus01((altRoket - 120) / (650 - 120));
+    const faktorUtuh = hitungFaktorBumiUtuh(altRoket);
+    const samudra = objekSamudraPeta();
+    if (faktorHorizon <= 0.001) {
       bintangLuarAngkasa.visible = false;
       grupPlanetRoket.visible = false;
       cincinPantaiPlanet.visible = false;
-      for (const o of objekSamudraPeta()) o.visible = true;
+      if (samudra.air) {
+        samudra.air.visible = true;
+        const u = samudra.air.material && samudra.air.material.uniforms;
+        if (u && u.uHorizonFactor) u.uHorizonFactor.value = 0;
+      }
+      for (const o of samudra.dasar) {
+        o.visible = true;
+        o.renderOrder = 0;
+        if (o.material) { o.material.opacity = 1; }
+      }
       return;
+    }
+    // Rotasi Bumi: permukaan + awan (awan sedikit lebih cepat). Di horizon
+    // pesawat sangat perlahan, dari luar angkasa terbaca jelas (~2 d/dtk).
+    const langkah = Math.max(0, Math.min(0.05, dt || 0.016));
+    samudraPlanet.rotation.y += langkah * (0.006 + 0.030 * faktorRuang);
+    awanPlanetRoket.rotation.y += langkah * (0.009 + 0.040 * faktorRuang);
+    // Morph radius: puncak bola tetap y=-3 di semua ketinggian.
+    const radiusEfektif = RADIUS_PLANET_ROKET
+      + (RADIUS_PLANET_UTUH - RADIUS_PLANET_ROKET) * faktorUtuh;
+    const skalaPlanet = radiusEfektif / RADIUS_PLANET_ROKET;
+    grupPlanetRoket.scale.set(skalaPlanet, skalaPlanet, skalaPlanet);
+    grupPlanetRoket.position.set(0, -radiusEfektif - 3, 0);
+    grupPlanetRoket.visible = true;
+    cincinPantaiPlanet.visible = true;
+    const skalaCincin = 1 - 0.34 * faktorUtuh;
+    cincinPantaiPlanet.scale.set(skalaCincin, 1 + 0.18 * faktorUtuh, skalaCincin);
+    cincinPantaiPlanet.material.opacity = Math.min(1, faktorHorizon * 1.2);
+    samudraPlanet.material.opacity = Math.min(1, faktorHorizon * 1.2);
+    samudraPlanet.material.color.copy(_warnaPlanetPesawat)
+      .lerp(_warnaPlanetAngkasa, faktorRuang);
+    awanPlanetRoket.material.opacity = faktorHorizon * (0.42 + 0.38 * faktorRuang);
+    uniformAtmosferPlanet.uOpacity.value = faktorHorizon * (0.38 + 0.62 * faktorRuang);
+    haloPlanetRoket.material.opacity = faktorHorizon * (0.035 + 0.055 * faktorRuang);
+    // Tepi persegi samudra: pudar melingkar di shader (danau tetap berair),
+    // radius pudar mengecil mengikuti bola yang menyusut. Dasar laut
+    // persegi memudar opasitasnya sampai hilang.
+    if (samudra.air) {
+      samudra.air.visible = true;
+      const u = samudra.air.material && samudra.air.material.uniforms;
+      if (u && u.uHorizonFactor) {
+        u.uHorizonFactor.value = faktorHorizon;
+        if (u.uHorizonRadius) u.uHorizonRadius.value = 1020 - 380 * faktorUtuh;
+      }
+    }
+    for (const o of samudra.dasar) {
+      o.visible = faktorHorizon < 0.98;
+      o.renderOrder = -1;
+      if (o.material) {
+        o.material.transparent = true;
+        o.material.opacity = 1 - faktorHorizon * 0.96;
+      }
+    }
+    // Far plane harus melewati limb planet + bintang; near dinaikkan di
+    // luar POV Kapsul agar presisi kedalaman peta-vs-planet tetap aman.
+    const farPerlu = Math.max(altTerbang, altKamera) + 6800;
+    let proyeksiBerubah = false;
+    if (kamera.far < farPerlu) { kamera.far = farPerlu; proyeksiBerubah = true; }
+    if (faktorRuang > 0.001 && modeKameraRoket !== 1 && kamera.near < 1.2) {
+      kamera.near = 1.2; proyeksiBerubah = true;
+    }
+    if (proyeksiBerubah) kamera.updateProjectionMatrix();
+    if (faktorRuang <= 0.001) {
+      bintangLuarAngkasa.visible = false;
+      return; // horizon pesawat: langit/kabut normal dari lighting
     }
     bintangLuarAngkasa.visible = true;
     bintangLuarAngkasa.position.copy(kamera.position);
-    bintangLuarAngkasa.material.opacity = faktor;
-    // Bola planet tetap berpusat di bawah peta (tidak mengikuti kamera),
-    // sehingga horizonnya melengkung dan peta kota tetap daratan di tengah.
-    grupPlanetRoket.visible = true;
-    cincinPantaiPlanet.visible = true;
-    cincinPantaiPlanet.material.opacity = Math.min(1, faktor * 1.15);
-    samudraPlanet.material.opacity = Math.min(1, faktor * 1.15);
-    atmosferPlanetRoket.material.opacity = faktor * 0.16;
-    // Sembunyikan bidang air/dasar laut persegi setelah planet cukup pekat
-    // agar tepi persegi/baji tidak terlihat; pulih otomatis saat turun.
-    const tampilkanBidangPersegi = faktor < 0.58;
-    for (const o of objekSamudraPeta()) o.visible = tampilkanBidangPersegi;
-    // Far plane harus melewati limb planet (jarak limb dari 2600 m sekitar
-    // 4840 m) dan bintang; near dinaikkan di luar POV Kapsul agar presisi
-    // kedalaman peta-vs-planet tetap aman.
-    const farPerlu = alt + 6800;
-    let proyeksiBerubah = false;
-    if (kamera.far < farPerlu) { kamera.far = farPerlu; proyeksiBerubah = true; }
-    if (modeKameraRoket !== 1 && kamera.near < 1.2) { kamera.near = 1.2; proyeksiBerubah = true; }
-    if (proyeksiBerubah) kamera.updateProjectionMatrix();
+    bintangLuarAngkasa.material.opacity = faktorRuang;
     if (scene.background && scene.background.isColor) {
-      scene.background.copy(_warnaLangitRoket).lerp(_warnaHitamAngkasa, faktor);
+      scene.background.copy(_warnaLangitRoket).lerp(_warnaHitamAngkasa, faktorRuang);
     } else {
       // Latar tekstur langit diganti warna polos selama di ketinggian; sistemLighting
       // memasang kembali teksturnya saat faktor kembali 0.
-      scene.background = _warnaLangitRoket.clone().lerp(_warnaHitamAngkasa, faktor);
+      scene.background = _warnaLangitRoket.clone().lerp(_warnaHitamAngkasa, faktorRuang);
     }
     if (scene.fog) {
-      if (typeof scene.fog.density === 'number') scene.fog.density *= (1 - faktor * 0.94);
-      if (scene.fog.color && typeof scene.fog.color.lerp === 'function') scene.fog.color.lerp(_warnaHitamAngkasa, faktor);
+      if (typeof scene.fog.density === 'number') scene.fog.density *= (1 - faktorRuang * 0.94);
+      if (scene.fog.color && typeof scene.fog.color.lerp === 'function') scene.fog.color.lerp(_warnaHitamAngkasa, faktorRuang);
     }
-    if (langit) langit.intensity *= (1 - faktor * 0.5);
+    if (langit) langit.intensity *= (1 - faktorRuang * 0.5);
   }
 
   const grupDunia = document.getElementById('grupDunia');
@@ -5083,7 +5238,7 @@
         : (modePlanarAir === 'off' ? false : (ATURAN_LOD.presetAktif === 'ultra' || ATURAN_LOD.presetAktif === 'tinggi'));
       planarReflectionAir.perbarui(renderer, scene, kamera, izinkanPlanar && !_adalahPerangkatHP);
     }
-    terapkanLuarAngkasa();
+    terapkanLuarAngkasa(dt);
     const waktuHariRender = (sistemLighting && typeof sistemLighting.ambilWaktu === 'function') ? sistemLighting.ambilWaktu() : 'siang';
     if (postProcessingHDR) {
       postProcessingHDR.render(scene, kamera, {

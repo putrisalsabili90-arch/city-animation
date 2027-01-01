@@ -75,6 +75,8 @@ function _kodeFragmentAir() {
     uniform float uHasPlanar;
     uniform mat4 uReflMatrix;
     uniform float uQuality;
+    uniform float uHorizonFactor;
+    uniform float uHorizonRadius;
 
     varying vec3 vWorldPos;
     varying vec3 vNormalW;
@@ -180,6 +182,14 @@ function _kodeFragmentAir() {
       col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
       float alphaFinal = clamp(uOpacity + fresnel * 0.24 + foamMask * 0.12, 0.84, 0.98);
+      // Di ketinggian pesawat/roket bidang samudra persegi 3400x3400
+      // dipudarkan melingkar (pusat sekitar pulau utama + TPA) sehingga
+      // tepi kotak/sudutnya hilang dan horizon melengkung bola planet di
+      // bawahnya yang terlihat. Air pedalaman (danau/sungai, r < 0,62R)
+      // tetap pekat; di permukaan tanah faktor 0 = perilaku lama persis.
+      float jarakHorizon = length(vWorldPos.xz - vec2(40.0, 0.0));
+      float alfaLingkaran = 1.0 - smoothstep(uHorizonRadius * 0.62, uHorizonRadius, jarakHorizon);
+      alphaFinal *= mix(1.0, alfaLingkaran, clamp(uHorizonFactor, 0.0, 1.0));
       gl_FragColor = vec4(col, alphaFinal);
     }
   `;
@@ -221,7 +231,9 @@ function buatMaterialWaterShader(THREE, opsi = {}) {
     uReflectionTex: { value: null },
     uHasPlanar: { value: 0.0 },
     uReflMatrix: { value: mat4 },
-    uQuality: { value: 1.0 }
+    uQuality: { value: 1.0 },
+    uHorizonFactor: { value: 0.0 },
+    uHorizonRadius: { value: 1020.0 }
   };
 
   const mat = new THREE.ShaderMaterial({
