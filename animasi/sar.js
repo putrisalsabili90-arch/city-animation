@@ -2,21 +2,48 @@
 // mengemudi perahu, mengangkat korban dari air, pertolongan pertama, menyisir
 // dengan senter, rappelling latihan tali, dan briefing siaga.
 (function () {
-  // Korban tenggelam: badan tegak di air, kedua tangan melambai minta tolong
+  // Korban tenggelam LEMAH: badan tenggelam sampai dada, kepala terkulai
+  // miring, satu tangan melambai pelan putus-putus minta tolong, tangan lain
+  // mengayuh lemah di permukaan air, kaki menendang pelan — bukan melambai
+  // sehat penuh semangat.
   tambahAnimasi('korban_tenggelam', (s, t = 0) => {
-    const f = t * 6.5;
-    s.pinggul.position.y = 0.92 + Math.sin(t * 2.6) * 0.05;
-    s.pinggul.rotation.set(0.10, 0, Math.sin(f * 0.5) * 0.08);
-    s.badan.rotation.set(-0.06, Math.sin(f * 0.5) * 0.10, 0);
-    s.kepala.rotation.set(-0.30, Math.sin(t * 1.7) * 0.25, 0);
-    for (const [l, sisi, geser] of [[s.lenganKiri, 1, 0], [s.lenganKanan, -1, Math.PI]]) {
-      l.bahu.rotation.set(-2.85 + Math.sin(f + geser) * 0.35, 0, sisi * (0.35 + Math.cos(f + geser) * 0.30));
-      l.siku.rotation.set(-0.35 + Math.sin(f + geser) * 0.45, 0, -sisi * 0.15);
+    const f = t * 2.1; // jauh lebih pelan dari lambai sehat
+    const tenaga = 0.45 + 0.55 * Math.max(0, Math.sin(t * 0.55)); // tenaga timbul-tenggelam
+    s.pinggul.position.y = 0.74 + Math.sin(t * 1.7) * 0.045 - (1 - tenaga) * 0.05;
+    s.pinggul.rotation.set(0.16, 0, Math.sin(f * 0.5) * 0.10);
+    s.badan.rotation.set(-0.10, Math.sin(f * 0.5) * 0.07, Math.sin(t * 1.1) * 0.06);
+    // kepala terkulai ke samping, sesekali terangkat lemah mencari udara
+    s.kepala.rotation.set(-0.12 - tenaga * 0.18, Math.sin(t * 0.9) * 0.16, 0.34 - tenaga * 0.14);
+    // tangan kanan melambai LEMAH: tidak full ke atas, ayunan kecil & lambat
+    s.lenganKanan.bahu.rotation.set(-2.15 - tenaga * 0.35 + Math.sin(f) * 0.16, 0, -0.42 + Math.cos(f) * 0.14 * tenaga);
+    s.lenganKanan.siku.rotation.set(-0.55 + Math.sin(f) * 0.22 * tenaga, 0, 0.10);
+    // tangan kiri mengayuh lemah di permukaan air menjaga badan tetap terapung
+    s.lenganKiri.bahu.rotation.set(-1.05 + Math.sin(f + Math.PI) * 0.28, 0, 0.55);
+    s.lenganKiri.siku.rotation.set(-0.35 + Math.cos(f) * 0.25, 0, -0.12);
+    // kaki menendang pelan bergantian, lutut menekuk lemas
+    s.kakiKiri.paha.rotation.x = Math.sin(t * 3.2) * 0.28;
+    s.kakiKiri.lutut.rotation.x = 0.55 + Math.max(0, -Math.sin(t * 3.2)) * 0.35;
+    s.kakiKanan.paha.rotation.x = -Math.sin(t * 3.2) * 0.28;
+    s.kakiKanan.lutut.rotation.x = 0.55 + Math.max(0, Math.sin(t * 3.2)) * 0.35;
+  });
+
+  // Korban LEMAS sesudah diangkat: berbaring di tandu/dek, napas pelan
+  // terlihat di dada, kepala miring lemas, tangan terkulai di sisi badan,
+  // sesekali jari/tangan bergerak sangat lemah — tidak berdiri, tidak melambai.
+  tambahAnimasi('korban_lemas', (s, t = 0) => {
+    const napas = Math.sin(t * 1.35);
+    s.pinggul.position.y = 0.36 + napas * 0.008;
+    s.pinggul.rotation.set(-Math.PI / 2, 0, 0.03);
+    s.badan.rotation.set(napas * 0.022, 0, 0);
+    s.kepala.rotation.set(-0.10, 0.38 + Math.sin(t * 0.5) * 0.05, 0.16); // terkulai miring
+    for (const [l, sisi] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
+      l.bahu.rotation.set(-0.06, 0, sisi * 0.22); // terkulai di sisi badan
+      l.siku.rotation.set(-0.16 + Math.max(0, Math.sin(t * 0.8 + sisi)) * 0.05, 0, -sisi * 0.05);
     }
-    s.kakiKiri.paha.rotation.x = Math.sin(t * 7.5) * 0.45;
-    s.kakiKiri.lutut.rotation.x = 0.5 + Math.max(0, -Math.sin(t * 7.5)) * 0.5;
-    s.kakiKanan.paha.rotation.x = -Math.sin(t * 7.5) * 0.45;
-    s.kakiKanan.lutut.rotation.x = 0.5 + Math.max(0, Math.sin(t * 7.5)) * 0.5;
+    for (const [k, sisi] of [[s.kakiKiri, 1], [s.kakiKanan, -1]]) {
+      k.paha.rotation.set(-0.05, 0, sisi * 0.05);
+      k.lutut.rotation.set(0.10, 0, 0);
+    }
   });
 
   // Mendayung perahu karet: duduk, badan condong berirama, tangan menarik dayung
@@ -71,17 +98,36 @@
     s.kakiKanan.lutut.rotation.set(0.30, 0, 0);
   });
 
-  // Pertolongan pertama: berlutut di samping korban, tangan menekan dada / memeriksa
+  // Pertolongan pertama: BERLUTUT MENGHADAP korban (arah hadap dikunci ke
+  // korban oleh pemanggil), siklus realistis bergantian: kompresi dada CPR
+  // berirama -> periksa napas/denyut di leher -> pasang masker oksigen ->
+  // kompresi lagi. Badan & kepala selalu condong ke korban di depannya.
   tambahAnimasi('pertolongan_pertama', (s, t = 0) => {
-    const tekan = Math.max(0, Math.sin(t * 5.6));
-    s.pinggul.position.y = 0.58 - tekan * 0.035;
-    s.pinggul.rotation.set(0, 0, 0);
-    s.badan.rotation.set(0.42 + tekan * 0.10, 0, 0);
-    s.kepala.rotation.set(0.34, Math.sin(t * 1.3) * 0.10, 0);
-    for (const [l, sisi] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
-      l.bahu.rotation.set(-0.78 - tekan * 0.10, sisi * 0.05, sisi * 0.07);
-      l.siku.rotation.set(-0.12, 0, -sisi * 0.04);
+    const siklus = ((t % 9) + 9) % 9;
+    const tekan = Math.max(0, Math.sin(t * 6.2)); // ~100 kompresi/menit
+    let condong = 0.48, kepalaX = 0.42, kepalaY = 0;
+    let bahuKiri = -0.92 - tekan * 0.12, bahuKanan = -0.92 - tekan * 0.12;
+    let sikuKiri = -0.10, sikuKanan = -0.10, turun = tekan * 0.045;
+    if (siklus >= 5 && siklus < 7) {
+      // periksa napas & denyut: satu tangan di leher korban, kepala mendekat
+      condong = 0.58; kepalaX = 0.52; kepalaY = 0.30; turun = 0.02;
+      bahuKanan = -1.05; sikuKanan = -0.55;
+      bahuKiri = -0.45; sikuKiri = -0.85;
+    } else if (siklus >= 7) {
+      // pasang/pegang masker oksigen di wajah korban dengan kedua tangan
+      condong = 0.62; kepalaX = 0.48; kepalaY = -0.18; turun = 0.03;
+      bahuKiri = -1.18 + Math.sin(t * 2.2) * 0.04; sikuKiri = -0.38;
+      bahuKanan = -1.12 - Math.sin(t * 2.2) * 0.04; sikuKanan = -0.44;
     }
+    s.pinggul.position.y = 0.56 - turun;
+    s.pinggul.rotation.set(0, 0, 0);
+    s.badan.rotation.set(condong, 0, 0);
+    s.kepala.rotation.set(kepalaX, kepalaY + Math.sin(t * 1.3) * 0.05, 0);
+    s.lenganKiri.bahu.rotation.set(bahuKiri, 0.05, 0.07);
+    s.lenganKiri.siku.rotation.set(sikuKiri, 0, -0.04);
+    s.lenganKanan.bahu.rotation.set(bahuKanan, -0.05, -0.07);
+    s.lenganKanan.siku.rotation.set(sikuKanan, 0, 0.04);
+    // berlutut: satu lutut menapak, satu kaki menekuk di samping korban
     s.kakiKiri.paha.rotation.set(-1.85, 0, 0.08);
     s.kakiKiri.lutut.rotation.set(2.15, 0, 0);
     s.kakiKanan.paha.rotation.set(-1.05, 0, -0.08);

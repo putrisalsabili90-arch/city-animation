@@ -366,6 +366,22 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   tali.visible = false;
   grupDunia.add(tali);
 
+  // Selimut penghangat korban (dibungkuskan sesudah diangkat dari air) +
+  // tabung oksigen & masker untuk pertolongan pertama di tepi danau/dek.
+  const selimutKorban = new THREE.Group();
+  kotakKe(selimutKorban, 0.92, 0.13, 1.30, 0xf97316, 0, 0, 0);       // selimut oranye
+  kotakKe(selimutKorban, 0.94, 0.05, 0.22, 0xfacc15, 0, 0.05, 0.42); // strip pantul
+  kotakKe(selimutKorban, 0.94, 0.05, 0.22, 0xffffff, 0, 0.05, -0.42);
+  selimutKorban.visible = false;
+  grupDunia.add(selimutKorban);
+  const oksigenKorban = new THREE.Group();
+  const tabungO2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.72, 12), bahan(0x16a34a));
+  tabungO2.position.set(0, 0.36, 0); oksigenKorban.add(tabungO2);
+  kotakKe(oksigenKorban, 0.16, 0.12, 0.16, 0xd8dee4, 0, 0.78, 0);    // regulator
+  kotakKe(oksigenKorban, 0.30, 0.10, 0.24, 0xbae6fd, 0.42, 0.62, 0); // masker oksigen
+  oksigenKorban.visible = false;
+  grupDunia.add(oksigenKorban);
+
   // Kerucut cahaya senter menyisir (1 PointLight saja, ringan)
   const kerucutSenter = [];
   for (let i = 0; i < 3; i++) {
@@ -466,7 +482,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   _sar = {
     THREE, grupDunia, personel, korban, anjing, kakiAnjing, perahu, posPerahuAwal, visualJalur,
     tandu, posTanduAwal, mobilSar, heliSar, posMobilAwal, posHeliAwal, trailerSar, posTrailerAwal, rodaTrailerSar, cincinRiak,
-    pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor, kepalaAnjing, telingaAnjing, lututAnjing,
+    pelampung, tali, selimutKorban, oksigenKorban, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor, kepalaAnjing, telingaAnjing, lututAnjing,
     posSiaga, petugasMedisRS, grupPemeriksaanRS, misi: null, terakhirJenis: null, jeda: 6, indeksJadwal: 0, totalMisi: 0, waktu: 0, varianTenggelamBerikut: 'trailer'
   };
   return _sar;
@@ -514,6 +530,8 @@ function _sarFase(misi, fase, teksHud) {
 function _sarSembunyiPeralatan() {
   _sar.pelampung.visible = false;
   _sar.tali.visible = false;
+  if (_sar.selimutKorban) _sar.selimutKorban.visible = false;
+  if (_sar.oksigenKorban) _sar.oksigenKorban.visible = false;
   _sar.taliLatihan.visible = false;
   for (const k of _sar.kerucutSenter) k.visible = false;
   for (const c of (_sar.cincinRiak || [])) { c.visible = false; if (c.material) c.material.opacity = 0; }
@@ -712,6 +730,45 @@ function _sarTanduIkutPemimpin(yAngkat = 0.55) {
 function _sarKorbanDiTandu() {
   _sar.korban.position.set(_sar.tandu.position.x, _sar.tandu.position.y + 0.18, _sar.tandu.position.z);
   _sar.korban.rotation.y = _sar.tandu.rotation.y;
+}
+// Selimut mengikuti badan korban yang berbaring lemas; tabung oksigen
+// diletakkan di samping kepala korban selama pertolongan pertama.
+function _sarSelimutOksigenKorban(tampilSelimut, tampilOksigen) {
+  const k = _sar.korban;
+  if (_sar.selimutKorban) {
+    _sar.selimutKorban.visible = !!tampilSelimut && k.visible;
+    if (_sar.selimutKorban.visible) {
+      const ry = k.rotation.y;
+      _sar.selimutKorban.position.set(
+        k.position.x - Math.sin(ry) * 0.12, k.position.y + 0.34,
+        k.position.z - Math.cos(ry) * 0.12);
+      _sar.selimutKorban.rotation.set(0, ry, 0);
+    }
+  }
+  if (_sar.oksigenKorban) {
+    _sar.oksigenKorban.visible = !!tampilOksigen && k.visible;
+    if (_sar.oksigenKorban.visible) {
+      const ry = k.rotation.y;
+      // di sisi kepala korban (ujung tandu), masker menghadap wajah korban
+      _sar.oksigenKorban.position.set(
+        k.position.x + Math.cos(ry) * 0.85 + Math.sin(ry) * 0.55,
+        Math.max(0.12, k.position.y - 0.45),
+        k.position.z - Math.sin(ry) * 0.85 + Math.cos(ry) * 0.55);
+      _sar.oksigenKorban.rotation.set(0, ry + Math.PI, 0);
+    }
+  }
+}
+// Petugas pertolongan pertama BERLUTUT DI SAMPING korban dan arah hadapnya
+// DIKUNCI menghadap korban (tidak membelakangi): posisi di sisi tandu,
+// rotation.y selalu ke titik korban setiap frame.
+function _sarPetugasPertolongan(ak, waktu) {
+  const k = _sar.korban;
+  const ry = k.rotation.y;
+  const sx = k.position.x + Math.cos(ry) * 0.95;
+  const sz = k.position.z - Math.sin(ry) * 0.95;
+  ak.position.set(sx, _sarTanah(sx, sz), sz);
+  _sarHadap(ak, k.position.x, k.position.z);
+  _sarAnim(ak, 'pertolongan_pertama', waktu);
 }
 
 function _sarAturStrobo(aktif) {
@@ -1375,7 +1432,8 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
     const ryHover = Math.PI / 2;
     const hoverX = SAR_DANAU_KORBAN.x - (-2.37 * Math.cos(ryHover) + -0.15 * Math.sin(ryHover));
     const hoverZ = SAR_DANAU_KORBAN.z - (2.37 * Math.sin(ryHover) + -0.15 * Math.cos(ryHover));
-    _sarAnim(_sar.korban, ['kait_korban', 'hoist_naik'].includes(misi.fase) ? 'terkapar_tandu' : 'korban_tenggelam', waktu);
+    _sarAnim(_sar.korban, ['kait_korban', 'hoist_naik'].includes(misi.fase) ? 'korban_lemas' : 'korban_tenggelam', waktu);
+    _sarSelimutOksigenKorban(misi.fase === 'hoist_naik', false);
     if (misi.fase === 'berangkat') {
       if (_sarFormasi(heli.position.x + 3, heli.position.z, 6.5, dt, 'lari', waktu)) {
         if (kdH.aturSearchlight) kdH.aturSearchlight(true);
@@ -1451,7 +1509,12 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
 
   else if (misi.jenis === 'tenggelam') {
     // ---- Varian A: Mobil SAR menarik trailer perahu, launching di danau ----
-    _sarAnim(_sar.korban, ['pertolongan', 'naik_trailer', 'tarik_pulang'].includes(misi.fase) ? 'terkapar_tandu' : 'korban_tenggelam', waktu);
+    // Korban melambai LEMAH hanya saat masih di air; begitu diangkat ia
+    // LEMAS berbaring berselimut di dek/tandu — tidak berdiri melambai sehat.
+    _sarAnim(_sar.korban, ['angkat', 'ke_tepi', 'pertolongan', 'naik_trailer', 'muat_korban_mobil', 'tarik_pulang'].includes(misi.fase) ? 'korban_lemas' : 'korban_tenggelam', waktu);
+    _sarSelimutOksigenKorban(
+      ['ke_tepi', 'pertolongan', 'naik_trailer', 'muat_korban_mobil'].includes(misi.fase) || misi.fase.startsWith('rs_'),
+      ['pertolongan', 'naik_trailer'].includes(misi.fase));
     if (misi.fase === 'berangkat') {
       // Tim lari ke Mobil SAR; mobil mundur sejajar di depan trailer untuk mengait
       const naik = _sarFormasi(_sar.mobilSar.position.x + 2.4, _sar.mobilSar.position.z, 6.5, dt, 'lari', waktu);
@@ -1578,6 +1641,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
         SAR_DANAU_KORBAN.x + (_sar.perahu.position.x - SAR_DANAU_KORBAN.x) * p,
         SAR_MUKA_AIR + 0.35 + p * 0.85,
         SAR_DANAU_KORBAN.z + (_sar.perahu.position.z - SAR_DANAU_KORBAN.z) * p);
+      _sar.korban.rotation.y = _sar.perahu.rotation.y; // lemas sejajar dek perahu
       _sarAnim(P[1], 'angkat_korban_air', waktu);
       _sarAnim(P[2], 'angkat_korban_air', waktu + 0.5);
       _sarAnim(P[0], 'kemudi_perahu', waktu);
@@ -1588,14 +1652,23 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       }
     } else if (misi.fase === 'ke_tepi') {
       const sampai = _sarPerahuRute(misi, 'dekat_korban', 'ramp_air', 7.5, dt, waktu);
-      _sar.korban.position.set(_sar.perahu.position.x, _sar.perahu.position.y + 0.85, _sar.perahu.position.z);
+      // Korban LEMAS berbaring berselimut di dek tengah perahu, sejajar lambung
+      const dek = _sarLokal(_sar.perahu, -0.28, 0.58, -0.45);
+      _sar.korban.position.set(dek.x, dek.y, dek.z);
+      _sar.korban.rotation.y = _sar.perahu.rotation.y;
       _sarPersonelDiPerahu(waktu, true);
-      if (sampai) _sarFase(misi, 'pertolongan', '⛑️ Pertolongan pertama korban di tepi danau');
+      _sarHadap(P[3], _sar.korban.position.x, _sar.korban.position.z); // paramedis menghadap korban
+      if (sampai) _sarFase(misi, 'pertolongan', '⛑️ Pertolongan pertama: CPR, periksa napas & oksigen di tepi danau');
     } else if (misi.fase === 'pertolongan') {
-      _sar.korban.position.set(SAR_DANAU_TEPI.x + 2.2, _sarTanah(SAR_DANAU_TEPI.x + 2.2, SAR_DANAU_TEPI.z) + 0.55, SAR_DANAU_TEPI.z);
       _sar.tandu.position.set(SAR_DANAU_TEPI.x + 2.2, _sarTanah(SAR_DANAU_TEPI.x + 2.2, SAR_DANAU_TEPI.z), SAR_DANAU_TEPI.z);
+      _sar.tandu.rotation.y = Math.PI / 2;
+      _sar.korban.position.set(SAR_DANAU_TEPI.x + 2.2, _sarTanah(SAR_DANAU_TEPI.x + 2.2, SAR_DANAU_TEPI.z) + 0.55, SAR_DANAU_TEPI.z);
+      _sar.korban.rotation.y = _sar.tandu.rotation.y;
       _sarFormasi(SAR_DANAU_TEPI.x + 2.2, SAR_DANAU_TEPI.z + 1.6, 3.4, dt, 'jalan', waktu);
-      _sarAnim(P[3], 'pertolongan_pertama', waktu);
+      // Paramedis berlutut di samping tandu MENGHADAP korban (CPR/oksigen);
+      // personel lain pun menghadap korban, tidak ada yang membelakangi.
+      _sarPetugasPertolongan(P[3], waktu);
+      for (const i of [0, 1, 2]) _sarHadap(P[i], _sar.korban.position.x, _sar.korban.position.z);
       _sarAnim(P[0], 'lapor_radio_ht', waktu);
       if (t > 7) {
         misi.rsDari = null;
@@ -1633,7 +1706,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarFormasi(SAR_DANAU_TEPI.x + 1, SAR_DANAU_TEPI.z + 2.4, 4.2, dt, 'lari', waktu);
       _sarAnim(P[1], 'angkat_korban_air', waktu); // mengoperasikan winch
       _sarAnim(P[2], 'briefing_sar', waktu);      // memandu haluan
-      _sarAnim(P[3], 'pertolongan_pertama', waktu);
+      _sarPetugasPertolongan(P[3], waktu);        // tetap merawat korban, menghadap korban
       if (p >= 1) {
         // Kunci tepat di tengah bunk trailer, sejajar, menempel
         _sar.perahu.position.set(akhir.x, akhir.y, akhir.z);
@@ -1657,6 +1730,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarFormasi(_sar.tandu.position.x, _sar.tandu.position.z + 1.4, 4.6, dt, 'lari', waktu);
       _sarAnim(P[0], 'gotong_tandu', waktu);
       _sarAnim(P[1], 'gotong_tandu', waktu + 0.4);
+      _sarHadap(P[3], _sar.korban.position.x, _sar.korban.position.z);
       _sarAnim(P[3], 'pertolongan_pertama', waktu);
       if (p >= 1) {
         misi.rsDari = null;
