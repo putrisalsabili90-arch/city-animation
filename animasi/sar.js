@@ -139,4 +139,77 @@
     s.kakiKiri.lutut.rotation.set(0.04, 0, 0);
     s.kakiKanan.lutut.rotation.set(0.04, 0, 0);
   });
+
+  // Dokter IGD memeriksa dengan stetoskop: condong ke dada korban, tangan
+  // kanan menempelkan diafragma, kepala miring mendengarkan denyut
+  tambahAnimasi('periksa_stetoskop', (s, t = 0) => {
+    const dengar = Math.sin(t * 1.6);
+    s.pinggul.position.y = 0.98;
+    s.pinggul.rotation.set(0, 0, 0);
+    s.badan.rotation.set(0.34 + dengar * 0.04, 0.10, 0);
+    s.kepala.rotation.set(0.38, 0.22 + dengar * 0.08, 0.12);
+    s.lenganKanan.bahu.rotation.set(-0.95 + dengar * 0.07, -0.10, -0.12);
+    s.lenganKanan.siku.rotation.set(-0.28, 0, 0.05);
+    s.lenganKiri.bahu.rotation.set(-0.55, 0.15, 0.30);
+    s.lenganKiri.siku.rotation.set(-1.35, 0, -0.25); // memegang selang ke telinga
+    s.kakiKiri.paha.rotation.set(-0.12, 0, 0.06);
+    s.kakiKanan.paha.rotation.set(0.10, 0, -0.06);
+    s.kakiKiri.lutut.rotation.set(0.16, 0, 0);
+    s.kakiKanan.lutut.rotation.set(0.12, 0, 0);
+  });
+
+  // Perawat memasang infus: membungkuk halus, kedua tangan bekerja di lengan
+  // korban, sesekali menoleh ke kantong infus/monitor
+  tambahAnimasi('pasang_infus', (s, t = 0) => {
+    const kerja = Math.sin(t * 3.4);
+    const lihat = Math.max(0, Math.sin(t * 0.9));
+    s.pinggul.position.y = 0.97 - Math.abs(kerja) * 0.02;
+    s.pinggul.rotation.set(0, 0, 0);
+    s.badan.rotation.set(0.38, -0.08, 0);
+    s.kepala.rotation.set(0.40 - lihat * 0.42, -lihat * 0.45, 0);
+    s.lenganKanan.bahu.rotation.set(-0.88 + kerja * 0.08, -0.06, -0.10);
+    s.lenganKanan.siku.rotation.set(-0.42 - Math.abs(kerja) * 0.18, 0, 0.04);
+    s.lenganKiri.bahu.rotation.set(-0.82 - kerja * 0.06, 0.10, 0.14);
+    s.lenganKiri.siku.rotation.set(-0.50, 0, -0.05);
+    s.kakiKiri.paha.rotation.set(-0.10, 0, 0.06);
+    s.kakiKanan.paha.rotation.set(0.12, 0, -0.06);
+    s.kakiKiri.lutut.rotation.set(0.14, 0, 0);
+    s.kakiKanan.lutut.rotation.set(0.16, 0, 0);
+  });
+
+  // Pantau monitor EKG: berdiri tegak, kepala bergantian melihat layar &
+  // korban, satu tangan menunjuk/mencatat denyut
+  tambahAnimasi('pantau_monitor', (s, t = 0) => {
+    const lihat = Math.sin(t * 0.85);
+    s.pinggul.position.y = 1.0;
+    s.pinggul.rotation.set(0, lihat * 0.14, 0);
+    s.badan.rotation.set(0.06, lihat * 0.20, 0);
+    s.kepala.rotation.set(-0.12 + Math.max(0, lihat) * 0.28, lihat * 0.42, 0);
+    s.lenganKanan.bahu.rotation.set(-0.55 - Math.max(0, lihat) * 0.35, -0.12, -0.18);
+    s.lenganKanan.siku.rotation.set(-0.75, 0, 0.08);
+    s.lenganKiri.bahu.rotation.set(-0.22, 0.10, 0.28);
+    s.lenganKiri.siku.rotation.set(-1.20, 0, -0.20);
+    s.kakiKiri.paha.rotation.set(0, 0, 0.05);
+    s.kakiKanan.paha.rotation.set(0, 0, -0.05);
+    s.kakiKiri.lutut.rotation.set(0.04, 0, 0);
+    s.kakiKanan.lutut.rotation.set(0.04, 0, 0);
+  });
+
+  // Cek peralatan SAR: membungkuk memeriksa tas/tandu, tangan membuka &
+  // merapikan peralatan, sesekali berdiri menghitung perlengkapan
+  tambahAnimasi('cek_peralatan_sar', (s, t = 0) => {
+    const buka = 0.5 + Math.sin(t * 1.5) * 0.5;
+    s.pinggul.position.y = 0.94 - buka * 0.08;
+    s.pinggul.rotation.set(0, Math.sin(t * 0.8) * 0.10, 0);
+    s.badan.rotation.set(0.22 + buka * 0.34, 0, 0);
+    s.kepala.rotation.set(0.30 + buka * 0.18, Math.sin(t * 1.2) * 0.16, 0);
+    s.lenganKanan.bahu.rotation.set(-0.70 - buka * 0.35, -0.08, -0.14);
+    s.lenganKanan.siku.rotation.set(-0.35 - Math.sin(t * 3.0) * 0.22, 0, 0.05);
+    s.lenganKiri.bahu.rotation.set(-0.70 - buka * 0.30, 0.08, 0.14);
+    s.lenganKiri.siku.rotation.set(-0.40 + Math.cos(t * 3.0) * 0.22, 0, -0.05);
+    s.kakiKiri.paha.rotation.set(-0.42, 0, 0.10);
+    s.kakiKiri.lutut.rotation.set(0.62, 0, 0);
+    s.kakiKanan.paha.rotation.set(0.14, 0, -0.08);
+    s.kakiKanan.lutut.rotation.set(0.28, 0, 0);
+  });
 })();
