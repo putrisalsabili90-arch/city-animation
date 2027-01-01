@@ -27,8 +27,7 @@ const SAR_SIMUL_DARAT = {
   perumahan_utara:{ x: -72,   z: -140,   nama: 'Jl. Raya Perumahan x Utara' },
   setapak_gunung1:{ x: -88,   z: -165,   nama: 'Setapak Air Terjun 1' },
   setapak_gunung2:{ x: -132,  z: -176,   nama: 'Setapak Air Terjun 2' },
-  air_terjun:     { x: -167,  z: -185,   nama: 'Air Terjun' },
-  kaki_gunung:    { x: -167,  z: -185,   nama: 'Parkir Gerbang Pendakian' }, // area parkir datar ujung setapak, BUKAN lereng
+  kaki_gunung:    { x: -132,  z: -176,   nama: 'Titik Setapak Kaki Gunung (Parkir Mobil SAR)' }, // mobil BERHENTI di titik setapak ini, tidak naik lereng/air terjun
   gerbang_pendakian:{ x: -202.8, z: -202.8, nama: 'Gerbang Pendakian' },
   pos1_pendakian: { x: -208.0, z: -228.0, nama: 'Pos 1 Pendakian' },
   pos2_pendakian: { x: -237.0, z: -223.6, nama: 'Pos 2 Pendakian' },
@@ -71,10 +70,10 @@ const SAR_SISI_DARAT = [
   ['tengah_utama', 'utama_barat', 'raya'], ['utama_barat', 'simpang_pemakaman', 'raya'],
   ['simpang_pemakaman', 'jembatan_pemakaman', 'raya'], ['jembatan_pemakaman', 'pemakaman_barat', 'raya'],
   ['perumahan_utara', 'setapak_gunung1', 'setapak'], ['setapak_gunung1', 'setapak_gunung2', 'setapak'],
-  ['setapak_gunung2', 'air_terjun', 'setapak'], ['air_terjun', 'kaki_gunung', 'akses'], // mobil berhenti di parkir datar
-  ['kaki_gunung', 'gerbang_pendakian', 'setapak'], ['gerbang_pendakian', 'pos1_pendakian', 'setapak'],
-  ['pos1_pendakian', 'pos2_pendakian', 'setapak'], ['pos2_pendakian', 'pos3_pendakian', 'setapak'],
-  ['pos3_pendakian', 'puncak_gunung', 'setapak'],
+  ['setapak_gunung2', 'kaki_gunung', 'akses'], // ujung rute MOBIL: parkir datar titik setapak kaki gunung
+  // Sesudah kaki_gunung hanya pejalan kaki (jalur pendakian fisik di
+  // sistem/pendakian.js); simpul gerbang/pos/puncak TIDAK disambung ke
+  // graf darat kendaraan agar Mobil SAR tidak pernah naik lereng.
   ['tengah_utama', 'tengah_selatan', 'raya'], ['tengah_selatan', 'selatan_barat', 'raya'],
   ['selatan_barat', 'setapak_danau1', 'setapak'], ['setapak_danau1', 'setapak_danau2', 'setapak'],
   ['setapak_danau2', 'setapak_danau3', 'setapak'], ['setapak_danau3', 'setapak_danau4', 'setapak'],
@@ -138,14 +137,24 @@ function _sarSimpulTerdekat(titik, mode) {
 }
 // Pathfinding A* di jaringan jalur SAR. asal/tujuan: id simpul atau {x,z}.
 // Kembalikan daftar titik {id,x,z,y?,nama,jenis} dari asal ke tujuan.
+// Simpul khusus pejalan kaki: kendaraan darat tidak boleh melewati
+// kaki_gunung (titik setapak) menuju gerbang/pos/puncak gunung.
+const SAR_SIMPUL_KHUSUS_PEJALAN = new Set([
+  'gerbang_pendakian', 'pos1_pendakian', 'pos2_pendakian', 'pos3_pendakian', 'puncak_gunung'
+]);
 function cariJalurSar(asal, tujuan, mode = 'darat') {
   const { simpul, sisi } = _sarGrafJalur(mode);
-  const idAsal = _sarSimpulTerdekat(asal, mode);
-  const idTujuan = _sarSimpulTerdekat(tujuan, mode);
+  let idAsal = _sarSimpulTerdekat(asal, mode);
+  let idTujuan = _sarSimpulTerdekat(tujuan, mode);
+  if (mode === 'darat') { // tujuan/asal di gunung dipangkas ke titik setapak
+    if (SAR_SIMPUL_KHUSUS_PEJALAN.has(idAsal)) idAsal = 'kaki_gunung';
+    if (SAR_SIMPUL_KHUSUS_PEJALAN.has(idTujuan)) idTujuan = 'kaki_gunung';
+  }
   if (!idAsal || !idTujuan) return [];
   const tetangga = {};
   for (const id of Object.keys(simpul)) tetangga[id] = [];
   for (const [a, b, jenis] of sisi) {
+    if (mode === 'darat' && (SAR_SIMPUL_KHUSUS_PEJALAN.has(a) || SAR_SIMPUL_KHUSUS_PEJALAN.has(b))) continue;
     const jarak = Math.hypot(simpul[b].x - simpul[a].x, simpul[b].z - simpul[a].z);
     const bobot = jarak * (SAR_BOBOT_JALUR[jenis] || 1);
     tetangga[a].push({ ke: b, bobot, jenis });

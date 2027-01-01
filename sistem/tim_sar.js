@@ -30,7 +30,8 @@ const SAR_RAMP_RY = Math.PI / 2;                  // haluan mobil/perahu ke timu
 const SAR_RAMP_TRAILER_Y = -0.30;
 const SAR_RAMP_PITCH = -0.05;
 // Rute darat/udara/air dicari di jaringan jalur khusus SAR (sistem/jalur_sar.js).
-const SAR_GUNUNG_DASAR = { x: -167, z: -185 }; // area parkir datar gerbang pendakian (ujung setapak), mobil tidak naik lereng
+const SAR_GUNUNG_DASAR = { x: -132, z: -176 }; // titik jalan setapak kaki gunung: Mobil SAR berhenti datar di sini, tim jalan kaki
+const SAR_SETAPAK_KE_GERBANG = [[-152, -181], [-167, -185]]; // lanjutan setapak khusus pejalan kaki menuju gerbang pendakian
 const SAR_GERBANG_PENDAKIAN = { x: -202.8, z: -202.8 };
 // Titik switchback jalur pendakian FISIK (gerbang -> Pos 1 -> Pos 2 -> Pos 3):
 // pencarian & evakuasi menyusuri titik-titik ini, bukan memotong lurus
@@ -1493,7 +1494,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       const tkSisir = _sarTitikKorbanGunung(misi);
       // Semua titik switchback jalur fisik gerbang..Pos 3, baru ke korban;
       // garis lurus antar-pos memotong aliran air terjun yang curam.
-      const titikSisir = [..._sarTitikJalurPendakian(), [tkSisir.x + 3, tkSisir.z + 2]];
+      const titikSisir = [...SAR_SETAPAK_KE_GERBANG, ..._sarTitikJalurPendakian(), [tkSisir.x + 3, tkSisir.z + 2]]; // dari parkir mobil menyusuri setapak lalu jalur pendakian
       const [tx, tz] = titikSisir[Math.min(misi.langkah, titikSisir.length - 1)];
       const sampai = _sarFormasi(tx, tz, 4.6, dt, 'menyisir_senter', waktu);
       // Kerucut senter mengikuti arah hadap tiga penyisir
@@ -1528,7 +1529,8 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       // Garis lurus ke kaki gunung menyusuri aliran air terjun yang curam.
       if (!misi.ruteEvakuasi) {
         misi.ruteEvakuasi = [..._sarTitikJalurPendakian()].reverse();
-        misi.ruteEvakuasi.push([SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z]);
+        misi.ruteEvakuasi.push(...[...SAR_SETAPAK_KE_GERBANG].reverse());
+        misi.ruteEvakuasi.push([SAR_GUNUNG_DASAR.x, SAR_GUNUNG_DASAR.z]); // tandu turun ke mobil di titik setapak
         misi.langkahEvakuasi = 0;
       }
       const [txE, tzE] = misi.ruteEvakuasi[Math.min(misi.langkahEvakuasi, misi.ruteEvakuasi.length - 1)];
