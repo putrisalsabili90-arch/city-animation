@@ -670,6 +670,20 @@ function daftarkanKendaraanPeta(mobil, indukDunia) {
     if (kotak) {
       kotak.kendaraan = mobil;
       mobil.userData.kolisi = kotak;
+      // Kotak kolisi tambahan kendaraan besar (mis. sayap & mesin pesawat):
+      // definisi lokal di kd.kotakKolisiTambahan, disinkronkan mengikuti
+      // posisi/yaw kendaraan oleh sinkronKotakKendaraan.
+      if (Array.isArray(kd.kotakKolisiTambahan) && typeof tambahKolisi3D === 'function'
+          && !mobil.userData.kolisiTambahan) {
+        mobil.userData.kolisiTambahan = kd.kotakKolisiTambahan.map(def => {
+          const kt = tambahKolisi3D(tr.x + (def.x || 0), tr.y + (def.yMin || 0), tr.z + (def.z || 0),
+            def.w || 1, (def.yMax || 1) - (def.yMin || 0), def.d || 1, { kategori: 'objek' });
+          kt.kendaraan = mobil;
+          kt.kotakTambahanKendaraan = true;
+          kt.defLokal = def;
+          return kt;
+        });
+      }
       if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(mobil);
     }
   }

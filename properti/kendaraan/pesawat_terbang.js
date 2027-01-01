@@ -109,22 +109,36 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
     loftBadan(-11.6, 11.4, tengah - 0.16, tengah + 0.02, bahanLivery, 0.018, 40, 3);
     loftBadan(-11.6, 11.4, tengah + 0.04, tengah + 0.13, bahanNavy, 0.018, 40, 2);
   }
-  // Jendela kokpit gelap melengkung mengikuti hidung: patch lebar di depan atas,
-  // dipisah pilar tengah tipis warna badan.
-  loftBadan(11.15, 13.05, -1.12, -0.06, bahanKaca, 0.022, 12, 10);
-  loftBadan(11.15, 13.05, 0.06, 1.12, bahanKaca, 0.022, 12, 10);
-  loftBadan(11.15, 13.05, -0.06, 0.06, bahanBadan, 0.024, 12, 1);
+  // Jendela kokpit: 6 panel gelap terpisah mengikuti lengkung hidung,
+  // pilar terang warna badan di antara panel (bukan satu band helm).
+  const panelKokpit = [
+    [-1.10, -0.76], [-0.66, -0.36], [-0.27, -0.045],
+    [0.045, 0.27], [0.36, 0.66], [0.76, 1.10]
+  ];
+  for (const [s0, s1] of panelKokpit) {
+    // Panel samping mulai lebih ke belakang mengikuti tekukan hidung.
+    const mundur = Math.abs((s0 + s1) / 2) * 0.55;
+    loftBadan(11.30 - mundur, 13.02 - mundur * 0.7, s0, s1, bahanKaca, 0.022, 10, 6);
+  }
+  for (const sPilar of [-0.71, -0.315, 0, 0.315, 0.71]) {
+    const mundur = Math.abs(sPilar) * 0.55;
+    loftBadan(11.26 - mundur, 13.06 - mundur * 0.7, sPilar - 0.038, sPilar + 0.038,
+      bahanBadan, 0.026, 10, 1);
+  }
 
-  // Jendela kabin oval berderet dua sisi, menempel permukaan.
-  const geoJendela = new THREE.CircleGeometry(0.16, 14);
+  // Jendela kabin oval jelas ±0,32 x 0,44 m, gelap kontras, berderet dua sisi.
+  const bahanJendela = new THREE.MeshStandardMaterial({
+    color: 0x06121e, roughness: 0.08, metalness: 0.4, side: THREE.DoubleSide
+  });
+  const geoJendela = new THREE.CircleGeometry(0.19, 16);
   for (const sisi of [-1, 1]) {
     for (let z = -8.6; z <= 9.4; z += 0.92) {
       if (z > -2.6 && z < 1.8) continue; // area sayap/pintu darurat
       const sudut = sisi * (Math.PI / 2 - 0.30);
       const p = titikBadan(z, sudut, 0.020);
-      const j = pasang(geoJendela, bahanKaca);
+      const j = pasang(geoJendela, bahanJendela);
       j.position.copy(p);
-      j.scale.set(0.72, 1.18, 1);
+      j.scale.set(0.85, 1.16, 1);
       j.lookAt(p.x + Math.sin(sudut), p.y + Math.cos(sudut) * 0.96, p.z);
     }
     // Pintu depan & belakang: patch outline mengikuti badan.
@@ -134,9 +148,9 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
         new THREE.MeshStandardMaterial({ color: 0xe8edf1, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }),
         0.014, 4, 10);
       const p = titikBadan(zPintu, tengah - 0.34, 0.030);
-      const j = pasang(geoJendela, bahanKaca);
+      const j = pasang(geoJendela, bahanJendela);
       j.position.copy(p);
-      j.scale.set(0.62, 1.0, 1);
+      j.scale.set(0.80, 1.05, 1);
       j.lookAt(p.x + sisi, p.y + 0.3, p.z);
     }
   }
@@ -188,20 +202,33 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
   const flapKiri = new THREE.Group(), flapKanan = new THREE.Group();
   const aileronKiri = new THREE.Group(), aileronKanan = new THREE.Group();
   for (const sisi of [-1, 1]) {
-    // Sayap swept: pangkal chord 4,6 di z 2,2; ujung chord 1,5 mundur ke z -1,4.
+    // Sayap swept tegas ±25°: leading edge pangkal z 2,6 -> ujung z -2,6
+    // sepanjang bentang 11,1 m; taper kuat chord 4,8 -> 1,25; airfoil tebal
+    // di pangkal (13%); seksi ujung kecil membulatkan tip.
     const seksi = [
-      [sisi * 0.9, 4.6, 0.115, 2.2, 2.18],
-      [sisi * 3.6, 3.9, 0.105, 1.55, 2.34],
-      [sisi * 7.2, 3.0, 0.095, 0.55, 2.58],
-      [sisi * 10.4, 2.1, 0.085, -0.55, 2.84],
-      [sisi * 12.0, 1.5, 0.075, -1.35, 3.02]
+      [sisi * 0.9, 4.8, 0.130, 2.60, 2.14],
+      [sisi * 3.6, 3.9, 0.118, 1.33, 2.32],
+      [sisi * 7.2, 2.85, 0.102, -0.37, 2.58],
+      [sisi * 10.4, 1.85, 0.088, -1.88, 2.86],
+      [sisi * 12.0, 1.25, 0.078, -2.60, 3.04],
+      [sisi * 12.35, 0.72, 0.070, -2.88, 3.10]
     ];
     if (sisi < 0) seksi.reverse();
     airfoilSayap(seksi, bahanSayap);
-    // Winglet naik meruncing di ujung.
-    const winglet = balok(g, 0.10, 1.25, 1.05, bahanLivery, sisi * 12.02, 3.55, -1.95);
-    winglet.rotation.z = sisi * -0.16;
-    winglet.rotation.x = 0.30;
+    // Winglet melengkung meruncing: profil extrude swept dengan ujung miring
+    // membulat, bukan balok persegi. Sumbu bentuk X = z lokal, Y = tinggi.
+    const bentukWinglet = new THREE.Shape();
+    bentukWinglet.moveTo(0.62, 0);
+    bentukWinglet.quadraticCurveTo(0.30, 0.75, -0.05, 1.38);
+    bentukWinglet.quadraticCurveTo(-0.22, 1.52, -0.42, 1.44);
+    bentukWinglet.quadraticCurveTo(-0.58, 0.80, -0.62, 0);
+    bentukWinglet.lineTo(0.62, 0);
+    const geoWinglet = new THREE.ExtrudeGeometry(bentukWinglet,
+      { depth: 0.09, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 2 });
+    const winglet = pasang(geoWinglet, bahanLivery);
+    winglet.rotation.y = -Math.PI / 2;
+    winglet.rotation.x = sisi * 0.10; // cant keluar halus
+    winglet.position.set(sisi * 12.18, 2.98, -3.28);
     // Flap (dalam) & aileron (luar) di trailing edge, grup pivot untuk animasi.
     const buatPermukaan = (grup, x0, x1, zEngsel, y) => {
       grup.position.set(0, y, zEngsel);
@@ -211,33 +238,50 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
       g.add(grup);
     };
     if (sisi > 0) {
-      buatPermukaan(flapKiri, 1.4, 5.6, -1.55, 2.30);
-      buatPermukaan(aileronKiri, 7.6, 11.4, -2.05, 2.72);
+      buatPermukaan(flapKiri, 1.4, 5.6, -2.35, 2.28);
+      buatPermukaan(aileronKiri, 7.6, 11.4, -3.30, 2.78);
     } else {
-      buatPermukaan(flapKanan, -5.6, -1.4, -1.55, 2.30);
-      buatPermukaan(aileronKanan, -11.4, -7.6, -2.05, 2.72);
+      buatPermukaan(flapKanan, -5.6, -1.4, -2.35, 2.28);
+      buatPermukaan(aileronKanan, -11.4, -7.6, -3.30, 2.78);
     }
     // Lampu navigasi ujung sayap: port (+X) merah, starboard hijau.
-    bola(g, 0.09, sisi > 0 ? bahanMerah : bahanHijau, sisi * 12.05, 3.05, -1.55);
+    bola(g, 0.09, sisi > 0 ? bahanMerah : bahanHijau, sisi * 12.30, 3.12, -3.05);
   }
   const strobeEkor = bola(g, 0.08, bahanStrobe, 0, 4.05, -13.55);
 
   // ---- Ekor: vertical fin swept + rudder, horizontal stabilizer swept.
+  // Fin swept: leading edge melengkung naik, ujung atas miring membulat
+  // (bukan kotak), trailing edge turun ke pangkal ekor.
   const bentukFin = new THREE.Shape();
-  bentukFin.moveTo(-8.2, 4.05);
-  bentukFin.quadraticCurveTo(-10.6, 6.6, -11.55, 8.15);
-  bentukFin.lineTo(-12.85, 8.15);
-  bentukFin.quadraticCurveTo(-13.15, 6.0, -13.35, 4.15);
-  bentukFin.lineTo(-8.2, 4.05);
-  const geoFin = new THREE.ExtrudeGeometry(bentukFin, { depth: 0.30, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 });
+  bentukFin.moveTo(-8.0, 4.00);
+  bentukFin.quadraticCurveTo(-10.3, 6.4, -11.35, 7.95);
+  bentukFin.quadraticCurveTo(-11.62, 8.38, -12.15, 8.30);
+  bentukFin.quadraticCurveTo(-12.85, 8.18, -13.05, 7.55);
+  bentukFin.quadraticCurveTo(-13.30, 5.9, -13.42, 4.10);
+  bentukFin.lineTo(-8.0, 4.00);
+  const geoFin = new THREE.ExtrudeGeometry(bentukFin, { depth: 0.28, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 });
   const fin = pasang(geoFin, bahanLivery);
   fin.rotation.y = -Math.PI / 2; // sumbu bentuk X -> Z dunia (ekor -Z), tebal -> X
-  fin.position.x = 0.15;
-  // Aksen putih + rudder garis engsel di fin.
-  const aksenFin = balok(g, 0.42, 1.15, 1.5, bahanBadan, 0, 7.15, -12.15);
-  aksenFin.rotation.x = 0.10;
-  const rudder = balok(g, 0.16, 3.1, 0.85, bahanLivery, 0, 5.85, -13.05);
-  rudder.rotation.x = -0.06;
+  fin.position.x = 0.14;
+  // Aksen putih mengikuti kemiringan ujung fin.
+  const aksenFin = balok(g, 0.44, 0.95, 1.25, bahanBadan, 0, 7.35, -12.20);
+  aksenFin.rotation.x = 0.16;
+  // Rudder terpisah di trailing edge fin: profil extrude meruncing dengan
+  // celah engsel terbaca, pivot di garis engsel untuk animasi yaw.
+  const rudder = new THREE.Group();
+  rudder.position.set(0, 4.35, -12.62);
+  const bentukRudder = new THREE.Shape();
+  bentukRudder.moveTo(0.06, 0);
+  bentukRudder.lineTo(-0.78, 0.12);
+  bentukRudder.quadraticCurveTo(-0.72, 1.9, -0.42, 3.15);
+  bentukRudder.quadraticCurveTo(-0.30, 3.38, -0.08, 3.30);
+  bentukRudder.lineTo(0.06, 0);
+  const geoRudder = new THREE.ExtrudeGeometry(bentukRudder,
+    { depth: 0.20, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
+  const rudderMesh = pasang(geoRudder, bahanLivery, rudder);
+  rudderMesh.rotation.y = -Math.PI / 2;
+  rudderMesh.position.x = 0.10;
+  g.add(rudder);
   for (const sisi of [-1, 1]) {
     const seksi = [
       [sisi * 0.35, 2.5, 0.09, -10.35, 4.02],
@@ -251,7 +295,9 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
   // ---- Mesin turbofan x2 di bawah sayap.
   const kipasMesin = [];
   for (const sisi of [-1, 1]) {
-    const mx = sisi * 4.35, my = 1.42, mz = 2.05;
+    // Nacelle utuh di bawah sayap: diturunkan & dimajukan agar intake di
+    // depan leading edge dan badan nacelle tidak terpotong sayap.
+    const mx = sisi * 4.35, my = 1.24, mz = 2.45;
     // Nacelle loft membulat: profil radius sepanjang z.
     const profilMesin = [[-1.55, 0.52], [-1.25, 0.68], [-0.6, 0.78], [0.4, 0.84], [1.15, 0.86], [1.55, 0.80], [1.72, 0.66]];
     const verts = [], idx = [], SEG = 22;
@@ -291,12 +337,25 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
     }
     g.add(kipas);
     kipasMesin.push(kipas);
-    // Exhaust cone + pylon ke sayap.
-    const exhaust = pasang(new THREE.ConeGeometry(0.34, 0.95, 16), bahanGelap);
-    exhaust.rotation.x = -Math.PI / 2;
-    exhaust.position.set(mx, my, mz - 1.75);
-    const pylon = balok(g, 0.20, 0.85, 2.3, bahanSayap, mx, my + 0.95, mz - 0.25);
-    pylon.rotation.x = 0.10;
+    // Exhaust cone sejajar sumbu mesin, pangkal di dalam nacelle dan ujung
+    // hanya sedikit melewati bibir belakang nacelle (tidak menonjol diagonal).
+    const exhaust = pasang(new THREE.ConeGeometry(0.32, 0.80, 16), bahanGelap);
+    exhaust.rotation.x = -Math.PI / 2; // ujung kerucut menghadap belakang (-Z)
+    exhaust.position.set(mx, my, mz - 1.28);
+    const cincinExhaust = pasang(new THREE.TorusGeometry(0.50, 0.07, 8, 22), bahanLogam);
+    cincinExhaust.position.set(mx, my, mz - 1.52);
+    // Pylon berprofil airfoil miring dari atas nacelle masuk ke sayap.
+    const bentukPylon = new THREE.Shape();
+    bentukPylon.moveTo(1.05, 0);
+    bentukPylon.quadraticCurveTo(0.55, 0.62, -0.15, 0.95);
+    bentukPylon.lineTo(-1.55, 0.95);
+    bentukPylon.quadraticCurveTo(-1.35, 0.35, -1.15, 0);
+    bentukPylon.lineTo(1.05, 0);
+    const geoPylon = new THREE.ExtrudeGeometry(bentukPylon,
+      { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 });
+    const pylon = pasang(geoPylon, bahanSayap);
+    pylon.rotation.y = -Math.PI / 2;
+    pylon.position.set(mx + 0.08, my + 0.55, mz - 0.15);
     // Stripe livery nacelle.
     const stripe = pasang(new THREE.TorusGeometry(0.845, 0.055, 8, 26), bahanLivery);
     stripe.position.set(mx, my, mz + 0.55);
@@ -338,6 +397,22 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
     g.add(gear);
     gearUtama.push({ grup: gear, sisi });
   }
+  // Pintu gear perut: panel rata menutup rongga gear saat retract penuh.
+  const pintuGear = [];
+  const buatPintuGear = (x, y, z, w, d) => {
+    for (const sisiP of [-1, 1]) {
+      const engsel = new THREE.Group();
+      engsel.position.set(x + sisiP * w / 2, y, z);
+      const panel = balok(engsel, w / 2, 0.05, d, bahanBadan, -sisiP * w / 4, 0, 0);
+      panel.castShadow = false;
+      g.add(engsel);
+      pintuGear.push({ grup: engsel, sisi: sisiP });
+    }
+  };
+  buatPintuGear(0, 1.68, 10.45, 0.95, 1.7);       // rongga nose gear di perut hidung
+  buatPintuGear(-2.15, 1.86, -0.55, 1.55, 2.1);   // rongga main gear bawah sayap kiri
+  buatPintuGear(2.15, 1.86, -0.55, 1.55, 2.1);    // rongga main gear bawah sayap kanan
+
   // Antena + APU exhaust kecil.
   const antena = balok(g, 0.05, 0.42, 0.55, bahanBadan, 0, 4.72, 3.4);
   antena.rotation.x = 0.35;
@@ -351,11 +426,28 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
     skalaSupir: 0.55,
     offsetAmbang: 3.4,
     ambangZ: 10.6,
+    jarakNaik: 7.5, // boarding E dari titik spawn samping hidung
+    // Kotak kolisi tambahan lokal [x,z,w,d,yMin,yMax]: sayap swept dua sisi
+    // (3 segmen mengikuti sweep), nacelle mesin, dan tailplane, agar pemain
+    // di darat tidak berjalan menembus/naik sayap. Fuselage = kotak utama.
+    kotakKolisiTambahan: [
+      { x: 3.0, z: -0.55, w: 3.8, d: 4.1, yMin: 1.50, yMax: 3.30 },
+      { x: 6.6, z: -1.80, w: 3.8, d: 3.1, yMin: 1.75, yMax: 3.45 },
+      { x: 10.1, z: -2.95, w: 3.6, d: 2.0, yMin: 1.95, yMax: 3.65 },
+      { x: -3.0, z: -0.55, w: 3.8, d: 4.1, yMin: 1.50, yMax: 3.30 },
+      { x: -6.6, z: -1.80, w: 3.8, d: 3.1, yMin: 1.75, yMax: 3.45 },
+      { x: -10.1, z: -2.95, w: 3.6, d: 2.0, yMin: 1.95, yMax: 3.65 },
+      { x: 4.35, z: 2.45, w: 1.85, d: 3.7, yMin: 0.30, yMax: 2.20 },
+      { x: -4.35, z: 2.45, w: 1.85, d: 3.7, yMin: 0.30, yMax: 2.20 },
+      { x: 2.6, z: -11.55, w: 4.8, d: 2.2, yMin: 3.65, yMax: 4.65 },
+      { x: -2.6, z: -11.55, w: 4.8, d: 2.2, yMin: 3.65, yMax: 4.65 }
+    ],
     throttle: 0,
     fase: 'parkir',
     kipasMesin,
     gearHidung,
     gearUtama,
+    pintuGear,
     flapKiri, flapKanan, aileronKiri, aileronKanan,
     rudder,
     strobeEkor

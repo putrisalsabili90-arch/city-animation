@@ -660,6 +660,19 @@ function buatKebunTeh(THREE, grup, opsi) {
   const bolehTanam = opsi.bolehTanam || (() => true);
   const acak = opsi.acak;
   const W = opsi.wilayah || ATURAN_KEBUN_TEH.wilayah;
+  // Posisi LOD mesh kebun HARUS di pusat kebun, bukan origin (0,0):
+  // sistem LOD mengukur jarak kamera ke posisi mesh, dan skala adaptif
+  // autoFps terburuk 0,45 (clamp ambilSkalaJarakLODEfektif) membuat
+  // jarakLOD 340 efektif hanya 153 m < jarak origin ke lokasi Kebun teh
+  // (±179 m), sehingga seluruh kebun ter-cull saat FPS rendah.
+  // Geometri/instance digeser relatif pusat ini agar render tetap sama.
+  const PUSAT_KEBUN = { x: (W.xMin + W.xMaks) / 2, z: (W.zMin + W.zMaks) / 2 };
+  const tandaiLOD = (mesh, jarak) => {
+    if (mesh.position && typeof mesh.position.set === 'function') {
+      mesh.position.set(PUSAT_KEBUN.x, 0, PUSAT_KEBUN.z);
+    }
+    mesh.userData.jarakLOD = jarak;
+  };
   const polaBaris = opsi.polaBaris || 'kontur';
   const tinggiMin = opsi.tinggiMin !== undefined ? opsi.tinggiMin : 1.1;
   const jarakTanam = opsi.jarakTanam || ATURAN_KEBUN_TEH.jarakTanam;
@@ -1108,11 +1121,12 @@ function buatKebunTeh(THREE, grup, opsi) {
   geoTanah.setAttribute('color', new THREE.Float32BufferAttribute(colTanah, 3));
   geoTanah.setAttribute('uv', new THREE.Float32BufferAttribute(uvTanah, 2));
   geoTanah.setIndex(idxTanah);
+  if (typeof geoTanah.translate === 'function') geoTanah.translate(-PUSAT_KEBUN.x, 0, -PUSAT_KEBUN.z);
   if (typeof geoTanah.computeVertexNormals === 'function') geoTanah.computeVertexNormals();
   const meshTanah = new THREE.Mesh(geoTanah,
     new THREE.MeshLambertMaterial({ vertexColors: true }));
   meshTanah.frustumCulled = false;
-  meshTanah.userData.jarakLOD = 340;
+  tandaiLOD(meshTanah, 340);
   grup.add(meshTanah);
 
   // --- InstancedMesh semak per varian ---------------------------------------
@@ -1131,7 +1145,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     if (!daftar.length) continue;
     const m = new THREE.InstancedMesh(geo, matSemak, daftar.length);
     daftar.forEach((d, i) => {
-      bantu.position.set(d.x, d.y, d.z);
+      bantu.position.set(d.x - PUSAT_KEBUN.x, d.y, d.z - PUSAT_KEBUN.z);
       bantu.rotation.set(d.miringX, d.yaw, d.miringZ);
       bantu.scale.set(d.skalaX, d.skalaY, d.skalaZ);
       bantu.updateMatrix();
@@ -1143,7 +1157,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     if (m.instanceMatrix) m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.frustumCulled = false;
-    m.userData.jarakLOD = 340;
+    tandaiLOD(m, 340);
     grup.add(m);
     totalInstance += daftar.length;
     drawCall++;
@@ -1178,9 +1192,9 @@ function buatKebunTeh(THREE, grup, opsi) {
           const ly = diSisi ? (0.64 + acak() * 0.30) * d.skalaY
                             : (0.98 + acak() * 0.09) * d.skalaY;
           bantu.position.set(
-            d.x + lx * cosY + lz * sinY,
+            d.x + lx * cosY + lz * sinY - PUSAT_KEBUN.x,
             d.y + ly,
-            d.z - lx * sinY + lz * cosY);
+            d.z - lx * sinY + lz * cosY - PUSAT_KEBUN.z);
           if (diSisi) {
             bantu.rotation.set((acak() - 0.5) * 0.5,
               d.yaw + (sisi > 0 ? 0 : Math.PI) + (acak() - 0.5) * 0.8,
@@ -1204,7 +1218,7 @@ function buatKebunTeh(THREE, grup, opsi) {
       if (mKartu.instanceMatrix) mKartu.instanceMatrix.needsUpdate = true;
       if (mKartu.instanceColor) mKartu.instanceColor.needsUpdate = true;
       mKartu.frustumCulled = false;
-      mKartu.userData.jarakLOD = 200; // LOD: kartu hanya dekat kamera
+      tandaiLOD(mKartu, 240); // LOD: kartu dekat kamera, tapi tidak hilang di dalam kebun
       grup.add(mKartu);
       drawCall++;
     }
@@ -1270,19 +1284,19 @@ function buatKebunTeh(THREE, grup, opsi) {
     titikPeneduh.forEach(([x, z], i) => {
       const y = tinggiPeta(x, z) - 0.05;
       const s = 0.9 + acak() * 0.45;
-      bantu.position.set(x, y, z);
+      bantu.position.set(x - PUSAT_KEBUN.x, y, z - PUSAT_KEBUN.z);
       bantu.rotation.set(0, acak() * 6.28, 0);
       bantu.scale.set(s, s, s);
       bantu.updateMatrix();
       mBatang.setMatrixAt(i, bantu.matrix);
-      bantu.position.set(x, y + 2.9 * s, z);
+      bantu.position.set(x - PUSAT_KEBUN.x, y + 2.9 * s, z - PUSAT_KEBUN.z);
       bantu.updateMatrix();
       mTajuk.setMatrixAt(i, bantu.matrix);
     });
     for (const m of [mBatang, mTajuk]) {
       if (m.instanceMatrix) m.instanceMatrix.needsUpdate = true;
       m.frustumCulled = false;
-      m.userData.jarakLOD = 340;
+      tandaiLOD(m, 340);
       grup.add(m);
       drawCall++;
     }
@@ -1435,6 +1449,9 @@ function buatKebunTeh(THREE, grup, opsi) {
     geoBoardwalk.setAttribute('color', new THREE.Float32BufferAttribute(kayu.col, 3));
     geoBoardwalk.setAttribute('uv', new THREE.Float32BufferAttribute(kayu.uv, 2));
     geoBoardwalk.setIndex(kayu.idx);
+    if (typeof geoBoardwalk.translate === 'function') {
+      geoBoardwalk.translate(-PUSAT_KEBUN.x, 0, -PUSAT_KEBUN.z);
+    }
     if (typeof geoBoardwalk.computeVertexNormals === 'function') {
       geoBoardwalk.computeVertexNormals();
     }
@@ -1443,7 +1460,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     if (teksturKayu) { matBoardwalk.map = teksturKayu; matBoardwalk.emissiveMap = teksturKayu; }
     const meshBoardwalk = new THREE.Mesh(geoBoardwalk, matBoardwalk);
     meshBoardwalk.frustumCulled = false;
-    meshBoardwalk.userData.jarakLOD = 340;
+    tandaiLOD(meshBoardwalk, 340);
     grup.add(meshBoardwalk);
     drawCall++;
 

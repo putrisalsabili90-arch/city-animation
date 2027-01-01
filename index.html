@@ -2538,14 +2538,14 @@
       // Spawn di samping hidung pesawat di apron bandara (298,-246), hidung
       // menghadap utara ke runway; titik ambang pintu depan (298,-256,6).
       namaAdegan = 'Apron Pesawat Bandara';
-      const px = 298, pz = -246, x = 293.6, z = -258.6;
+      const px = 298, pz = -246, x = 294.6, z = -257.9;
       let y = pijakan(x, z);
       if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
       if (y === null || y === undefined || !Number.isFinite(y)) y = 0.2;
       orang.position.set(x, y, z);
       orang.rotation.y = Math.atan2(px - x, pz - z);
       setModeKamera('orbit', {
-        diPeta: true, jarak: 30, tinggi: 0.20,
+        diPeta: true, jarak: 40, tinggi: 0.26,
         sudut: Math.atan2(x - px, z - pz), instan: true
       });
       pilihGerak('diam');
@@ -3627,7 +3627,9 @@
         controller.masukMobil(dekat, orang);
         if (pengontrolKamera.state.mode !== 'pov1') {
           const kdDekatNaik = dekat.userData && dekat.userData.kendaraan;
-          setModeKamera('ikuti', { diPeta: true, jarak: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? 44 : (kdDekatNaik && kdDekatNaik.jenis === 'pesawat' ? 36 : 10.2), tinggi: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? -0.04 : 0.24 });
+          // Pesawat: jarak 46 + tinggi 0,30 agar seluruh badan termasuk fin
+          // ekor (tinggi 8,4 m) utuh dalam frame landscape.
+          setModeKamera('ikuti', { diPeta: true, jarak: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? 44 : (kdDekatNaik && kdDekatNaik.jenis === 'pesawat' ? 46 : 10.2), tinggi: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? -0.04 : (kdDekatNaik && kdDekatNaik.jenis === 'pesawat' ? 0.30 : 0.24) });
         }
         perbaruiStatusPreview();
         perbaruiUiKolisi();

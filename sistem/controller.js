@@ -848,7 +848,7 @@ function buatControllerKarakter(opsi = {}) {
 
   function cariMobilTerdekat(posisi, daftarMobil, jarakMaks = A.jarakMasukMobil) {
     if (!posisi || !Array.isArray(daftarMobil)) return null;
-    let terbaik = null, jMin = jarakMaks;
+    let terbaik = null, jMin = 1; // skor jarak ternormalisasi terhadap batas tiap kendaraan
     for (let i = 0; i < daftarMobil.length; i++) {
       const m = daftarMobil[i];
       const kd = m && m.userData && m.userData.kendaraan;
@@ -858,7 +858,11 @@ function buatControllerKarakter(opsi = {}) {
         const pk = _posLokalMobil(m, 0, 0, kd.ambangZ);
         d = Math.min(d, Math.hypot(pk.x - posisi.x, pk.z - posisi.z));
       }
-      if (d <= jMin) { jMin = d; terbaik = m; }
+      // Kendaraan besar (pesawat) punya jangkauan boarding sendiri agar E
+      // bekerja dari titik spawn di samping hidungnya.
+      const batasKendaraan = Math.max(jarakMaks, kd.jarakNaik || 0);
+      const skor = d / batasKendaraan;
+      if (d <= batasKendaraan && skor <= jMin) { jMin = skor; terbaik = m; }
     }
     return terbaik;
   }

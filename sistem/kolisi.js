@@ -421,6 +421,14 @@ function kumpulkanKotak3D(konteks = {}) {
 
 function _ambilDimensiOBB(b) {
   const kd = b && b.kendaraan && b.kendaraan.userData && b.kendaraan.userData.kendaraan;
+  if (kd && b.kotakTambahanKendaraan) {
+    // Kotak tambahan (sayap/mesin pesawat) memakai dimensinya sendiri.
+    return {
+      w: b.wAsli || b.w || 1,
+      d: b.dAsli || b.d || 1,
+      rotY: _numKolisi(b.kendaraan.rotation && b.kendaraan.rotation.y, b.rotY || 0)
+    };
+  }
   if (kd) {
     return {
       w: kd.lebar || b.wAsli || b.w || 1.96,
@@ -703,6 +711,27 @@ function sinkronKotakKendaraan(mobil) {
   b.d = wDasar * s + pDasar * c;
   b.rotY = rotY;
   _tandaiBoxDinamisGrid(b);
+  // Kotak tambahan kendaraan besar mengikuti offset lokal + yaw kendaraan.
+  const tambahan = mobil.userData.kolisiTambahan;
+  if (Array.isArray(tambahan)) {
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    for (const kt of tambahan) {
+      const def = kt && kt.defLokal;
+      if (!kt || !def) continue;
+      const lx = def.x || 0, lz = def.z || 0;
+      kt.x = b.x + lx * cosY + lz * sinY;
+      kt.z = b.z - lx * sinY + lz * cosY;
+      kt.yMin = b.yMin + (def.yMin || 0);
+      kt.yMax = b.yMin + (def.yMax || 1);
+      kt.h = kt.yMax - kt.yMin;
+      kt.wAsli = def.w || 1;
+      kt.dAsli = def.d || 1;
+      kt.w = kt.wAsli * c + kt.dAsli * s;
+      kt.d = kt.wAsli * s + kt.dAsli * c;
+      kt.rotY = rotY;
+      _tandaiBoxDinamisGrid(kt);
+    }
+  }
   return b;
 }
 
