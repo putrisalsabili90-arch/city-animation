@@ -2,8 +2,10 @@
 // KEBUN TEH PROCEDURAL (dunia/kebun_teh.js) — kebun teh Peta besar
 // (dunia/alam.js, baris mengikuti kontur lereng) + boardwalk kayu wisata
 // terangkat melintasi hedge. Adegan khusus lama sudah dihapus (redundan).
-// - Semak hedge kontinu: profil meja pangkas RATA lebar, sisi curam turun,
-//   memanjang searah baris dan tumpang tindih antar tanaman (3 varian).
+// - Semak teh SUNGGUHAN per tanaman (3 varian): akar permukaan + root flare
+//   terkubur di gundukan mulsa, batang utama berkayu, 7 cabang primer +
+//   sekunder, mahkota daun solid 7 klaster tumpang tindih rata atas hasil
+//   pangkas. Mahkota antar semak bersentuhan membentuk hedge kontinu.
 // - Daun terbaca: tekstur canvas daun BESAR kontras tinggi (daun ±0,2 m,
 //   terbaca dari kamera 12-16 m) + vertex color hanya gradasi terang
 //   (bawah gelap = bayangan kontak, atas terang + pucuk muda). Vertex
@@ -19,7 +21,7 @@
 const ATURAN_KEBUN_TEH = {
   wilayah: { xMin: -100, xMaks: 30, zMin: 148, zMaks: 238 },
   bedaKontur: 0.62,          // beda ketinggian antar baris kontur (m)
-  jarakTanam: 1.50,          // jarak antar semak sepanjang baris (m)
+  jarakTanam: 1.65,          // jarak antar semak sepanjang baris (m)
   jarakBarisMaks: 2.15,      // baris pengisi paralel bila kontur terlalu renggang
   barisJalanSetiap: 4,       // tiap N baris kontur jadi jalan setapak petak
   varian: 3,
@@ -49,92 +51,226 @@ const _rgbTeh = hex => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (he
 // benar-benar cokelat, bukan strip pucat.
 const _rgbLinearTeh = hex => _rgbTeh(hex).map(v => Math.pow(v, 2.2));
 
-// Geometri satu semak teh terpangkas: cincin profil sepanjang sumbu X
-// (arah baris). Meja pangkas RATA lebar di atas, bahu pendek curam, sisi
-// hampir tegak turun ke pangkal — terbaca sebagai hedge terpangkas,
-// bukan kubah setengah bola.
-function buatGeometriSemakTeh(THREE, benih) {
-  // Profil penampang (z, y): pangkal -> sisi tegak -> bahu -> meja rata
-  const profil = [
-    [-0.50, 0.00], [-0.58, 0.14], [-0.61, 0.34], [-0.59, 0.54],
-    [-0.53, 0.72], [-0.43, 0.85], [-0.30, 0.915], [0.30, 0.915],
-    [0.43, 0.85], [0.53, 0.72], [0.59, 0.54], [0.61, 0.34],
-    [0.58, 0.14], [0.50, 0.00], [0.00, -0.04]
-  ];
-  // UV menurut panjang busur profil (bukan indeks titik) agar daun tidak
-  // meregang jadi garis rumput memanjang di meja atas/sisi hedge.
-  const busurProfil = [0];
-  for (let i = 1; i < profil.length; i++) {
-    busurProfil.push(busurProfil[i - 1] + Math.hypot(
-      profil[i][0] - profil[i - 1][0], profil[i][1] - profil[i - 1][1]));
+// ===========================================================================
+// STRUKTUR SEMAK TEH SUNGGUHAN (bukan cangkang/plate bertekstur):
+// akar permukaan + root flare terkubur -> batang utama berkayu pendek ->
+// 6-8 cabang primer menyebar -> cabang sekunder -> mahkota daun SOLID dari
+// beberapa klaster bola terdisplace noise yang tumpang tindih (atas rata
+// hasil pangkas). Semua digabung satu geometri per varian; tekstur atlas
+// separuh daun (u 0-0,5) separuh kulit kayu (u 0,5-1) agar satu material.
+// Origin lokal = permukaan tanah di pangkal batang; akar/batang bawah
+// menembus ke y negatif (terkubur), mahkota y 0,32-0,97, lebar x +-0,82.
+// ===========================================================================
+function _acakBenihTeh(benih) {
+  let s = (benih * 2654435761) >>> 0 || 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+// Tabung tapered melengkung (batang/cabang/akar) mengikuti kurva kuadratik.
+function _tambahTabungTeh(pos, col, uv, idx, p0, p1, p2, r0, r1, radial, rona, segmen) {
+  const SEGMEN = segmen || 3;
+  const awal = pos.length / 3;
+  for (let i = 0; i <= SEGMEN; i++) {
+    const t = i / SEGMEN;
+    const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    const cx = a * p0[0] + b * p1[0] + c * p2[0];
+    const cy = a * p0[1] + b * p1[1] + c * p2[1];
+    const cz = a * p0[2] + b * p1[2] + c * p2[2];
+    let tx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
+    let ty = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
+    let tz = 2 * (1 - t) * (p1[2] - p0[2]) + 2 * t * (p2[2] - p1[2]);
+    const tm = Math.hypot(tx, ty, tz) || 1;
+    tx /= tm; ty /= tm; tz /= tm;
+    const ref = Math.abs(ty) > 0.85 ? [1, 0, 0] : [0, 1, 0];
+    let nx = ref[1] * tz - ref[2] * ty;
+    let ny = ref[2] * tx - ref[0] * tz;
+    let nz = ref[0] * ty - ref[1] * tx;
+    const nm = Math.hypot(nx, ny, nz) || 1;
+    nx /= nm; ny /= nm; nz /= nm;
+    const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
+    const r = r0 + (r1 - r0) * t;
+    for (let k = 0; k <= radial; k++) {
+      const sudut = k / radial * Math.PI * 2;
+      const ca = Math.cos(sudut), sa = Math.sin(sudut);
+      // Alur kulit kayu: radius beriak mengikuti sudut
+      const riak = 1 + 0.10 * Math.sin(sudut * 5 + rona * 7);
+      pos.push(
+        cx + (nx * ca + bx * sa) * r * riak,
+        cy + (ny * ca + by * sa) * r * riak,
+        cz + (nz * ca + bz * sa) * r * riak);
+      const terang = (0.72 + 0.28 * Math.max(0, ca * 0.4 + sa * 0.6 + 0.4)) *
+        (0.88 + 0.12 * Math.sin(sudut * 5 + rona * 7));
+      col.push(terang, terang * 0.97, terang * 0.92);
+      uv.push(0.5 + (k / radial) * 0.5, t * 1.4 + rona);
+    }
   }
-  const NP = profil.length;
-  const NX = 10;               // segmen sepanjang semak
-  const panjang = 1.90;        // memanjang searah baris, tumpang tindih tetangga
-  const pos = [], col = [], uv = [], idx = [];
-  // Gradasi vertex color mendekati putih (pengali tekstur daun):
-  // bawah gelap untuk bayangan kontak, atas penuh terang.
-  // Sisi/bawah jauh lebih gelap: sela antar baris terbaca bayangan tegas
-  // seperti contoh kebun, permukaan atas tetap terang terkena matahari.
-  const bawah = [0.50, 0.60, 0.50], tengah = [0.78, 0.88, 0.78],
-        atas = [0.88, 0.96, 0.86], pucuk = [0.98, 1.00, 0.84];
-  for (let ix = 0; ix <= NX; ix++) {
-    const fx = ix / NX;
-    const x = (fx - 0.5) * panjang;
-    // Ujung hanya sedikit menyempit: antar semak menyatu seperti hedge kontinu
-    const taper = 0.84 + 0.16 * Math.sin(Math.PI * Math.min(1, Math.max(0, fx * 1.12 - 0.06)));
-    for (let ip = 0; ip < NP; ip++) {
-      let [pz, py] = profil[ip];
-      pz *= taper;
-      py = py > 0 ? py * (0.90 + 0.10 * taper) : py;
-      const n = _noiseTeh(x * 1.1, py * 1.2, pz * 1.1, benih + ip * 0.13);
-      const n2 = _noiseTeh(x * 2.2 + 9, py * 2.0, pz * 2.2, benih * 2.7);
-      const arahZ = pz === 0 ? 0 : Math.sign(pz);
-      let z = pz + arahZ * (n * 0.020 + n2 * 0.006) * (py > 0.05 ? 1 : 0.3);
-      let y = py + (py > 0.6 ? n * 0.009 : n * 0.007);
-      // Meja pangkas rata: permukaan atas dikunci nyaris datar, riak daun kecil
-      if (py >= 0.90) y = 0.915 + n2 * 0.004;
-      else if (y > 0.84) y = 0.84 + (y - 0.84) * 0.55;
-      pos.push(x + n2 * 0.010, y, z);
-      // UV rapat: tekstur 256px membentang ±1,7 m -> daun 26px ≈ 0,17 m,
-      // terbaca dari kamera 12-16 m (sebelumnya daun hanya ±0,025 m).
-      // 1 tile tekstur = 1,2 m di kedua sumbu: daun 16-24 px -> 0,08-0,11 m
-      uv.push((x + panjang / 2) / 1.2, busurProfil[ip] / 1.2);
-      const tY = Math.min(1, Math.max(0, y / 0.92));
+  for (let i = 0; i < SEGMEN; i++) {
+    for (let k = 0; k < radial; k++) {
+      const a = awal + i * (radial + 1) + k, b = a + 1;
+      const c = a + radial + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  // Tutup ujung tabung (kipas) agar tidak bolong bila terlihat
+  const pusat = pos.length / 3;
+  pos.push(p2[0], p2[1], p2[2]);
+  col.push(0.8, 0.78, 0.74);
+  uv.push(0.75, 1.4 + rona);
+  const ringAkhir = awal + SEGMEN * (radial + 1);
+  for (let k = 0; k < radial; k++) idx.push(pusat, ringAkhir + k + 1, ringAkhir + k);
+}
+
+// Klaster daun solid: bola terdisplace noise, atas diratakan lembut
+// (pangkasan), gradasi warna bawah teduh -> atas terang + pucuk.
+function _tambahKlasterDaunTeh(pos, col, uv, idx, pusat, jari, benih) {
+  const LON = 8, LAT = 5;
+  const awal = pos.length / 3;
+  const bawah = [0.40, 0.50, 0.40], tengah = [0.72, 0.84, 0.70],
+        atas = [0.90, 0.97, 0.88], pucuk = [0.99, 1.0, 0.85];
+  for (let j = 0; j <= LAT; j++) {
+    const phi = j / LAT * Math.PI;           // 0 kutub atas .. PI kutub bawah
+    for (let i = 0; i <= LON; i++) {
+      const theta = i / LON * Math.PI * 2;
+      const dx = Math.sin(phi) * Math.cos(theta);
+      const dy = Math.cos(phi);
+      const dz = Math.sin(phi) * Math.sin(theta);
+      const n = _noiseTeh(dx * 1.8 + pusat[0] * 2, dy * 1.8, dz * 1.8 + pusat[2] * 2, benih);
+      const r = 1 + n * 0.085;
+      let x = pusat[0] + dx * jari[0] * r;
+      let y = pusat[1] + dy * jari[1] * r;
+      let z = pusat[2] + dz * jari[2] * r;
+      if (y > 0.90) y = 0.90 + (y - 0.90) * 0.38;   // meja pangkas rata lembut
+      pos.push(x, y, z);
+      const tY = Math.min(1, Math.max(0, (y - 0.30) / 0.66));
       let c = tY < 0.5
         ? _campurWarnaTeh(bawah, tengah, tY / 0.5)
         : _campurWarnaTeh(tengah, atas, (tY - 0.5) / 0.5);
-      if (y > 0.80 && n > 0.35) c = _campurWarnaTeh(c, pucuk, 0.6); // pucuk muda
-      const redup = 0.92 + 0.08 * (n * 0.5 + 0.5);
+      if (y > 0.80 && n > 0.30) c = _campurWarnaTeh(c, pucuk, 0.55);
+      const redup = 0.90 + 0.10 * (n * 0.5 + 0.5);
       col.push(c[0] * redup, c[1] * redup, c[2] * redup);
+      uv.push((i / LON) * 0.5, (j / LAT) * 1.25);
     }
   }
-  for (let ix = 0; ix < NX; ix++) {
-    for (let ip = 0; ip < NP; ip++) {
-      const a = ix * NP + ip, b = ix * NP + (ip + 1) % NP;
-      const c = (ix + 1) * NP + ip, d = (ix + 1) * NP + (ip + 1) % NP;
+  for (let j = 0; j < LAT; j++) {
+    for (let i = 0; i < LON; i++) {
+      const a = awal + j * (LON + 1) + i, b = a + 1;
+      const c = a + LON + 1, d = c + 1;
       idx.push(a, b, c, b, d, c);
     }
   }
-  // Tutup kedua ujung dengan kipas ke titik tengah ujung
-  for (const sisi of [0, 1]) {
-    const cx = (sisi ? 1 : -1) * (panjang / 2 - 0.07); // ujung membulat, bukan duri
-    const pusat = pos.length / 3;
-    pos.push(cx, 0.45, 0);
-    uv.push(sisi * panjang / 1.2, 1.1);
-    col.push(tengah[0], tengah[1], tengah[2]);
-    const awal = sisi ? NX * NP : 0;
-    for (let ip = 0; ip < NP; ip++) {
-      const a = awal + ip, b = awal + (ip + 1) % NP;
-      if (sisi) idx.push(pusat, b, a); else idx.push(pusat, a, b);
+}
+
+function buatGeometriSemakTeh(THREE, benih) {
+  const acak = _acakBenihTeh(benih + 11);
+  const pos = [], col = [], uv = [], idx = [];
+  const miringX = (acak() - 0.5) * 0.10, miringZ = (acak() - 0.5) * 0.10;
+  const pangkal = [0, -0.22, 0];
+  const leher = [miringX * 0.4, 0.10, miringZ * 0.4];
+  const garpu = [miringX, 0.34, miringZ];
+
+  // Root flare: lathe melebar dari batang masuk ke tanah
+  {
+    const profilAkar = [[-0.24, 0.085], [-0.14, 0.150], [-0.05, 0.185],
+                        [0.03, 0.150], [0.10, 0.098]];
+    const RADIAL = 8, awal = pos.length / 3;
+    profilAkar.forEach(([y, r], j) => {
+      for (let k = 0; k <= RADIAL; k++) {
+        const sudut = k / RADIAL * Math.PI * 2;
+        const lobus = 1 + 0.16 * Math.sin(sudut * 5 + benih);
+        pos.push(Math.cos(sudut) * r * lobus, y, Math.sin(sudut) * r * lobus);
+        const terang = 0.66 + 0.30 * Math.max(0, Math.cos(sudut - 0.7));
+        col.push(terang, terang * 0.96, terang * 0.90);
+        uv.push(0.5 + (k / RADIAL) * 0.5, j * 0.22);
+      }
+    });
+    for (let j = 0; j < profilAkar.length - 1; j++) {
+      for (let k = 0; k < RADIAL; k++) {
+        const a = awal + j * (RADIAL + 1) + k, b = a + 1;
+        const c = a + RADIAL + 1, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
     }
   }
+  // Akar permukaan menjalar dari flare lalu terkubur masuk mulsa
+  const jumlahAkar = 6;
+  for (let i = 0; i < jumlahAkar; i++) {
+    const sudut = i / jumlahAkar * Math.PI * 2 + acak() * 0.7;
+    const dx = Math.cos(sudut), dz = Math.sin(sudut);
+    const jangkau = 0.42 + acak() * 0.20;
+    _tambahTabungTeh(pos, col, uv, idx,
+      [dx * 0.07, 0.045, dz * 0.07],
+      [dx * jangkau * 0.55, 0.055, dz * jangkau * 0.55],
+      [dx * jangkau, -0.13, dz * jangkau],
+      0.042, 0.010, 3, acak());
+  }
+  // Batang utama pendek berkayu, terkubur di bawah, bercabang di garpu
+  _tambahTabungTeh(pos, col, uv, idx, pangkal, leher, garpu, 0.088, 0.052, 7, acak());
+
+  // Mahkota: klaster solid tumpang tindih membentuk semak membulat rata atas
+  const klaster = [
+    [[0, 0.67, 0], [0.60, 0.31, 0.45]],
+    [[-0.47, 0.62, 0.07], [0.40, 0.27, 0.37]],
+    [[0.47, 0.63, -0.07], [0.40, 0.27, 0.37]],
+    [[-0.16, 0.60, 0.33], [0.44, 0.26, 0.29]],
+    [[0.18, 0.61, -0.33], [0.44, 0.26, 0.29]],
+    [[-0.27, 0.81, -0.09], [0.38, 0.20, 0.33]],
+    [[0.29, 0.82, 0.10], [0.38, 0.20, 0.33]],
+  ].map(([p, r]) => [
+    [p[0] + (acak() - 0.5) * 0.07, p[1] + (acak() - 0.5) * 0.04, p[2] + (acak() - 0.5) * 0.07],
+    [r[0] * (0.94 + acak() * 0.12), r[1], r[2] * (0.94 + acak() * 0.12)]
+  ]);
+
+  // Cabang primer dari garpu menyebar ke tiap klaster + sekunder ke sisinya
+  let cabangPrimer = 0, cabangSekunder = 0;
+  klaster.forEach(([p], i) => {
+    const asal = [garpu[0] * 0.7, 0.26 + acak() * 0.12, garpu[2] * 0.7];
+    const tujuan = [p[0] * 0.82, p[1] - 0.10, p[2] * 0.82];
+    const kontrol = [
+      asal[0] + (tujuan[0] - asal[0]) * 0.45,
+      asal[1] + (tujuan[1] - asal[1]) * 0.30,
+      asal[2] + (tujuan[2] - asal[2]) * 0.45
+    ];
+    _tambahTabungTeh(pos, col, uv, idx, asal, kontrol, tujuan, 0.034, 0.016, 4, acak(), 2);
+    cabangPrimer++;
+    for (let s = 0; s < 1; s++) {
+      const tAwal = 0.55 + s * 0.22;
+      const dari = [
+        kontrol[0] + (tujuan[0] - kontrol[0]) * tAwal,
+        kontrol[1] + (tujuan[1] - kontrol[1]) * tAwal,
+        kontrol[2] + (tujuan[2] - kontrol[2]) * tAwal
+      ];
+      const sudut = acak() * Math.PI * 2;
+      const ke = [
+        tujuan[0] + Math.cos(sudut) * 0.20,
+        tujuan[1] + 0.10 + acak() * 0.08,
+        tujuan[2] + Math.sin(sudut) * 0.16
+      ];
+      _tambahTabungTeh(pos, col, uv, idx, dari,
+        [(dari[0] + ke[0]) / 2, (dari[1] + ke[1]) / 2 - 0.02, (dari[2] + ke[2]) / 2],
+        ke, 0.013, 0.006, 3, acak(), 2);
+      cabangSekunder++;
+    }
+  });
+  // Klaster daun solid di atas rangka cabang
+  klaster.forEach(([p, r], i) => _tambahKlasterDaunTeh(pos, col, uv, idx, p, r, benih + i * 3.7));
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   if (typeof geo.computeVertexNormals === 'function') geo.computeVertexNormals();
+  let yMin = Infinity, yMaks = -Infinity, xMaks = 0, zMaks = 0;
+  for (let i = 0; i < pos.length; i += 3) {
+    yMin = Math.min(yMin, pos[i + 1]);
+    yMaks = Math.max(yMaks, pos[i + 1]);
+    xMaks = Math.max(xMaks, Math.abs(pos[i]));
+    zMaks = Math.max(zMaks, Math.abs(pos[i + 2]));
+  }
+  geo.userData = {
+    cabangPrimer, cabangSekunder, akar: jumlahAkar, klaster: klaster.length,
+    yMin, yMaks, xMaks, zMaks, segitiga: idx.length / 3
+  };
   return geo;
 }
 
@@ -242,7 +378,7 @@ function _teksturDaunTeh(THREE) {
   try {
     if (typeof document === 'undefined' || typeof THREE.CanvasTexture !== 'function') return null;
     const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 256;
+    cv.width = 512; cv.height = 256; // atlas: kiri daun, kanan kulit kayu
     const ctx = cv.getContext && cv.getContext('2d');
     if (!ctx || typeof ctx.ellipse !== 'function' || typeof ctx.save !== 'function' ||
         typeof ctx.translate !== 'function' || typeof ctx.rotate !== 'function' ||
@@ -295,6 +431,35 @@ function _teksturDaunTeh(THREE) {
         _gambarRumpunTeh(ctx, skala, () => goyang);
       });
     }
+
+    // Separuh kanan atlas: kulit kayu batang teh cokelat abu beralur tegak
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(256, 0, 256, 256);
+    ctx.clip();
+    ctx.fillStyle = '#6d5942';
+    ctx.fillRect(256, 0, 256, 256);
+    for (let i = 0; i < 90; i++) {
+      const x = 256 + acak() * 256;
+      const lebar = 2 + acak() * 7;
+      ctx.fillStyle = acak() > 0.55 ? 'rgba(62,46,30,0.55)' : 'rgba(150,126,96,0.45)';
+      for (const ox of [0, -256, 256]) {
+        ctx.beginPath();
+        ctx.moveTo(x + ox, -6);
+        ctx.quadraticCurveTo(x + ox + (acak() - 0.5) * 14, 128, x + ox + (acak() - 0.5) * 10, 262);
+        ctx.lineWidth = lebar;
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.stroke();
+      }
+    }
+    for (let i = 0; i < 46; i++) { // bercak abu/lumut tipis
+      ctx.fillStyle = acak() > 0.5 ? 'rgba(128,120,108,0.28)' : 'rgba(96,110,70,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(256 + acak() * 256, acak() * 256, 6 + acak() * 16, 3 + acak() * 8,
+        acak() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
     const tex = new THREE.CanvasTexture(cv);
     if (THREE.RepeatWrapping !== undefined) {
       tex.wrapS = THREE.RepeatWrapping;
@@ -838,8 +1003,8 @@ function buatKebunTeh(THREE, grup, opsi) {
         tambahRibbon(segmen, 1.65, 0.045, 0.065, 0xc7a56e, 0.20);  // jalan tanah terang
       } else {
         tambahRibbon(segmen, 2.90, 0.015, 0.025, 0x35602f, 0.22);  // sela baris: bayangan hijau gelap, bukan hitam
-        tambahRibbon(segmen, 1.90, 0.030, 0.175, 0x4c3620, 0.30);  // guludan cokelat
-        tambahRibbon(segmen, 1.70, 0.150, 0.190, 0x1e3a1a, 0.15);  // bayangan kontak
+        tambahRibbon(segmen, 1.90, 0.020, 0.075, 0x4c3620, 0.30);  // guludan cokelat rendah: batang/akar tetap terlihat
+        tambahRibbon(segmen, 1.50, 0.055, 0.080, 0x1e3a1a, 0.15);  // bayangan kontak di kaki semak
       }
     }
   }
@@ -889,6 +1054,48 @@ function buatKebunTeh(THREE, grup, opsi) {
       }
     }
   }
+
+  // Gundukan tanah/mulsa di kaki tiap semak (merged ke mesh tanah):
+  // pangkal batang dan akar permukaan duduk di gundukan, tidak melayang.
+  {
+    const SEGMEN_G = 10;
+    const warnaMulsa = _rgbLinearTeh(0x503a24);
+    const warnaSerasah = _rgbLinearTeh(0x5c4a26);
+    for (const daftar of perVarian) {
+      for (const d of daftar) {
+        const cosY = Math.cos(d.yaw), sinY = Math.sin(d.yaw);
+        const cincin = [[0.16, 0.105], [0.38, 0.075], [0.62, -0.035]];
+        const awalG = posTanah.length / 3;
+        // Pusat gundukan di pangkal batang
+        posTanah.push(d.x, d.y + 0.115, d.z);
+        colTanah.push(warnaMulsa[0], warnaMulsa[1], warnaMulsa[2]);
+        uvTanah.push(0.5, 0.5);
+        for (const [r, dy] of cincin) {
+          for (let k = 0; k <= SEGMEN_G; k++) {
+            const sudut = k / SEGMEN_G * Math.PI * 2;
+            const riak = 1 + 0.13 * _noiseTeh(Math.cos(sudut) * 2 + d.x, 0, Math.sin(sudut) * 2 + d.z, 9);
+            const lx = Math.cos(sudut) * r * riak * d.skalaX;
+            const lz = Math.sin(sudut) * r * riak * d.skalaZ;
+            posTanah.push(d.x + lx * cosY + lz * sinY, d.y + dy, d.z - lx * sinY + lz * cosY);
+            const c = (k % 3 === 0) ? warnaSerasah : warnaMulsa;
+            const n = 0.85 + 0.3 * Math.abs(_noiseTeh(d.x + k, 0, d.z, 4));
+            colTanah.push(c[0] * n, c[1] * n, c[2] * n);
+            uvTanah.push(k / SEGMEN_G, r);
+          }
+        }
+        for (let k = 0; k < SEGMEN_G; k++) {
+          idxTanah.push(awalG, awalG + 1 + k + 1, awalG + 1 + k);
+        }
+        for (let j = 0; j < cincin.length - 1; j++) {
+          const r0 = awalG + 1 + j * (SEGMEN_G + 1);
+          const r1 = r0 + SEGMEN_G + 1;
+          for (let k = 0; k < SEGMEN_G; k++) {
+            idxTanah.push(r0 + k, r1 + k + 1, r1 + k, r0 + k, r0 + k + 1, r1 + k + 1);
+          }
+        }
+      }
+    }
+  }
   const geoTanah = new THREE.BufferGeometry();
   geoTanah.setAttribute('position', new THREE.Float32BufferAttribute(posTanah, 3));
   geoTanah.setAttribute('color', new THREE.Float32BufferAttribute(colTanah, 3));
@@ -903,7 +1110,7 @@ function buatKebunTeh(THREE, grup, opsi) {
 
   // --- InstancedMesh semak per varian ---------------------------------------
   const tekstur = _teksturDaunTeh(THREE);
-  const matSemak = new THREE.MeshLambertMaterial({ color: 0xe6f2de, vertexColors: true, emissive: 0x2e4c27, emissiveIntensity: 0.70 });
+  const matSemak = new THREE.MeshLambertMaterial({ color: 0xe6f2de, vertexColors: true, emissive: 0x3d4a34, emissiveIntensity: 0.75 });
   if (tekstur) { matSemak.map = tekstur; matSemak.emissiveMap = tekstur; }
   const bantu = new THREE.Object3D();
   if (bantu.rotation) bantu.rotation.order = 'YXZ';
@@ -936,14 +1143,14 @@ function buatKebunTeh(THREE, grup, opsi) {
   }
 
   // Lapisan kartu daun nyata di permukaan atas + sisi hedge: siluet organik
-  // berbulu daun. Satu InstancedMesh, 7 kartu per semak.
+  // berbulu daun. Satu InstancedMesh, 14 kartu per semak (rapat di atas).
   let jumlahKartuDaun = 0;
   {
     const teksturKartu = _teksturKartuDaunTeh(THREE);
     const semuaSemak = perVarian[0].concat(perVarian[1], perVarian[2]);
     if (teksturKartu && semuaSemak.length && typeof THREE.PlaneGeometry === 'function') {
-      const KARTU_PER_SEMAK = 7;
-      const geoKartu = new THREE.PlaneGeometry(0.36, 0.28);
+      const KARTU_PER_SEMAK = 14;
+      const geoKartu = new THREE.PlaneGeometry(0.32, 0.25);
       const matKartu = new THREE.MeshLambertMaterial({
         color: 0xe6f2de,
         map: teksturKartu, emissiveMap: teksturKartu,
@@ -956,13 +1163,13 @@ function buatKebunTeh(THREE, grup, opsi) {
       for (const d of semuaSemak) {
         const cosY = Math.cos(d.yaw), sinY = Math.sin(d.yaw);
         for (let k = 0; k < KARTU_PER_SEMAK; k++) {
-          const diSisi = k >= 5;
-          const sisi = k === 5 ? -1 : 1;
-          const lx = (acak() - 0.5) * 1.5 * d.skalaX;
-          const lz = diSisi ? sisi * 0.58 * d.skalaZ
-                            : (acak() - 0.5) * 0.72 * d.skalaZ;
-          const ly = diSisi ? (0.42 + acak() * 0.30) * d.skalaY
-                            : 0.90 * d.skalaY;
+          const diSisi = k >= 9;
+          const sisi = k % 2 === 0 ? -1 : 1;
+          const lx = (acak() - 0.5) * (diSisi ? 1.35 : 1.45) * d.skalaX;
+          const lz = diSisi ? sisi * 0.54 * d.skalaZ
+                            : (acak() - 0.5) * 0.80 * d.skalaZ;
+          const ly = diSisi ? (0.48 + acak() * 0.34) * d.skalaY
+                            : (0.88 + acak() * 0.08) * d.skalaY;
           bantu.position.set(
             d.x + lx * cosY + lz * sinY,
             d.y + ly,
@@ -1039,7 +1246,7 @@ function buatKebunTeh(THREE, grup, opsi) {
         const c = _campurWarnaTeh(gelapT, terangT,
           Math.min(1, Math.max(0, (oy + vy) / 2.2 * 0.5 + 0.5)));
         colC.push(c[0], c[1], c[2]);
-        uvC.push(bu ? bu.getX(i) * 2.2 : 0, bu ? bu.getY(i) * 2.2 : 0);
+        uvC.push(bu ? ((bu.getX(i) * 2.2) % 1) * 0.5 : 0, bu ? bu.getY(i) * 2.2 : 0); // separuh daun atlas
       }
       const bi = bola.index ? bola.index.array : null;
       if (bi) for (let i = 0; i < bi.length; i++) idxC.push(awalV + bi[i]);
@@ -1300,6 +1507,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     instance: totalInstance,
     pucuk: 0, // pucuk dari tekstur, tanpa klaster kerucut
     kartuDaun: jumlahKartuDaun,
+    strukturSemak: geoVarian.map(g => g.userData),
     baris: barisTanam.length,
     segmen: barisTanam.reduce((n, b) => n + b.segmen.length, 0),
     tiang: jumlahTiang,
