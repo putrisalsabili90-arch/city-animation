@@ -120,14 +120,18 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
     return mesh;
   };
 
-  // ---- Fuselage panjang-ramping proporsi AW139: hidung landai meruncing ----
+  // ---- Fuselage panjang-ramping proporsi AW139 ----
+  // Hidung menyempit DAN merendah ke depan: dek hidung di bawah tepi bawah
+  // windshield, sehingga kaca depan besar terbaca dari depan (bukan celah
+  // di atas bola hidung). Penampang depan ramping, bukan lingkaran penuh.
   loft([
-    { z: 3.02, rx: 0.03, ryT: 0.06, ryB: 0.08, cy: 1.30 },
-    { z: 2.88, rx: 0.24, ryT: 0.20, ryB: 0.26, cy: 1.31 },
-    { z: 2.60, rx: 0.44, ryT: 0.36, ryB: 0.42, cy: 1.34 },
-    { z: 2.22, rx: 0.62, ryT: 0.50, ryB: 0.52, cy: 1.38 },
-    { z: 1.78, rx: 0.76, ryT: 0.60, ryB: 0.58, cy: 1.42 },
-    { z: 1.25, rx: 0.84, ryT: 0.66, ryB: 0.62, cy: 1.45 },
+    { z: 3.02, rx: 0.03, ryT: 0.05, ryB: 0.07, cy: 1.22 },
+    { z: 2.88, rx: 0.20, ryT: 0.12, ryB: 0.24, cy: 1.23 },
+    { z: 2.60, rx: 0.38, ryT: 0.18, ryB: 0.40, cy: 1.26 },
+    { z: 2.22, rx: 0.58, ryT: 0.30, ryB: 0.50, cy: 1.32 },
+    { z: 1.95, rx: 0.68, ryT: 0.38, ryB: 0.55, cy: 1.37 },
+    { z: 1.62, rx: 0.77, ryT: 0.52, ryB: 0.59, cy: 1.42 },
+    { z: 1.20, rx: 0.84, ryT: 0.65, ryB: 0.62, cy: 1.45 },
     { z: 0.55, rx: 0.87, ryT: 0.68, ryB: 0.63, cy: 1.46 },
     { z: -0.25, rx: 0.87, ryT: 0.68, ryB: 0.63, cy: 1.46 },
     { z: -1.05, rx: 0.84, ryT: 0.65, ryB: 0.60, cy: 1.47 },
@@ -135,12 +139,14 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
     { z: -2.32, rx: 0.68, ryT: 0.53, ryB: 0.48, cy: 1.52 },
     { z: -2.82, rx: 0.55, ryT: 0.44, ryB: 0.40, cy: 1.55 }
   ], bahanBadan, 32, 0.74);
-  // Panel dagu gelap di bawah hidung seperti referensi.
+  // Panel bawah gelap kecil rata permukaan di bawah hidung seperti referensi
+  // (area hitam ramping di bawah windshield, bukan dagu/jenggot terpisah):
+  // lebih sempit dari badan dan dasarnya sejajar perut fuselage.
   loft([
-    { z: 2.82, rx: 0.22, ryT: 0.06, ryB: 0.24, cy: 1.12 },
-    { z: 2.48, rx: 0.42, ryT: 0.07, ryB: 0.40, cy: 1.11 },
-    { z: 2.05, rx: 0.58, ryT: 0.07, ryB: 0.46, cy: 1.12 },
-    { z: 1.68, rx: 0.66, ryT: 0.06, ryB: 0.42, cy: 1.15 }
+    { z: 2.78, rx: 0.15, ryT: 0.03, ryB: 0.13, cy: 1.12 },
+    { z: 2.45, rx: 0.30, ryT: 0.03, ryB: 0.23, cy: 1.08 },
+    { z: 2.10, rx: 0.42, ryT: 0.03, ryB: 0.27, cy: 1.07 },
+    { z: 1.82, rx: 0.50, ryT: 0.03, ryB: 0.27, cy: 1.09 }
   ], bahanGelap, 24, 0.78);
 
   // ---- Interior samar di balik kaca: dasbor, jok pilot, konsol, jok kabin ----
@@ -150,32 +156,38 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
   balok(g, 1.05, 0.50, 0.16, bahanJok, 0, 1.06, -1.05, { x: 0.10 });
   balok(g, 0.30, 0.40, 1.30, bahanInterior, 0, 0.92, 0.85);
 
-  // ---- Windshield DUA panel miring terpisah: pilar tengah + pilar A badan ----
-  const titikKacaDepan = (u, v) => {
-    const a = u * 1.15;
-    return V3(
-      Math.sin(a) * 0.80,
-      1.42 + v * 0.66 - u * u * 0.05,
-      2.60 - v * 0.58 - (1 - Math.cos(a)) * 0.62
-    );
-  };
+  // ---- Windshield DUA panel BESAR miring membungkus, terbaca dari depan ----
+  // u: 0 = pilar tengah, 1 = pilar A; v: 0 = tepi bawah, 1 = tepi atas.
+  // Tepi bawah jelas di atas dek hidung, panel lebar sampai sisi kabin,
+  // pilar A merah memisahkan dari jendela pilot samping.
+  const titikKacaDepan = (s, u, v) => V3(
+    s * (0.045 + u * 0.675),
+    1.50 - u * 0.08 + v * 0.64,
+    2.52 - v * 0.60 - u * 0.48 + Math.sin(u * Math.PI) * 0.055
+  );
   for (const s of [-1, 1]) {
-    // Panel kaca hanya u 0.08..0.78: celah pilar tengah dan pilar A badan.
-    bidangLengkung(titikKacaDepan, 10, 7, bahanKaca, g, s > 0 ? 0.08 : -0.78, s > 0 ? 0.78 : -0.08);
-    // Bingkai tipis tepi dalam/luar panel.
-    jalurTabung(g, [0, 0.33, 0.66, 1].map(v => titikKacaDepan(s * 0.08, v)), 0.020, bahanGelap, 6);
-    jalurTabung(g, [0, 0.33, 0.66, 1].map(v => titikKacaDepan(s * 0.78, v)), 0.020, bahanGelap, 6);
-    // Pilar A warna badan cukup lebar di celah u 0.78..1.0.
-    jalurTabung(g, [0, 0.33, 0.66, 1].map(v => titikKacaDepan(s * 0.90, v)), 0.058, bahanBadan, 8);
-    // Bingkai atas/bawah tipis per panel.
+    bidangLengkung((u, v) => titikKacaDepan(s, u, v), 10, 7, bahanKaca, g, 0, 1);
+    // Bingkai gelap tepi bawah/atas panel.
     for (const v of [0, 1]) {
-      jalurTabung(g, [0.08, 0.43, 0.78].map(u => titikKacaDepan(s * u, v)), 0.020, bahanGelap, 6);
+      jalurTabung(g, [0, 0.5, 1].map(u => titikKacaDepan(s, u, v)), 0.022, bahanGelap, 6);
     }
+    // Pilar A warna badan tebal di tepi luar, menyambung ke pipi kabin.
+    jalurTabung(g, [0, 0.33, 0.66, 1].map(v => titikKacaDepan(s, 1, v)), 0.072, bahanBadan, 10);
+    silinderAntar(g, titikKacaDepan(s, 1, 0), V3(s * 0.80, 1.34, 1.62), 0.062, 0.055, bahanBadan, 8);
     // Wiper ramping di tiap panel.
-    silinderAntar(g, titikKacaDepan(s * 0.42, 0.03), titikKacaDepan(s * 0.28, 0.52), 0.011, 0.011, bahanHitam, 6);
+    silinderAntar(g, titikKacaDepan(s, 0.58, 0.03), titikKacaDepan(s, 0.40, 0.55), 0.011, 0.011, bahanHitam, 6);
   }
-  // Pilar tengah warna badan.
-  jalurTabung(g, [0, 0.33, 0.66, 1].map(v => titikKacaDepan(0, v)), 0.040, bahanBadan, 8);
+  // Pilar tengah ramping warna badan.
+  jalurTabung(g, [0, 0.33, 0.66, 1].map(v => {
+    const p = titikKacaDepan(1, 0, v);
+    return V3(0, p.y, p.z);
+  }), 0.042, bahanBadan, 8);
+  // Panel brow merah menutup celah tepi atas windshield ke atap kabin.
+  bidangLengkung((u, v) => V3(
+    u * 0.72,
+    2.14 - Math.abs(u) * 0.08 - v * 0.10,
+    1.92 - Math.abs(u) * 0.48 - v * 0.38
+  ), 12, 3, bahanBadan, g, -1, 1);
 
   // ---- Jendela samping terpisah: pilot + 3 kabin, pilar badan di antaranya ----
   // Panel persegi membulat diekstrusi tipis; bingkai gelap sedikit lebih besar.
@@ -210,36 +222,41 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
     jendelaSisi(s, 0.30, 1.77, 0.52, 0.56, 0.872);
     jendelaSisi(s, -0.50, 1.77, 0.52, 0.56, 0.862);
     jendelaSisi(s, -1.28, 1.76, 0.46, 0.54, 0.822);
-    // Garis pintu tipis mengikuti kontur sisi (x berubah menurut tinggi).
+    // Garis pintu tipis mengikuti kontur kabin: x mengikuti permukaan badan
+    // menurut tinggi, tepi bawah berhenti di atas garis perut (y=1.04).
     const garisPintu = (zDepan, zBelakang, xBawah, xTengah, xAtas) => {
       jalurTabung(g, [
-        V3(s * xBawah, 0.88, zDepan), V3(s * xTengah, 1.50, zDepan),
-        V3(s * xAtas, 2.06, zDepan - 0.08), V3(s * xAtas, 2.06, zBelakang + 0.08),
-        V3(s * xBawah, 0.88, zBelakang), V3(s * xBawah, 0.88, zDepan)
+        V3(s * xBawah, 1.04, zDepan), V3(s * xTengah, 1.52, zDepan),
+        V3(s * xAtas, 1.98, zDepan - 0.06), V3(s * xAtas, 1.98, zBelakang + 0.06),
+        V3(s * xTengah, 1.52, zBelakang), V3(s * xBawah, 1.04, zBelakang),
+        V3(s * xBawah, 1.04, zDepan)
       ], 0.011, bahanGelap, 6);
     };
-    garisPintu(1.66, 0.70, 0.815, 0.865, 0.78);
-    garisPintu(0.62, -1.62, 0.835, 0.885, 0.79);
-    // Rel pintu geser halus + pegangan ramping.
-    silinderAntar(g, V3(s * 0.865, 1.38, -1.60), V3(s * 0.72, 1.42, -2.35), 0.014, 0.014, bahanLogam, 6);
-    balok(g, 0.04, 0.035, 0.20, bahanLogam, s * 0.885, 1.32, 1.42);
-    balok(g, 0.04, 0.035, 0.20, bahanLogam, s * 0.895, 1.32, 0.42);
-    // Step kabin di bawah pintu.
-    balok(g, 0.26, 0.04, 0.44, bahanGelap, s * 0.96, 0.62, 0.55);
+    garisPintu(1.66, 0.70, 0.76, 0.87, 0.79);
+    garisPintu(0.62, -1.62, 0.78, 0.885, 0.80);
+    // Rel pintu geser halus menempel sisi + pegangan ramping.
+    silinderAntar(g, V3(s * 0.81, 1.38, -1.60), V3(s * 0.68, 1.44, -2.35), 0.014, 0.014, bahanLogam, 6);
+    balok(g, 0.04, 0.035, 0.20, bahanLogam, s * 0.87, 1.32, 1.42);
+    balok(g, 0.04, 0.035, 0.20, bahanLogam, s * 0.88, 1.32, 0.42);
+    // Step kabin rapat menempel badan dengan dua penyangga jelas.
+    balok(g, 0.24, 0.04, 0.44, bahanGelap, s * 0.90, 0.76, 0.55);
+    silinderAntar(g, V3(s * 0.68, 0.95, 0.40), V3(s * 0.84, 0.78, 0.40), 0.022, 0.022, bahanGelap, 8);
+    silinderAntar(g, V3(s * 0.68, 0.95, 0.70), V3(s * 0.84, 0.78, 0.70), 0.022, 0.022, bahanGelap, 8);
   }
 
   // ---- Stripe putih diagonal kontinu badan belakang -> awal boom ----
   // Stasiun mengikuti profil fuselage/boom +0,015 agar menyatu permukaan;
   // miring negatif: bagian atas stripe lebih ke ekor, bawah lebih ke depan.
+  // Stripe diagonal sempit wajar mengikuti sisi badan/boom, tidak menutupi
+  // atap kabin belakang: lebar total ±0,55 termasuk kemiringan.
   loft([
-    { z: -1.92, rx: 0.755, ryT: 0.590, ryB: 0.540, cy: 1.497, miring: -0.42 },
-    { z: -2.32, rx: 0.695, ryT: 0.545, ryB: 0.495, cy: 1.52, miring: -0.42 },
-    { z: -2.72, rx: 0.585, ryT: 0.475, ryB: 0.430, cy: 1.545, miring: -0.42 },
-    { z: -3.08, rx: 0.475, ryT: 0.415, ryB: 0.380, cy: 1.575, miring: -0.42 }
+    { z: -2.02, rx: 0.740, ryT: 0.580, ryB: 0.530, cy: 1.505, miring: -0.28 },
+    { z: -2.28, rx: 0.700, ryT: 0.550, ryB: 0.500, cy: 1.52, miring: -0.28 },
+    { z: -2.54, rx: 0.635, ryT: 0.505, ryB: 0.460, cy: 1.535, miring: -0.28 }
   ], bahanPutih, 28, 0.78);
   loft([
-    { z: -3.14, rx: 0.460, ryT: 0.400, ryB: 0.365, cy: 1.58, miring: -0.42 },
-    { z: -3.30, rx: 0.420, ryT: 0.372, ryB: 0.340, cy: 1.59, miring: -0.42 }
+    { z: -2.60, rx: 0.500, ryT: 0.460, ryB: 0.430, cy: 1.565, miring: -0.28 },
+    { z: -2.72, rx: 0.470, ryT: 0.440, ryB: 0.410, cy: 1.575, miring: -0.28 }
   ], bahanGelap, 28, 0.78);
 
   // ---- Dek mesin bervolume memanjang: intake, exhaust jelas ----
@@ -256,11 +273,13 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
     const scoop = bola(g, 0.25, bahanBadan, s * 0.50, 2.28, 0.52, V3(0.74, 0.85, 1.55));
     scoop.rotation.x = 0.12;
     bola(g, 0.155, bahanHitam, s * 0.54, 2.30, 0.80, V3(0.78, 0.90, 0.42)); // mulut intake
-    // Exhaust besar miring ke belakang-samping, mulut gelap berbingkai logam.
-    silinderAntar(g, V3(s * 0.42, 2.24, -1.15), V3(s * 0.64, 2.30, -1.78), 0.140, 0.175, bahanLogam, 14);
-    const mulut = pasangMesh(new THREE.CircleGeometry(0.15, 14), bahanHitam);
-    mulut.position.set(s * 0.645, 2.302, -1.79);
-    mulut.rotation.set(0.1, Math.PI + s * 0.34, 0);
+    // Exhaust rapat menyatu dek mesin: fairing badan membungkus pangkalnya,
+    // mulut gelap menghadap belakang-samping, bukan pod lepas menyamping.
+    bola(g, 0.24, bahanBadan, s * 0.40, 2.24, -1.32, V3(0.78, 0.82, 1.65));
+    silinderAntar(g, V3(s * 0.30, 2.22, -1.02), V3(s * 0.46, 2.26, -1.70), 0.125, 0.155, bahanLogam, 14);
+    const mulut = pasangMesh(new THREE.CircleGeometry(0.135, 14), bahanHitam);
+    mulut.position.set(s * 0.465, 2.262, -1.71);
+    mulut.rotation.set(0.06, Math.PI + s * 0.24, 0);
   }
   bola(g, 0.12, bahanPutih, 0, 2.38, 1.02, V3(1, 0.62, 1.35)); // kubah GPS
 
@@ -313,35 +332,39 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
     { z: -6.05, rx: 0.115, ry: 0.14, cy: 1.82 }
   ], bahanBadan, 20, 0.92);
 
-  // Fin vertikal menyapu + sirip bawah + stinger.
+  // Fin vertikal ramping menyapu: leading edge miring, ujung membulat,
+  // ketebalan wajar (bukan slab tinggi dari belakang) + sirip bawah + stinger.
   siripVertikal([
-    [5.08, 1.74], [5.48, 2.92], [5.80, 3.06], [6.10, 2.94], [6.20, 2.40],
-    [6.18, 1.66], [5.65, 1.56]
-  ], 0.15, bahanBadan);
+    [5.02, 1.72], [5.52, 2.96], [5.70, 3.09], [5.94, 3.05], [6.09, 2.82],
+    [6.15, 2.32], [6.13, 1.68], [5.66, 1.52]
+  ], 0.13, bahanBadan);
   // Stripe putih kecil di fin menyambung wajar di atas fenestron.
   siripVertikal([
-    [5.52, 2.78], [6.08, 2.86], [6.10, 2.72], [5.56, 2.64]
-  ], 0.165, bahanPutih);
-  siripVertikal([[5.30, 1.66], [6.10, 1.66], [6.14, 1.20], [5.72, 1.26]], 0.09, bahanBadan);
+    [5.56, 2.80], [6.06, 2.88], [6.08, 2.74], [5.60, 2.66]
+  ], 0.145, bahanPutih);
+  siripVertikal([[5.30, 1.64], [6.10, 1.64], [6.14, 1.20], [5.72, 1.26]], 0.09, bahanBadan);
   silinderAntar(g, V3(0, 1.30, -6.05), V3(0, 1.02, -6.16), 0.030, 0.016, bahanGelap, 8);
 
-  // Fenestron BESAR: ring terbuka jelas, cakram sangat gelap, bilah terbaca.
+  // Fenestron: duct gelap TERBUKA terbaca dari samping. Cakram hitam besar
+  // lebih tebal dari fin sehingga wajahnya menonjol di kedua sisi fin
+  // (fin solid tidak lagi menyumbat pusat), ring merah + trim putih tipis,
+  // bilah gelap di kedua wajah cakram.
   const pusatFenestron = { y: 2.16, z: -5.66 };
-  const ringFenestron = pasangMesh(new THREE.TorusGeometry(0.45, 0.095, 12, 32), bahanBadan);
+  const cakramFenestron = pasangMesh(new THREE.CylinderGeometry(0.435, 0.435, 0.17, 28), bahanHitam);
+  cakramFenestron.position.set(0, pusatFenestron.y, pusatFenestron.z);
+  cakramFenestron.rotation.z = Math.PI / 2;
+  const ringFenestron = pasangMesh(new THREE.TorusGeometry(0.45, 0.072, 12, 32), bahanBadan);
   ringFenestron.position.set(0, pusatFenestron.y, pusatFenestron.z);
   ringFenestron.rotation.y = Math.PI / 2;
   for (const s of [-1, 1]) {
-    const ringPutih = pasangMesh(new THREE.TorusGeometry(0.45, 0.032, 10, 32), bahanPutih);
-    ringPutih.position.set(s * 0.085, pusatFenestron.y, pusatFenestron.z);
+    const ringPutih = pasangMesh(new THREE.TorusGeometry(0.452, 0.024, 10, 32), bahanPutih);
+    ringPutih.position.set(s * 0.078, pusatFenestron.y, pusatFenestron.z);
     ringPutih.rotation.y = Math.PI / 2;
   }
-  const cakramFenestron = pasangMesh(new THREE.CylinderGeometry(0.445, 0.445, 0.05, 28), bahanHitam);
-  cakramFenestron.position.set(0, pusatFenestron.y, pusatFenestron.z);
-  cakramFenestron.rotation.z = Math.PI / 2;
   // rotorTail berputar rotation.z oleh kontrol; group dimiringkan 90° di Y agar
   // bidang bilah lokal XY menjadi bidang YZ dunia (sumbu fenestron = X).
   const rotorTail = new THREE.Group();
-  rotorTail.position.set(0.06, pusatFenestron.y, pusatFenestron.z);
+  rotorTail.position.set(0, pusatFenestron.y, pusatFenestron.z);
   rotorTail.rotation.y = Math.PI / 2;
   g.add(rotorTail);
   const shapeEkor = new THREE.Shape();
@@ -353,14 +376,20 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
   shapeEkor.closePath();
   const geoEkor = new THREE.ExtrudeGeometry(shapeEkor, { depth: 0.028, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.008, bevelSegments: 1 });
   geoEkor.translate(0, 0, -0.014);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 8; i++) {
     const lenganEkor = new THREE.Group();
-    lenganEkor.rotation.z = (i * Math.PI * 2) / 10 + 0.2;
+    lenganEkor.rotation.z = (i * Math.PI * 2) / 8 + 0.2;
     rotorTail.add(lenganEkor);
-    const bilahEkor = pasangMesh(geoEkor, bahanRotor, lenganEkor);
-    bilahEkor.rotation.y = 0.42; // pitch bilah fenestron
+    // Bilah di kedua wajah duct (lokal z = sumbu X dunia) agar terbaca
+    // sebagai bilah gelap di dalam lubang dari sisi mana pun.
+    for (const zo of [-0.098, 0.098]) {
+      const bilahEkor = pasangMesh(geoEkor, bahanRotor, lenganEkor);
+      bilahEkor.position.z = zo;
+      bilahEkor.rotation.y = 0.42; // pitch bilah fenestron
+    }
   }
-  bola(rotorTail, 0.095, bahanGelap, 0, 0, 0.02, V3(1, 1, 0.8));
+  bola(rotorTail, 0.095, bahanGelap, 0, 0, 0.10, V3(1, 1, 0.8));
+  bola(rotorTail, 0.095, bahanGelap, 0, 0, -0.10, V3(1, 1, 0.8));
 
   // Stabilizer horizontal kecil di boom + endplate kecil.
   const shapeStab = new THREE.Shape();
@@ -381,15 +410,17 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
 
   // ---- Sponson/stub wing jelas memanjang + roda utama (kontak y=0.13) ----
   const geoSponson = s => {
+    // Stub wing memanjang aerodinamis: pangkal lebar menyatu sisi bawah
+    // kabin, ujung meruncing menyapu ke belakang (bukan slab persegi).
     const shape = new THREE.Shape();
-    shape.moveTo(s * 0.28, -0.68);
-    shape.lineTo(s * 1.38, -0.42);
-    shape.quadraticCurveTo(s * 1.54, -0.28, s * 1.50, -0.08);
-    shape.lineTo(s * 1.42, 0.38);
-    shape.quadraticCurveTo(s * 1.38, 0.55, s * 1.20, 0.60);
-    shape.lineTo(s * 0.32, 0.78);
+    shape.moveTo(s * 0.30, -0.52);
+    shape.lineTo(s * 1.34, -0.34);
+    shape.quadraticCurveTo(s * 1.52, -0.26, s * 1.50, -0.06);
+    shape.lineTo(s * 1.40, 0.30);
+    shape.quadraticCurveTo(s * 1.34, 0.44, s * 1.16, 0.48);
+    shape.lineTo(s * 0.34, 0.62);
     shape.closePath();
-    return new THREE.ExtrudeGeometry(shape, { depth: 0.085, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.022, bevelSegments: 1 });
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.075, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.022, bevelSegments: 1 });
   };
   const roda = (x, y, z, r, lebarRoda) => {
     const ban = pasangMesh(new THREE.CylinderGeometry(r, r, lebarRoda, 20), bahanHitam);
@@ -403,10 +434,12 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
   for (const s of [-1, 1]) {
     const sponson = pasangMesh(geoSponson(s), bahanBadan);
     sponson.rotation.set(-Math.PI / 2, 0, 0);
-    sponson.position.set(0, 0.94, -0.55);
-    // Fairing gear memanjang di bawah sponson menampung roda utama.
-    const fairing = bola(g, 0.30, bahanBadan, s * 1.28, 0.72, -0.85, V3(0.62, 0.85, 1.55));
-    fairing.rotation.x = 0.05;
+    sponson.position.set(0, 0.96, -0.68);
+    // Fairing gear memanjang aerodinamis menyatu sisi bawah kabin dan
+    // membungkus bagian atas roda utama; roda terbaca jelas di bawahnya.
+    const fairing = bola(g, 0.30, bahanBadan, s * 1.26, 0.70, -0.80, V3(0.58, 0.78, 2.10));
+    fairing.rotation.x = 0.04;
+    silinderAntar(g, V3(s * 0.62, 0.84, -0.42), V3(s * 1.18, 0.78, -0.62), 0.11, 0.13, bahanBadan, 10);
     roda(s * 1.30, 0.41, -0.85, 0.28, 0.18);
     silinderAntar(g, V3(s * 1.30, 0.94, -0.85), V3(s * 1.30, 0.44, -0.85), 0.045, 0.04, bahanLogam, 10);
     silinderAntar(g, V3(s * 0.60, 0.82, -0.55), V3(s * 1.28, 0.50, -0.85), 0.032, 0.032, bahanGelap, 8);
@@ -416,13 +449,13 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
   silinderAntar(g, V3(0, 0.88, 2.04), V3(0, 0.38, 2.12), 0.042, 0.038, bahanLogam, 10);
   silinderAntar(g, V3(-0.09, 0.54, 2.10), V3(-0.09, 0.34, 2.12), 0.024, 0.024, bahanGelap, 8);
   silinderAntar(g, V3(0.09, 0.54, 2.10), V3(0.09, 0.34, 2.12), 0.024, 0.024, bahanGelap, 8);
-  balok(g, 0.16, 0.32, 0.46, bahanBadan, 0, 0.80, 2.06); // fairing roda hidung
+  bola(g, 0.24, bahanBadan, 0, 0.78, 2.06, V3(0.42, 0.75, 1.05)); // fairing roda hidung
 
   // ---- Detail kecil: lampu, pitot pendek, antena wajar (tanpa spike hidung) ----
   // Hidung +Z: sisi kiri (port) = +X merah, kanan (starboard) = -X hijau.
-  bola(g, 0.052, bahanMerah, 1.52, 0.98, -0.85);
-  bola(g, 0.052, bahanHijau, -1.52, 0.98, -0.85);
-  bola(g, 0.048, bahanMerah, 0, 3.09, -5.82); // beacon fin
+  bola(g, 0.052, bahanMerah, 1.52, 0.99, -0.68);
+  bola(g, 0.052, bahanHijau, -1.52, 0.99, -0.68);
+  bola(g, 0.048, bahanMerah, 0, 3.12, -5.82); // beacon fin
   bola(g, 0.044, bahanMerah, 0, 0.78, -0.35); // beacon perut
   const lampuSorot = bola(g, 0.105, bahanLampu, 0, 1.04, 2.72, V3(1, 0.85, 0.55));
   lampuSorot.castShadow = false;
