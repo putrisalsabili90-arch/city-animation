@@ -43,8 +43,10 @@ function _terapkanCubGLB(inst) {
   if (!N.Bodi || !N.Kemudi || !N.RodaDepan || !N.RodaBelakang) return;
   const kd = inst.g.userData.kendaraan;
   // Sembunyikan visual procedural, pertahankan efek (api, halo, sorot, plat).
+  // Plat procedural tidak dipertahankan: model GLB sudah berplat
+  // "D 7474 NG", plat kedua membuat plat ganda di belakang.
   const pertahankan = new Set([inst.apiTurbo, inst.pendarRem,
-    inst.sorotDepan, inst.platCub, inst.ringLampu, inst.lampuDepanMesh]);
+    inst.sorotDepan, inst.ringLampu, inst.lampuDepanMesh]);
   [inst.bodi, inst.forkAtasGrup, inst.wadahDepan, inst.lenganAyun,
    inst.standar].forEach((grup) => {
     if (grup && typeof grup.traverse === 'function') {
@@ -68,7 +70,18 @@ function _terapkanCubGLB(inst) {
         meshMerah = o;
       }
     });
-    if (meshMerah || meshRem) kd.lampuRem = [meshMerah || meshRem];
+    const meshLampuRem = meshMerah || meshRem;
+    if (meshLampuRem) {
+      // Material tekstur atlas dibagi jok/bodi/leg shield; klon khusus
+      // lampu rem agar emissive merah saat menyala tidak mewarnai jok
+      // dan sayap krem jadi pink.
+      if (meshLampuRem.material &&
+          typeof meshLampuRem.material.clone === 'function') {
+        meshLampuRem.material = meshLampuRem.material.clone();
+        meshLampuRem.material.name = 'LampuRemCubKhusus';
+      }
+      kd.lampuRem = [meshLampuRem];
+    }
   }
   if (N.PegasBelakang) {
     inst.bodi.add(N.PegasBelakang);
@@ -128,7 +141,7 @@ function _daftarCubGLB(inst) {
   if (_janjiCubGLB) return;
   if (typeof muatModelGLB !== 'function' || typeof fetch !== 'function') return;
   _janjiCubGLB = muatModelGLB(inst.THREE,
-    'assets/motor_cub.glb?v=20270101j')
+    'assets/motor_cub.glb?v=20270101k')
     .then((model) => {
       _modelCubGLB = model;
       _instansCubGLB.forEach(_terapkanCubGLB);
@@ -371,7 +384,10 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   // 4. Swingarm, shock belakang ganda berpegas, cover rantai kiri, spakbor belakang.
   const lenganAyun = new THREE.Group();
   lenganAyun.position.set(0, radiusRoda, zBelakang);
-  g.add(lenganAyun);
+  // Wajib di dalam skalaGrup seperti bodi/roda depan: di luar grup,
+  // ban belakang tak berskala dan tidak duduk pas di velg/spakbor
+  // yang berskala x1,22.
+  skalaGrup.add(lenganAyun);
   const rodaBelakang = buatRodaCub(lenganAyun, 0.11);
   for (const sx of [-1, 1]) {
     kotak(lenganAyun, 0.035, 0.05, 0.58, trimAbu, sx * 0.095, 0.02, 0.27).rotation.x = -0.04;
@@ -480,19 +496,16 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   // Leher kemudi penghubung batok ke leg shield.
   const leher = tabung(forkAtasGrup, 0.045, 0.055, 0.30, 10, cat, 0, 0.80, -0.24);
   leher.rotation.x = -0.36;
-  // Headlamp bulat: mangkuk chrome, ring, kaca cembung menyala.
-  // Headlamp bulat besar jelas (Ø~0,21): mangkuk chrome, ring chrome tebal,
-  // kaca cembung bulat menonjol di depan batok, bukan kotak putih kecil.
-  // Mangkuk bulat chrome (bola terpotong lonjong) + ring torus + kaca bulat
-  // cembung dominan Ø~0,22 menonjol di depan batok.
-  const mangkukLampu = benda(forkAtasGrup, new THREE.SphereGeometry(0.108, 24, 18), bahan(chrome), 0, 0.94, -0.345);
+  // Headlamp bulat proporsi C70 asli: ring luar Ø~0,15 (sebelum skala
+  // grup), rapat di batok pada pusat lampu GLB (y 0,97), tidak kegedean.
+  const mangkukLampu = benda(forkAtasGrup, new THREE.SphereGeometry(0.078, 24, 18), bahan(chrome), 0, 0.97, -0.305);
   if (mangkukLampu.scale) mangkukLampu.scale.set(1, 1, 0.78);
-  const ringLampu = cincin(forkAtasGrup, 0.088, 0.018, 12, 32, chrome, 0, 0.94, -0.272);
+  const ringLampu = cincin(forkAtasGrup, 0.064, 0.012, 12, 32, chrome, 0, 0.97, -0.262);
   const matLampuDepan = new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0x8a7134 });
-  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.086, 28, 20), matLampuDepan, 0, 0.94, -0.280);
+  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.062, 28, 20), matLampuDepan, 0, 0.97, -0.268);
   if (lampuDepan.scale) lampuDepan.scale.set(1, 1, 0.58);
   const sorotDepan = typeof buatBerkasVolumetrik === 'function'
-    ? buatBerkasVolumetrik(THREE, forkAtasGrup, { x: 0, y: 0.94, z: -0.24, radiusDekat: 0.10, radiusJauh: 0.85, panjang: 4.6, warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.11 })
+    ? buatBerkasVolumetrik(THREE, forkAtasGrup, { x: 0, y: 0.97, z: -0.23, radiusDekat: 0.07, radiusJauh: 0.85, panjang: 4.6, warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.11 })
     : (() => {
         const k = kerucut(forkAtasGrup, 0.72, 4.2, 14, 0xfff8cf, 0, 0.84, 2.0, { emissive: 0xfef3c7, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
         k.rotation.x = -Math.PI / 2 - 0.06;
@@ -540,6 +553,9 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     bodi,
     porosWheelie,
     titikPorosWheelie: { y: radiusRoda * SKALA_CUB, z: zBelakang * SKALA_CUB },
+    // Posisi dasar bodi dalam koordinat lokal grup skala (belum diskala);
+    // putarRodaMobil memakainya agar bodi tidak turun 0,08 m dari roda.
+    yDasarBodiLokal: -radiusRoda,
     porosKemudi,
     standar,
     suspensi: {

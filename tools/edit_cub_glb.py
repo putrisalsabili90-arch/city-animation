@@ -170,32 +170,52 @@ def baca_gltf(path):
 def jarak_as(c, as_yz):
     return math.hypot(c[1] - as_yz[0], c[2] - as_yz[1])
 
-def klasifikasi(c, bb=None):
-    """c = centroid cm (x, y, z), depan +Z. Return nama node."""
+def klasifikasi(c, bb=None, mesh=0):
+    """c = centroid cm (x, y, z), depan +Z. Return nama node.
+
+    Segmentasi berbasis komponen terhubung: komponen leg shield utuh
+    (x ±22,4, y 21,5-90,1, z -3,5..41,9) tidak boleh dicuri wilayah
+    fork/kepala, karena potongan shield yang ikut kemudi membuat sayap
+    terlihat sobek/berlubang saat stang belok. Komponen fork/spakbor
+    seluruhnya di z>25; komponen kepala/stang/spion seluruhnya y>60.
+    """
     x, y, z = c
     ax = abs(x)
-    # Roda: hanya komponen utuh roda (bbox ~61,8x61,8 berpusat di as)
-    # dan hub tromol (bbox <16 berpusat di as). Rantai/swingarm/fork yang
-    # kebetulan masuk silinder as tidak ikut berputar.
     if bb is not None:
         pusat = [(bb[a][0] + bb[a][1]) / 2 for a in range(3)]
         ukuran = [bb[a][1] - bb[a][0] for a in range(3)]
+        # Roda: komponen utuh ban+velg (bbox ~61,8 berpusat di as), hub
+        # tromol, dan jari-jari mesh 1 (komponen kecil di dalam radius
+        # roda) agar ban duduk konsentris di velg dan ikut berputar.
+        # Rantai/swingarm/fork (mesh 0 / komponen besar) tidak ikut.
         for nama, as_ in (("RodaDepan", AS_DEPAN),
                           ("RodaBelakang", AS_BELAKANG)):
             if abs(pusat[1] - as_[0]) < 3 and abs(pusat[2] - as_[1]) < 3 \
                     and ((ukuran[1] > 55 and ukuran[2] > 55)
                          or (ukuran[1] < 16 and ukuran[2] < 16)):
                 return nama
+            if mesh == 1 and ukuran[1] < 22 and ukuran[2] < 22 \
+                    and ax < 8 and jarak_as(c, as_) < 30:
+                return nama
+        # Komponen besar bodi (leg shield, jok, buritan) selalu Bodi.
+        if ukuran[0] > 30 or (bb[2][0] < 15 and bb[1][0] < 60):
+            if not (z < -84 and 46 < y < 66 and ax < 8):
+                return "Bodi"
     # Lampu belakang: buritan rendah tengah.
     if z < -84 and 46 < y < 66 and ax < 8:
         return "LampuRem"
-    # Lampu depan: cakram kaca di muka kepala.
-    if z > 33 and 90 < y < 110 and ax < 8:
+    # Lampu depan: cakram kaca di muka kepala, komponennya di z>33.
+    if z > 33 and 90 < y < 110 and ax < 8 \
+            and (bb is None or bb[2][0] > 30):
         return "LampuDepan"
-    # Kemudi atas: kepala, stang, spion, sein (y tinggi, z depan).
-    if y > 82 and z > 10:
+    # Kemudi atas: hanya komponen yang seluruhnya tinggi (kepala, stang,
+    # spion, sein); puncak leg shield (komponen y mulai 21,5) tetap Bodi.
+    if y > 82 and z > 10 and (bb is None or bb[1][0] > 60):
         return "KepalaKemudi"
-    # Fork + spakbor depan: wilayah depan sempit di luar radius roda.
+    # Fork + spakbor depan: hanya komponen yang seluruhnya di depan
+    # (zmin>25); muka leg shield (zmin -3,5) tetap Bodi utuh.
+    if bb is not None and bb[2][0] <= 25:
+        return "Bodi"
     if z > 28 and y > 24 and ax < 11.5:
         return "ForkBawah"
     if z > 18 and y > 66 and ax < 11.5:
@@ -503,7 +523,7 @@ def main():
 
     for sudut, bb, mesh_sumber in segitiga:
         c = tuple(sum(s[0][k] for s in sudut) / 3.0 for k in range(3))
-        node = klasifikasi(c, bb)
+        node = klasifikasi(c, bb, mesh_sumber)
         hitung_node[node] += 1
         hitung_mesh[mesh_sumber] += 1
         pos, nor, uv_list, idx, peta = wadah[node][mesh_sumber]

@@ -505,7 +505,9 @@ function putarRodaMobil(mobil, jarakTempuh = 0, sudutStir = 0, opsi = {}) {
     }
   }
   if (kd.bodi && kd.bodi.rotation) {
-    const yDasarBodi = kd.porosWheelie && kd.titikPorosWheelie ? -kd.titikPorosWheelie.y : 0;
+    const yDasarBodi = typeof kd.yDasarBodiLokal === 'number'
+      ? kd.yDasarBodiLokal
+      : (kd.porosWheelie && kd.titikPorosWheelie ? -kd.titikPorosWheelie.y : 0);
     const pitchSusp = (komDepan - komBelakang) / sumbu;
     const pitchAks = Number.isFinite(opsi.akselerasi) ? Math.max(-0.04, Math.min(0.04, -opsi.akselerasi * (adalahRoda2 ? 0.0014 : 0.001))) : 0;
     const pitch = pitchSusp + pitchAks;
