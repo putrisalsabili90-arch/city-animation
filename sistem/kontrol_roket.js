@@ -91,7 +91,11 @@
       daftar.forEach(function (mat) {
         if (!mat) return;
         mat.transparent = true;
-        mat.opacity = opacity;
+        // Sprite asap punya faktor opacity sendiri agar lapisannya bervolume,
+        // bukan satu cakram putih seragam.
+        var faktor = mat.userData && Number.isFinite(mat.userData.faktorOpacity)
+          ? mat.userData.faktorOpacity : 1;
+        mat.opacity = opacity * faktor;
       });
     });
   }
@@ -189,6 +193,7 @@
       kd.yCrashDasar = null;
       kd.guncangan = 0;
       kd.luncurSebelumnya = false;
+      kd.throttleManualAktif = false;
       kd.resetSebelumnya = false;
       kd.pesanSementara = null;
       kd.pesanTimer = 0;
@@ -336,6 +341,7 @@
       kd.vx = 0; kd.vy = 0; kd.vz = 0;
       kd.throttle = 0;
       kd.throttleEfektif = 0;
+      kd.throttleManualAktif = false;
       kd.bahanBakar = 100;
       kd.fase = 'landasan';
       kd.tahapTerpisah = false;
@@ -392,6 +398,7 @@
       kd.vx = 0; kd.vy = 0; kd.vz = 0;
       kd.throttle = 0;
       kd.throttleEfektif = 0;
+      kd.throttleManualAktif = false;
       kd.parasutTerbuka = false;
       kd.guncangan = 1;
       kd.pesanSementara = null;
@@ -405,6 +412,7 @@
       kd.vx = 0; kd.vy = 0; kd.vz = 0;
       kd.throttle = 0;
       kd.throttleEfektif = 0;
+      kd.throttleManualAktif = false;
       kd.parasutTerbuka = false;
       kd.guncangan = Math.max(kd.guncangan, 0.25);
       kd.asapMendarat = 1;
@@ -414,12 +422,18 @@
     function perbaruiVisual(roket, kd, dt, alt) {
       // Api mesin mengikuti throttle efektif dengan kedip kecil.
       var targetApi = 0;
-      if (kd.fase === 'hitungMundur') targetApi = kd.apiVisual; // diatur fase hitung mundur
+      if (kd.parasutTerbuka) {
+        // Mutlak: parasut terbuka = mesin/api mati, termasuk di batas
+        // ketinggian dan walau SPACE/manual masih memberi input.
+        kd.throttle = 0;
+        kd.throttleEfektif = 0;
+        targetApi = 0;
+      } else if (kd.fase === 'hitungMundur') targetApi = kd.apiVisual; // diatur fase hitung mundur
       else if (kd.bahanBakar > 0 && kd.fase !== 'landasan' && kd.fase !== 'mendarat' && kd.fase !== 'crash') {
         targetApi = kd.throttleEfektif;
       }
-      if (kd.fase !== 'hitungMundur') {
-        kd.apiVisual += (targetApi - kd.apiVisual) * Math.min(1, dt * 10);
+      if (kd.fase !== 'hitungMundur' || kd.parasutTerbuka) {
+        kd.apiVisual += (targetApi - kd.apiVisual) * Math.min(1, dt * (kd.parasutTerbuka ? 16 : 10));
         if (kd.apiVisual < 0.01 && targetApi === 0) kd.apiVisual = 0;
       }
       var kedip = 1 + (Math.random() - 0.5) * 0.16;
@@ -448,8 +462,9 @@
       kd.asapMendarat = Math.max(0, kd.asapMendarat - dt * 0.7);
       var asap = kd.asapVisual;
       if (asap > 0.02) {
-        aturSkala(kd.asapDarat, 0.6 + 2.4 * asap, 0.35 + 0.9 * asap, 0.6 + 2.4 * asap);
-        aturOpacityGrup(kd.asapDarat, 0.55 * asap);
+        // Menyebar menyamping rendah di tanah, bukan membesar jadi cakram.
+        aturSkala(kd.asapDarat, 0.7 + 3.3 * asap, 0.45 + 0.75 * asap, 0.7 + 3.3 * asap);
+        aturOpacityGrup(kd.asapDarat, 0.34 * asap);
       } else {
         aturSkala(kd.asapDarat, 0, 0, 0);
         aturOpacityGrup(kd.asapDarat, 0);
@@ -552,6 +567,11 @@
       }
 
       var alt = Math.max(0, roket.position.y - dasar);
+      if (kd.parasutTerbuka) {
+        kd.throttle = 0;
+        kd.throttleEfektif = 0;
+        kd.throttleManualAktif = false;
+      }
 
       if (kd.fase === 'landasan' || kd.fase === 'mendarat') {
         kd.vx = 0; kd.vy = 0; kd.vz = 0;
@@ -600,22 +620,37 @@
         // --- Fase udara: meluncur / atmosfer / luarAngkasa / turun / parasut ---
         kd.waktuTerbang += langkah;
 
-        // Space dilepas di udara = throttle 0 (mesin mati); throttle manual
-        // W/S yang diatur SETELAH pelepasan tetap berlaku. Ketuk Space sekali
-        // di landasan (lepas sebelum lepas landas) tetap meluncur throttle penuh.
-        if (!luncur && kd.luncurSebelumnya) kd.throttle = 0;
-        if (input.throttleNaik) kd.throttle = jepit(kd.throttle + 0.5 * langkah, 0, 1);
-        if (input.throttleTurun) kd.throttle = jepit(kd.throttle - 0.5 * langkah, 0, 1);
-
-        // Parasut manual kapan pun di udara; membuka parasut mematikan mesin.
+        // Parasut manual kapan pun di udara (termasuk fase luarAngkasa di
+        // batas ketinggian 2600 m); membuka parasut mematikan mesin mutlak.
         if (input.parasutManual && !kd.parasutTerbuka && kd.sudahTerbang) {
           kd.parasutTerbuka = true;
           kd.throttle = 0;
+          kd.throttleEfektif = 0;
+          kd.throttleManualAktif = false;
           pesanSementara(kd, 'Parasut terbuka — mesin mati', 2.5);
         }
-        if (kd.parasutTerbuka) kd.throttle = 0;
-        kd.throttleEfektif = kd.bahanBakar > 0 && !kd.parasutTerbuka
-          ? (luncur ? 1 : kd.throttle) : 0;
+
+        if (kd.parasutTerbuka) {
+          // Mengalahkan SPACE dan throttle manual dalam fase udara apa pun.
+          kd.throttle = 0;
+          kd.throttleEfektif = 0;
+          kd.throttleManualAktif = false;
+        } else if (luncur) {
+          kd.throttle = 1;
+          kd.throttleManualAktif = false;
+          kd.throttleEfektif = kd.bahanBakar > 0 ? 1 : 0;
+        } else {
+          // SPACE tidak ditahan (keyup ATAU watchdog keydown berulang yang
+          // berhenti) = throttle latch dari SPACE diputus ke 0 setiap frame.
+          // Hanya input manual W/S baru setelah pelepasan yang boleh
+          // menghidupkan throttle lagi; tanpa itu tetap 0, termasuk bila
+          // SPACE sudah dilepas selama hitung mundur sebelum lepas landas.
+          if (input.throttleNaik || input.throttleTurun) kd.throttleManualAktif = true;
+          if (!kd.throttleManualAktif) kd.throttle = 0;
+          if (input.throttleNaik) kd.throttle = jepit(kd.throttle + 0.5 * langkah, 0, 1);
+          if (input.throttleTurun) kd.throttle = jepit(kd.throttle - 0.5 * langkah, 0, 1);
+          kd.throttleEfektif = kd.bahanBakar > 0 ? kd.throttle : 0;
+        }
 
         // Miring: D/kanan mencondongkan ke +X (rotation.z turun), panah atas ke depan (+Z lokal).
         if (kd.parasutTerbuka) {
@@ -756,10 +791,10 @@
           } else {
             mulaiCrash(roket, kd, dasar);
           }
-        } else if (alt >= BATAS_LUAR_ANGKASA) {
-          kd.fase = 'luarAngkasa';
         } else if (kd.parasutTerbuka) {
           kd.fase = 'parasut';
+        } else if (alt >= BATAS_LUAR_ANGKASA) {
+          kd.fase = 'luarAngkasa';
         } else if (kd.vy < -2 && kd.sudahTerbang) {
           kd.fase = 'turun';
         } else if (alt < 150) {

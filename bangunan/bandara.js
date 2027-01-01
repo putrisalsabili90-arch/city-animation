@@ -282,33 +282,50 @@ tambahBangunan({
         return mesh;
       };
 
+      // Material pad MATTE eksplisit: roughness sangat tinggi, metalness 0,
+      // envMapIntensity nyaris 0, dan abaikanPBR agar peningkatan PBR dunia
+      // tidak mengubahnya jadi permukaan mengkilap seperti cermin/kaca.
+      const bahanPadMatte = warna => {
+        const mat = new THREE.MeshStandardMaterial({
+          color: warna, roughness: 0.97, metalness: 0.0, envMapIntensity: 0.03
+        });
+        mat.userData = { abaikanPBR: true, padRoketMatte: true };
+        return mat;
+      };
+      const jadikanMatte = (mesh, warna) => {
+        mesh.material = bahanPadMatte(warna);
+        mesh.userData = Object.assign({}, mesh.userData, { abaikanPBR: true });
+        mesh.receiveShadow = true;
+        return mesh;
+      };
       // Pelat beton pad 26x26 + sambungan dilatasi + lingkaran luncur terangkat
       // (permukaan atas y=0,16; kaki roket spawn y=0,03+0,13 duduk tepat di sini).
-      kotak(g, 26, 0.12, 26, beton, 0, 0.06, 0);
+      jadikanMatte(kotak(g, 26, 0.12, 26, beton, 0, 0.06, 0), beton);
       for (const p of [-8.7, 0, 8.7]) {
-        kotak(g, 25.6, 0.02, 0.12, betonGelap, 0, 0.125, p);
-        kotak(g, 0.12, 0.02, 25.6, betonGelap, p, 0.125, 0);
+        jadikanMatte(kotak(g, 25.6, 0.02, 0.12, betonGelap, 0, 0.125, p), betonGelap);
+        jadikanMatte(kotak(g, 0.12, 0.02, 25.6, betonGelap, p, 0.125, 0), betonGelap);
       }
-      silinder(g, 5.2, 0.16, 0xb6bec7, 0, 0.08, 0, 44);
+      jadikanMatte(silinder(g, 5.2, 0.16, 0xb6bec7, 0, 0.08, 0, 44), 0xb6bec7);
       const cincinMarka = (rDalam, rLuar, warna) => {
         const ring = benda(g, new THREE.RingGeometry(rDalam, rLuar, 48), warna, 0, 0.168, 0);
         ring.rotation.x = -Math.PI / 2;
-        return ring;
+        return jadikanMatte(ring, warna);
       };
       cincinMarka(4.82, 5.08, putih);
       cincinMarka(2.72, 2.92, merah);
-      kotak(g, 9.4, 0.02, 0.30, putih, 0, 0.165, 0);
-      kotak(g, 0.30, 0.02, 9.4, putih, 0, 0.165, 0);
+      jadikanMatte(kotak(g, 9.4, 0.02, 0.30, putih, 0, 0.165, 0), putih);
+      jadikanMatte(kotak(g, 0.30, 0.02, 9.4, putih, 0, 0.165, 0), putih);
       // Garis hazard kuning-hitam mengelilingi lingkaran pad.
       for (let i = 0; i < 16; i++) {
         const a = (i * Math.PI * 2) / 16;
         const strip = kotak(g, 1.05, 0.025, 0.42, i % 2 ? gelap : kuning,
           Math.sin(a) * 5.75, 0.135, Math.cos(a) * 5.75);
         strip.rotation.y = a;
+        jadikanMatte(strip, i % 2 ? gelap : kuning);
       }
       // Parit/dudukan tahan api di bawah roket: cakram gelap + ring mount +
       // 4 tiang hold-down diagonal (bebas dari kaki mata angin & badan roket).
-      silinder(g, 1.72, 0.03, 0x27272a, 0, 0.165, 0, 36);
+      jadikanMatte(silinder(g, 1.72, 0.03, 0x27272a, 0, 0.165, 0, 36), 0x27272a);
       const ringMount = benda(g, new THREE.TorusGeometry(1.38, 0.09, 10, 36), baja, 0, 0.24, 0);
       ringMount.rotation.x = Math.PI / 2;
       for (let i = 0; i < 4; i++) {

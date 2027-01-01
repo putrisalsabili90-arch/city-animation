@@ -16,8 +16,9 @@ tambahProperti('roket', (g, opsi, { THREE }) => {
   const bahanMerah = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.40, metalness: 0.25 });
   const bahanBiru = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.40, metalness: 0.25 });
   const bahanKaca = new THREE.MeshStandardMaterial({
-    color: 0x12344d, emissive: 0x0a2438, roughness: 0.06, metalness: 0.45,
-    transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false
+    // Tint gelap pekat, emissive nyaris nol: tidak biru terang menyala.
+    color: 0x071c2c, emissive: 0x02090f, roughness: 0.14, metalness: 0.25,
+    transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false
   });
   const bahanOranye = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide });
   const bahanKanopiPutih = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide });
@@ -34,9 +35,23 @@ tambahProperti('roket', (g, opsi, { THREE }) => {
     color: 0xfff6d8, transparent: true, opacity: 0.95,
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   });
-  const bahanAsap = new THREE.MeshStandardMaterial({
-    color: 0x9aa3ab, roughness: 1.0, metalness: 0.0, transparent: true, opacity: 0
-  });
+  // Tekstur asap lembut radial untuk sprite bervolume (bukan bola/cakram).
+  const buatTeksturAsap = () => {
+    try {
+      if (typeof document === 'undefined' || !document.createElement) return null;
+      const kanvas = document.createElement('canvas');
+      kanvas.width = 128; kanvas.height = 128;
+      const ctx = kanvas.getContext('2d');
+      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(255,255,255,0.85)');
+      grad.addColorStop(0.45, 'rgba(255,255,255,0.42)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(kanvas);
+    } catch (e) { return null; }
+  };
+  const teksturAsap = buatTeksturAsap();
   const bahanLedakan = new THREE.MeshBasicMaterial({
     color: 0xff7a1a, transparent: true, opacity: 0.85,
     blending: THREE.AdditiveBlending, depthWrite: false
@@ -281,12 +296,12 @@ tambahProperti('roket', (g, opsi, { THREE }) => {
     geo.computeVertexNormals();
     return pasang(geo, mat, kapsulAtas, false);
   };
-  // 3 jendela kapsul besar berbingkai tinggi di kerucut (terbaca dari jarak
-  // kamera 34 m), menghadap selatan-tenggara (sisi spawn).
+  // 3 jendela kapsul berbingkai ukuran wajar di kerucut, menghadap
+  // selatan-tenggara (sisi spawn).
   for (const aDeg of [-42, 0, 42]) {
     const a = aDeg * Math.PI / 180;
-    patchKapsul(a, 0.72, 15.30, 16.60, 0.014, bahanGelap);
-    patchKapsul(a, 0.60, 15.42, 16.48, 0.028, bahanKaca);
+    patchKapsul(a, 0.58, 15.45, 16.45, 0.014, bahanGelap);
+    patchKapsul(a, 0.47, 15.55, 16.36, 0.028, bahanKaca);
   }
 
   // Garis panel + stripe tahap atas + cincin dasar kapsul.
@@ -351,17 +366,33 @@ tambahProperti('roket', (g, opsi, { THREE }) => {
   const asapDarat = new THREE.Group();
   asapDarat.name = 'asapDarat';
   asapDarat.position.set(0, 0.35, 0);
-  for (let i = 0; i < 10; i++) {
-    const a = (i * Math.PI * 2) / 10 + 0.31;
-    const jarak = 1.7 + (i % 3) * 0.55;
-    const bolaAsap = pasang(
-      new THREE.SphereGeometry(0.72 + (i % 4) * 0.16, 14, 10),
-      bahanAsap, asapDarat, false
-    );
-    bolaAsap.position.set(Math.sin(a) * jarak, (i % 3) * 0.22, Math.cos(a) * jarak);
-    bolaAsap.scale.set(1.25, 0.62, 1.25);
+  // 20 sprite bulat berlapis menyebar menyamping rendah: lapisan dalam lebih
+  // pekat, lapisan luar besar dan sangat transparan. faktorOpacity dibaca
+  // kontrol_roket.aturOpacityGrup; opacity puncak total hanya ~0,34.
+  for (let i = 0; i < 20; i++) {
+    const lapis = i % 4;
+    const a = (i * Math.PI * 2) / 20 + lapis * 0.37;
+    const jarak = 1.15 + lapis * 1.05 + (i % 3) * 0.28;
+    const matAsap = teksturAsap
+      ? new THREE.SpriteMaterial({
+          map: teksturAsap, color: lapis < 2 ? 0xd8dee4 : 0xb9c2ca,
+          transparent: true, opacity: 0, depthWrite: false,
+          rotation: a * 1.7
+        })
+      : new THREE.MeshBasicMaterial({
+          color: 0xc3ccd4, transparent: true, opacity: 0, depthWrite: false
+        });
+    matAsap.userData = { faktorOpacity: [1, 0.78, 0.52, 0.34][lapis] };
+    const kepul = teksturAsap
+      ? new THREE.Sprite(matAsap)
+      : new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 9), matAsap);
+    kepul.position.set(Math.sin(a) * jarak, 0.05 + lapis * 0.22, Math.cos(a) * jarak);
+    const lebarKepul = 2.1 + lapis * 0.85 + (i % 3) * 0.35;
+    kepul.scale.set(lebarKepul, lebarKepul * 0.58, 1);
+    kepul.renderOrder = 6;
+    asapDarat.add(kepul);
   }
-  asapDarat.scale.setScalar(0.001); // opacity bahanAsap juga 0 di awal
+  asapDarat.scale.setScalar(0.001); // opacity sprite juga 0 di awal
   g.add(asapDarat);
 
   const ledakan = new THREE.Group();

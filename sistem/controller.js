@@ -35,6 +35,15 @@ function buatControllerKarakter(opsi = {}) {
     ? window.buatKontrolRoket() : null;
   const A = ATURAN_CONTROLLER;
   const tombol = new Set();
+  // Watchdog SPACE khusus roket: sebagian pengirim input (termasuk otomasi
+  // browser) mengirim keydown berulang tanpa keyup saat "tahan" berakhir.
+  // SPACE hanya dianggap ditahan bila keydown terakhir <0,4 detik lalu dan
+  // belum ada keyup; keydown repeat menyegarkan watchdog, bukan memicu ulang.
+  let spaceFisikDitahan = false;
+  let waktuKeydownSpaceTerakhir = -Infinity;
+  function spaceRoketDitahan(sekarang = Date.now()) {
+    return spaceFisikDitahan && sekarang - waktuKeydownSpaceTerakhir < 400;
+  }
   const state = {
     jalanToggle: false,
     waktuTekanQ: 0,
@@ -200,6 +209,8 @@ function buatControllerKarakter(opsi = {}) {
 
     if (kode === 'Space' || k === ' ') {
       tombol.add('space');
+      spaceFisikDitahan = true;
+      waktuKeydownSpaceTerakhir = Date.now();
       if (!e.repeat && !state.sedangMengemudi && !state.transisiMobil && !state.jatuhMotor) lompat();
     }
   }
@@ -219,7 +230,11 @@ function buatControllerKarakter(opsi = {}) {
     if (kode === 'KeyD' || k === 'd') tombol.delete('d');
     if (kode === 'ArrowRight' || k === 'arrowright') { tombol.delete('d'); tombol.delete('panahKa'); }
     if (kode === 'ShiftLeft' || kode === 'ShiftRight' || k === 'shift') tombol.delete('shift');
-    if (kode === 'Space' || k === ' ') tombol.delete('space');
+    if (kode === 'Space' || k === ' ') {
+      tombol.delete('space');
+      spaceFisikDitahan = false;
+      waktuKeydownSpaceTerakhir = -Infinity;
+    }
 
     if (kode === 'KeyQ' || k === 'q') {
       tombol.delete('q');
@@ -242,6 +257,8 @@ function buatControllerKarakter(opsi = {}) {
 
   function bersihkanTombol() {
     tombol.clear();
+    spaceFisikDitahan = false;
+    waktuKeydownSpaceTerakhir = -Infinity;
     state.analog.maju = 0;
     state.analog.samping = 0;
     state.analog.aktif = false;
@@ -1588,9 +1605,10 @@ function buatControllerKarakter(opsi = {}) {
     const tombolSamping = ((tombol.has('d') || tombol.has('panahKa')) ? 1 : 0)
       - ((tombol.has('a') || tombol.has('panahKi')) ? 1 : 0);
     const tombolDepan = (tombol.has('panahAtas') ? 1 : 0) - (tombol.has('panahBawah') ? 1 : 0);
+    const spaceDitahan = spaceRoketDitahan();
     const hasil = kontrolRoket
       ? kontrolRoket.perbarui(roket, {
-          luncur: tombol.has('space'),
+          luncur: spaceDitahan,
           throttleNaik: tombol.has('w'),
           throttleTurun: tombol.has('s'),
           miringSamping: tombolSamping !== 0 ? tombolSamping : (state.analog.aktif ? state.analog.samping : 0),
@@ -1603,7 +1621,7 @@ function buatControllerKarakter(opsi = {}) {
           throttle: 0, diLuarAngkasa: false, diTanah: true, crash: false, guncangan: 0,
           pesan: 'Kontrol roket belum dimuat' };
     state.kelajuanMobil = hasil.kecepatan || 0;
-    state.aktifInput = tombol.has('space') || tombol.has('w') || tombol.has('s')
+    state.aktifInput = spaceDitahan || tombol.has('w') || tombol.has('s')
       || tombolSamping !== 0 || tombolDepan !== 0 || tombol.has('shift') || state.analog.aktif;
     if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(roket);
     sinkronKarakterDiMobil(roket, karakter);
@@ -1932,6 +1950,7 @@ function buatControllerKarakter(opsi = {}) {
     pasang,
     padaKeyDown,
     padaKeyUp,
+    spaceRoketDitahan,
     bersihkanTombol,
     aturInputAnalog,
     lompat,
