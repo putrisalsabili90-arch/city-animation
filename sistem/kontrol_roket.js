@@ -1,6 +1,7 @@
 // Kontrol dan dinamika penerbangan roket (fisika sungguhan, skala game).
 // SPACE bisa ditahan fisik ATAU ditekan berulang: selama hitung mundur
-// tekanan SPACE terakhir boleh berjarak maksimal 1,2 detik, di udara thrust
+// tekanan SPACE terakhir boleh berjarak maksimal 2,5 detik (ketukan tunggal
+// tetap batal karena hitung mundur 3 detik belum selesai), di udara thrust
 // SPACE aktif selama tekanan terakhir <0,8 detik lalu. Berhenti menekan
 // membatalkan hitung mundur / mematikan mesin, jadi ketukan tunggal tidak
 // pernah mengunci throttle. W/S mengatur throttle manual juga di landasan
@@ -27,7 +28,7 @@
   var KECEPATAN_VERTIKAL_LEMBUT = 165;
   var PARASUT_OTOMATIS_ALT = 260;
   var PARASUT_OTOMATIS_VY = 12;
-  var JEDA_TEKNAN_SPACE_HITUNG = 1.2; // detik: jarak tekanan SPACE maks selama hitung mundur
+  var JEDA_TEKNAN_SPACE_HITUNG = 2.5; // detik: jarak tekanan SPACE maks selama hitung mundur (< 3 dtk hitung mundur)
   var JEDA_TEKNAN_SPACE_UDARA = 0.8;  // detik: thrust SPACE mati bila tekanan terakhir lebih lama
   var AMBANG_THROTTLE_LUNCUR = 0.65;  // throttle manual di landasan melewati ini = meluncur
   var LOMPAT_THROTTLE_TEKNAN = 0.12;  // tambahan throttle per tekanan W/S (tekan berulang terasa)
@@ -601,7 +602,7 @@
 
       // Umur tekanan SPACE terakhir: ditahan fisik / tekanan baru = 0;
       // tekanan berulang menyegarkan; berhenti menekan membuat umur tumbuh
-      // melewati jendela hitung mundur (1,2 dtk) lalu jendela udara (0,8 dtk).
+      // melewati jendela hitung mundur (2,5 dtk) lalu jendela udara (0,8 dtk).
       if (luncur || tekananSpaceBaru > 0) {
         kd.sejakTekananSpace = 0;
         kd.abaikanTekananSpace = false;
@@ -693,7 +694,8 @@
           ? kd.throttle > AMBANG_THROTTLE_LUNCUR
           : tekananSpaceHitung;
         if (!hitungBerlanjut) {
-          // Tekanan SPACE berhenti >1,2 detik (ketukan tunggal termasuk),
+          // Tekanan SPACE berhenti >2,5 detik (ketukan tunggal termasuk,
+          // karena hitung mundur 3 detik belum selesai),
           // SPACE fisik dilepas, atau throttle manual diturunkan S sampai
           // <=65%: peluncuran batal, tidak ada throttle yang mengunci.
           var batalManual = kd.hitungMundurManual;
@@ -729,6 +731,11 @@
             kd.throttleManualAktif = false;
           }
           kd.hitungMundurManual = false;
+          // Mesin sudah menyala penuh selama hitung mundur: beri jendela
+          // thrust udara penuh sejak lepas landas, agar tekanan berulang
+          // berjarak 2 detik (tekanan terakhir 1 detik sebelum liftoff)
+          // benar-benar mengangkat roket, bukan langsung terpotong.
+          if (!kd.throttleManualAktif) kd.sejakTekananSpace = 0;
           kd.throttleEfektif = kd.bahanBakar > 0 ? kd.throttle : 0;
           kd.waktuTerbang = 0;
           kd.guncangan = 1;

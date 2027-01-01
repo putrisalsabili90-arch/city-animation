@@ -87,7 +87,7 @@
   #info { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; background: rgba(17, 27, 30, 0.85); }
   #info[hidden] { display: none; }
   #petunjukMobil {
-    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 12;
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 13;
     padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
     color: #f3f7f4; background: rgba(17, 27, 30, 0.84); border: 1px solid rgba(155, 231, 196, 0.35);
     backdrop-filter: blur(6px); white-space: nowrap; pointer-events: none;
@@ -106,7 +106,10 @@
   .letterboxRoket { position: absolute; left: 0; right: 0; width: 100%; height: 7%;
     min-height: 24px; background: #000; z-index: 12; display: none;
     pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .45s ease; }
-  #letterboxAtas { top: 0; } #letterboxBawah { bottom: 0; }
+  /* Bar atas/bawah simetris persis; garis tepi sangat tipis agar bar
+     bawah tetap terbaca di atas Bumi gelap, bukan menyatu dengannya. */
+  #letterboxAtas { top: 0; bottom: auto; box-shadow: inset 0 -1px 0 rgba(255,255,255,.10); }
+  #letterboxBawah { bottom: 0; top: auto; box-shadow: inset 0 1px 0 rgba(255,255,255,.10); }
   .letterboxRoket.aktif { display: block; opacity: 1; visibility: visible; }
   #hudHelikopter .isiHudHeli, #hudRoket .isiHudRoket { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
   #lapisanStatus3D {
@@ -1334,41 +1337,52 @@
       const kanvas = document.createElement('canvas');
       kanvas.width = 1024; kanvas.height = 512;
       const ctx = kanvas.getContext('2d');
+      // Samudra biru tua dominan dan merata; kutub atas (tempat peta kota)
+      // dan kutub bawah dibiarkan samudra polos agar pemetaan UV kutub
+      // tidak membentuk artefak strip/pusaran (pinwheel) di tengah bola.
       const grad = ctx.createLinearGradient(0, 0, 0, 512);
-      grad.addColorStop(0, '#0a3d66');
-      grad.addColorStop(0.45, '#0d5b8f');
-      grad.addColorStop(0.75, '#083d6e');
-      grad.addColorStop(1, '#062f57');
+      grad.addColorStop(0, '#052a47');
+      grad.addColorStop(0.4, '#06304f');
+      grad.addColorStop(0.72, '#052c4a');
+      grad.addColorStop(1, '#04253f');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1024, 512);
-      // Benua prosedural deterministik (jauh dari kutub atas tempat peta kota
-      // berada, agar sekitar pulau kota tetap samudra biru tua).
       let benih = 1234567;
       const acak = () => { benih = (benih * 1103515245 + 12345) & 0x7fffffff; return benih / 0x7fffffff; };
-      const warnaBenua = ['#2e7d4f', '#3f9159', '#7a9a52', '#b39b62', '#2f6b4a'];
-      for (let i = 0; i < 46; i++) {
+      // Benua kecil-kecil tersebar wajar, hijau-cokelat redup (bukan
+      // hijau-kuning menyala), jauh dari kedua kutub. Digambar juga pada
+      // offset x ±1024 agar sambungan UV (seam) tidak terlihat.
+      const warnaBenua = ['#274d33', '#315c3a', '#44582f', '#5d5138', '#2b5340'];
+      for (let i = 0; i < 30; i++) {
         const cx = acak() * 1024;
-        const cy = 150 + acak() * 300;
-        const r = 22 + acak() * 74;
+        const cy = 185 + acak() * 190;
+        const r = 10 + acak() * 30;
         ctx.fillStyle = warnaBenua[i % warnaBenua.length];
-        for (let j = 0; j < 9; j++) {
+        ctx.globalAlpha = 0.92;
+        for (let j = 0; j < 7; j++) {
           const a = acak() * Math.PI * 2;
           const d = acak() * r * 0.72;
           const rr = r * (0.28 + acak() * 0.42);
-          ctx.beginPath();
-          ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.55, rr, rr * 0.62, a, 0, Math.PI * 2);
-          ctx.fill();
+          for (const geserX of [-1024, 0, 1024]) {
+            ctx.beginPath();
+            ctx.ellipse(cx + geserX + Math.cos(a) * d, cy + Math.sin(a) * d * 0.55, rr, rr * 0.62, a, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
-      // Awan putih lembut memanjang.
-      ctx.globalAlpha = 0.34;
+      // Awan putih halus kecil-kecil, alpha rendah, jauh dari kutub agar
+      // tidak berpusar besar di sekitar pulau kota.
+      ctx.globalAlpha = 0.13;
       ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 90; i++) {
-        const cx = acak() * 1024, cy = 70 + acak() * 390;
-        const w = 45 + acak() * 150, h = 5 + acak() * 13;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, w, h, (acak() - 0.5) * 0.35, 0, Math.PI * 2);
-        ctx.fill();
+      for (let i = 0; i < 140; i++) {
+        const cx = acak() * 1024, cy = 155 + acak() * 245;
+        const w = 16 + acak() * 52, h = 3 + acak() * 6;
+        const miring = (acak() - 0.5) * 0.3;
+        for (const geserX of [-1024, 0, 1024]) {
+          ctx.beginPath();
+          ctx.ellipse(cx + geserX, cy, w, h, miring, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
       const tekstur = new THREE.CanvasTexture(kanvas);
@@ -1401,30 +1415,38 @@
   grupPlanetRoket.visible = false;
   scene.add(grupPlanetRoket);
   // Cincin garis pantai tidak beraturan penutup glitch kotak: polar mesh
-  // radius dalam 340 m sampai radius luar 1090-1270 m (noise per sudut),
+  // radius dalam 340 m sampai radius luar 1390-1610 m (noise per sudut),
   // jadi di SEMUA sudut ia menutupi diagonal setengah peta 566 m dan tepi
   // persegi 800x800. Profilnya dataran pulau bundar setinggi permukaan air
-  // di dalam, pantai pasir tidak beraturan, lalu lereng bawah air yang
-  // menyatu ke permukaan bola planet di radius luar. Warna vertex:
-  // hijau/pasir -> pasir pantai -> toska dangkal -> biru samudra tua.
+  // di dalam, pantai pasir sempit tidak beraturan, lalu lereng bawah air
+  // yang menyatu ke permukaan bola planet. Warna vertex didefinisikan
+  // sebagai sRGB lalu dikonversi ke linear (warna vertex THREE adalah
+  // linear; tanpa konversi cincin tampak jauh lebih terang dari tekstur
+  // planet dan terbaca sebagai cakram kedua). Alpha vertex memudar ke 0
+  // di radius luar dan warna samudranya sama dengan tekstur planet,
+  // sehingga tidak ada tepi lingkaran tegas.
   const cincinPantaiPlanet = (() => {
     const segSudut = 180;
-    const langkahRadial = [0, 0.10, 0.20, 0.31, 0.42, 0.53, 0.64, 0.75, 0.86, 0.94, 1];
+    const langkahRadial = [0, 0.08, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.64, 0.72, 0.80, 0.88, 0.94, 1];
     const radiusDalam = 340;
     const posisi = [], warna = [], indeks = [];
     const halus = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
     const campur = (a, b, t) => a + (b - a) * t;
     const warnaCampur = (c1, c2, t) => [
       campur(c1[0], c2[0], t), campur(c1[1], c2[1], t), campur(c1[2], c2[2], t)];
-    const hijau = [0.16, 0.42, 0.24], hijauMuda = [0.32, 0.55, 0.28];
-    const pasir = [0.76, 0.68, 0.47], toska = [0.10, 0.48, 0.58];
-    const samudra = [0.035, 0.30, 0.48], samudraDalam = [0.02, 0.20, 0.38];
+    const srgbKeLinear = hex => [16, 8, 0].map(geser => {
+      const c = ((hex >> geser) & 255) / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    const hijau = srgbKeLinear(0x2c5233), hijauMuda = srgbKeLinear(0x3d663c);
+    const pasir = srgbKeLinear(0x9a8a63), toska = srgbKeLinear(0x0d4a63);
+    const samudra = srgbKeLinear(0x06304f), samudraDalam = srgbKeLinear(0x052a47);
     for (let i = 0; i <= segSudut; i++) {
       const a = (i / segSudut) * Math.PI * 2;
       const noiseSudut = Math.sin(a * 3 + 0.7) * 0.45 + Math.sin(a * 7 - 1.3) * 0.32
         + Math.sin(a * 13 + 2.1) * 0.23;
-      const radiusLuar = 1180 + noiseSudut * 90; // 1090..1270 m, selalu > 566 m
-      const radiusPantai = 735 + noiseSudut * 85;
+      const radiusLuar = 1500 + noiseSudut * 110; // 1390..1610 m, selalu > 566 m
+      const radiusPantai = 700 + noiseSudut * 70; // 630..770 m, selalu > 566 m
       for (let j = 0; j < langkahRadial.length; j++) {
         const t = langkahRadial[j];
         const r = radiusDalam + (radiusLuar - radiusDalam) * t;
@@ -1432,22 +1454,24 @@
           - Math.sqrt(Math.max(0, RADIUS_PLANET_ROKET ** 2 - Math.min(r, RADIUS_PLANET_ROKET) ** 2)));
         let yPulau = -1.35 - 0.85 * halus((r - 520) / 130)
           - 17 * halus((r - radiusPantai) / 230);
-        const fSatu = halus((r - 850) / 330);
-        const y = campur(Math.max(yPulau, yBola + 2), yBola + 1.5, fSatu);
+        const fSatu = halus((r - 900) / 520);
+        const y = campur(Math.max(yPulau, yBola + 2), yBola + 0.6, fSatu);
         posisi.push(Math.sin(a) * r, y, Math.cos(a) * r);
         const bercak = 0.5 + 0.5 * Math.sin(a * 17 + r * 0.018)
           * Math.sin(a * 5 - r * 0.011);
         let c;
-        if (r < radiusPantai - 90) c = warnaCampur(hijau, hijauMuda, bercak);
-        else if (r < radiusPantai + 35) {
-          c = warnaCampur(warnaCampur(hijauMuda, pasir, bercak * 0.6), pasir,
-            halus((r - (radiusPantai - 90)) / 125));
-        } else if (r < radiusPantai + 190) {
-          c = warnaCampur(pasir, toska, halus((r - radiusPantai - 35) / 155));
-        } else if (r < 1020) {
-          c = warnaCampur(toska, samudra, halus((r - radiusPantai - 190) / 220));
-        } else c = warnaCampur(samudra, samudraDalam, halus((r - 1020) / 220));
-        warna.push(c[0], c[1], c[2]);
+        if (r < radiusPantai - 55) c = warnaCampur(hijau, hijauMuda, bercak * 0.7);
+        else if (r < radiusPantai + 25) {
+          c = warnaCampur(warnaCampur(hijauMuda, pasir, bercak * 0.45), pasir,
+            halus((r - (radiusPantai - 55)) / 80));
+        } else if (r < radiusPantai + 150) {
+          c = warnaCampur(pasir, toska, halus((r - radiusPantai - 25) / 125));
+        } else if (r < 1150) {
+          c = warnaCampur(toska, samudra, halus((r - radiusPantai - 150) / 300));
+        } else c = warnaCampur(samudra, samudraDalam, halus((r - 1150) / 300));
+        // Alpha penuh sampai 1050 m, lalu memudar habis di tepi luar.
+        const alfa = 1 - halus((r - 1050) / (radiusLuar - 1050));
+        warna.push(c[0], c[1], c[2], alfa);
       }
     }
     const nR = langkahRadial.length;
@@ -1459,17 +1483,19 @@
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(posisi, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(warna, 3));
+    // Warna RGBA: komponen alpha membuat tepi luar cincin memudar ke
+    // samudra planet tanpa garis lingkaran (vertexAlphas THREE).
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(warna, 4));
     geo.setIndex(indeks);
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
       vertexColors: true, transparent: true, opacity: 0, fog: false,
-      depthWrite: true, side: THREE.DoubleSide
+      depthWrite: false, side: THREE.DoubleSide
     }));
     mesh.frustumCulled = false;
     mesh.renderOrder = -1;
     mesh.visible = false;
-    mesh.userData = { cincinPantaiPlanet: true, radiusDalam, radiusLuarMin: 1090, radiusLuarMaks: 1270 };
+    mesh.userData = { cincinPantaiPlanet: true, radiusDalam, radiusLuarMin: 1390, radiusLuarMaks: 1610 };
     scene.add(mesh);
     return mesh;
   })();
@@ -1530,12 +1556,27 @@
   // opacity) agar tidak bergantung pada satu jalur CSS saja. z-index 12:
   // di atas canvas, di bawah HUD roket (13).
   function aturLetterboxRoket(aktif) {
-    for (const el of [letterboxAtas, letterboxBawah]) {
+    // Geometri ditegaskan inline agar bar atas dan bawah selalu simetris
+    // (tinggi sama, menempel tepi panggung) apa pun CSS lain yang berubah.
+    const geometri = [
+      [letterboxAtas, '0', 'auto'],
+      [letterboxBawah, 'auto', '0']
+    ];
+    for (const [el, atas, bawah] of geometri) {
       if (!el) continue;
       el.classList.toggle('aktif', !!aktif);
       el.style.display = aktif ? 'block' : 'none';
       el.style.visibility = aktif ? 'visible' : 'hidden';
       el.style.opacity = aktif ? '1' : '0';
+      el.style.position = 'absolute';
+      el.style.left = '0';
+      el.style.right = '0';
+      el.style.width = '100%';
+      el.style.height = '7%';
+      el.style.minHeight = '24px';
+      el.style.top = atas;
+      el.style.bottom = bawah;
+      el.style.zIndex = '12';
       el.setAttribute('aria-hidden', aktif ? 'false' : 'true');
     }
   }

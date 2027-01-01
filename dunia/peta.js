@@ -276,10 +276,16 @@ function buatPeta(THREE) {
       [-43.2, -29.5], [32.5, -24.5], [47.5, -24.5], [76.5, -25.0],
       [120.5, -23.5], [139.5, -23.5], [49.0, -82.0], [71.0, -82.0],
       [48.5, -168.0], [137.0, -82.0], [-98.5, -126.0], [-103.5, -81.0],
-      [136.0, -169.0], [304.0, -23.5], [49.0, 108.0], [-232.0, 166.0]
+      [136.0, -169.0], [304.0, -23.5], [49.0, 108.0],
+      // Tepi utara danau di daratan kering (h≈1,55), dekat area
+      // pemancing/jalan setapak; titik lama (-232,166) berada di tengah
+      // danau (h=-4) dan tongnya melayang di atas permukaan air.
+      [-228.0, 139.0]
     ];
     for (const [bx, bz] of lokasiTongSampah) {
-      const by = Math.max(tinggiPeta(bx, bz), 0);
+      // Tinggi mentah tanpa clamp: clamp ke 0 sebelum cek membuat titik
+      // di air dalam lolos penjaga dan tong melayang di atas air.
+      const by = tinggiPeta(bx, bz);
       if (by < MUKA_AIR + 0.4) continue;
       buatProperti('tempatSampah', THREE, grup, { x: bx, y: by, z: bz });
     }

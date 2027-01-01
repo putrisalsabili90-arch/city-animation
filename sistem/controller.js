@@ -42,7 +42,7 @@ function buatControllerKarakter(opsi = {}) {
   //    detik lalu dan belum ada keyup.
   // 2) Tekanan berulang: browser tes tidak bisa menahan SPACE, ia mengirim
   //    keydown+keyup berulang. Setiap tekanan dicatat (penghitung + waktu)
-  //    agar kontrol roket bisa memakai jendela tekanan 1,2/0,8 detik walau
+  //    agar kontrol roket bisa memakai jendela tekanan 2,5/0,8 detik walau
   //    tekanan terjadi di antara frame. Melepas SPACE setelah ditahan lama
   //    (>=0,8 detik) menghapus catatan tekanan: mesin potong seketika.
   let spaceFisikDitahan = false;
@@ -1654,7 +1654,7 @@ function buatControllerKarakter(opsi = {}) {
           throttle: 0, diLuarAngkasa: false, diTanah: true, crash: false, guncangan: 0,
           pesan: 'Kontrol roket belum dimuat' };
     state.kelajuanMobil = hasil.kecepatan || 0;
-    state.aktifInput = spaceDitahan || umurTekananSpace <= 1.2 || tombol.has('w') || tombol.has('s')
+    state.aktifInput = spaceDitahan || umurTekananSpace <= 2.5 || tombol.has('w') || tombol.has('s')
       || tombolSamping !== 0 || tombolDepan !== 0 || tombol.has('shift') || state.analog.aktif;
     if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(roket);
     sinkronKarakterDiMobil(roket, karakter);
