@@ -16,7 +16,8 @@ const WARNA_MOTOR_CUB = [
 
 
 // --- Integrasi GLB procedural (assets/motor_cub.glb, tools/buat_cub_glb.py) ---
-// Model digambar ulang sebagai GLB dengan node bernama (RodaDepan,
+// Model hasil edit file C70 unggahan user (tools/edit_cub_glb.py):
+// GLB dengan node bernama (RodaDepan,
 // RodaBelakang, Kemudi, Bodi, Jok, Mesin, Knalpot, ...). Instans dibangun
 // procedural dulu sebagai fallback; begitu GLB termuat, visual procedural
 // disembunyikan dan node GLB dipasang ke kerangka kontrak kendaraan yang
@@ -120,7 +121,7 @@ function _daftarCubGLB(inst) {
   if (_janjiCubGLB) return;
   if (typeof muatModelGLB !== 'function' || typeof fetch !== 'function') return;
   _janjiCubGLB = muatModelGLB(inst.THREE,
-    'assets/motor_cub.glb?v=20270101g')
+    'assets/motor_cub.glb?v=20270101h')
     .then((model) => {
       _modelCubGLB = model;
       _instansCubGLB.forEach(_terapkanCubGLB);
@@ -232,8 +233,8 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   g.userData.tipe = 'kendaraan';
 
   const radiusRoda = 0.30;
-  const zDepan = 0.64;
-  const zBelakang = -0.61;
+  const zDepan = 0.612; // as depan model C70 hasil edit (origin tengah wheelbase)
+  const zBelakang = -0.612;
   const porosWheelie = new THREE.Group();
   porosWheelie.position.set(0, radiusRoda, zBelakang);
   g.add(porosWheelie);

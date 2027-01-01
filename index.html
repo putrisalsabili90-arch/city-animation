@@ -980,8 +980,8 @@
 <script src="properti/kendaraan/motor_parkir.js"></script>
 <script src="properti/kendaraan/motor_hansip.js"></script>
 <script src="properti/kendaraan/skuter_matic.js"></script>
-<script src="sistem/glb_loader.js?v=20270101g"></script>
-<script src="properti/kendaraan/motor_cub.js?v=20270101g"></script>
+<script src="sistem/glb_loader.js?v=20270101h"></script>
+<script src="properti/kendaraan/motor_cub.js?v=20270101h"></script>
 <script src="properti/kendaraan/pesawat_terbang.js?v=20270101c"></script>
 <script src="properti/kendaraan/helikopter.js"></script>
 <script src="properti/kendaraan/roket.js"></script>
@@ -3055,7 +3055,14 @@
   function tampilkanObjekEtalase(obj, labelAdegan, tombolMode, opsi = {}) {
     sedangProperti = true;
     setDuniaAktif(tombolMode);
-    const box = new THREE.Box3().setFromObject(obj);
+    const box = new THREE.Box3();
+    obj.traverse((o) => {
+      if (o.isMesh && o.visible !== false &&
+          !(o.material && o.material.transparent && o.material.opacity < 0.5)) {
+        box.expandByObject(o);
+      }
+    });
+    if (box.isEmpty()) box.setFromObject(obj);
     const pusat = new THREE.Vector3(), ukuran = new THREE.Vector3();
     box.getCenter(pusat);
     box.getSize(ukuran);
@@ -3134,7 +3141,14 @@
     tampilkan(daftarNamaProperti.map((namaProp, idx) => {
       const opsiProp = namaProp === 'komputer' ? { putarY: Math.PI * 0.5 } : {};
       const obj = buatProperti(namaProp, THREE, null, opsiProp);
-      const box = new THREE.Box3().setFromObject(obj);
+      const box = new THREE.Box3();
+    obj.traverse((o) => {
+      if (o.isMesh && o.visible !== false &&
+          !(o.material && o.material.transparent && o.material.opacity < 0.5)) {
+        box.expandByObject(o);
+      }
+    });
+    if (box.isEmpty()) box.setFromObject(obj);
       const ukuran = new THREE.Vector3();
       box.getSize(ukuran);
       const maxDim = Math.max(ukuran.x, ukuran.y, ukuran.z, 0.2);
@@ -3162,7 +3176,14 @@
     setModeKamera('orbit', { diPeta: false, jarak: 135, tinggi: 0.58, sudut: 0.25, instan: true });
     tampilkan(daftarBgn.map((item, idx) => {
       const obj = buatModelBangunan(THREE, item.nama);
-      const box = new THREE.Box3().setFromObject(obj);
+      const box = new THREE.Box3();
+    obj.traverse((o) => {
+      if (o.isMesh && o.visible !== false &&
+          !(o.material && o.material.transparent && o.material.opacity < 0.5)) {
+        box.expandByObject(o);
+      }
+    });
+    if (box.isEmpty()) box.setFromObject(obj);
       const c = new THREE.Vector3();
       box.getCenter(c);
       const col = idx % kolom, row = Math.floor(idx / kolom);
@@ -3184,7 +3205,14 @@
     setModeKamera('orbit', { diPeta: false, jarak: 112, tinggi: 0.52, sudut: 0.25, instan: true });
     tampilkan(daftarJ.map((def, idx) => {
       const obj = buatModelJalanEtalase(THREE, def);
-      const box = new THREE.Box3().setFromObject(obj);
+      const box = new THREE.Box3();
+    obj.traverse((o) => {
+      if (o.isMesh && o.visible !== false &&
+          !(o.material && o.material.transparent && o.material.opacity < 0.5)) {
+        box.expandByObject(o);
+      }
+    });
+    if (box.isEmpty()) box.setFromObject(obj);
       const c = new THREE.Vector3();
       box.getCenter(c);
       const col = idx % kolom, row = Math.floor(idx / kolom);
