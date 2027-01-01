@@ -25,7 +25,7 @@ const ATURAN_KEBUN_TEH = {
   jarakBarisMaks: 2.15,      // baris pengisi paralel bila kontur terlalu renggang
   barisJalanSetiap: 4,       // tiap N baris kontur jadi jalan setapak petak
   varian: 3,
-  paletTint: [0xffffff, 0xf4fbe9, 0xeaf6dc, 0xffffff, 0xe2f2d2, 0xd8edc4, 0xf8fdf0]
+  paletTint: [0xffffff, 0xf4fbe9, 0xe4f2cf, 0xfff3d9, 0xd8edc4, 0xcfe6b2, 0xf8fdf0, 0xeaf6dc]
 };
 
 // Noise deterministik multi-oktaf (tanpa tabel permutasi, cukup untuk daun)
@@ -98,7 +98,7 @@ function _tambahTabungTeh(pos, col, uv, idx, p0, p1, p2, r0, r1, radial, rona, s
         cx + (nx * ca + bx * sa) * r * riak,
         cy + (ny * ca + by * sa) * r * riak,
         cz + (nz * ca + bz * sa) * r * riak);
-      const terang = (0.72 + 0.28 * Math.max(0, ca * 0.4 + sa * 0.6 + 0.4)) *
+      const terang = (0.88 + 0.24 * Math.max(0, ca * 0.4 + sa * 0.6 + 0.4)) *
         (0.88 + 0.12 * Math.sin(sudut * 5 + rona * 7));
       col.push(terang, terang * 0.97, terang * 0.92);
       uv.push(0.5 + (k / radial) * 0.5, t * 1.4 + rona);
@@ -125,7 +125,7 @@ function _tambahTabungTeh(pos, col, uv, idx, p0, p1, p2, r0, r1, radial, rona, s
 function _tambahKlasterDaunTeh(pos, col, uv, idx, pusat, jari, benih) {
   const LON = 8, LAT = 5;
   const awal = pos.length / 3;
-  const bawah = [0.40, 0.50, 0.40], tengah = [0.72, 0.84, 0.70],
+  const bawah = [0.56, 0.67, 0.55], tengah = [0.78, 0.88, 0.75],
         atas = [0.90, 0.97, 0.88], pucuk = [0.99, 1.0, 0.85];
   for (let j = 0; j <= LAT; j++) {
     const phi = j / LAT * Math.PI;           // 0 kutub atas .. PI kutub bawah
@@ -139,13 +139,13 @@ function _tambahKlasterDaunTeh(pos, col, uv, idx, pusat, jari, benih) {
       let x = pusat[0] + dx * jari[0] * r;
       let y = pusat[1] + dy * jari[1] * r;
       let z = pusat[2] + dz * jari[2] * r;
-      if (y > 0.90) y = 0.90 + (y - 0.90) * 0.38;   // meja pangkas rata lembut
+      if (y > 0.98) y = 0.98 + (y - 0.98) * 0.38;   // meja pangkas rata lembut
       pos.push(x, y, z);
-      const tY = Math.min(1, Math.max(0, (y - 0.30) / 0.66));
+      const tY = Math.min(1, Math.max(0, (y - 0.42) / 0.58));
       let c = tY < 0.5
         ? _campurWarnaTeh(bawah, tengah, tY / 0.5)
         : _campurWarnaTeh(tengah, atas, (tY - 0.5) / 0.5);
-      if (y > 0.80 && n > 0.30) c = _campurWarnaTeh(c, pucuk, 0.55);
+      if (y > 0.88 && n > 0.30) c = _campurWarnaTeh(c, pucuk, 0.55);
       const redup = 0.90 + 0.10 * (n * 0.5 + 0.5);
       col.push(c[0] * redup, c[1] * redup, c[2] * redup);
       uv.push((i / LON) * 0.5, (j / LAT) * 1.25);
@@ -165,20 +165,20 @@ function buatGeometriSemakTeh(THREE, benih) {
   const pos = [], col = [], uv = [], idx = [];
   const miringX = (acak() - 0.5) * 0.10, miringZ = (acak() - 0.5) * 0.10;
   const pangkal = [0, -0.22, 0];
-  const leher = [miringX * 0.4, 0.10, miringZ * 0.4];
-  const garpu = [miringX, 0.34, miringZ];
+  const leher = [miringX * 0.4, 0.18, miringZ * 0.4];
+  const garpu = [miringX, 0.44, miringZ];
 
   // Root flare: lathe melebar dari batang masuk ke tanah
   {
-    const profilAkar = [[-0.24, 0.085], [-0.14, 0.150], [-0.05, 0.185],
-                        [0.03, 0.150], [0.10, 0.098]];
+    const profilAkar = [[-0.20, 0.105], [-0.09, 0.195], [0.02, 0.245],
+                        [0.11, 0.195], [0.19, 0.125]];
     const RADIAL = 8, awal = pos.length / 3;
     profilAkar.forEach(([y, r], j) => {
       for (let k = 0; k <= RADIAL; k++) {
         const sudut = k / RADIAL * Math.PI * 2;
         const lobus = 1 + 0.16 * Math.sin(sudut * 5 + benih);
         pos.push(Math.cos(sudut) * r * lobus, y, Math.sin(sudut) * r * lobus);
-        const terang = 0.66 + 0.30 * Math.max(0, Math.cos(sudut - 0.7));
+        const terang = 0.84 + 0.28 * Math.max(0, Math.cos(sudut - 0.7));
         col.push(terang, terang * 0.96, terang * 0.90);
         uv.push(0.5 + (k / RADIAL) * 0.5, j * 0.22);
       }
@@ -196,41 +196,46 @@ function buatGeometriSemakTeh(THREE, benih) {
   for (let i = 0; i < jumlahAkar; i++) {
     const sudut = i / jumlahAkar * Math.PI * 2 + acak() * 0.7;
     const dx = Math.cos(sudut), dz = Math.sin(sudut);
-    const jangkau = 0.42 + acak() * 0.20;
+    const jangkau = 0.52 + acak() * 0.24;
     _tambahTabungTeh(pos, col, uv, idx,
-      [dx * 0.07, 0.045, dz * 0.07],
-      [dx * jangkau * 0.55, 0.055, dz * jangkau * 0.55],
-      [dx * jangkau, -0.13, dz * jangkau],
-      0.042, 0.010, 3, acak());
+      [dx * 0.09, 0.115, dz * 0.09],
+      [dx * jangkau * 0.55, 0.105, dz * jangkau * 0.55],
+      [dx * jangkau, -0.16, dz * jangkau],
+      0.056, 0.012, 3, acak());
   }
   // Batang utama pendek berkayu, terkubur di bawah, bercabang di garpu
-  _tambahTabungTeh(pos, col, uv, idx, pangkal, leher, garpu, 0.088, 0.052, 7, acak());
+  _tambahTabungTeh(pos, col, uv, idx, pangkal, leher, garpu, 0.118, 0.072, 7, acak());
 
   // Mahkota: klaster solid tumpang tindih membentuk semak membulat rata atas
+  // Dasar mahkota ±0,50 m: zona batang/cabang terbuka terbaca dari samping.
+  // Klaster sisi lebih sempit + tepi bawah bervariasi: scalloping antar
+  // semak jelas, mahkota atas tetap bersentuhan membentuk hedge.
   const klaster = [
-    [[0, 0.67, 0], [0.60, 0.31, 0.45]],
-    [[-0.47, 0.62, 0.07], [0.40, 0.27, 0.37]],
-    [[0.47, 0.63, -0.07], [0.40, 0.27, 0.37]],
-    [[-0.16, 0.60, 0.33], [0.44, 0.26, 0.29]],
-    [[0.18, 0.61, -0.33], [0.44, 0.26, 0.29]],
-    [[-0.27, 0.81, -0.09], [0.38, 0.20, 0.33]],
-    [[0.29, 0.82, 0.10], [0.38, 0.20, 0.33]],
+    [[0, 0.80, 0], [0.54, 0.27, 0.43]],
+    [[-0.44, 0.74, 0.07], [0.34, 0.23, 0.35]],
+    [[0.44, 0.77, -0.07], [0.34, 0.24, 0.35]],
+    [[-0.16, 0.75, 0.32], [0.40, 0.22, 0.27]],
+    [[0.18, 0.75, -0.32], [0.40, 0.23, 0.27]],
+    [[-0.30, 0.90, -0.09], [0.40, 0.18, 0.32]],
+    [[0.32, 0.91, 0.10], [0.40, 0.18, 0.32]],
+    [[-0.52, 0.70, -0.20], [0.26, 0.17, 0.26]],
+    [[0.54, 0.73, 0.18], [0.26, 0.18, 0.26]],
   ].map(([p, r]) => [
-    [p[0] + (acak() - 0.5) * 0.07, p[1] + (acak() - 0.5) * 0.04, p[2] + (acak() - 0.5) * 0.07],
-    [r[0] * (0.94 + acak() * 0.12), r[1], r[2] * (0.94 + acak() * 0.12)]
+    [p[0] + (acak() - 0.5) * 0.07, p[1] + (acak() - 0.5) * 0.09, p[2] + (acak() - 0.5) * 0.07],
+    [r[0] * (0.92 + acak() * 0.16), r[1] * (0.92 + acak() * 0.16), r[2] * (0.92 + acak() * 0.16)]
   ]);
 
   // Cabang primer dari garpu menyebar ke tiap klaster + sekunder ke sisinya
   let cabangPrimer = 0, cabangSekunder = 0;
   klaster.forEach(([p], i) => {
-    const asal = [garpu[0] * 0.7, 0.26 + acak() * 0.12, garpu[2] * 0.7];
+    const asal = [garpu[0] * 0.7, 0.34 + acak() * 0.14, garpu[2] * 0.7];
     const tujuan = [p[0] * 0.82, p[1] - 0.10, p[2] * 0.82];
     const kontrol = [
       asal[0] + (tujuan[0] - asal[0]) * 0.45,
-      asal[1] + (tujuan[1] - asal[1]) * 0.30,
+      asal[1] + (tujuan[1] - asal[1]) * 0.22,
       asal[2] + (tujuan[2] - asal[2]) * 0.45
     ];
-    _tambahTabungTeh(pos, col, uv, idx, asal, kontrol, tujuan, 0.034, 0.016, 4, acak(), 2);
+    _tambahTabungTeh(pos, col, uv, idx, asal, kontrol, tujuan, 0.046, 0.020, 4, acak(), 2);
     cabangPrimer++;
     for (let s = 0; s < 1; s++) {
       const tAwal = 0.55 + s * 0.22;
@@ -247,7 +252,7 @@ function buatGeometriSemakTeh(THREE, benih) {
       ];
       _tambahTabungTeh(pos, col, uv, idx, dari,
         [(dari[0] + ke[0]) / 2, (dari[1] + ke[1]) / 2 - 0.02, (dari[2] + ke[2]) / 2],
-        ke, 0.013, 0.006, 3, acak(), 2);
+        ke, 0.017, 0.007, 3, acak(), 2);
       cabangSekunder++;
     }
   });
@@ -269,6 +274,8 @@ function buatGeometriSemakTeh(THREE, benih) {
   }
   geo.userData = {
     cabangPrimer, cabangSekunder, akar: jumlahAkar, klaster: klaster.length,
+    dasarMahkota: Math.min(...klaster.map(([p, r]) => p[1] - r[1] * 1.09)),
+    radiusBatang: 0.118,
     yMin, yMaks, xMaks, zMaks, segitiga: idx.length / 3
   };
   return geo;
@@ -437,12 +444,12 @@ function _teksturDaunTeh(THREE) {
     ctx.beginPath();
     ctx.rect(256, 0, 256, 256);
     ctx.clip();
-    ctx.fillStyle = '#6d5942';
+    ctx.fillStyle = '#8d765c';
     ctx.fillRect(256, 0, 256, 256);
     for (let i = 0; i < 90; i++) {
       const x = 256 + acak() * 256;
       const lebar = 2 + acak() * 7;
-      ctx.fillStyle = acak() > 0.55 ? 'rgba(62,46,30,0.55)' : 'rgba(150,126,96,0.45)';
+      ctx.fillStyle = acak() > 0.55 ? 'rgba(84,64,44,0.50)' : 'rgba(188,164,130,0.50)';
       for (const ox of [0, -256, 256]) {
         ctx.beginPath();
         ctx.moveTo(x + ox, -6);
@@ -950,10 +957,10 @@ function buatKebunTeh(THREE, grup, opsi) {
         tx /= tMag; tz /= tMag;
         const yaw = Math.atan2(-tz, tx) + (acak() - 0.5) * 0.08;
         // Variasi nyata: memanjang searah baris, lebar dan tinggi berbeda
-        const skala = 0.88 + acak() * 0.30;
-        const skalaX = skala * (1.16 + acak() * 0.30);
+        const skala = 0.90 + acak() * 0.24;
+        const skalaX = skala * (1.04 + acak() * 0.24);
         const skalaZ = skala * (0.96 + acak() * 0.24);
-        const skalaY = skala * (0.86 + acak() * 0.34);
+        const skalaY = skala * (0.84 + acak() * 0.42);
         const y = h - 0.02; // pangkal duduk di guludan, tidak tenggelam/melayang
         const varian = Math.floor(acak() * ATURAN_KEBUN_TEH.varian) % ATURAN_KEBUN_TEH.varian;
         perVarian[varian].push({
@@ -1002,9 +1009,9 @@ function buatKebunTeh(THREE, grup, opsi) {
         tambahRibbon(segmen, 2.30, 0.020, 0.030, 0x6b5636, 0.25);  // bahu mulsa
         tambahRibbon(segmen, 1.65, 0.045, 0.065, 0xc7a56e, 0.20);  // jalan tanah terang
       } else {
-        tambahRibbon(segmen, 2.90, 0.015, 0.025, 0x35602f, 0.22);  // sela baris: bayangan hijau gelap, bukan hitam
-        tambahRibbon(segmen, 1.90, 0.020, 0.075, 0x4c3620, 0.30);  // guludan cokelat rendah: batang/akar tetap terlihat
-        tambahRibbon(segmen, 1.50, 0.055, 0.080, 0x1e3a1a, 0.15);  // bayangan kontak di kaki semak
+        tambahRibbon(segmen, 2.90, 0.015, 0.025, 0x3d6d35, 0.22);  // sela baris: bayangan hijau gelap, bukan hitam
+        tambahRibbon(segmen, 1.90, 0.020, 0.075, 0x5f4429, 0.30);  // guludan cokelat rendah: batang/akar tetap terlihat
+        tambahRibbon(segmen, 1.50, 0.055, 0.080, 0x2c4d26, 0.15);  // bayangan kontak di kaki semak
       }
     }
   }
@@ -1059,15 +1066,15 @@ function buatKebunTeh(THREE, grup, opsi) {
   // pangkal batang dan akar permukaan duduk di gundukan, tidak melayang.
   {
     const SEGMEN_G = 10;
-    const warnaMulsa = _rgbLinearTeh(0x503a24);
-    const warnaSerasah = _rgbLinearTeh(0x5c4a26);
+    const warnaMulsa = _rgbLinearTeh(0x6e4c2c);
+    const warnaSerasah = _rgbLinearTeh(0x7d5f33);
     for (const daftar of perVarian) {
       for (const d of daftar) {
         const cosY = Math.cos(d.yaw), sinY = Math.sin(d.yaw);
-        const cincin = [[0.16, 0.105], [0.38, 0.075], [0.62, -0.035]];
+        const cincin = [[0.15, 0.135], [0.34, 0.118], [0.55, 0.055], [0.80, -0.045]];
         const awalG = posTanah.length / 3;
         // Pusat gundukan di pangkal batang
-        posTanah.push(d.x, d.y + 0.115, d.z);
+        posTanah.push(d.x, d.y + 0.150, d.z);
         colTanah.push(warnaMulsa[0], warnaMulsa[1], warnaMulsa[2]);
         uvTanah.push(0.5, 0.5);
         for (const [r, dy] of cincin) {
@@ -1110,7 +1117,7 @@ function buatKebunTeh(THREE, grup, opsi) {
 
   // --- InstancedMesh semak per varian ---------------------------------------
   const tekstur = _teksturDaunTeh(THREE);
-  const matSemak = new THREE.MeshLambertMaterial({ color: 0xe6f2de, vertexColors: true, emissive: 0x3d4a34, emissiveIntensity: 0.75 });
+  const matSemak = new THREE.MeshLambertMaterial({ color: 0xe6f2de, vertexColors: true, emissive: 0x47563d, emissiveIntensity: 0.82 });
   if (tekstur) { matSemak.map = tekstur; matSemak.emissiveMap = tekstur; }
   const bantu = new THREE.Object3D();
   if (bantu.rotation) bantu.rotation.order = 'YXZ';
@@ -1168,8 +1175,8 @@ function buatKebunTeh(THREE, grup, opsi) {
           const lx = (acak() - 0.5) * (diSisi ? 1.35 : 1.45) * d.skalaX;
           const lz = diSisi ? sisi * 0.54 * d.skalaZ
                             : (acak() - 0.5) * 0.80 * d.skalaZ;
-          const ly = diSisi ? (0.48 + acak() * 0.34) * d.skalaY
-                            : (0.88 + acak() * 0.08) * d.skalaY;
+          const ly = diSisi ? (0.64 + acak() * 0.30) * d.skalaY
+                            : (0.98 + acak() * 0.09) * d.skalaY;
           bantu.position.set(
             d.x + lx * cosY + lz * sinY,
             d.y + ly,
