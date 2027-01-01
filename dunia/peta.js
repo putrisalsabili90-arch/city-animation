@@ -277,15 +277,21 @@ function buatPeta(THREE) {
       [120.5, -23.5], [139.5, -23.5], [49.0, -82.0], [71.0, -82.0],
       [48.5, -168.0], [137.0, -82.0], [-98.5, -126.0], [-103.5, -81.0],
       [136.0, -169.0], [304.0, -23.5], [49.0, 108.0],
-      // Tepi utara danau di daratan kering (h≈1,55), dekat area
-      // pemancing/jalan setapak; titik lama (-232,166) berada di tengah
-      // danau (h=-4) dan tongnya melayang di atas permukaan air.
-      [-228.0, 139.0]
+      // Tepi utara danau di daratan kering dekat jalan setapak:
+      // (-224,138) h≈2,10 dan tanah terendah dalam radius 1 m ≈1,85,
+      // jadi alas tong (1,06x0,44) sepenuhnya di tanah kering jauh dari
+      // garis air. Titik (-228,139) sebelumnya masih di garis air dan
+      // (-232,166) di tengah danau (h=-4, tong melayang di atas air).
+      [-224.0, 138.0]
     ];
     for (const [bx, bz] of lokasiTongSampah) {
       // Tinggi mentah tanpa clamp: clamp ke 0 sebelum cek membuat titik
       // di air dalam lolos penjaga dan tong melayang di atas air.
-      const by = tinggiPeta(bx, bz);
+      // Y alas mengikuti jaring terrain yang ter-render, bukan tinggi
+      // analitik: di lereng tepi danau selisihnya bisa ~0,3 m dan tong
+      // tampak melayang di atas tanah/air.
+      const by = typeof tinggiJaringTanah === 'function'
+        ? tinggiJaringTanah(bx, bz, tinggiPeta) : tinggiPeta(bx, bz);
       if (by < MUKA_AIR + 0.4) continue;
       buatProperti('tempatSampah', THREE, grup, { x: bx, y: by, z: bz });
     }

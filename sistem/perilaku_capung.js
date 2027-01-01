@@ -57,7 +57,7 @@
   // dipilih di celah antar pemancing (utara -90 bebas) dan radius 45-48,5,
   // jadi tidak menghalangi pemancing/jalan. [sudutDeg, radius, jenis, tinggiDiAtasAir]
   const DEFINISI_HINGGAP = [
-    [-90, 45.0, 'ranting', 0.80], // utama: ranting mencolok untuk spawn
+    [-99.1, 50.6, 'ranting', 0.80], // utama: (-248,140) tepi barat dekat daratan kering spawn
     [-72, 46.5, 'ranting', 0.55],
     [-108, 46.0, 'daun', 0.50],
     [-60, 48.5, 'batu', 0.45],
@@ -339,6 +339,13 @@
         ind.grup.userData.perilakuCapung.state = baru;
       }
     }
+    // Origin model = pusat toraks; ujung tarsus pose hinggap berada
+    // 0,114*skala di bawah origin, jadi badan ditaruh setinggi itu di atas
+    // permukaan titik hinggap agar tarsus menyentuh ranting/batu/daun.
+    const TINGGI_BADAN_HINGGAP = 0.114;
+    function posisiHinggap(ind, titik) {
+      return { x: titik.x, y: titik.y + TINGGI_BADAN_HINGGAP * (ind.skala || 1), z: titik.z };
+    }
     function lepasHinggap(ind) {
       if (ind.hinggap && ind.hinggap.ditempati === ind) ind.hinggap.ditempati = null;
       ind.hinggap = null;
@@ -392,7 +399,8 @@
     function selesaiMendarat(ind) {
       const titik = ind.hinggap;
       if (titik) {
-        ind.pos.x = titik.x; ind.pos.y = titik.y; ind.pos.z = titik.z;
+        const ph = posisiHinggap(ind, titik);
+        ind.pos.x = ph.x; ind.pos.y = ph.y; ind.pos.z = ph.z;
         ind.yaw = titik.hadap;
       }
       ind.vel.x = 0; ind.vel.y = 0; ind.vel.z = 0;
@@ -548,7 +556,7 @@
         id: i, varian, skala, grup: grupCapung, rng,
         state: 'hinggap', status: 'hinggap', stateT: 0, durasiState: 8,
         faseTerbang: 'hinggap', stateSetelahMendarat: null, mendaratT: 0,
-        pos: { x: rumah.x, y: rumah.y, z: rumah.z },
+        pos: { x: rumah.x, y: rumah.y + 0.114 * skala, z: rumah.z },
         vel: { x: 0, y: 0, z: 0 },
         yaw: rumah.hadap, pitch: 0, roll: 0, yawLalu: rumah.hadap,
         rumah, hinggap: null, tujuan: null,
@@ -797,7 +805,7 @@
       if (ind.faseTerbang === 'mendarat' && ind.hinggap) {
         ind.mendaratT += dt;
         const titik = ind.hinggap;
-        const jarak = terbangKe(ind, titik, 2.6, 9, dt);
+        const jarak = terbangKe(ind, posisiHinggap(ind, titik), 2.6, 9, dt);
         integrasiTerbang(ind, dt, konteks);
         const yawPaksa = jarak < 1.4 ? titik.hadap : undefined;
         perbaruiOrientasi(ind, dt, yawPaksa);

@@ -144,20 +144,20 @@ var __modelCapung = (function () {
     ctx.clip();
 
     // Membran bening + kilau tipis diagonal.
-    ctx.fillStyle = 'rgba(255,250,240,0.10)';
+    ctx.fillStyle = 'rgba(255,250,240,0.045)';
     ctx.fillRect(0, 0, W, H);
     var kilau = ctx.createLinearGradient(0, 0, W, H);
-    kilau.addColorStop(0, 'rgba(190,225,255,0.10)');
+    kilau.addColorStop(0, 'rgba(190,225,255,0.05)');
     kilau.addColorStop(0.5, 'rgba(255,255,255,0.02)');
-    kilau.addColorStop(1, 'rgba(255,215,170,0.08)');
+    kilau.addColorStop(1, 'rgba(255,215,170,0.04)');
     ctx.fillStyle = kilau;
     ctx.fillRect(0, 0, W, H);
 
     // Pangkal oranye keemasan memudar (lebih luas di sayap belakang).
-    var jangkau = jenis === 'belakang' ? 0.46 : 0.36;
+    var jangkau = jenis === 'belakang' ? 0.54 : 0.44;
     var pangkal = ctx.createRadialGradient(0, H * 0.42, 4, 0, H * 0.42, W * jangkau);
-    pangkal.addColorStop(0, 'rgba(245,140,20,0.62)');
-    pangkal.addColorStop(0.45, 'rgba(240,120,16,0.34)');
+    pangkal.addColorStop(0, 'rgba(245,140,20,0.85)');
+    pangkal.addColorStop(0.45, 'rgba(240,120,16,0.50)');
     pangkal.addColorStop(1, 'rgba(240,120,16,0)');
     ctx.fillStyle = pangkal;
     ctx.fillRect(0, 0, W, H);
@@ -176,8 +176,8 @@ var __modelCapung = (function () {
     }
     var j, langkah;
     // Urat melintang dulu (di bawah urat memanjang): sel-sel rapat.
-    ctx.strokeStyle = 'rgba(70,45,28,0.42)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(45,28,16,0.78)';
+    ctx.lineWidth = 1.5;
     for (t = 0.035; t < 0.985; t += 0.016 + rnd() * 0.010) {
       for (j = 0; j < urat.length - 1; j++) {
         if (t > urat[j][0] || t > urat[j + 1][0]) continue;
@@ -200,11 +200,11 @@ var __modelCapung = (function () {
           else ctx.lineTo(X(t), Y(t, titikUrat(urat[j], t)));
         }
         if (lapis === 0) {
-          ctx.strokeStyle = 'rgba(58,36,22,0.62)';
-          ctx.lineWidth = j < 3 ? 2.2 : 1.5;
+          ctx.strokeStyle = 'rgba(40,24,14,0.92)';
+          ctx.lineWidth = j < 3 ? 3.0 : 2.1;
         } else {
-          ctx.strokeStyle = 'rgba(238,118,14,0.85)';
-          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = 'rgba(238,118,14,0.98)';
+          ctx.lineWidth = 3.2;
         }
         ctx.stroke();
       }
@@ -212,8 +212,8 @@ var __modelCapung = (function () {
     // Kosta: urat tepi depan oranye tebal mengikuti tepi sayap.
     ctx.beginPath();
     for (i = 0; i <= 40; i++) { t = i / 40; if (i === 0) ctx.moveTo(X(t), Y(t, 0.005)); else ctx.lineTo(X(t), Y(t, 0.005)); }
-    ctx.strokeStyle = 'rgba(232,110,10,0.95)';
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(232,110,10,1)';
+    ctx.lineWidth = 6.5;
     ctx.stroke();
     // Nodus: penebalan kecil di tepi depan sekitar tengah span.
     ctx.beginPath();
@@ -334,17 +334,17 @@ var __modelCapung = (function () {
     var W = 256, H = 256, canvas = buatCanvas(W, H), ctx = canvas.getContext('2d');
     var rnd = rngBenih(97531);
     var grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#c23a26');
-    grad.addColorStop(0.36, '#a82c1e');
-    grad.addColorStop(0.44, '#6d6c30');
-    grad.addColorStop(0.72, '#7d7f3c');
-    grad.addColorStop(1, '#565c26');
+    grad.addColorStop(0, '#d6452c');
+    grad.addColorStop(0.37, '#b93320');
+    grad.addColorStop(0.43, '#a8ad4e');
+    grad.addColorStop(0.72, '#98a047');
+    grad.addColorStop(1, '#77803a');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
     // Fasets halus: titik-titik kecil rapat.
     for (var i = 0; i < 3200; i++) {
       var y = rnd() * H;
-      ctx.fillStyle = y < H * 0.4 ? 'rgba(70,14,8,0.25)' : 'rgba(30,34,10,0.28)';
+      ctx.fillStyle = y < H * 0.4 ? 'rgba(70,14,8,0.22)' : 'rgba(52,58,18,0.22)';
       ctx.fillRect(rnd() * W, y, 2, 2);
     }
     // Bintik hitam lebih besar di bagian zaitun seperti foto.
@@ -371,26 +371,6 @@ var __modelCapung = (function () {
     ctx.fillRect(W * 0.12, 0, W * 0.08, H);
     ctx.fillStyle = 'rgba(0,0,0,0.8)';
     for (var i = 0; i < 60; i++) ctx.fillRect(rnd() * W, rnd() * H, 1.5, 3);
-    var tex = keTekstur(THREE, canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    return tex;
-  }
-
-  // Tekstur halo bulu toraks: noise alfa untuk cangkang transparan tipis.
-  function teksturBulu(THREE) {
-    var W = 128, H = 128, canvas = buatCanvas(W, H), ctx = canvas.getContext('2d');
-    var rnd = rngBenih(44556);
-    ctx.clearRect(0, 0, W, H);
-    for (var i = 0; i < 2400; i++) {
-      var x = rnd() * W, y = rnd() * H;
-      ctx.strokeStyle = 'rgba(255,230,185,' + (0.10 + rnd() * 0.30).toFixed(3) + ')';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (rnd() - 0.5) * 4, y - 3 - rnd() * 5);
-      ctx.stroke();
-    }
     var tex = keTekstur(THREE, canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
@@ -472,7 +452,7 @@ var __modelCapung = (function () {
     // Mata: warna vertex cadangan atas merah bawah zaitun (tanpa canvas).
     G.mata = warnaiVertex(THREE, new THREE.SphereGeometry(1, 24, 18), function (x, y) {
       var f = halus((y - 0.02) / 0.18);
-      var merah = [0.66, 0.16, 0.11], zaitun = [0.42, 0.44, 0.20];
+      var merah = [0.80, 0.23, 0.13], zaitun = [0.60, 0.62, 0.27];
       return [campur(zaitun[0], merah[0], f), campur(zaitun[1], merah[1], f), campur(zaitun[2], merah[2], f)];
     });
     G.silinder = new THREE.CylinderGeometry(0.70, 1, 1, 10); // meruncing ke +Y
@@ -492,7 +472,6 @@ var __modelCapung = (function () {
         T.sayapBelakang = teksturSayap(THREE, 'belakang');
         T.mata = teksturMata(THREE);
         T.kaki = teksturKaki(THREE);
-        T.bulu = teksturBulu(THREE);
         T.abdomen = {}; T.toraks = {};
         for (var v in PALET) {
           T.abdomen[v] = teksturAbdomen(THREE, PALET[v]);
@@ -512,6 +491,7 @@ var __modelCapung = (function () {
         color: tex ? 0xffffff : 0xf5ead2,
         transparent: true,
         opacity: tex ? 1 : 0.30,
+        alphaTest: tex ? 0.03 : 0,
         side: THREE.DoubleSide,
         depthWrite: false,
         shininess: 90,
@@ -521,16 +501,13 @@ var __modelCapung = (function () {
     M.sayapDepan = materialSayap(T.sayapDepan);
     M.sayapBelakang = materialSayap(T.sayapBelakang);
     M.mata = standar(T.mata
-      ? { map: T.mata, roughness: 0.14, metalness: 0.05 }
-      : { vertexColors: true, roughness: 0.14, metalness: 0.05 });
+      ? { map: T.mata, roughness: 0.08, metalness: 0.05, emissive: 0x141204, emissiveIntensity: 0.5 }
+      : { vertexColors: true, roughness: 0.08, metalness: 0.05, emissive: 0x141204, emissiveIntensity: 0.5 });
     M.kaki = standar(T.kaki
       ? { map: T.kaki, roughness: 0.38, metalness: 0.10 }
       : { color: 0x141519, roughness: 0.38, metalness: 0.10 });
     M.gelap = standar({ color: 0x17130f, roughness: 0.42, metalness: 0.08 });
     M.ocelli = standar({ color: 0x2a1408, roughness: 0.10, metalness: 0.20 });
-    M.bulu = T.bulu ? new THREE.MeshBasicMaterial({
-      map: T.bulu, transparent: true, depthWrite: false, side: THREE.DoubleSide
-    }) : null;
     M.varian = {};
     for (var namaV in PALET) {
       var p = PALET[namaV];
@@ -596,20 +573,17 @@ var __modelCapung = (function () {
     var toraks = grupDi(THREE, grup, 0, 0, 0);
     toraks.name = 'toraks';
     // Sintoraks besar miring (punggung miring khas capung), protoraks kecil,
-    // perut toraks gelap, dua punuk bahu pangkal sayap, halo bulu tipis.
+    // perut toraks gelap, dua punuk bahu pangkal sayap.
     var sintoraks = mesh(THREE, G.bola, MV.toraks, 0, 0.004, -0.005, 0.030, 0.038, 0.052);
     sintoraks.rotation.x = 0.38;
     toraks.add(sintoraks);
     toraks.add(mesh(THREE, G.bola, MV.toraks, 0, -0.002, 0.042, 0.019, 0.020, 0.020));
-    toraks.add(mesh(THREE, G.bola, MV.wajahGelap, 0, -0.026, 0.002, 0.022, 0.020, 0.042));
+    toraks.add(mesh(THREE, G.bola, MV.toraks, 0, -0.024, 0.002, 0.020, 0.016, 0.036));
     toraks.add(mesh(THREE, G.bola, MV.toraks, -0.017, 0.030, -0.004, 0.016, 0.015, 0.034));
     toraks.add(mesh(THREE, G.bola, MV.toraks, 0.017, 0.030, -0.004, 0.016, 0.015, 0.034));
-    if (M.bulu) {
-      var halo = mesh(THREE, G.bola, M.bulu, 0, 0.006, -0.004, 0.034, 0.043, 0.057);
-      halo.rotation.x = 0.38;
-      halo.renderOrder = 3;
-      toraks.add(halo);
-    }
+    // Tanpa cangkang halo bulu: kesan bulu cukup dari tekstur toraks.
+    // Cangkang transparan pucat sebelumnya terbaca sebagai bola krem asing
+    // di bawah toraks saat hinggap.
 
     // ----- Kepala: pivot di leher, rotasi.y menoleh, rotasi.x angguk -----
     var kepala = grupDi(THREE, toraks, 0, 0.006, 0.060);
@@ -698,16 +672,16 @@ var __modelCapung = (function () {
       BARIS_KAKI.forEach(function (baris, idxBaris) {
         var pangkal = grupDi(THREE, toraks, sisi * baris.x, baris.y, baris.z);
         pangkal.name = 'kaki' + (sisi < 0 ? 'Kiri' : 'Kanan') + idxBaris;
-        var rFemur = idxBaris === 0 ? 0.0034 : 0.0038;
+        var rFemur = idxBaris === 0 ? 0.0040 : 0.0044;
         pangkal.add(mesh(THREE, G.silinder, M.kaki, 0, -baris.femur / 2, 0,
           rFemur, baris.femur, rFemur));
         var lutut = grupDi(THREE, pangkal, 0, -baris.femur, 0);
-        var rTibia = 0.0021;
+        var rTibia = 0.0026;
         lutut.add(mesh(THREE, G.silinder, M.kaki, 0, -baris.tibia / 2, 0,
           rTibia, baris.tibia, rTibia));
         // Tarsus tipis miring di ujung tibia.
         var tarsus = mesh(THREE, G.silinder, M.gelap, 0, -baris.tibia - 0.008, 0.004,
-          0.0012, 0.024, 0.0012);
+          0.0016, 0.024, 0.0016);
         tarsus.rotation.x = 0.55;
         lutut.add(tarsus);
         kaki.push({ pangkal: pangkal, lutut: lutut });
@@ -742,10 +716,14 @@ var __modelCapung = (function () {
   // pangkal.z = sisi * buka (menyamping keluar); lutut.x positif = tibia
   // menekuk ke belakang/bawah relatif femur.
   var KAKI_MODE = {
+    // Sudut hasil penyelesaian numerik: keenam ujung tarsus berakhir di
+    // bidang y≈-0,114 (sebar ±0,007), x≈±0,048, z +0,050/-0,014/-0,079,
+    // jadi tarsus mencengkeram permukaan titik hinggap dan badan terangkat
+    // di atas kaki (perilaku menaruh origin badan 0,114*skala di atas titik).
     hinggap: [
-      { x: -0.55, buka: 0.80, lutut: 1.20 },
-      { x: -0.05, buka: 0.95, lutut: 1.30 },
-      { x: 0.55, buka: 0.90, lutut: 1.10 }
+      { x: -1.25, buka: 0.66, lutut: 1.62 },
+      { x: -1.20, buka: 1.05, lutut: 1.92 },
+      { x: -1.00, buka: 1.22, lutut: 1.95 }
     ],
     keranjang: [ // terlipat ke depan membentuk sangkar di bawah toraks
       { x: -1.20, buka: 0.38, lutut: 1.95 },

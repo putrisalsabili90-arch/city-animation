@@ -234,7 +234,7 @@ console.log('animasi.js & animasi/ jalan:', Object.keys(ctx.DA).join(', '));
 
 // Uji face_rig.js & folder face_rig/: mimik ekspresi, kedipan kelopak mata, dan mulut berbicara
 if (!skripHtml.includes('face_rig/face_rig.js')) throw new Error('belum dimuat di index.html: face_rig/face_rig.js');
-if (skripHtml.indexOf('face_rig/face_rig.js') > skripHtml.indexOf('dunia/dunia.js')) throw new Error('face_rig/face_rig.js harus dimuat sebelum dunia/dunia.js');
+if (skripHtml.indexOf('face_rig/face_rig.js') > skripHtml.indexOf('dunia/pohon.js')) throw new Error('face_rig/face_rig.js harus dimuat sebelum dunia/pohon.js');
 vm.runInContext(fs.readFileSync('face_rig/face_rig.js', 'utf8'), ctx);
 for (const f of skripHtml.filter(s => s.startsWith('face_rig/') && s !== 'face_rig/face_rig.js')) {
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx);
@@ -464,11 +464,12 @@ const apa = () => new Proxy(function(){}, { get:(o,k)=> k===Symbol.toPrimitive ?
 const hitung = [];
 const T3 = new Proxy({}, { get:(o,k)=> k==='InstancedMesh' ? new Proxy(function(){}, {construct:(a,[g,m,n])=>{hitung.push(n);return apa();}}) : apa() });
 vm.runInContext(fs.readFileSync('dunia/pohon.js','utf8')+';this.PHN={ATURAN_POHON,buatGeometriBatangCemara,buatGeometriDaunCemara,buatGeometriBatangRindang,buatGeometriDaunRindang,buatGeometriPohonKering,buatInstancedPohonRealistis}',ctx);
-vm.runInContext(fs.readFileSync('dunia/dunia.js','utf8')+';this.D={jalurX,tinggiTanah,LOKASI}',ctx);
-const d = ctx.buatDunia(T3); d.setCuaca('hujan'); d.perbarui(0.016,{x:0,y:0,z:0});
-for (let x=-65;x<=65;x++) for (let z=-65;z<=65;z++) if (!Number.isFinite(ctx.D.tinggiTanah(x,z))) throw new Error('medan tidak valid');
-const P = ctx.D.LOKASI.pabrik; if (Math.abs(ctx.D.tinggiTanah(P.x,P.z))>0.001) throw new Error('lahan pabrik tidak rata');
-console.log('dunia.js jalan, jumlah [semak,batang,daun,awan]:', hitung.join(','));
+// Adegan khusus "Kebun teh" (dunia/dunia.js) sudah dihapus karena redundan
+// dengan kebun teh Peta besar; pastikan tidak ada referensi putus.
+if (skripHtml.includes('dunia/dunia.js')) throw new Error('dunia/dunia.js masih dimuat di index.html padahal adegan redundan sudah dihapus');
+if (html.includes("buatTombolDunia('Kebun teh'")) throw new Error('tombol adegan khusus Kebun teh masih ada');
+if (!skripHtml.includes('dunia/kebun_teh.js')) throw new Error('belum dimuat di index.html: dunia/kebun_teh.js');
+console.log('adegan redundan Kebun teh terhapus, kebun teh hanya di Peta besar');
 
 if (!skripHtml.includes('dunia/daun.js')) throw new Error('belum dimuat di index.html: dunia/daun.js');
 vm.runInContext(fs.readFileSync('sistem/proporsi.js','utf8')+';this.PR_SZ={ATURAN_PROPORSI,skalaProporsionalPeta,tinggiFisikKarakter}',ctx);
@@ -6172,16 +6173,15 @@ ctx.TR.bersihkanTrafficAI();
     throw new Error('12af: buatInstancedPohonRealistis harus merender 20 pohon dalam tepat 2 InstancedMesh');
   }
 
-  // Pastikan dunia/alam.js, dunia/dunia.js, bangunan/hutan_keramat.js, dan properti pohon sudah memakai geometri organik
+  // Pastikan dunia/alam.js, bangunan/hutan_keramat.js, dan properti pohon sudah memakai geometri organik
   const alamSrcAF = fs.readFileSync('dunia/alam.js', 'utf8');
-  const duniaSrcAF = fs.readFileSync('dunia/dunia.js', 'utf8');
   const hkSrcAF = fs.readFileSync('bangunan/hutan_keramat.js', 'utf8');
   const pJlnSrcAF = fs.readFileSync('properti/alam/pohon_jalan.js', 'utf8');
   if (alamSrcAF.includes('ConeGeometry(2.1, 6.2') || !alamSrcAF.includes('buatGeometriDaunCemara')) {
     throw new Error('12af: dunia/alam.js masih memakai kerucut tunggal lama untuk pohon hutan');
   }
-  if (!duniaSrcAF.includes('buatGeometriDaunRindang') || !hkSrcAF.includes('buatInstancedPohonRealistis') || (!pJlnSrcAF.includes('buatGeometriDaunRindang') && !pJlnSrcAF.includes('_ambilTexRumpunDaun'))) {
-    throw new Error('12af: dunia.js / hutan_keramat.js / pohon_jalan.js belum memakai generator pohon realistis dunia/pohon.js');
+  if (!hkSrcAF.includes('buatInstancedPohonRealistis') || (!pJlnSrcAF.includes('buatGeometriDaunRindang') && !pJlnSrcAF.includes('_ambilTexRumpunDaun'))) {
+    throw new Error('12af: hutan_keramat.js / pohon_jalan.js belum memakai generator pohon realistis dunia/pohon.js');
   }
   if (!alamSrcAF.includes('daftarBatu') || !alamSrcAF.includes('meshGarisAir') || jml.length < 7 || jml[4] !== 44 || jml[5] !== 16 || jml[6] < 100) {
     throw new Error('12af: dunia/alam.js belum melakukan batching InstancedMesh untuk batu, buih dasar & garis air: ' + JSON.stringify(jml));

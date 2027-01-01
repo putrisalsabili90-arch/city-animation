@@ -39,7 +39,7 @@ function buatAlam(THREE, grup) {
   // Kebun teh procedural: semak terpangkas bertekstur daun, baris mengikuti
   // kontur lereng, guludan tanah, jalan setapak petak (dunia/kebun_teh.js)
   if (typeof buatKebunTeh === 'function') {
-    buatKebunTeh(THREE, grup, { tinggiPeta, jauhDariJalan, acak });
+    buatKebunTeh(THREE, grup, { tinggiPeta, jauhDariJalan, acak, kolisiBoardwalk: true });
   }
 
   // Hutan pinus/cemara realistis berlapis 5 tingkat + akar banir (hanya 2 Draw Call via InstancedMesh!)

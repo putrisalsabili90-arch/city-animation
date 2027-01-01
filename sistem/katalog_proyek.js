@@ -2933,11 +2933,6 @@ const DAFTAR_FILE_PROYEK = [
     "status": "stabil"
   },
   {
-    "path": "dunia/dunia.js",
-    "kategori": "dunia",
-    "status": "stabil"
-  },
-  {
     "path": "dunia/jalan.js",
     "kategori": "dunia",
     "status": "stabil"
