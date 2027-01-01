@@ -3078,6 +3078,11 @@ const DAFTAR_FILE_PROYEK = [
     "status": "stabil"
   },
   {
+    "path": "dunia/kebun_teh.js",
+    "kategori": "dunia",
+    "status": "stabil"
+  },
+  {
     "path": "dunia/matahari.js",
     "kategori": "dunia",
     "status": "stabil"

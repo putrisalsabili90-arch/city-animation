@@ -36,16 +36,11 @@ function buatAlam(THREE, grup) {
   const jauhDariJalan = (x, z, sela) => JALAN.every(([jenis, t]) =>
     t.every((b, i) => i === 0 || jarakRuas(x, z, t[i - 1], b) > JENIS_JALAN[jenis].lebar / 2 + sela));
 
-  // Kebun teh berbaris
-  const teh = [[], []];
-  for (let z = 150, baris = 0; z <= 236; z += 2, baris++) {
-    for (let x = -98; x <= 28; x += 1.5) {
-      if (!jauhDariJalan(x, z, 1) || Math.hypot(x + 40, z - 175) < 5) continue;
-      teh[baris % 2].push([x, tinggiPeta(x, z) + 0.35, z, 0.85 + acak() * 0.2, acak() * 6]);
-    }
+  // Kebun teh procedural: semak terpangkas bertekstur daun, baris mengikuti
+  // kontur lereng, guludan tanah, jalan setapak petak (dunia/kebun_teh.js)
+  if (typeof buatKebunTeh === 'function') {
+    buatKebunTeh(THREE, grup, { tinggiPeta, jauhDariJalan, acak });
   }
-  const semak = new THREE.IcosahedronGeometry(0.85, 0);
-  sebar(semak, 0x2f7a35, teh[0]); sebar(semak, 0x479442, teh[1]);
 
   // Hutan pinus/cemara realistis berlapis 5 tingkat + akar banir (hanya 2 Draw Call via InstancedMesh!)
   const batang = [], daun = [];
