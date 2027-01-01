@@ -87,8 +87,14 @@ const SAR_SIMUL_UDARA = {
   koridor_rs:    { x: 190, z: -120, y: 22, nama: 'Koridor Udara RS' },
   helipad_rs:    { x: 160, z: -82,  y: 16, nama: 'Helipad Rumah Sakit' },
   koridor_utara: { x: 40,  z: -195, y: 30, nama: 'Koridor Udara Utara' },
-  koridor_barat: { x: -150, z: -130, y: 30, nama: 'Koridor Udara Barat' },
-  hover_gunung:  { x: -246, z: -244, y: 34, nama: 'Hover Gunung' },
+  koridor_barat: { x: -150, z: -130, y: 38, nama: 'Koridor Udara Barat' },
+  // Mengelilingi Gunung Barat (puncak -265,-265, tinggi ±95, radius 160)
+  // lewat lereng timur dengan ketinggian aman di atas tanah setempat:
+  // lereng tanah ±16 -> y48, pendekatan puncak tanah ±48 -> y74,
+  // hover tanah ±70 -> y92. Jalur TIDAK menembus gunung.
+  koridor_lereng: { x: -185, z: -175, y: 48, nama: 'Koridor Lereng Gunung' },
+  koridor_puncak: { x: -222, z: -222, y: 74, nama: 'Koridor Pendekatan Puncak' },
+  hover_gunung:  { x: -246, z: -244, y: 92, nama: 'Hover Gunung' },
   koridor_danau: { x: -160, z: 60,  y: 28, nama: 'Koridor Udara Danau' },
   hover_danau:   { x: -238, z: 174, y: 14, nama: 'Hover Danau' },
   koridor_kota:  { x: 20,   z: -40, y: 30, nama: 'Koridor Udara Kota' },
@@ -99,7 +105,8 @@ const SAR_SISI_UDARA = [
   ['helipad_posko', 'koridor_timur'], ['koridor_timur', 'koridor_rs'],
   ['koridor_rs', 'helipad_rs'], ['helipad_posko', 'koridor_rs'],
   ['koridor_timur', 'koridor_utara'], ['koridor_utara', 'koridor_barat'],
-  ['koridor_barat', 'hover_gunung'], ['koridor_barat', 'koridor_danau'],
+  ['koridor_barat', 'koridor_lereng'], ['koridor_lereng', 'koridor_puncak'],
+  ['koridor_puncak', 'hover_gunung'], ['koridor_barat', 'koridor_danau'],
   ['koridor_danau', 'hover_danau'], ['koridor_utara', 'koridor_danau'],
   ['helipad_rs', 'koridor_utara'], ['koridor_utara', 'koridor_kota'],
   ['koridor_kota', 'hover_pasar'], ['hover_pasar', 'koridor_rs'],

@@ -432,6 +432,19 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
     balok(lengan, 0.20, 0.035, 0.10, bahanGelap, 0.40, -0.05, 0.10, { y: 0.3 }); // pitch horn
   }
   bola(rotorMain, 0.19, bahanGelap, 0, 0.02, 0, V3(1, 0.72, 1));
+  // Cakram blur rotor: tampil saat rotor berputar cepat agar putaran
+  // baling-baling TERLIHAT jelas saat terbang/hover (bukan bilah diam).
+  const bahanBlurRotor = new THREE.MeshBasicMaterial({ color: 0x1f2937, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  const cakramRotor = pasangMesh(new THREE.CircleGeometry(3.42, 40), bahanBlurRotor, g);
+  cakramRotor.rotation.x = -Math.PI / 2;
+  cakramRotor.position.set(0, 2.92, -0.15);
+  cakramRotor.visible = false;
+  cakramRotor.castShadow = false;
+  const cakramRotorEkor = pasangMesh(new THREE.CircleGeometry(0.78, 28), bahanBlurRotor, g);
+  cakramRotorEkor.rotation.y = Math.PI / 2;
+  cakramRotorEkor.position.set(0.24, 2.38, -5.78);
+  cakramRotorEkor.visible = false;
+  cakramRotorEkor.castShadow = false;
   bola(rotorMain, 0.23, bahanOranye, 0, 0.10, 0, V3(1, 0.55, 1)); // kubah kepala rotor ramping
   silinderAntar(rotorMain, V3(0, 0.16, 0), V3(0, 0.24, 0), 0.055, 0.04, bahanGelap, 10); // mur tutup mast
 
@@ -757,6 +770,8 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
     kecepatanRotor: 0,
     rotorMain,
     rotorTail,
+    cakramRotor,
+    cakramRotorEkor,
     // Peralatan SAR yang bisa digerakkan controller/skenario:
     aturHoist,
     progresHoist: 0,

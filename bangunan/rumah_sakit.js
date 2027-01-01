@@ -41,6 +41,8 @@ tambahBangunan({
       [x + 3.6, z + 5.4, 2.30, 0.60, 0.95],   // kursi tunggu lobi (jauh dari pintu)
       // Kamar Pemeriksaan & Perawatan Pasien (kiri, sisi kanan ranjang lega untuk blankar)
       [x - 11.0, z - 2.8, 1.04, 2.10, 0.72],  // ranjang pasien (kasur y = 0.68)
+      [x - 11.0, z + 3.4, 1.04, 2.10, 0.72],  // ranjang Ruang Pasien (rawat inap)
+      [x - 12.6, z + 5.6, 1.38, 0.56, 2.05],  // lemari Ruang Pasien
       [x - 11.0, z - 4.6, 0.65, 0.65, 1.95],  // monitor EKG & tiang infus
       [x - 12.6, z - 6.8, 1.38, 0.56, 2.05],  // lemari medis kamar periksa
       // Ruang Khusus Tim Medis (kanan)
@@ -222,6 +224,32 @@ tambahBangunan({
     kotak(g, 7.2, 0.07, 0.14, 0xfacc15, -11, 0.04, 17.9);
     kotak(g, 7.2, 0.07, 0.14, 0xfacc15, -11, 0.04, 22.1);
 
+    // 5b. Ruangan khusus pasien & pemeriksaan IGD berlabel jelas + pos satpam
+    kotak(g, 9.2, 0.02, 0.5, toskaRS, -10.0, 0.13, 0.6); // garis zona pemisah ruang
+    for (const [label, lx, lz] of [['RUANG PEMERIKSAAN IGD', -10.0, -6.2],
+        ['RUANG PASIEN', -10.0, 6.9], ['LOBI & RESEPSIONIS', 0.0, -6.9],
+        ['RUANG TIM MEDIS', 10.0, -6.9]]) {
+      const papan = tulisan(g, label, 4.4, '#0f766e', lx, 3.35, lz);
+      if (papan) kotak(g, 4.6, 0.62, 0.08, 0xecfdf5, lx, 3.35, lz - 0.06);
+    }
+    // Tirai privasi Ruang Pasien mengelilingi ranjang rawat inap
+    for (const [tx, tz, tw, td] of [[-12.9, 3.4, 0.08, 4.6], [-9.1, 3.4, 0.08, 4.6], [-11.0, 5.65, 3.9, 0.08]]) {
+      kotak(g, tw, 2.15, td, 0xa7d8d2, tx, 1.18, tz);
+      kotak(g, tw === 0.08 ? 0.12 : tw, 0.08, td === 0.08 ? 0.12 : td, 0x94a3b8, tx, 2.30, tz);
+    }
+    // Pos satpam di halaman depan dekat pintu IGD & parkir
+    kotak(g, 2.3, 0.14, 2.3, 0x334155, 5.4, 0.07, 12.4);
+    kotak(g, 2.0, 2.45, 0.16, 0xe2e8f0, 5.4, 1.32, 11.45);
+    kotak(g, 0.16, 2.45, 2.0, 0xe2e8f0, 4.48, 1.32, 12.4);
+    kotak(g, 0.16, 2.45, 2.0, 0xe2e8f0, 6.32, 1.32, 12.4);
+    kotakKaca(g, 1.7, 1.05, 0.08, warna.kaca, 0.45, 5.4, 1.62, 13.36);
+    kotak(g, 1.85, 0.75, 0.14, 0xe2e8f0, 5.4, 0.48, 13.36);
+    kotak(g, 2.55, 0.20, 2.55, toskaRS, 5.4, 2.66, 12.4);
+    tulisan(g, 'POS SATPAM', 2.5, '#ffffff', 5.4, 2.66, 13.72);
+    kotak(g, 0.16, 1.05, 0.16, 0xfacc15, 3.6, 0.53, 14.6); // palang parkir satpam
+    const palangParkir = kotak(g, 3.4, 0.14, 0.14, 0xdc2626, 5.25, 1.02, 14.6);
+    if (palangParkir) palangParkir.rotation.z = 0.32;
+
     // 6. Penempatan seluruh properti interior & halaman luar Rumah Sakit
     const panelLampuRS = [];
     const entitasDunia = [];
@@ -246,6 +274,9 @@ tambahBangunan({
 
       // Kamar Pemeriksaan & Perawatan Pasien (sayap kiri, sisi kanan ranjang terbuka untuk blankar)
       ranjang = buatProperti('ranjangPasien', THREE, g, { x: -11.0, y: 0.1, z: -2.8 });
+      buatProperti('ranjangPasien', THREE, g, { x: -11.0, y: 0.1, z: 3.4 }); // Ruang Pasien
+      buatProperti('monitorMedis', THREE, g, { x: -11.0, y: 0.1, z: 1.7, putarY: 0.2 });
+      buatProperti('lemariMedis', THREE, g, { x: -12.6, y: 0.1, z: 5.6 });
       buatProperti('monitorMedis', THREE, g, { x: -11.0, y: 0.1, z: -4.6, putarY: -0.20 });
       buatProperti('lemariMedis', THREE, g, { x: -12.6, y: 0.1, z: -6.8 });
 
@@ -306,8 +337,28 @@ tambahBangunan({
       };
 
       resepsionis = buatPeran('Resepsionis', 0.0, 0.1, -4.6, 0, true);
+      resepsionis.userData.nama = 'Resepsionis RS';
+      resepsionis.userData.roleRS = 'Resepsionis: pendaftaran & informasi pasien di lobi';
       dokter = buatPeran('Dokter', -12.2, 0.1, -2.8, Math.PI / 2, true);
+      dokter.userData.nama = 'Dokter IGD';
+      dokter.userData.roleRS = 'Dokter IGD: memeriksa & menangani pasien di Ruang Pemeriksaan';
       perawat = buatPeran('Perawat', -9.8, 0.1, -3.9, -0.45, true);
+      perawat.userData.nama = 'Perawat IGD';
+      perawat.userData.roleRS = 'Perawat IGD: infus, monitor EKG & perawatan pasien';
+      // Dokter & perawat kedua berjaga di Ruang Pasien (rawat inap)
+      const dokterPasien = buatPeran('Dokter', -12.35, 0.1, 3.4, Math.PI / 2, true);
+      dokterPasien.userData.nama = 'Dokter Ruang Pasien';
+      dokterPasien.userData.roleRS = 'Dokter: visite & pemeriksaan pasien rawat inap';
+      const perawatPasien = buatPeran('Perawat', -9.65, 0.1, 2.5, -0.6, true);
+      perawatPasien.userData.nama = 'Perawat Ruang Pasien';
+      perawatPasien.userData.roleRS = 'Perawat: merawat & memantau pasien rawat inap';
+      // Satpam rumah sakit: jaga pintu IGD dan jaga parkir/pos satpam
+      const satpamPintu = buatPeran('Security', 3.55, 0.1, 9.7, 0, true);
+      satpamPintu.userData.nama = 'Satpam RS (Pintu IGD)';
+      satpamPintu.userData.roleRS = 'Satpam: menjaga pintu IGD & mengarahkan pengunjung';
+      const satpamParkir = buatPeran('Security', 4.1, 0.1, 13.9, Math.PI, true);
+      satpamParkir.userData.nama = 'Satpam RS (Parkir)';
+      satpamParkir.userData.roleRS = 'Satpam: menjaga pos satpam, palang & area parkir RS';
       supir = buatPeran('Supir Ambulan', -5.8, 0.34, 12.05, 0, true);
       if (typeof aturPenghuniTempatDuduk === 'function') aturPenghuniTempatDuduk('rs_kursi_standby', supir, 0);
       timMedis.push(buatPeran('Tim Medis', 13.06, 0.34, 0.3, -Math.PI / 2, true));
