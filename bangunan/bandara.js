@@ -276,11 +276,42 @@ tambahBangunan({
         silinder(g, 0.11, 0.85, baja, px, 0.43, 10.9, 10);
         silinder(g, 0.115, 0.16, 0xfacc15, px, 0.72, 10.9, 10);
       }
+      // Planter berbingkai: tanah gelap, tangkai bercabang, daun oval
+      // berurat, bunga berkelopak + putik (bukan bola hijau polos).
       for (const px of [-9.5, 9.5]) {
-        kotak(g, 3.4, 0.55, 0.9, 0x64748b, px, 0.28, 8.6);
-        for (let i = 0; i < 4; i++) {
-          const semak = benda(g, new THREE.SphereGeometry(0.42, 10, 8), 0x2e7d46, px - 1.2 + i * 0.8, 0.78, 8.6);
-          semak.scale.y = 0.75;
+        kotak(g, 3.55, 0.10, 1.05, 0x475569, px, 0.05, 8.6);
+        kotak(g, 3.4, 0.50, 0.9, 0x64748b, px, 0.32, 8.6);
+        kotak(g, 3.52, 0.09, 1.02, 0x94a3b8, px, 0.60, 8.6);
+        kotak(g, 3.24, 0.05, 0.76, 0x3d2a18, px, 0.645, 8.6);
+        const paletBunga = [0xe84393, 0xfacc15, 0xef4444, 0xa855f7];
+        for (let i = 0; i < 5; i++) {
+          const tx = px - 1.3 + i * 0.65, tz = 8.6 + (i % 2 ? 0.13 : -0.13);
+          const tinggi = 0.55 + (i % 3) * 0.12;
+          const tangkai = silinder(g, 0.022, tinggi, 0x3e7d33, tx, 0.67 + tinggi / 2, tz, 6);
+          tangkai.rotation.z = (i % 2 ? -0.09 : 0.09);
+          const cabang = silinder(g, 0.014, 0.34, 0x4d9e3d, tx + 0.09, 0.67 + tinggi * 0.7, tz, 5);
+          cabang.rotation.z = -0.85;
+          for (let d = 0; d < 6; d++) {
+            const a = i * 1.7 + d * 2.4;
+            const lx = tx + Math.cos(a) * 0.15, lz = tz + Math.sin(a) * 0.15;
+            const ly = 0.78 + tinggi * (0.25 + d * 0.13);
+            const daunM = benda(g, new THREE.SphereGeometry(0.11, 8, 6),
+              d % 2 ? 0x2f7d32 : 0x43a047, lx, ly, lz);
+            daunM.scale.set(1.5, 0.28, 0.75); daunM.rotation.y = -a; daunM.rotation.z = 0.4;
+            const urat = kotak(g, 0.26, 0.012, 0.02, 0x1b5e20, lx, ly + 0.012, lz);
+            urat.rotation.y = -a; urat.rotation.z = 0.4;
+          }
+          const fy = 0.72 + tinggi;
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * Math.PI * 2 + i;
+            const kelopak = benda(g, new THREE.SphereGeometry(0.06, 7, 5),
+              paletBunga[i % paletBunga.length],
+              tx + Math.cos(a) * 0.068, fy, tz + Math.sin(a) * 0.068);
+            kelopak.scale.set(1.25, 0.38, 0.8); kelopak.rotation.y = -a;
+          }
+          benda(g, new THREE.SphereGeometry(0.036, 7, 5), 0xf59e0b, tx, fy + 0.02, tz);
+          benda(g, new THREE.SphereGeometry(0.042, 7, 5),
+            paletBunga[(i + 2) % paletBunga.length], tx + 0.23, 0.67 + tinggi * 0.7 + 0.14, tz);
         }
       }
       // Tiang bendera di plaza.
