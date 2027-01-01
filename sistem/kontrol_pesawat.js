@@ -1,0 +1,250 @@
+// Kontrol & fisika terbang pesawat airliner (sistem/kontrol_pesawat.js).
+// Model titik-massa: kecepatan, sudut lintasan (gamma), pitch, roll, yaw.
+// Lift ∝ kecepatan^2 x CL(sudut serang + flaps), stall bila AoA terlalu besar,
+// drag kuadratik + induksi, thrust spool-up, gear/flaps animasi, rem &
+// reverse thrust di darat, crash + reset ke parkir.
+// Kontrol: W/S throttle, ArrowUp/Down pitch, A/D roll (darat: steering),
+// F flaps, G gear, Space rem/reverse, R reset.
+(function (global) {
+  const G = 9.81;
+  const V_LIFT = 27;          // kecepatan referensi lift = berat pada CL 1
+  const V_MAKS = 64;          // m/s (~230 km/jam) wajar untuk peta kota
+  const LANGIT_LANGIT = 320;  // m di atas tanah, lembut
+  const THRUST_MAKS = 8.8;    // akselerasi dorong maksimum m/s^2
+
+  function buatKontrolPesawat() {
+    function siapkan(kd, pesawat) {
+      if (kd._fisikaSiap) return;
+      kd._fisikaSiap = true;
+      kd.throttle = kd.throttle || 0;
+      kd.spool = 0;
+      kd.kecepatan = 0;
+      kd.gamma = 0;        // sudut lintasan terbang
+      kd.pitch = 0;        // hidung naik positif
+      kd.roll = 0;         // bank kanan positif
+      kd.flaps = 0;        // 0,1,2
+      kd.flapPos = 0;
+      kd.gearTurun = true;
+      kd.gearPos = 1;      // 1 turun, 0 retract
+      kd.fase = 'parkir';
+      kd.crash = false;
+      kd.stall = false;
+      kd.pesan = '';
+      kd.waktu = 0;
+      kd.parkir = {
+        x: pesawat.position.x, y: pesawat.position.y, z: pesawat.position.z,
+        rotY: pesawat.rotation ? pesawat.rotation.y : 0
+      };
+    }
+
+    function reset(kd, pesawat) {
+      const p = kd.parkir;
+      if (p) {
+        pesawat.position.set(p.x, p.y, p.z);
+        if (pesawat.rotation) pesawat.rotation.set(0, p.rotY, 0);
+      }
+      kd.throttle = 0; kd.spool = 0; kd.kecepatan = 0;
+      kd.gamma = 0; kd.pitch = 0; kd.roll = 0;
+      kd.flaps = 0; kd.flapPos = 0;
+      kd.gearTurun = true; kd.gearPos = 1;
+      kd.fase = 'parkir'; kd.crash = false; kd.stall = false;
+      kd.pesan = 'Pesawat kembali ke parkir apron';
+    }
+
+    function animasi(kd, inputRoll) {
+      // Fan berputar sesuai spool mesin.
+      if (Array.isArray(kd.kipasMesin)) {
+        for (const kipas of kd.kipasMesin) {
+          if (kipas && kipas.rotation) kipas.rotation.z -= (2 + kd.spool * 46) * kd._dt;
+        }
+      }
+      // Gear retract: hidung lipat ke belakang, utama lipat ke dalam.
+      const t = 1 - kd.gearPos;
+      if (kd.gearHidung) kd.gearHidung.rotation.x = t * 1.45;
+      if (Array.isArray(kd.gearUtama)) {
+        for (const gu of kd.gearUtama) {
+          if (gu && gu.grup) gu.grup.rotation.z = gu.sisi * t * 1.35;
+        }
+      }
+      // Flaps turun, aileron berlawanan mengikuti roll input.
+      const flapSudut = kd.flapPos * 0.42;
+      if (kd.flapKiri) kd.flapKiri.rotation.x = flapSudut;
+      if (kd.flapKanan) kd.flapKanan.rotation.x = flapSudut;
+      if (kd.aileronKiri) kd.aileronKiri.rotation.x = flapSudut * 0.4 - inputRoll * 0.30;
+      if (kd.aileronKanan) kd.aileronKanan.rotation.x = flapSudut * 0.4 + inputRoll * 0.30;
+      if (kd.rudder) kd.rudder.rotation.y = -inputRoll * 0.18;
+      // Strobe ekor berkedip.
+      if (kd.strobeEkor) kd.strobeEkor.visible = (kd.waktu % 1.1) < 0.09;
+    }
+
+    function perbarui(pesawat, input = {}, dt = 1 / 60, pijakan = 0) {
+      const kd = pesawat && pesawat.userData && pesawat.userData.kendaraan;
+      if (!pesawat || !kd || !pesawat.position) return { aktif: false };
+      siapkan(kd, pesawat);
+      const langkah = Math.max(0.001, Math.min(0.05, Number(dt) || 1 / 60));
+      kd._dt = langkah;
+      kd.waktu += langkah;
+      const dasar = Number.isFinite(pijakan) ? pijakan : 0;
+      const yTanah = dasar + 0.11;
+      const tinggi = pesawat.position.y - yTanah;
+      const diDarat = tinggi <= 0.05 && kd.gamma <= 0.01;
+
+      if (input.reset && (kd.crash || diDarat)) reset(kd, pesawat);
+      if (kd.crash) {
+        kd.throttle = 0; kd.spool = Math.max(0, kd.spool - langkah * 1.5);
+        kd.kecepatan = Math.max(0, kd.kecepatan - 14 * langkah);
+        animasi(kd, 0);
+        return hasil(kd, pesawat, dasar, true);
+      }
+
+      // Toggle flaps/gear (tepi naik tombol ditangani controller: input sekali).
+      if (input.flapsToggle) kd.flaps = (kd.flaps + 1) % 3;
+      if (input.gearToggle && !diDarat) kd.gearTurun = !kd.gearTurun;
+      kd.flapPos += (kd.flaps / 2 - kd.flapPos) * Math.min(1, langkah * 1.6);
+      kd.gearPos += ((kd.gearTurun ? 1 : 0) - kd.gearPos) * Math.min(1, langkah * 0.55);
+
+      // Throttle W/S + spool mesin bertahap.
+      if (input.throttleNaik) kd.throttle = Math.min(1, kd.throttle + langkah * 0.55);
+      if (input.throttleTurun) kd.throttle = Math.max(0, kd.throttle - langkah * 0.70);
+      kd.spool += (kd.throttle - kd.spool) * Math.min(1, langkah * 1.15);
+
+      const v = kd.kecepatan;
+      const inputPitch = Math.max(-1, Math.min(1, Number(input.pitch) || 0));
+      const inputRoll = Math.max(-1, Math.min(1, Number(input.roll) || 0));
+
+      // Sudut serang & koefisien lift, stall di atas ~16 derajat.
+      const aoa = kd.pitch - kd.gamma;
+      const aoaStall = 0.28;
+      let cl = 0.32 + 2.35 * aoa + kd.flapPos * 0.34;
+      kd.stall = !diDarat && (aoa > aoaStall || (v < 17 && tinggi > 2));
+      if (aoa > aoaStall) cl = Math.max(0.25, 1.02 - (aoa - aoaStall) * 2.6) + kd.flapPos * 0.2;
+      cl = Math.max(-0.25, Math.min(1.45, cl));
+      const lift = G * Math.pow(v / V_LIFT, 2) * cl;
+      const drag = 0.00115 * v * v + 0.55 * Math.pow(Math.max(0, cl - 0.3), 2) * Math.pow(v / V_LIFT, 2)
+        + kd.flapPos * 0.0016 * v * v + (1 - kd.gearPos) * -0.00035 * v * v + kd.gearPos * 0.0004 * v * v;
+      const thrust = kd.spool * THRUST_MAKS * (1 - Math.max(0, v - 42) / 90);
+
+      if (diDarat) {
+        // --- Darat: gelinding, steering nosewheel, rem/reverse, rotasi.
+        let aks = thrust - drag * 0.55 - 0.35; // rolling resistance
+        if (input.rem) aks -= v > 6 ? 6.5 : 4.2; // rem + reverse thrust ringan
+        if (kd.throttle < 0.03 && !input.rem) aks -= 0.5;
+        kd.kecepatan = Math.max(0, Math.min(V_MAKS, v + aks * langkah));
+        if (kd.kecepatan < 0.12 && kd.throttle < 0.05) kd.kecepatan = 0;
+        // Steering A/D efektif pada kecepatan taxi, memudar saat cepat.
+        const steer = inputRoll * Math.min(1, kd.kecepatan / 5) * (kd.kecepatan > 18 ? 0.25 : 1);
+        pesawat.rotation.y -= steer * 0.42 * langkah * Math.min(1.6, kd.kecepatan / 7);
+        // Rotasi: pitch naik hanya bila lift cukup (kecepatan rotasi).
+        const vRotasi = 23 - kd.flapPos * 4;
+        if (inputPitch > 0 && kd.kecepatan >= vRotasi) {
+          kd.pitch = Math.min(0.24, kd.pitch + inputPitch * 0.30 * langkah);
+        } else {
+          kd.pitch += (0 - kd.pitch) * Math.min(1, langkah * 2.2);
+        }
+        kd.roll += (0 - kd.roll) * Math.min(1, langkah * 3);
+        kd.gamma = 0;
+        pesawat.position.y = yTanah;
+        // Lepas landas bila lift mengalahkan berat.
+        if (lift > G * 1.02 && kd.pitch > 0.05) {
+          kd.gamma = 0.045;
+          pesawat.position.y = yTanah + 0.06;
+          kd.fase = 'takeoff';
+          kd.pesan = 'Lepas landas! [G] gear naik, [F] flaps';
+        } else {
+          kd.fase = kd.kecepatan > 1 ? (kd.kecepatan > 16 ? 'takeoff' : 'taxi') : 'parkir';
+        }
+      } else {
+        // --- Udara: pitch/roll, belokan terkoordinasi, energi lintasan.
+        const otoritas = Math.min(1, Math.max(0.25, v / 24));
+        kd.pitch += inputPitch * 0.42 * otoritas * langkah;
+        // Stabilitas: hidung cenderung ke trim AoA, stall menjatuhkan hidung.
+        const pitchTrim = kd.gamma + 0.055;
+        kd.pitch += (pitchTrim - kd.pitch) * Math.min(1, langkah * (kd.stall ? 1.5 : 0.35));
+        if (kd.stall) kd.pitch -= 0.35 * langkah;
+        kd.pitch = Math.max(-0.50, Math.min(0.46, kd.pitch));
+
+        const rollTarget = inputRoll * 0.72;
+        kd.roll += (rollTarget - kd.roll) * Math.min(1, langkah * 1.9);
+        // Belokan terkoordinasi: yaw dari bank.
+        if (v > 8) pesawat.rotation.y -= Math.tan(kd.roll) * G / Math.max(14, v) * langkah;
+
+        // Lintasan: lift vertikal komponen cos(roll) melawan gravitasi.
+        const liftVertikal = lift * Math.cos(kd.roll);
+        const dGamma = (liftVertikal - G * Math.cos(kd.gamma)) / Math.max(12, v);
+        kd.gamma = Math.max(-0.85, Math.min(0.75, kd.gamma + dGamma * langkah));
+        // Energi: thrust - drag - komponen gravitasi sepanjang lintasan.
+        let aks = thrust - drag - G * Math.sin(kd.gamma);
+        kd.kecepatan = Math.max(0, Math.min(V_MAKS + 14, v + aks * langkah));
+        if (kd.kecepatan > V_MAKS) kd.kecepatan -= (kd.kecepatan - V_MAKS) * langkah * 0.8;
+
+        const vy = kd.kecepatan * Math.sin(kd.gamma);
+        pesawat.position.y += vy * langkah;
+        // Langit-langit lembut.
+        if (tinggi > LANGIT_LANGIT) {
+          pesawat.position.y = yTanah + LANGIT_LANGIT;
+          if (kd.gamma > 0) kd.gamma *= Math.max(0, 1 - langkah * 2);
+        }
+        kd.fase = vy < -1.2 && tinggi < 45 ? 'landing' : 'terbang';
+
+        // Sentuhan tanah.
+        if (pesawat.position.y <= yTanah + 0.02 && vy <= 0.4) {
+          const keras = vy < -6.5;
+          const miring = Math.abs(kd.roll) > 0.48;
+          const gearSiap = kd.gearPos > 0.85;
+          pesawat.position.y = yTanah;
+          if (keras || miring || !gearSiap) {
+            kd.crash = true;
+            kd.fase = 'crash';
+            kd.pitch = Math.max(-0.16, Math.min(0.2, kd.pitch));
+            kd.roll = miring ? Math.sign(kd.roll) * 0.55 : kd.roll * 0.4;
+            kd.pesan = !gearSiap ? 'CRASH! Mendarat tanpa gear turun. [R] reset'
+              : keras ? 'CRASH! Pendaratan terlalu keras. [R] reset'
+              : 'CRASH! Sayap menyentuh tanah. [R] reset';
+          } else {
+            kd.gamma = 0;
+            kd.fase = 'landing';
+            kd.pesan = 'Touchdown! [SPACE] rem + reverse, [W/S] throttle';
+          }
+        }
+      }
+
+      // Gerak horizontal mengikuti heading & lintasan.
+      const vH = kd.kecepatan * Math.cos(kd.gamma);
+      pesawat.position.x += Math.sin(pesawat.rotation.y) * vH * langkah;
+      pesawat.position.z += Math.cos(pesawat.rotation.y) * vH * langkah;
+      // Batas peta lembut.
+      pesawat.position.x = Math.max(-392, Math.min(392, pesawat.position.x));
+      pesawat.position.z = Math.max(-392, Math.min(392, pesawat.position.z));
+
+      pesawat.rotation.x = -kd.pitch;
+      pesawat.rotation.z = kd.roll;
+      if (kd.stall) kd.pesan = 'STALL! Turunkan hidung [ArrowDown], tambah throttle [W]';
+      animasi(kd, inputRoll);
+      return hasil(kd, pesawat, dasar, diDarat);
+    }
+
+    function hasil(kd, pesawat, dasar, diDarat) {
+      return {
+        aktif: true,
+        fase: kd.fase,
+        kecepatan: kd.kecepatan,
+        kecepatanVertikal: kd.kecepatan * Math.sin(kd.gamma),
+        ketinggian: Math.max(0, pesawat.position.y - dasar),
+        throttle: Math.round(kd.throttle * 100),
+        spool: Math.round(kd.spool * 100),
+        flaps: kd.flaps,
+        gearTurun: kd.gearTurun,
+        gearPos: kd.gearPos,
+        stall: kd.stall,
+        crash: kd.crash,
+        diTanah: diDarat,
+        pesan: kd.pesan || ''
+      };
+    }
+
+    return { perbarui, reset };
+  }
+
+  global.buatKontrolPesawat = buatKontrolPesawat;
+  if (typeof module !== 'undefined' && module.exports) module.exports = { buatKontrolPesawat };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -33,6 +33,9 @@ function buatControllerKarakter(opsi = {}) {
     ? window.buatKontrolTerbangHelikopter() : null;
   const kontrolRoket = typeof window !== 'undefined' && typeof window.buatKontrolRoket === 'function'
     ? window.buatKontrolRoket() : null;
+  const kontrolPesawat = typeof window !== 'undefined' && typeof window.buatKontrolPesawat === 'function'
+    ? window.buatKontrolPesawat() : null;
+  const tekananPesawat = { flaps: 0, gear: 0 };
   const A = ATURAN_CONTROLLER;
   const tombol = new Set();
   // Input SPACE khusus roket, dua jalur:
@@ -103,8 +106,9 @@ function buatControllerKarakter(opsi = {}) {
     const kdAktif = state.mobilAktif && state.mobilAktif.userData && state.mobilAktif.userData.kendaraan;
     const sedangPilotHeli = !!(kdAktif && kdAktif.jenis === 'helikopter' && (state.sedangMengemudi || state.transisiMobil));
     const sedangPilotRoket = !!(kdAktif && kdAktif.jenis === 'roket' && (state.sedangMengemudi || state.transisiMobil));
+    const sedangPilotPesawat = !!(kdAktif && kdAktif.jenis === 'pesawat' && (state.sedangMengemudi || state.transisiMobil));
     // Form focus must not swallow WASD after the player has boarded a helicopter/rocket.
-    if (adalahInputForm(e.target) && !sedangPilotHeli && !sedangPilotRoket) return;
+    if (adalahInputForm(e.target) && !sedangPilotHeli && !sedangPilotRoket && !sedangPilotPesawat) return;
     const kode = e.code || '';
     const k = (e.key || '').toLowerCase();
 
@@ -114,19 +118,19 @@ function buatControllerKarakter(opsi = {}) {
 
     // Di roket panah adalah miring pitch/roll tersendiri, bukan WASD
     // (W/S throttle, A/D roll). Di luar roket perilaku lama: panah = WASD.
-    if (kode === 'ArrowUp' || k === 'arrowup') tombol.add(sedangPilotRoket ? 'panahAtas' : 'w');
+    if (kode === 'ArrowUp' || k === 'arrowup') tombol.add((sedangPilotRoket || sedangPilotPesawat) ? 'panahAtas' : 'w');
     else if (kode === 'KeyW' || k === 'w') {
       tombol.add('w');
       if (sedangPilotRoket && !e.repeat) jumlahTekananRoket.naik++;
     }
-    if (kode === 'ArrowDown' || k === 'arrowdown') tombol.add(sedangPilotRoket ? 'panahBawah' : 's');
+    if (kode === 'ArrowDown' || k === 'arrowdown') tombol.add((sedangPilotRoket || sedangPilotPesawat) ? 'panahBawah' : 's');
     else if (kode === 'KeyS' || k === 's') {
       tombol.add('s');
       if (sedangPilotRoket && !e.repeat) jumlahTekananRoket.turun++;
     }
-    if (kode === 'ArrowLeft' || k === 'arrowleft') tombol.add(sedangPilotRoket ? 'panahKi' : 'a');
+    if (kode === 'ArrowLeft' || k === 'arrowleft') tombol.add((sedangPilotRoket || sedangPilotPesawat) ? 'panahKi' : 'a');
     else if (kode === 'KeyA' || k === 'a') tombol.add('a');
-    if (kode === 'ArrowRight' || k === 'arrowright') tombol.add(sedangPilotRoket ? 'panahKa' : 'd');
+    if (kode === 'ArrowRight' || k === 'arrowright') tombol.add((sedangPilotRoket || sedangPilotPesawat) ? 'panahKa' : 'd');
     else if (kode === 'KeyD' || k === 'd') tombol.add('d');
     if (kode === 'ShiftLeft' || kode === 'ShiftRight' || k === 'shift') tombol.add('shift');
     if ((kode === 'KeyW' || kode === 'ArrowUp' || k === 'w') && state.mobilAktif) {
@@ -203,8 +207,8 @@ function buatControllerKarakter(opsi = {}) {
       tombol.add('r');
       state.waktuTekanR = Date.now();
       // Di roket R adalah reset ke landasan, bukan toggle lari.
-      if (sedangPilotRoket) {
-        // tombol 'r' dibaca perbaruiRoket; toggle lari di luar kendaraan tidak berubah
+      if (sedangPilotRoket || sedangPilotPesawat) {
+        // tombol 'r' dibaca perbaruiRoket/perbaruiPesawat; toggle lari tidak berubah
       } else {
       state.lariToggle = !state.lariToggle;
       if (state.lariToggle) {
@@ -216,6 +220,8 @@ function buatControllerKarakter(opsi = {}) {
       }
     }
 
+    if ((kode === 'KeyF' || k === 'f') && !e.repeat && sedangPilotPesawat) tekananPesawat.flaps++;
+    if ((kode === 'KeyG' || k === 'g') && !e.repeat && sedangPilotPesawat) tekananPesawat.gear++;
     if ((kode === 'KeyL' || k === 'l') && !e.repeat) {
       if (state.sedangMengemudi) {
         state.lampuAktif = !state.lampuAktif;
@@ -271,7 +277,7 @@ function buatControllerKarakter(opsi = {}) {
     if (kode === 'KeyR' || k === 'r') {
       tombol.delete('r');
       const kdAktif = state.mobilAktif && state.mobilAktif.userData && state.mobilAktif.userData.kendaraan;
-      const sedangPilotRoket = !!(kdAktif && kdAktif.jenis === 'roket' && (state.sedangMengemudi || state.transisiMobil));
+      const sedangPilotRoket = !!(kdAktif && (kdAktif.jenis === 'roket' || kdAktif.jenis === 'pesawat') && (state.sedangMengemudi || state.transisiMobil));
       if (!sedangPilotRoket && Date.now() - state.waktuTekanR > A.batasTapLariMs) {
         state.lariToggle = false;
         if (typeof opsi.padaUbahLari === 'function') opsi.padaUbahLari(sedangLari());
@@ -990,8 +996,8 @@ function buatControllerKarakter(opsi = {}) {
     kd.sudutWheelie = 0;
     // Roket crash/mendarat miring tidak boleh snap tegak hanya karena pemain naik lagi;
     // reset [R] di kontrol roket yang menegakkannya kembali ke landasan.
-    if (mobil.rotation && kd.jenis !== 'roket') { mobil.rotation.z = 0; mobil.rotation.x = 0; }
-    if (kd.jenis === 'roket') {
+    if (mobil.rotation && kd.jenis !== 'roket' && kd.jenis !== 'pesawat') { mobil.rotation.z = 0; mobil.rotation.x = 0; }
+    if (kd.jenis === 'roket' || kd.jenis === 'pesawat') {
       // Bersihkan arah lama (mis. panah yang tadi berarti WASD saat berjalan)
       // agar tidak terbaca sebagai throttle/miring begitu duduk di kapsul.
       ['w', 'a', 's', 'd', 'panahAtas', 'panahBawah', 'panahKi', 'panahKa'].forEach(t => tombol.delete(t));
@@ -1679,6 +1685,58 @@ function buatControllerKarakter(opsi = {}) {
     };
   }
 
+  function perbaruiPesawat(dt, karakter, konteks = {}) {
+    const pesawat = state.mobilAktif;
+    const kd = pesawat && pesawat.userData && pesawat.userData.kendaraan;
+    if (!pesawat || !kd || !pesawat.position) return { mengemudi: false };
+    let dasar = typeof konteks.pijakanDasar === 'function'
+      ? konteks.pijakanDasar(pesawat.position.x, pesawat.position.z) : null;
+    if (!Number.isFinite(dasar)) dasar = 0;
+    const rollTombol = ((tombol.has('d') || tombol.has('panahKa')) ? 1 : 0)
+      - ((tombol.has('a') || tombol.has('panahKi')) ? 1 : 0);
+    const pitchTombol = (tombol.has('panahAtas') ? 1 : 0) - (tombol.has('panahBawah') ? 1 : 0);
+    const flapsToggle = tekananPesawat.flaps > 0;
+    const gearToggle = tekananPesawat.gear > 0;
+    tekananPesawat.flaps = 0;
+    tekananPesawat.gear = 0;
+    const hasil = kontrolPesawat
+      ? kontrolPesawat.perbarui(pesawat, {
+          throttleNaik: tombol.has('w'),
+          throttleTurun: tombol.has('s'),
+          pitch: pitchTombol !== 0 ? pitchTombol : (state.analog.aktif ? state.analog.maju : 0),
+          roll: rollTombol !== 0 ? rollTombol : (state.analog.aktif ? state.analog.samping : 0),
+          flapsToggle,
+          gearToggle,
+          rem: tombol.has('space'),
+          reset: tombol.has('r')
+        }, dt, dasar)
+      : { aktif: false, fase: kd.fase || 'parkir', kecepatan: 0, ketinggian: 0, throttle: 0,
+          flaps: 0, gearTurun: true, stall: false, crash: false, diTanah: true,
+          pesan: 'Kontrol pesawat belum dimuat' };
+    state.kelajuanMobil = hasil.kecepatan || 0;
+    state.aktifInput = tombol.has('w') || tombol.has('s') || pitchTombol !== 0
+      || rollTombol !== 0 || tombol.has('space') || state.analog.aktif;
+    if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(pesawat);
+    sinkronKarakterDiMobil(pesawat, karakter);
+    return {
+      mengemudi: true,
+      jenis: 'pesawat',
+      pose: 'duduk',
+      kecepatan: hasil.kecepatan || 0,
+      kecepatanVertikal: hasil.kecepatanVertikal || 0,
+      ketinggian: hasil.ketinggian || 0,
+      throttle: hasil.throttle || 0,
+      fase: hasil.fase || 'parkir',
+      flaps: hasil.flaps || 0,
+      gearTurun: hasil.gearTurun !== false,
+      stall: !!hasil.stall,
+      crash: !!hasil.crash,
+      diTanah: !!hasil.diTanah,
+      pesan: hasil.pesan || '',
+      gerakKamera: (hasil.kecepatan || 0) > 1 ? 'jalan' : 'diam'
+    };
+  }
+
   function perbaruiMobil(dt, karakter, konteks = {}) {
     if (state.jatuhMotor) return perbaruiJatuhMotor(dt, karakter, konteks);
     if (state.transisiMobil) return perbaruiTransisiMobil(dt, karakter);
@@ -1688,6 +1746,7 @@ function buatControllerKarakter(opsi = {}) {
     const jenisK = kd.jenis || 'mobil';
     if (jenisK === 'helikopter') return perbaruiHelikopter(dt, karakter, konteks);
     if (jenisK === 'roket') return perbaruiRoket(dt, karakter, konteks);
+    if (jenisK === 'pesawat') return perbaruiPesawat(dt, karakter, konteks);
     const adalahRoda2 = jenisK === 'motor' || jenisK === 'skuter';
     const { maju, samping } = arahInput();
     const turbo = tombol.has('space') && (maju >= 0 || state.kelajuanMobil > 1);

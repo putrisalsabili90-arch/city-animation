@@ -56,7 +56,8 @@ tambahBangunan({
 
     // 4. Apron & Pesawat Terbang RYULAB AIR di timur laut (298, -246)
     tambahUnit('apronBandara', 298, -246, 28, 28, { tembus: true });
-    tambahKolisi3D(298, 0.08, -246, 22.0, 6.8, 20.0, { kategori: 'objek' });
+    // Kotak kolisi pesawat dibuat daftarkanKendaraanPeta dari dimensi kendaraan
+    // (27,4 x 3,6), bukan kotak apron statis yang menghalangi boarding/taxi.
 
     // 4b. Helipad operasional di apron sisi barat, dekat terminal.
     tambahUnit('helipadBandara', 256, -246, 16, 16, { tembus: true });
@@ -233,7 +234,10 @@ tambahBangunan({
       kotak(g, 28, 0.10, 28, 0x475569, 0, 0.05, 0);
       kotak(g, 0.32, 0.02, 20, 0xfacc15, 0, 0.115, 0);
       if (typeof buatProperti === 'function') {
-        buatProperti('pesawatTerbang', THREE, g, { x: 0, y: 0.11, z: 0, putarY: Math.PI * 0.25, tanpaLOD: modeEtalase });
+        // Hidung menghadap utara (-Z) ke runway z=-278: taxi lurus lalu belok
+        // sejajar runway. Bentang sayap x 286..310, badan z -259,7..-232,3,
+        // bebas dari helipad (256,-246), totem (270,-244), pad roket (312,-212).
+        buatProperti('pesawatTerbang', THREE, g, { x: 0, y: 0.11, z: 0, putarY: Math.PI, tanpaLOD: modeEtalase });
       }
       if (!modeEtalase && typeof buatKarakter === 'function' && typeof DAFTAR_TOKOH !== 'undefined') {
         const spawn = (nm, label, lx, lz, ry, gerak) => {
