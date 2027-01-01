@@ -330,7 +330,7 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
   if (typeof perbaruiEvakuasiKebakaran === 'function') perbaruiEvakuasiKebakaran(dt, waktu);
   if (typeof perbaruiTukangBangunan === 'function') perbaruiTukangBangunan(dt, waktu, opsiSensor || {});
   if (typeof perbaruiSistemPemakaman === 'function') perbaruiSistemPemakaman(dt, waktu);
-  if (typeof perbaruiPengelolaanSampah === 'function') perbaruiPengelolaanSampah(dt, waktu);
+  if (typeof perbaruiPengelolaanSampah === 'function') perbaruiPengelolaanSampah(dt, waktu, opsiSensor || {});
   if (typeof perbaruiPedagangKeliling === 'function') perbaruiPedagangKeliling(dt, waktu);
   if (typeof perbaruiAirMancurPlaza === 'function') perbaruiAirMancurPlaza(waktu);
   if (typeof animasikan === 'function') {

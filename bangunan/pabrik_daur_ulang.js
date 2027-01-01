@@ -59,5 +59,33 @@ tambahBangunan({
       tabung(g, 1.12, 1.12, 0.35, hijau, sx, 4.8, -10.5, 12);
     }
     tabung(g, 0.42, 0.56, 5.2, baja, 9.2, h + 2.8, -4.5, 10);
+    // Upgrade: signage zona, bak pilah luar, forklift & deret balok siap kirim
+    tulisan(g, 'ZONA DAUR ULANG', 6.4, '#14532d', 0, 5.0, 8.0);
+    const bakLuar = [['ORGANIK', 0x16a34a], ['PLASTIK', 0xeab308], ['KERTAS', 0x2563eb]];
+    bakLuar.forEach(([nama, wr], i) => {
+      const bx = -6.4 + i * 6.4;
+      kotak(g, 2.4, 1.35, 2.0, wr, bx, 0.8, 10.6);
+      kotak(g, 2.5, 0.16, 2.1, baja, bx, 1.55, 10.6);
+      tulisan(g, nama, 2.0, '#1e293b', bx, 2.2, 11.68);
+    });
+    for (let i = 0; i < 8; i++) {
+      kotak(g, 1.3, 0.95, 1.3, [0xeab308, 0x2563eb, 0x16a34a, 0xf8fafc][i % 4],
+        -9.6 + (i % 4) * 1.55, 0.6 + Math.floor(i / 4) * 1.0, 13.6);
+    }
+    const fork = new THREE.Group(); fork.position.set(8.6, 0.12, 11.4); fork.rotation.y = 0.5; g.add(fork);
+    kotak(fork, 1.15, 0.85, 2.1, 0xf59e0b, 0, 0.72, -0.2);
+    kotak(fork, 1.05, 1.15, 1.05, 0x334155, 0, 1.72, -0.55);
+    kotakKaca(fork, 0.9, 0.7, 0.08, 0x7dd3fc, 0.45, 0, 1.8, -0.02);
+    for (const sx of [-0.5, 0.5]) {
+      kotak(fork, 0.12, 2.5, 0.12, baja, sx, 1.35, 1.05);
+      kotak(fork, 0.14, 0.08, 1.15, 0xdbe4ee, sx, 0.16, 1.65);
+      for (const sz of [0.72, -0.85]) {
+        const rf = tabung(fork, 0.34, 0.34, 0.26, 0x1a1e24, sx * 1.12, 0.34, sz);
+        rf.rotation.z = Math.PI / 2;
+      }
+    }
+    kotak(fork, 1.15, 0.85, 1.15, 0xeab308, 0, 0.68, 1.7); // balok plastik di garpu
+    for (let fx = -12; fx <= 12; fx += 2.4) kotak(g, 0.09, 1.1, 0.09, 0x94a3b8, fx, 0.66, 15.4);
+    kotak(g, 24.4, 0.1, 0.1, hijau, 0, 1.24, 15.4);
   }
 });

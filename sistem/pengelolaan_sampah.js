@@ -42,6 +42,50 @@ const POS_PENGELOLA_SAMPAH = [
   { id: 'pengelola_insinerator', lokasi: 'Insinerator Sampah', tujuan: 'bakar', x: 489.0, z: 116.0, rot: Math.PI }
 ];
 
+// Titik pengumpulan (TPS) tujuan mobil sampah: tong penyapu di bahu jalan
+const TPS_MOBIL_SAMPAH = [
+  { nama: 'TPS Pasar', tongX: 40, tongZ: -24.1, jalanX: 40, jalanZ: -8 },
+  { nama: 'TPS Warung', tongX: -50, tongZ: -17.6, jalanX: -50, jalanZ: -8 },
+  { nama: 'TPS Timur', tongX: 176, tongZ: -19.2, jalanX: 176, jalanZ: -8 }
+];
+// Path khusus internal TPA (lajur gerbang -> bongkar -> putar barat -> keluar)
+const JALUR_TPA = {
+  parkir: { x: 534, z: 118.6 }, bongkar: { x: 534, z: 113 },
+  putar: [{ x: 530, z: 110.8 }, { x: 526.5, z: 113 }, { x: 526.5, z: 118 }, { x: 530, z: 121.5 }, { x: 530, z: 132.3 }],
+  masuk: [{ x: 534, z: 128 }, { x: 534, z: 121.5 }, { x: 534, z: 118.6 }],
+  parkirUlang: [{ x: 530, z: 110.8 }, { x: 526.5, z: 113 }, { x: 526.5, z: 118 }, { x: 530, z: 121.5 },
+    { x: 530, z: 124.5 }, { x: 534, z: 124.5 }, { x: 534, z: 121.5 }, { x: 534, z: 118.6 }]
+};
+// Rute tugas patroli pengelola per fasilitas (jalan kaki antar titik + kerja)
+const TUGAS_PENGELOLA = {
+  tpa: [
+    { x: 540, z: 115.2, anim: 'kelola_sampah_tpst', durasi: 7 },
+    { x: 546.5, z: 117.5, anim: 'kelola_sampah_tpst', durasi: 7 },
+    { x: 526.5, z: 116, anim: 'lapor_radio_ht', durasi: 4 },
+    { x: 526.5, z: 107, anim: 'jalan', durasi: 0 },
+    { x: 522.8, z: 105.6, anim: 'kelola_sampah_tpst', durasi: 7 },
+    { x: 526.5, z: 116, anim: 'jalan', durasi: 0 },
+    { x: 524.5, z: 120, anim: 'diam', durasi: 4 }
+  ],
+  daur_ulang: [
+    { x: 591, z: 110, anim: 'kelola_sampah_tpst', durasi: 8 },
+    { x: 584, z: 114, anim: 'kelola_sampah_tpst', durasi: 6 },
+    { x: 596, z: 114, anim: 'lapor_radio_ht', durasi: 4 },
+    { x: 588, z: 119.8, anim: 'kelola_sampah_tpst', durasi: 6 }
+  ],
+  bakar: [
+    { x: 489, z: 116, anim: 'kelola_sampah_tpst', durasi: 7 },
+    { x: 491.2, z: 110.5, anim: 'kelola_sampah_tpst', durasi: 7 },
+    { x: 484.2, z: 113, anim: 'kelola_sampah_tpst', durasi: 6 },
+    { x: 489, z: 118.5, anim: 'lapor_radio_ht', durasi: 4 }
+  ]
+};
+const _TRUK_SAMPAH = {
+  truk: null, supir: null, kernet: null, fase: 'siaga', timer: 10, rute: [], indeks: 0,
+  kecepatan: 0, tpsIdx: 0, subMuat: '', kantong: null, hud: null, muatanKg: 0,
+  asap: null, burung: [], tumpukBongkar: null, pintuBuka: 0, perjalanan: 0
+};
+
 const TITIK_TUMPUKAN_JALAN = [
   [-54, -19.2], [-44, -19.2], [32, -19.2], [48, -19.2], [116, -19.2], [142, -19.2],
   [54, -73.2], [68, -73.2], [176, -19.2], [214, -19.2]
@@ -228,6 +272,17 @@ function bersihkanSistemPengelolaanSampah() {
     if (tp.mesh && tp.mesh.parent && typeof tp.mesh.parent.remove === 'function') tp.mesh.parent.remove(tp.mesh);
   }
   DAFTAR_TUMPUKAN_SAMPAH_PETA.length = 0;
+  for (const kru of [_TRUK_SAMPAH.supir, _TRUK_SAMPAH.kernet]) {
+    if (kru && kru.aktor && kru.aktor.parent) kru.aktor.parent.remove(kru.aktor);
+  }
+  for (const obj of [_TRUK_SAMPAH.kantong, _TRUK_SAMPAH.tumpukBongkar,
+    _TRUK_SAMPAH.asap && _TRUK_SAMPAH.asap.titik]) {
+    if (obj && obj.parent) obj.parent.remove(obj);
+  }
+  for (const brg of _TRUK_SAMPAH.burung) if (brg.grup.parent) brg.grup.parent.remove(brg.grup);
+  if (_TRUK_SAMPAH.hud && _TRUK_SAMPAH.hud.parentNode) _TRUK_SAMPAH.hud.parentNode.removeChild(_TRUK_SAMPAH.hud);
+  Object.assign(_TRUK_SAMPAH, { truk: null, supir: null, kernet: null, fase: 'siaga', timer: 10,
+    rute: [], indeks: 0, kecepatan: 0, kantong: null, hud: null, asap: null, burung: [], tumpukBongkar: null });
   _STATE_SIKLUS_SAMPAH.terpasang = false;
 }
 
@@ -285,7 +340,7 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
   // 2. Spawn 2 Penarik Sampah + gerobakSampah di depannya
   for (const cfg of POS_PENARIK_SAMPAH) {
     const ent = spawnPekerja('Penarik Sampah', cfg.id, cfg.lokasi, cfg.x1, cfg.z1, Math.PI * 0.5, {
-      jenis: 'penarik', x1: cfg.x1, z1: cfg.z1, x2: cfg.x2, z2: cfg.z2, fase: 0.25, arah: 1, gerobak: null
+      jenis: 'penarik', x1: cfg.x1, z1: cfg.z1, x2: cfg.x2, z2: cfg.z2, fase: 0.25, arah: 1, gerobak: null, modeMuat: 'jalan', timerMuat: 0
     });
     if (ent) {
       if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.gerobakSampah) {
@@ -303,7 +358,7 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
   // 3. Spawn 3 Pengelola Sampah di TPA, Pabrik Daur Ulang & Insinerator
   for (const cfg of POS_PENGELOLA_SAMPAH) {
     const ent = spawnPekerja('Pengelola Sampah', cfg.id, cfg.lokasi, cfg.x, cfg.z, cfg.rot, {
-      jenis: 'pengelola', tujuan: cfg.tujuan, rotDasar: cfg.rot
+      jenis: 'pengelola', tujuan: cfg.tujuan, rotDasar: cfg.rot, idxTugas: 0, modeTugas: 'kerja', timerTugas: 2 + Math.random() * 3
     });
     if (ent) DAFTAR_PETUGAS_SAMPAH.push(ent);
   }
@@ -323,11 +378,78 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
     }
   }
 
+
+  // 5. Armada mobil sampah: pakai trukSampah bangunan TPA (sudah terdaftar
+  // kendaraan peta), spawn supir + kernet, HUD, asap insinerator, burung.
+  _TRUK_SAMPAH.truk = (typeof DAFTAR_KENDARAAN !== 'undefined' && Array.isArray(DAFTAR_KENDARAAN))
+    ? DAFTAR_KENDARAAN.find(k => k && k.userData && k.userData.kendaraan && k.userData.kendaraan.jenis === 'truk_sampah') || null
+    : null;
+  if (!_TRUK_SAMPAH.truk && typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.trukSampah) {
+    _TRUK_SAMPAH.truk = buatProperti('trukSampah', THREE, induk,
+      { x: JALUR_TPA.parkir.x, y: 0.14, z: JALUR_TPA.parkir.z, putarY: Math.PI, tanpaLOD: true });
+  }
+  if (_TRUK_SAMPAH.truk) {
+    _TRUK_SAMPAH.truk.position.set(JALUR_TPA.parkir.x, _tinggiSampahLantai(JALUR_TPA.parkir.x, JALUR_TPA.parkir.z), JALUR_TPA.parkir.z);
+    _TRUK_SAMPAH.truk.rotation.set(0, Math.PI, 0);
+    _TRUK_SAMPAH.truk.userData.dinamis = true;
+    _TRUK_SAMPAH.supir = spawnPekerja('Pengelola Sampah', 'supir_mobil_sampah', 'Mobil Sampah',
+      JALUR_TPA.parkir.x, JALUR_TPA.parkir.z, Math.PI, { jenis: 'kru_truk' });
+    _TRUK_SAMPAH.kernet = spawnPekerja('Penarik Sampah', 'kernet_mobil_sampah', 'Mobil Sampah',
+      JALUR_TPA.parkir.x, JALUR_TPA.parkir.z, Math.PI, { jenis: 'kru_truk' });
+    _TRUK_SAMPAH.kantong = _buatKantongSampah();
+    // Tumpukan hasil bongkar di belakang truk (tumbuh saat bongkar, dibersihkan loader)
+    const geoTumpuk = new THREE.IcosahedronGeometry(1, 1);
+    const matTumpuk = new THREE.MeshStandardMaterial({ color: 0x57534e, flatShading: true, roughness: 1 });
+    matTumpuk.userData = { abaikanPBR: true };
+    _TRUK_SAMPAH.tumpukBongkar = new THREE.Mesh(geoTumpuk, matTumpuk);
+    _TRUK_SAMPAH.tumpukBongkar.position.set(JALUR_TPA.bongkar.x, 0.2, JALUR_TPA.bongkar.z + 4.2);
+    _TRUK_SAMPAH.tumpukBongkar.scale.set(0.01, 0.01, 0.01);
+    _TRUK_SAMPAH.tumpukBongkar.userData.dinamis = true;
+    induk.add(_TRUK_SAMPAH.tumpukBongkar);
+    if (typeof document !== 'undefined' && document.body) {
+      const hud = document.createElement('div');
+      hud.id = 'hudMobilSampah';
+      hud.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:126px;z-index:40;' +
+        'background:rgba(20,83,45,.88);color:#fff;padding:6px 16px;border-radius:999px;' +
+        'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;';
+      hud.textContent = '🚛 Mobil sampah siaga di TPA Sampah Terpadu';
+      document.body.appendChild(hud);
+      _TRUK_SAMPAH.hud = hud;
+    }
+  }
+  // Asap cerobong insinerator (2 cerobong di 484/488, 105.8)
+  {
+    const N = 70, arr = new Float32Array(N * 3), umur = new Float32Array(N);
+    for (let i = 0; i < N; i++) { arr[i * 3 + 1] = -50; umur[i] = Math.random() * 4; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    const titik = new THREE.Points(geo, new THREE.PointsMaterial({
+      color: 0xcbd5e1, size: 1.5, transparent: true, opacity: 0.34, depthWrite: false }));
+    titik.frustumCulled = false; titik.userData.dinamis = true;
+    induk.add(titik);
+    _TRUK_SAMPAH.asap = { titik, arr, umur, N };
+  }
+  // Burung camar/gagak berputar di atas gunungan sampah
+  for (let i = 0; i < 6; i++) {
+    const grup = new THREE.Group();
+    const bahanB = new THREE.MeshLambertMaterial({ color: i % 2 ? 0x334155 : 0xe2e8f0 });
+    const badanB = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.85, 7), bahanB);
+    badanB.rotation.x = Math.PI / 2; grup.add(badanB);
+    const sayap = [];
+    for (const sx of [-1, 1]) {
+      const syp = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.34), bahanB);
+      syp.position.x = sx * 0.5; grup.add(syp); sayap.push(syp);
+    }
+    grup.userData.dinamis = true;
+    induk.add(grup);
+    _TRUK_SAMPAH.burung.push({ grup, sayap, sudut: i * 1.05, radius: 13 + i * 1.6, tinggi: 12.5 + (i % 3) * 1.8, laju: 0.16 + (i % 3) * 0.03 });
+  }
+
   _STATE_SIKLUS_SAMPAH.terpasang = true;
   return DAFTAR_PETUGAS_SAMPAH;
 }
 
-function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
+function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0, opsi = {}) {
   if (!_STATE_SIKLUS_SAMPAH.terpasang && !DAFTAR_PETUGAS_SAMPAH.length) return;
   const step = Math.min(0.1, Math.max(0.001, Number.isFinite(dt) ? dt : 0.016));
   const pemakamanAktif = typeof SISTEM_PEMAKAMAN !== 'undefined' && SISTEM_PEMAKAMAN.aktif;
@@ -373,6 +495,9 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
       }
     }
   }
+
+  _perbaruiMobilSampah(step, waktu, opsi, pemakamanAktif);
+  _perbaruiEfekTpa(step, waktu);
 
   // 3. Animasi seluruh petugas kebersihan (oper `p.aktor`, BUKAN `sendi`! Pakai dtHalus agar gerak luwes!)
   const fAnim = typeof animasikan === 'function' ? animasikan : null;
@@ -453,9 +578,16 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
         if (sisa < 0.5 || p.timerMode > 14) { p.mode = 'sapu'; p.timerMode = 0; }
       }
     } else if (p.jenis === 'penarik') {
+      if (p.modeMuat === 'muat') {
+        // Berhenti di ujung rute: mengangkat kantong ke gerobak / membongkar muatan
+        p.timerMuat += step;
+        if (fAnim) fAnim(p.aktor, 'angkat_sampah_jalan', waktu + i * 0.9, step);
+        if (p.timerMuat >= 3.2) { p.modeMuat = 'jalan'; p.timerMuat = 0; }
+        continue;
+      }
       p.fase += p.arah * step * 0.085;
-      if (p.fase >= 1) { p.fase = 1; p.arah = -1; }
-      if (p.fase <= 0) { p.fase = 0; p.arah = 1; }
+      if (p.fase >= 1) { p.fase = 1; p.arah = -1; p.modeMuat = 'muat'; p.timerMuat = 0; }
+      if (p.fase <= 0) { p.fase = 0; p.arah = 1; p.modeMuat = 'muat'; p.timerMuat = 0; }
       const dx = p.x2 - p.x1, dz = p.z2 - p.z1;
       const nx = p.x1 + dx * p.fase;
       const nz = p.z1 + dz * p.fase;
@@ -470,9 +602,300 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
       }
       if (fAnim) fAnim(p.aktor, 'dorong_gerobak_sampah', waktu + i * 0.9, step);
     } else if (p.jenis === 'pengelola') {
-      if (p.aktor.rotation) p.aktor.rotation.y = p.rotDasar;
-      if (fAnim) fAnim(p.aktor, 'kelola_sampah_tpst', waktu + i * 1.1, step);
+      const daftar = TUGAS_PENGELOLA[p.tujuan] || [];
+      if (!daftar.length) {
+        if (fAnim) fAnim(p.aktor, 'kelola_sampah_tpst', waktu + i * 1.1, step);
+        continue;
+      }
+      const tugas = daftar[p.idxTugas % daftar.length];
+      if (p.modeTugas === 'jalan') {
+        const sisa = _gerakPetugasSampah(p, tugas.x, tugas.z, 1.55, step);
+        if (fAnim) fAnim(p.aktor, 'jalan', waktu * 1.15 + i, step);
+        p.timerTugas += step;
+        if (sisa < 0.5 || p.timerTugas > 40) {
+          p.modeTugas = 'kerja'; p.timerTugas = 0;
+          if (tugas.durasi <= 0) { p.idxTugas++; p.modeTugas = 'jalan'; }
+        }
+      } else {
+        if (p.aktor.rotation) p.aktor.rotation.y = p.rotDasar;
+        if (fAnim) fAnim(p.aktor, tugas.anim, waktu + i * 1.1, step);
+        p.timerTugas += step;
+        if (p.timerTugas >= Math.max(1, tugas.durasi)) {
+          p.idxTugas++; p.modeTugas = 'jalan'; p.timerTugas = 0;
+        }
+      }
     }
+  }
+}
+
+
+// ============================================================================
+// MOBIL SAMPAH: path khusus sendiri TPS -> TPA (rute jalan raya + lajur
+// internal TPA), muat kantong oleh kernet, timbang, bongkar di area bongkar.
+// Rute jalan memakai cariRuteJalan (jaringan jalan) lajur kanan sehingga tidak
+// menembus bangunan; lajur internal TPA bebas struktur (lihat tpa_sampah.js).
+// ============================================================================
+function _hudMobilSampah(teks) { if (_TRUK_SAMPAH.hud) _TRUK_SAMPAH.hud.textContent = teks; }
+
+function _ruteJalanMobilSampah(asal, tujuan) {
+  if (typeof cariRuteJalan === 'function') {
+    const r = cariRuteJalan(asal, tujuan, { lajur: 'kanan' });
+    if (r && Array.isArray(r.titik) && r.titik.length) {
+      // Rapatkan titik rute (maks 7 m) agar truk tidak memotong sudut persimpangan
+      const rapat = [];
+      for (let i = 0; i < r.titik.length; i++) {
+        if (i > 0) {
+          const a = r.titik[i - 1], b = r.titik[i];
+          const n = Math.floor(Math.hypot(b.x - a.x, b.z - a.z) / 7);
+          for (let k = 1; k <= n; k++) rapat.push({ x: a.x + (b.x - a.x) * k / (n + 1), z: a.z + (b.z - a.z) * k / (n + 1) });
+        }
+        rapat.push({ x: r.titik[i].x, z: r.titik[i].z });
+      }
+      return rapat;
+    }
+  }
+  return [{ x: asal.x, z: asal.z }, { x: tujuan.x, z: tujuan.z }];
+}
+
+function _lokalTrukSampah(ox, oy, oz) {
+  const truk = _TRUK_SAMPAH.truk, ry = truk.rotation.y;
+  return {
+    x: truk.position.x + ox * Math.cos(ry) + oz * Math.sin(ry),
+    y: truk.position.y + oy,
+    z: truk.position.z - ox * Math.sin(ry) + oz * Math.cos(ry)
+  };
+}
+
+// Supir & kernet duduk di kabin (supir kanan, kernet kiri)
+function _kruDiKabinTruk(waktu, fAnim) {
+  const truk = _TRUK_SAMPAH.truk;
+  const duduk = [[_TRUK_SAMPAH.supir, 0.52, 'kemudi_perahu'], [_TRUK_SAMPAH.kernet, -0.52, 'lapor_radio_ht']];
+  for (const [kru, ox, anim] of duduk) {
+    if (!kru || !kru.aktor) continue;
+    const t = _lokalTrukSampah(ox, 0.52, 2.02);
+    kru.aktor.position.set(t.x, t.y, t.z);
+    kru.aktor.rotation.y = truk.rotation.y;
+    if (fAnim) fAnim(kru.aktor, anim, waktu);
+  }
+}
+
+// Kemudikan truk mengikuti rute titik; true bila rute selesai.
+function _kemudikanTrukSampah(step, kecepatanMaks) {
+  const T = _TRUK_SAMPAH, truk = T.truk;
+  if (!T.rute.length || T.indeks >= T.rute.length) return true;
+  const titik = T.rute[T.indeks];
+  const dx = titik.x - truk.position.x, dz = titik.z - truk.position.z;
+  const dist = Math.hypot(dx, dz);
+  const akhir = T.indeks >= T.rute.length - 1;
+  if (dist < (akhir ? 0.55 : 1.9)) { T.indeks++; return T.indeks >= T.rute.length; }
+  // Kecepatan target: pelan di lajur internal & menjelang berhenti/belok tajam
+  const diTpa = truk.position.x > 500;
+  let target = diTpa ? Math.min(kecepatanMaks, 4.6) : kecepatanMaks;
+  if (akhir) target = Math.min(target, Math.max(1.1, dist * 0.55));
+  if (!akhir && dist < 13) {
+    const berikut = T.rute[T.indeks + 1];
+    const sudutBerikut = Math.atan2(berikut.x - titik.x, berikut.z - titik.z);
+    let bedaBerikut = sudutBerikut - Math.atan2(dx, dz);
+    while (bedaBerikut > Math.PI) bedaBerikut -= Math.PI * 2;
+    while (bedaBerikut < -Math.PI) bedaBerikut += Math.PI * 2;
+    if (Math.abs(bedaBerikut) > 0.45) target = Math.min(target, 4.2);
+  }
+  const headingTarget = Math.atan2(dx, dz);
+  let beda = headingTarget - truk.rotation.y;
+  while (beda > Math.PI) beda -= Math.PI * 2;
+  while (beda < -Math.PI) beda += Math.PI * 2;
+  if (Math.abs(beda) > 0.85) target = Math.min(target, 1.3);
+  else if (Math.abs(beda) > 0.4) target = Math.min(target, 2.4);
+  else if (Math.abs(beda) > 0.18) target = Math.min(target, 5.5);
+  T.kecepatan += Math.max(-6 * step, Math.min(3.2 * step, target - T.kecepatan));
+  const putarMaks = (diTpa ? 1.35 : 0.8) * step * Math.min(1, 2.6 / Math.max(1.2, T.kecepatan));
+  truk.rotation.y += Math.max(-putarMaks, Math.min(putarMaks, beda));
+  const maju = T.kecepatan * step;
+  truk.position.x += Math.sin(truk.rotation.y) * maju;
+  truk.position.z += Math.cos(truk.rotation.y) * maju;
+  truk.position.y = _tinggiSampahLantai(truk.position.x, truk.position.z);
+  const kd = truk.userData.kendaraan;
+  if (kd) {
+    kd.kecepatan = T.kecepatan;
+    if (Array.isArray(kd.rodaSemua)) for (const r of kd.rodaSemua) {
+      if (r.spin) r.spin.rotation.x += maju / (kd.radiusRoda || 0.48);
+      if (r.belok) r.belok.rotation.y = Math.max(-0.5, Math.min(0.5, beda * 0.8));
+    }
+    if (Array.isArray(kd.rotator)) kd.rotator.forEach((rot, i) => {
+      if (rot) rot.visible = Math.floor(performance.now() / 280 + i) % 2 === 0;
+    });
+  }
+  if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(truk);
+  return false;
+}
+
+function _aturPintuTrukSampah(target, step) {
+  const T = _TRUK_SAMPAH;
+  T.pintuBuka += Math.max(-step * 0.9, Math.min(step * 0.9, target - T.pintuBuka));
+  const kd = T.truk && T.truk.userData.kendaraan;
+  if (kd && kd.pintuBelakang) kd.pintuBelakang.rotation.x = T.pintuBuka * 0.95;
+}
+
+function _perbaruiMobilSampah(step, waktu, opsi, pemakamanAktif) {
+  const T = _TRUK_SAMPAH;
+  if (!T.truk || pemakamanAktif) return;
+  const fAnim = typeof animasikan === 'function' ? animasikan : null;
+  // Pemain sedang mengendarai truk: misi jeda, lanjut saat truk bebas
+  if (opsi && (opsi.kendaraanPemain === T.truk || opsi.kendaraanAktif === T.truk)) {
+    _hudMobilSampah('🚛 Mobil sampah dikendarai pemain — tugas armada jeda');
+    return;
+  }
+  const tps = TPS_MOBIL_SAMPAH[T.tpsIdx % TPS_MOBIL_SAMPAH.length];
+  T.timer += step;
+
+  if (T.fase === 'siaga') {
+    _kruDiKabinTruk(waktu, fAnim);
+    _aturPintuTrukSampah(0, step);
+    if (T.tumpukBongkar && T.tumpukBongkar.scale.x > 0.02) {
+      const k = Math.max(0.01, T.tumpukBongkar.scale.x - step * 0.05); // loader membersihkan
+      T.tumpukBongkar.scale.set(k, k * 0.55, k);
+    }
+    if (T.timer >= 14) {
+      T.fase = 'berangkat'; T.timer = 0; T.indeks = 0; T.kecepatan = 0;
+      T.rute = [{ ...JALUR_TPA.bongkar }, ...JALUR_TPA.putar.map(t => ({ ...t })),
+        ..._ruteJalanMobilSampah({ x: 530, z: 135 }, { x: tps.jalanX, z: tps.jalanZ })];
+      _hudMobilSampah(`🚛 Mobil sampah berangkat mengambil sampah di ${tps.nama}`);
+    }
+  } else if (T.fase === 'berangkat') {
+    _kruDiKabinTruk(waktu, fAnim);
+    if (_kemudikanTrukSampah(step, 11.5)) {
+      T.fase = 'muat'; T.timer = 0; T.subMuat = 'turun'; T.kecepatan = 0; T.muatanKg = 0;
+      _hudMobilSampah(`🧹 Kernet memuat kantong sampah di ${tps.nama} ke hopper kompaktor`);
+    }
+  } else if (T.fase === 'muat') {
+    // Supir tetap di kabin; kernet turun, ambil kantong di tong, buang ke hopper
+    const supirT = _lokalTrukSampah(0.52, 0.52, 2.02);
+    if (T.supir) {
+      T.supir.aktor.position.set(supirT.x, supirT.y, supirT.z);
+      T.supir.aktor.rotation.y = T.truk.rotation.y;
+      if (fAnim) fAnim(T.supir.aktor, 'lapor_radio_ht', waktu);
+    }
+    _aturPintuTrukSampah(0.55, step);
+    const kernet = T.kernet;
+    const belakang = _lokalTrukSampah(0, 0, -4.1);
+    if (kernet) {
+      if (T.kantong && T.kantong.visible) {
+        const kp = kernet.aktor.position, kry = kernet.aktor.rotation.y;
+        T.kantong.position.set(kp.x + Math.sin(kry) * 0.48, kp.y + 0.52, kp.z + Math.cos(kry) * 0.48);
+      }
+      if (T.subMuat === 'turun' || T.subMuat === 'ambil_jalan') {
+        const sisa = _gerakPetugasSampah(kernet, tps.tongX, tps.tongZ + 0.9, 2.1, step);
+        if (fAnim) fAnim(kernet.aktor, 'lari', waktu * 1.25, step);
+        if (sisa < 0.55 || T.timer > 26) { T.subMuat = 'ambil'; T.timer = 0; }
+      } else if (T.subMuat === 'ambil') {
+        kernet.aktor.rotation.y = Math.atan2(tps.tongX - kernet.aktor.position.x, tps.tongZ - kernet.aktor.position.z);
+        if (fAnim) fAnim(kernet.aktor, 'angkat_sampah_jalan', waktu, step);
+        if (T.timer >= 1.7) {
+          if (T.kantong) T.kantong.visible = true;
+          T.subMuat = 'bawa'; T.timer = 0;
+        }
+      } else if (T.subMuat === 'bawa') {
+        const sisa = _gerakPetugasSampah(kernet, belakang.x, belakang.z, 2.0, step);
+        if (fAnim) fAnim(kernet.aktor, 'jalan', waktu * 1.2, step);
+        if (sisa < 0.6 || T.timer > 26) { T.subMuat = 'buang'; T.timer = 0; }
+      } else if (T.subMuat === 'buang') {
+        kernet.aktor.rotation.y = Math.atan2(T.truk.position.x - kernet.aktor.position.x, T.truk.position.z - kernet.aktor.position.z);
+        if (fAnim) fAnim(kernet.aktor, 'buang_sampah_tong', T.timer, step);
+        if (T.timer >= 1.8 && T.kantong) T.kantong.visible = false;
+        if (T.timer >= 3.2) {
+          T.muatanKg += 38;
+          if (typeof STATE_SAMPAH !== 'undefined') {
+            STATE_SAMPAH.sampahJalanan = Math.max(0, STATE_SAMPAH.sampahJalanan - 2);
+            if (typeof hitungSumbatanSampah === 'function') hitungSumbatanSampah();
+          }
+          T.timer = 0;
+          T.subMuat = T.muatanKg >= 114 ? 'naik' : 'ambil_jalan';
+        }
+      } else { // naik kembali ke kabin
+        const pintuKabin = _lokalTrukSampah(-1.7, 0, 2.02);
+        const sisa = _gerakPetugasSampah(kernet, pintuKabin.x, pintuKabin.z, 2.1, step);
+        if (fAnim) fAnim(kernet.aktor, 'lari', waktu * 1.25, step);
+        if (sisa < 0.7 || T.timer > 26) {
+          T.fase = 'kembali'; T.timer = 0; T.indeks = 0; T.kecepatan = 0;
+          T.rute = [..._ruteJalanMobilSampah({ x: tps.jalanX, z: tps.jalanZ }, { x: 534, z: 135 }),
+            ...JALUR_TPA.masuk.map(t => ({ ...t }))];
+          _hudMobilSampah(`🚛 Mobil sampah bermuatan ${T.muatanKg} kg kembali ke TPA Sampah Terpadu`);
+        }
+      }
+    }
+  } else if (T.fase === 'kembali') {
+    _kruDiKabinTruk(waktu, fAnim);
+    _aturPintuTrukSampah(0, step);
+    if (_kemudikanTrukSampah(step, 11.5)) {
+      T.fase = 'timbang'; T.timer = 0; T.kecepatan = 0;
+      _hudMobilSampah('⚖️ Mobil sampah ditimbang di Pos Timbang TPA');
+    }
+  } else if (T.fase === 'timbang') {
+    _kruDiKabinTruk(waktu, fAnim);
+    if (T.timer >= 4) {
+      T.fase = 'ke_bongkar'; T.timer = 0; T.indeks = 0;
+      T.rute = [{ ...JALUR_TPA.bongkar }];
+      _hudMobilSampah('🚛 Mobil sampah menuju Area Bongkar TPA');
+    }
+  } else if (T.fase === 'ke_bongkar') {
+    _kruDiKabinTruk(waktu, fAnim);
+    if (_kemudikanTrukSampah(step, 4.6)) {
+      T.fase = 'bongkar'; T.timer = 0; T.kecepatan = 0;
+      _hudMobilSampah('♻️ Membongkar muatan sampah ke Zona Landfill TPA');
+    }
+  } else if (T.fase === 'bongkar') {
+    _kruDiKabinTruk(waktu, fAnim);
+    _aturPintuTrukSampah(1, step);
+    if (T.tumpukBongkar && T.timer > 1.2) {
+      const k = Math.min(2.6, T.tumpukBongkar.scale.x + step * 0.85);
+      T.tumpukBongkar.scale.set(k, k * 0.55, k);
+    }
+    if (T.timer >= 7) {
+      if (typeof STATE_SAMPAH !== 'undefined') STATE_SAMPAH.diTpaKg += T.muatanKg;
+      T.muatanKg = 0; T.perjalanan++;
+      T.fase = 'parkir_ulang'; T.timer = 0; T.indeks = 0;
+      T.rute = JALUR_TPA.parkirUlang.map(t => ({ ...t }));
+      _hudMobilSampah('🚛 Bongkar selesai — mobil sampah kembali siaga di jembatan timbang');
+    }
+  } else if (T.fase === 'parkir_ulang') {
+    _kruDiKabinTruk(waktu, fAnim);
+    _aturPintuTrukSampah(0, step);
+    if (_kemudikanTrukSampah(step, 4.6)) {
+      T.fase = 'siaga'; T.timer = 0; T.kecepatan = 0; T.tpsIdx++;
+      _hudMobilSampah('🚛 Mobil sampah siaga di TPA Sampah Terpadu');
+    }
+  }
+}
+
+// Efek lingkungan TPA: asap cerobong insinerator + burung di atas gunungan
+function _perbaruiEfekTpa(step, waktu) {
+  const T = _TRUK_SAMPAH;
+  if (T.asap) {
+    const { arr, umur, N } = T.asap;
+    for (let i = 0; i < N; i++) {
+      umur[i] += step;
+      if (umur[i] >= 4.5) {
+        umur[i] = 0;
+        arr[i * 3] = (i % 2 ? 488 : 484) + (Math.random() - 0.5) * 0.5;
+        arr[i * 3 + 1] = 11.5;
+        arr[i * 3 + 2] = 105.8 + (Math.random() - 0.5) * 0.5;
+      } else {
+        arr[i * 3 + 1] += step * 1.7;
+        arr[i * 3] += step * (0.55 + Math.sin(waktu + i) * 0.2);
+        arr[i * 3 + 2] += step * 0.22;
+      }
+    }
+    T.asap.titik.geometry.attributes.position.needsUpdate = true;
+  }
+  for (const brg of T.burung) {
+    brg.sudut += step * brg.laju;
+    const cx = 539 + Math.cos(brg.sudut) * brg.radius;
+    const cz = 103.5 + Math.sin(brg.sudut) * brg.radius * 0.72;
+    brg.grup.position.set(cx, brg.tinggi + Math.sin(waktu * 0.9 + brg.radius) * 0.8, cz);
+    brg.grup.rotation.y = Math.atan2(-Math.sin(brg.sudut), Math.cos(brg.sudut) * 0.72) + Math.PI / 2;
+    const kepak = Math.sin(waktu * 7 + brg.radius * 2) * 0.55;
+    if (brg.sayap[0]) brg.sayap[0].rotation.z = kepak;
+    if (brg.sayap[1]) brg.sayap[1].rotation.z = -kepak;
   }
 }
 
@@ -481,7 +904,8 @@ function ambilRingkasanPetugasSampah() {
     petugas: DAFTAR_PETUGAS_SAMPAH.length,
     tumpukanAktif: DAFTAR_TUMPUKAN_SAMPAH_PETA.filter(t => t.mesh && t.mesh.visible).length,
     buangBenar: _STATE_SIKLUS_SAMPAH.jumlahBuangBenar,
-    buangSembarangan: _STATE_SIKLUS_SAMPAH.jumlahBuangSembarangan
+    buangSembarangan: _STATE_SIKLUS_SAMPAH.jumlahBuangSembarangan,
+    faseMobilSampah: _TRUK_SAMPAH.fase, perjalananMobilSampah: _TRUK_SAMPAH.perjalanan
   };
 }
 

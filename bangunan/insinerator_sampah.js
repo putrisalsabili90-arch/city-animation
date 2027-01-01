@@ -49,5 +49,18 @@ tambahBangunan({
     kotak(g, 3.2, 2.8, 3.2, 0xe2e8f0, -5.6, 1.55, 1.8);
     kotakKaca(g, 2.2, 1.0, 0.08, 0x7dd3fc, 0.45, -5.6, 1.95, 3.42);
     tabung(g, 0.16, 0.16, 0.72, 0xdc2626, -3.5, 0.52, 2.2, 10);
+    // Upgrade: konveyor umpan ke hopper, bak abu, signage & pagar pengaman
+    const konv = kotak(g, 1.0, 0.2, 6.4, 0x1e293b, 5.2, 1.7, 2.6);
+    konv.rotation.x = 0.42;
+    for (let s2 = 0; s2 < 6; s2++) kotak(g, 0.34, 0.24, 0.34, [0x57534e, 0x9a3412, 0x365314][s2 % 3], 5.2, 0.75 + s2 * 0.42, 5.2 - s2 * 0.95);
+    kotak(g, 2.8, 1.1, 2.2, 0x64748b, -1.8, 0.68, 2.6); // bak abu hasil bakar
+    kotak(g, 2.5, 0.35, 1.9, 0x9ca3af, -1.8, 1.35, 2.6);
+    tulisan(g, 'BAK ABU', 2.2, '#334155', -1.8, 2.15, 3.78);
+    tulisan(g, 'ZONA PEMBAKARAN', 5.2, '#7c2d12', 0, 5.15, 7.15);
+    for (let fx = -8; fx <= 8; fx += 1.6) kotak(g, 0.09, 1.15, 0.09, 0x94a3b8, fx, 0.68, 7.6);
+    kotak(g, 16.4, 0.1, 0.1, oranye, 0, 1.28, 7.6);
+    for (let a = 0; a < 3; a++) tabung(g, 0.15, 0.15, 0.68, 0xdc2626, -3.9 + a * 0.45, 0.48, 3.6, 10);
+    tabung(g, 0.1, 0.14, 5.2, baja, 8.2, 2.7, 6.6, 8);
+    kotak(g, 1.05, 0.28, 0.46, 0xfef08a, 8.2, 5.4, 6.6);
   }
 });
