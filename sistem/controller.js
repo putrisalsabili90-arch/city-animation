@@ -85,6 +85,8 @@ function buatControllerKarakter(opsi = {}) {
     suspensi: { depan: 0, belakang: 0, vDepan: 0, vBelakang: 0, yLalu: null },
     wheelie: { sudut: 0, vSudut: 0, aktif: false, target: 0, menyentuhTanah: false, impulsTurun: 0 },
     jatuhMotor: null,
+    parasut: null,
+    heliTanpaPilot: null,
     ekspresiOtomatis: { mimik: null, sisa: 0 },
     analog: { maju: 0, samping: 0, aktif: false }
   };
@@ -143,7 +145,7 @@ function buatControllerKarakter(opsi = {}) {
     }
 
     if ((kode === 'KeyX' || k === 'x') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
         const sedangCukur = typeof apakahSedangCukur === 'function' && apakahSedangCukur();
         if (!sedangCukur) {
           if (state.sedangDuduk) {
@@ -159,7 +161,7 @@ function buatControllerKarakter(opsi = {}) {
     }
 
     if ((kode === 'KeyZ' || k === 'z') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
         if (typeof opsi.padaTriggerDuduk === 'function') {
           opsi.padaTriggerDuduk();
         } else {
@@ -173,21 +175,21 @@ function buatControllerKarakter(opsi = {}) {
     }
 
     if ((kode === 'KeyJ' || k === 'j') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
         aturJongkok(!state.sedangJongkok);
         if (typeof opsi.padaUbahJongkok === 'function') opsi.padaUbahJongkok(state.sedangJongkok);
       }
     }
 
     if ((kode === 'KeyT' || k === 't') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
         aturTiarap(!state.sedangTiarap);
         if (typeof opsi.padaUbahTiarap === 'function') opsi.padaUbahTiarap(state.sedangTiarap);
       }
     }
 
     if ((kode === 'KeyQ' || k === 'q') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
         state.waktuTekanQ = Date.now();
         state.jalanToggle = !state.jalanToggle;
         if (state.jalanToggle) {
@@ -237,7 +239,8 @@ function buatControllerKarakter(opsi = {}) {
         waktuTekananSpaceTerakhir = waktuKeydownSpaceTerakhir;
         if (!e.repeat) jumlahTekananRoket.space++;
       }
-      if (!e.repeat && !state.sedangMengemudi && !state.transisiMobil && !state.jatuhMotor) lompat();
+      if (!e.repeat && state.parasut && state.parasut.fase === 'jatuh_bebas') state.parasut.mintaBuka = true;
+      else if (!e.repeat && !state.sedangMengemudi && !state.transisiMobil && !state.jatuhMotor && !state.parasut) lompat();
     }
   }
 
@@ -552,6 +555,8 @@ function buatControllerKarakter(opsi = {}) {
   function perbarui(dt, karakter, konteks = {}) {
     if (!karakter) return { bergerak: false, gerak: 'diam', tinggiLompat: 0, diTanah: true };
     if (state.jatuhMotor) return perbaruiJatuhMotor(dt, karakter, konteks);
+    if (state.parasut) return perbaruiParasut(dt, karakter, konteks);
+    if (state.heliTanpaPilot) _perbaruiHeliTanpaPilot(dt, konteks);
     const input = arahInput();
     const autoJalan = !input.bergerak && (state.jalanToggle || tombol.has('q')) && !state.sedangDuduk && !state.transisiPose;
     const maju = autoJalan ? 1 : input.maju;
@@ -1811,8 +1816,428 @@ function buatControllerKarakter(opsi = {}) {
     };
   }
 
+  // ---- Parasut pemain: lompat dari helikopter di udara ----
+  function _buatModelParasut() {
+    const T = typeof window !== 'undefined' ? window.THREE : null;
+    if (!T || !T.Group || !T.Mesh) return null;
+    const grup = new T.Group();
+    grup.name = 'parasutPemain';
+    const mat = (warna, ekstra = {}) => new T.MeshLambertMaterial({ color: warna, side: T.DoubleSide, ...ekstra });
+    // Ransel parasut di punggung (terlihat saat jatuh bebas).
+    const ransel = new T.Group();
+    const pak = new T.Mesh(new T.BoxGeometry(0.52, 0.68, 0.26), mat(0x2e7d4f));
+    pak.castShadow = true;
+    ransel.add(pak);
+    const tutupPak = new T.Mesh(new T.BoxGeometry(0.56, 0.16, 0.30), mat(0xf2b705));
+    tutupPak.position.y = 0.30;
+    ransel.add(tutupPak);
+    grup.add(ransel);
+    // Kanopi: 12 panel gore merah-putih bergantian, kubah setengah bola pipih.
+    const kanopi = new T.Group();
+    const R = 2.6;
+    for (let i = 0; i < 12; i++) {
+      const panel = new T.Mesh(
+        new T.SphereGeometry(R, 4, 6, (i / 12) * Math.PI * 2, (Math.PI * 2) / 12 + 0.02, 0, Math.PI * 0.52),
+        mat(i % 2 ? 0xf5f2ea : 0xd7263d));
+      panel.scale.y = 0.42;
+      panel.castShadow = true;
+      kanopi.add(panel);
+    }
+    const lubangUdara = new T.Mesh(new T.CylinderGeometry(0.34, 0.40, 0.16, 12, 1, true), mat(0x8f1626));
+    lubangUdara.position.y = R * 0.42 - 0.02;
+    kanopi.add(lubangUdara);
+    // Tali suspensi dari tepi kanopi ke dua riser di bahu.
+    const matTali = mat(0x333a42);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const tepi = { x: Math.cos(a) * R * 0.985, y: -0.10, z: Math.sin(a) * R * 0.985 };
+      const bahu = { x: Math.cos(a) >= 0 ? 0.34 : -0.34, y: -2.55, z: 0 };
+      const dx = bahu.x - tepi.x, dy = bahu.y - tepi.y, dz = bahu.z - tepi.z;
+      const panjang = Math.hypot(dx, dy, dz);
+      const tali = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, panjang, 4), matTali);
+      tali.position.set((tepi.x + bahu.x) / 2, (tepi.y + bahu.y) / 2, (tepi.z + bahu.z) / 2);
+      if (T.Quaternion && T.Vector3 && tali.quaternion) {
+        tali.quaternion.setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          new T.Vector3(dx / panjang, dy / panjang, dz / panjang));
+      } else {
+        tali.rotation.z = Math.atan2(dx, -dy);
+        tali.rotation.x = -Math.atan2(dz, -dy);
+      }
+      kanopi.add(tali);
+    }
+    // Riser + toggle kendali di tangan.
+    for (const sisi of [-1, 1]) {
+      const riser = new T.Mesh(new T.BoxGeometry(0.07, 0.85, 0.03), mat(0x22262c));
+      riser.position.set(sisi * 0.34, -2.95, 0);
+      kanopi.add(riser);
+      const toggle = new T.Mesh(new T.BoxGeometry(0.16, 0.05, 0.05), mat(0xf2b705));
+      toggle.position.set(sisi * 0.34, -3.38, 0.05);
+      kanopi.add(toggle);
+    }
+    kanopi.visible = false;
+    grup.add(kanopi);
+    grup.userData = { ransel, kanopi };
+    return grup;
+  }
+
+  function _posisiDuniaObjek(obj) {
+    if (obj && obj.parent && typeof obj.getWorldPosition === 'function'
+        && typeof window !== 'undefined' && window.THREE) {
+      obj.parent.updateWorldMatrix(true, false);
+      const p = obj.getWorldPosition(new window.THREE.Vector3());
+      let rotY = (obj.rotation && obj.rotation.y) || 0;
+      let induk = obj.parent;
+      while (induk) { rotY += (induk.rotation && induk.rotation.y) || 0; induk = induk.parent; }
+      return { x: p.x, y: p.y, z: p.z, rotY };
+    }
+    return {
+      x: obj.position.x, y: obj.position.y, z: obj.position.z,
+      rotY: (obj.rotation && obj.rotation.y) || 0
+    };
+  }
+
+  // Pemain keluar dari helikopter yang sedang terbang: jatuh bebas berparasut.
+  // Helikopter tanpa pilot turun otomatis (autopilot) dan mendarat sendiri.
+  function lompatDariHelikopter(karakter, konteks = {}) {
+    const heli = state.mobilAktif;
+    const kd = heli && heli.userData && heli.userData.kendaraan;
+    if (!heli || !kd || kd.jenis !== 'helikopter' || !karakter || state.parasut) return false;
+    const dunia = _posisiDuniaObjek(heli);
+    const pDasar = konteks.pijakanDasar || konteks.pijakan;
+    let tanah = typeof pDasar === 'function' ? pDasar(dunia.x, dunia.z) : 0;
+    if (!Number.isFinite(tanah)) tanah = 0;
+    if (typeof ambilPermukaanPendaratanHelikopter === 'function') {
+      const perm = ambilPermukaanPendaratanHelikopter(dunia.x, dunia.z);
+      if (perm) tanah = Math.max(tanah, perm.yPermukaan);
+    }
+    const ketinggian = dunia.y - tanah;
+    if (ketinggian < 2.2) return false; // terlalu rendah: keluar biasa di darat
+    const ry = dunia.rotY;
+    const sisiX = Math.cos(ry), sisiZ = -Math.sin(ry);
+    const majuX = Math.sin(ry), majuZ = Math.cos(ry);
+    const vMaju = kd.kecepatanMaju || 0;
+    const skAsli = state.skalaAsliKarakter || 1;
+    karakter.position.set(
+      dunia.x + sisiX * 2.3,
+      dunia.y + 0.55,
+      dunia.z + sisiZ * 2.3);
+    if (karakter.rotation) {
+      karakter.rotation.order = 'YXZ';
+      karakter.rotation.set(0, ry, 0);
+    }
+    if (karakter.scale && typeof karakter.scale.setScalar === 'function') {
+      karakter.scale.setScalar(skAsli);
+    }
+    const model = _buatModelParasut();
+    if (model && karakter.parent && typeof karakter.parent.add === 'function') {
+      karakter.parent.add(model);
+    }
+    state.parasut = {
+      fase: 'jatuh_bebas',
+      waktuFase: 0,
+      vx: majuX * vMaju + sisiX * 2.4,
+      vy: Math.min(0, kd.kecepatanY || 0),
+      vz: majuZ * vMaju + sisiZ * 2.4,
+      yaw: ry,
+      terbuka: 0,
+      mintaBuka: false,
+      heli,
+      heliMendarat: false,
+      model,
+      skalaAsli: skAsli,
+      ketinggianAwal: ketinggian,
+      cedera: null
+    };
+    state.heliTanpaPilot = { heli, mendarat: false };
+    state.sedangMengemudi = false;
+    state.transisiMobil = null;
+    state.mobilAktif = null;
+    state.kelajuanMobil = 0;
+    state.diTanah = false;
+    state.berenang = false;
+    state.ekspresiOtomatis = { mimik: 'panik', sisa: 2.0 };
+    if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(heli);
+    return true;
+  }
+
+  function _perbaruiHeliTanpaPilot(dt, konteks = {}) {
+    const ap = state.heliTanpaPilot;
+    if (!ap || !ap.heli) return;
+    const heli = ap.heli;
+    const kd = heli.userData && heli.userData.kendaraan;
+    if (!kd) { state.heliTanpaPilot = null; return; }
+    if (ap.mendarat) {
+      // Rotor berputar turun sampai berhenti setelah touchdown.
+      kd.kecepatanRotor = Math.max(0, (kd.kecepatanRotor || 0) - dt * 6);
+      if (kd.rotorMain) kd.rotorMain.rotation.y += dt * kd.kecepatanRotor;
+      if (kd.rotorTail) kd.rotorTail.rotation.z += dt * kd.kecepatanRotor * 1.28;
+      kd.mesinAktif = kd.kecepatanRotor > 1;
+      if (kd.kecepatanRotor <= 0) state.heliTanpaPilot = null;
+      return;
+    }
+    if (!kontrolTerbangHelikopter) return;
+    const dunia = _posisiDuniaObjek(heli);
+    const pDasar = konteks.pijakanDasar || konteks.pijakan;
+    let tanah = typeof pDasar === 'function' ? pDasar(dunia.x, dunia.z) : 0;
+    if (!Number.isFinite(tanah)) tanah = 0;
+    if (typeof hitungDasarPendaratanHelikopter === 'function') {
+      tanah = hitungDasarPendaratanHelikopter(dunia.x, dunia.z, tanah,
+        { ySaatIni: dunia.y, rotY: dunia.rotY, lebar: kd.lebar, panjang: kd.panjang }).dasar;
+    }
+    let dasarLokal = tanah;
+    if (heli.parent && typeof heli.parent.worldToLocal === 'function'
+        && typeof window !== 'undefined' && window.THREE) {
+      dasarLokal = heli.parent.worldToLocal(
+        new window.THREE.Vector3(dunia.x, tanah, dunia.z)).y;
+    }
+    // Autopilot: rem laju maju, turun perlahan sampai menyentuh tanah.
+    const hasil = kontrolTerbangHelikopter.perbarui(heli,
+      { maju: 0, samping: 0, turun: true }, dt, dasarLokal);
+    if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(heli);
+    if (hasil.diTanah && Math.abs(kd.kecepatanMaju || 0) < 0.4) {
+      ap.mendarat = true;
+      kd.permintaanLepasLandas = false;
+      if (state.parasut) state.parasut.heliMendarat = true;
+    }
+  }
+
+  function _sinkronModelParasut(ps, karakter) {
+    const model = ps.model;
+    if (!model) return;
+    const { ransel, kanopi } = model.userData || {};
+    const p = karakter.position;
+    if (ps.fase === 'jatuh_bebas') {
+      if (kanopi) kanopi.visible = false;
+      if (ransel) {
+        ransel.visible = true;
+        // Ransel menempel di punggung yang menghadap ke atas saat jatuh bebas.
+        model.position.set(p.x, p.y + 1.05, p.z);
+        model.rotation.set(0.9, ps.yaw, 0);
+      }
+      return;
+    }
+    if (ransel) ransel.visible = ps.fase !== 'mendarat' && ps.fase !== 'terkapar' && ps.fase !== 'bangkit';
+    if (!kanopi) return;
+    kanopi.visible = true;
+    const buka = Math.max(0.02, ps.terbuka);
+    // Mengembang dengan overshoot kecil lalu stabil; bergoyang pendulum.
+    const overshoot = 1 + Math.sin(Math.min(1, ps.terbuka) * Math.PI) * 0.10 * (ps.fase === 'membuka' ? 1 : 0);
+    const kempis = (ps.fase === 'mendarat' || ps.fase === 'terkapar' || ps.fase === 'bangkit')
+      ? Math.max(0.06, 1 - ps.waktuFase * 1.6) : 1;
+    kanopi.scale.set(buka * overshoot, Math.max(0.08, buka) * kempis, buka * overshoot);
+    const goyang = Math.sin(ps.waktuTotal * 1.7) * 0.07 * buka;
+    const goyangDepan = Math.sin(ps.waktuTotal * 1.35 + 0.6) * 0.05 * buka
+      + (ps.inputMaju || 0) * 0.10;
+    const turunKanopi = (1 - kempis) * 2.6;
+    model.position.set(p.x, p.y + 1.62 + 2.55 * buka - turunKanopi, p.z);
+    model.rotation.set(goyangDepan, ps.yaw, goyang + (ps.inputSamping || 0) * -0.16);
+  }
+
+  function perbaruiParasut(dt, karakter, konteks = {}) {
+    const ps = state.parasut;
+    if (!ps || !karakter || !karakter.position) return { mengemudi: false, parasut: false };
+    const langkah = Math.max(0.001, Math.min(0.05, dt || 0.016));
+    ps.waktuFase += langkah;
+    ps.waktuTotal = (ps.waktuTotal || 0) + langkah;
+    _perbaruiHeliTanpaPilot(langkah, konteks);
+    const pDasar = konteks.pijakanDasar || konteks.pijakan || (() => 0);
+    const { maju, samping } = arahInput();
+    ps.inputMaju = maju;
+    ps.inputSamping = samping;
+    let benturan = null;
+    let guncangan = 0;
+
+    if (ps.fase === 'jatuh_bebas' || ps.fase === 'membuka' || ps.fase === 'melayang') {
+      if (ps.fase === 'jatuh_bebas' && ps.mintaBuka) {
+        ps.fase = 'membuka';
+        ps.waktuFase = 0;
+        ps.mintaBuka = false;
+        guncangan = 0.35;
+        state.ekspresiOtomatis = { mimik: 'kaget', sisa: 0.8 };
+      }
+      if (ps.fase === 'jatuh_bebas') {
+        // Gravitasi + hambatan udara menuju kecepatan terminal ~34 m/s.
+        ps.vy += (-34 - ps.vy) * Math.min(1, langkah * (ps.vy > -12 ? 0.55 : 0.28));
+        ps.vy -= 2.2 * langkah;
+        // Kendali udara: WASD menggeser arah jatuh relatif kamera.
+        const sudutKamera = konteks.sudutKamera !== undefined ? konteks.sudutKamera : ps.yaw + Math.PI;
+        const fX = -Math.sin(sudutKamera), fZ = -Math.cos(sudutKamera);
+        const rX = Math.cos(sudutKamera), rZ = -Math.sin(sudutKamera);
+        ps.vx += (fX * maju + rX * samping) * 7.5 * langkah;
+        ps.vz += (fZ * maju + rZ * samping) * 7.5 * langkah;
+        const redam = Math.max(0, 1 - langkah * 0.35);
+        ps.vx *= redam; ps.vz *= redam;
+        if (maju || samping) {
+          const targetYaw = Math.atan2(ps.vx, ps.vz);
+          ps.yaw += selisihSudut(targetYaw, ps.yaw) * Math.min(1, langkah * 2.2);
+        }
+      } else {
+        // Membuka lalu melayang: kanopi mengembang, laju turun direm keras.
+        if (ps.fase === 'membuka') {
+          ps.terbuka = Math.min(1, ps.terbuka + langkah / 0.85);
+          if (ps.terbuka >= 1) { ps.fase = 'melayang'; ps.waktuFase = 0; }
+        }
+        const flare = maju < 0 ? -maju : 0;          // S = rem/flare
+        const cepatTurun = tombol.has('shift') ? 1 : 0; // SHIFT = turun cepat
+        const targetVy = ps.fase === 'membuka'
+          ? -4.6
+          : -4.3 + flare * 1.7 - cepatTurun * 3.8 - Math.max(0, maju) * 0.7;
+        ps.vy += (targetVy - ps.vy) * Math.min(1, langkah * (ps.fase === 'membuka' ? 3.4 : 2.4));
+        // A/D membelokkan kanopi, W menambah laju maju, S mengerem.
+        ps.yaw += -samping * 0.85 * langkah;
+        const lajuMaju = 3.2 + Math.max(0, maju) * 4.2 - flare * 2.4 + cepatTurun * 1.5;
+        const targetVx = Math.sin(ps.yaw) * lajuMaju;
+        const targetVz = Math.cos(ps.yaw) * lajuMaju;
+        const campur = Math.min(1, langkah * 1.8);
+        ps.vx += (targetVx - ps.vx) * campur;
+        ps.vz += (targetVz - ps.vz) * campur;
+      }
+
+      const nx = karakter.position.x + ps.vx * langkah;
+      const nz = karakter.position.z + ps.vz * langkah;
+      let rx = nx, rz = nz, lantaiY = 0, perm = null;
+      if (typeof gerakDenganKolisi3D === 'function' && konteks.kolisi3D !== false) {
+        const res = gerakDenganKolisi3D({
+          x: karakter.position.x, y: karakter.position.y, z: karakter.position.z,
+          nx, nz, skala: ps.skalaAsli, pijakanDasar: pDasar,
+          konteks: { ...konteks, rotY: ps.yaw, abaikanKendaraan: ps.heli,
+            sendi: karakter.userData && karakter.userData.sendi }
+        });
+        rx = res.x; rz = res.z; lantaiY = res.lantaiY; perm = res.permukaan;
+        if (res.terbenturDinding) { ps.vx *= 0.4; ps.vz *= 0.4; }
+      } else {
+        const yP = pDasar(nx, nz);
+        lantaiY = Number.isFinite(yP) ? yP : 0;
+      }
+      // Atap/helipad tower juga permukaan pendaratan parasut.
+      if (typeof ambilPermukaanPendaratanHelikopter === 'function') {
+        const permPad = ambilPermukaanPendaratanHelikopter(rx, rz);
+        if (permPad && karakter.position.y >= permPad.yPermukaan - 0.4) {
+          lantaiY = Math.max(lantaiY, permPad.yPermukaan);
+        }
+      }
+      let yBaru = karakter.position.y + ps.vy * langkah;
+      const ambangAir = (typeof ATURAN_PHYSICS !== 'undefined' ? ATURAN_PHYSICS.air.ambangBerenang : 0.68) * ps.skalaAsli;
+      if (perm && perm.diAir && perm.kedalaman >= ambangAir && yBaru <= perm.mukaAir + 0.05) {
+        // Mendarat di air dalam: percikan, kanopi kempis, lanjut berenang.
+        karakter.position.set(rx, Math.max(perm.tinggiDasar + 0.04,
+          perm.mukaAir - (typeof ATURAN_PHYSICS !== 'undefined' ? ATURAN_PHYSICS.air.kedalamanApungKarakter : 0.55) * ps.skalaAsli), rz);
+        benturan = { x: rx, y: perm.mukaAir, z: rz, kekuatan: Math.abs(ps.vy), air: true, jumlahDebu: 8 };
+        ps.fase = 'mendarat_air';
+        ps.waktuFase = 0;
+        state.berenang = true;
+        state.diAir = true;
+        state.diTanah = true;
+      } else if (yBaru <= lantaiY) {
+        const impak = Math.abs(ps.vy);
+        karakter.position.set(rx, lantaiY, rz);
+        benturan = { x: rx, y: lantaiY + 0.08, z: rz, kekuatan: Math.max(3, impak),
+          jumlahDebu: impak > 12 ? 22 : 10, jumlahPercikan: impak > 12 ? 6 : 0 };
+        ps.vx = 0; ps.vz = 0; ps.vy = 0;
+        state.diTanah = true;
+        if (impak <= 7.5) {
+          ps.fase = 'mendarat'; ps.waktuFase = 0; ps.cedera = null;
+          guncangan = 0.18;
+          state.ekspresiOtomatis = { mimik: 'senang', sisa: 1.2 };
+        } else if (impak <= 15) {
+          ps.fase = 'terkapar'; ps.waktuFase = 0; ps.cedera = 'sedang';
+          ps.durasiTerkapar = 2.6;
+          guncangan = 0.55;
+          state.ekspresiOtomatis = { mimik: 'meringis', sisa: 3.0 };
+        } else {
+          // Tanpa parasut / membuka terlalu rendah: cedera berat, pingsan lama.
+          ps.fase = 'terkapar'; ps.waktuFase = 0; ps.cedera = 'berat';
+          ps.durasiTerkapar = 5.5;
+          guncangan = 0.95;
+          state.ekspresiOtomatis = { mimik: 'meringis', sisa: 6.0 };
+        }
+      } else {
+        karakter.position.set(rx, yBaru, rz);
+      }
+      if (karakter.rotation) {
+        karakter.rotation.order = 'YXZ';
+        karakter.rotation.y = ps.yaw;
+        karakter.rotation.x = 0;
+        karakter.rotation.z = 0;
+      }
+    } else if (ps.fase === 'mendarat' || ps.fase === 'mendarat_air') {
+      const durasi = ps.fase === 'mendarat_air' ? 0.7 : 1.05;
+      if (ps.waktuFase >= durasi) {
+        _akhiriParasut(ps, karakter);
+        return { mengemudi: false, parasut: false, selesaiParasut: true,
+          gerak: state.berenang ? 'mengambang' : 'diam', diTanah: true,
+          berenang: state.berenang, ekspresiDisarankan: null };
+      }
+    } else if (ps.fase === 'terkapar') {
+      if (ps.waktuFase >= (ps.durasiTerkapar || 2.6)) {
+        ps.fase = 'bangkit'; ps.waktuFase = 0;
+        ps.durasiBangkit = ps.cedera === 'berat' ? 1.6 : 1.0;
+      }
+    } else if (ps.fase === 'bangkit') {
+      if (ps.waktuFase >= (ps.durasiBangkit || 1.0)) {
+        _akhiriParasut(ps, karakter);
+        return { mengemudi: false, parasut: false, selesaiParasut: true,
+          gerak: 'diam', diTanah: true, cedera: ps.cedera,
+          ekspresiDisarankan: 'wajah_terluka' };
+      }
+    }
+
+    _sinkronModelParasut(ps, karakter);
+    const tanahKini = pDasar(karakter.position.x, karakter.position.z);
+    const animMap = {
+      jatuh_bebas: 'parasut_jatuh_bebas',
+      membuka: 'parasut_membuka',
+      melayang: 'parasut_melayang',
+      mendarat: 'parasut_mendarat',
+      mendarat_air: 'parasut_mendarat',
+      terkapar: 'jatuh_terkapar',
+      bangkit: 'bangkit_jatuh'
+    };
+    const progres = ps.fase === 'membuka' ? ps.terbuka
+      : ps.fase === 'mendarat' ? Math.min(1, ps.waktuFase / 1.05)
+      : ps.fase === 'bangkit' ? Math.min(1, ps.waktuFase / (ps.durasiBangkit || 1.0))
+      : ps.waktuTotal;
+    return {
+      mengemudi: false,
+      parasut: true,
+      faseParasut: ps.fase,
+      gerak: animMap[ps.fase] || 'parasut_melayang',
+      progresAnimasi: progres,
+      ketinggian: Math.max(0, karakter.position.y - (Number.isFinite(tanahKini) ? tanahKini : 0)),
+      kecepatanTurun: Math.abs(ps.vy),
+      kecepatanMaju: Math.hypot(ps.vx, ps.vz),
+      cedera: ps.cedera,
+      heliMendarat: ps.heliMendarat,
+      benturan,
+      guncangan,
+      diTanah: state.diTanah,
+      berenang: state.berenang,
+      ekspresiDisarankan: ps.fase === 'jatuh_bebas' ? 'panik'
+        : (ps.fase === 'terkapar' ? 'meringis' : null),
+      gerakKamera: 'lari'
+    };
+  }
+
+  function _akhiriParasut(ps, karakter) {
+    // Kanopi terlipat hilang dari dunia.
+    if (ps.model && ps.model.parent && typeof ps.model.parent.remove === 'function') {
+      ps.model.parent.remove(ps.model);
+    }
+    if (karakter && karakter.rotation) {
+      karakter.rotation.x = 0;
+      karakter.rotation.z = 0;
+      karakter.rotation.y = ps.yaw;
+    }
+    state.parasut = null;
+    state.diTanah = true;
+    state.kecepatanY = 0;
+    state.tinggiLompat = 0;
+  }
+
   function perbaruiMobil(dt, karakter, konteks = {}) {
     if (state.jatuhMotor) return perbaruiJatuhMotor(dt, karakter, konteks);
+    if (state.parasut) return perbaruiParasut(dt, karakter, konteks);
     if (state.transisiMobil) return perbaruiTransisiMobil(dt, karakter);
     const mobil = state.mobilAktif;
     if (!state.sedangMengemudi || !mobil || !mobil.position) return { mengemudi: false };
@@ -2142,6 +2567,8 @@ function buatControllerKarakter(opsi = {}) {
     keluarMobil,
     picuJatuhDariMotor,
     perbaruiJatuhMotor,
+    lompatDariHelikopter,
+    perbaruiParasut,
     perbaruiMobil
   };
 }

@@ -737,6 +737,7 @@
 <script src="animasi/tiarap.js"></script>
 <script src="animasi/duduk.js"></script>
 <script src="animasi/jatuh.js"></script>
+<script src="animasi/parasut.js?v=20270101a"></script>
 <script src="animasi/cukur.js"></script>
 <script src="animasi/aksi.js"></script>
 <script src="animasi/perawatan.js"></script>
@@ -1253,7 +1254,7 @@
 <script src="sistem/kontrol_pesawat.js?v=20270101d"></script>
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
-<script src="sistem/controller.js?v=20270101an"></script>
+<script src="sistem/controller.js?v=20270101ao"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
@@ -3881,15 +3882,21 @@
       sinkronStatusTombolGerak();
     },
     padaTriggerInteraksi() {
-      if (!diPeta || !orang || controller.state.transisiMobil || controller.state.jatuhMotor) return;
+      if (!diPeta || !orang || controller.state.transisiMobil || controller.state.jatuhMotor || controller.state.parasut) return;
       if (controller.state.sedangMengemudi) {
         const kendaraanAktif = controller.state.mobilAktif;
         const kdAktif = kendaraanAktif && kendaraanAktif.userData && kendaraanAktif.userData.kendaraan;
         if (kdAktif && kdAktif.jenis === 'helikopter') {
           const tanahHeli = tinggiTanahNyataPeta(kendaraanAktif.position.x, kendaraanAktif.position.z);
-          if (kendaraanAktif.position.y > (Number.isFinite(tanahHeli) ? tanahHeli : 0) + 0.8) {
-            petunjukMobil.hidden = false;
-            petunjukMobil.textContent = 'Turunkan helikopter ke landasan dahulu • [SHIFT] turun';
+          if (kendaraanAktif.position.y > (Number.isFinite(tanahHeli) ? tanahHeli : 0) + 2.2) {
+            // Keluar di udara: lompat berparasut, heli mendarat otomatis.
+            if (controller.lompatDariHelikopter(orang, { pijakanDasar: tinggiTanahNyataPeta, aktor: AKTOR_BANGUNAN })) {
+              setModeKamera('orbit', { diPeta: true, jarak: 11, tinggi: 0.30 });
+              petunjukMobil.hidden = false;
+              petunjukMobil.textContent = 'JATUH BEBAS! • Tekan [SPACE] untuk membuka parasut • WASD kendali udara';
+              perbaruiStatusPreview();
+              perbaruiUiKolisi();
+            }
             return;
           }
         }
@@ -4538,7 +4545,36 @@
         perbaruiAIAutoFix(dt, { pijakanDasar: tinggiTanahNyataPeta, waktu });
       }
 
-      if (controller.state.jatuhMotor) {
+      if (controller.state.parasut) {
+        const hParasut = controller.perbaruiParasut(dt, orang, {
+          pijakanDasar: tinggiTanahNyataPeta,
+          aktor: AKTOR_BANGUNAN,
+          sudutKamera: pengontrolKamera.state.sudut,
+          waktu
+        });
+        animasikan(orang, hParasut.gerak || 'parasut_melayang',
+          hParasut.progresAnimasi !== undefined ? hParasut.progresAnimasi : waktu, dt);
+        gerakKamera = hParasut.gerakKamera || 'lari';
+        if (hParasut.ekspresiDisarankan) ekspresiAktifKonteks = hParasut.ekspresiDisarankan;
+        if (hParasut.guncangan > 0.05) pengontrolKamera.guncang(hParasut.guncangan, 0.34);
+        if (hParasut.benturan) infoEfekKendaraan.benturan = hParasut.benturan;
+        if (hParasut.berenang) { statusDiAir = true; skalaRiakAir = 0.85; }
+        petunjukMobil.hidden = false;
+        const altP = Math.round(hParasut.ketinggian || 0);
+        const turunP = Math.round(hParasut.kecepatanTurun || 0);
+        petunjukMobil.textContent = ({
+          jatuh_bebas: `JATUH BEBAS ${altP} m • turun ${turunP} m/s • [SPACE] BUKA PARASUT • WASD kendali udara`,
+          membuka: 'PARASUT MEMBUKA! • Kanopi mengembang...',
+          melayang: `PARASUT ${altP} m • turun ${turunP} m/s • [W] maju • [S] rem/flare • [A/D] belok • [SHIFT] turun cepat`,
+          mendarat: 'MENDARAT AMAN! • Parasut dilipat...',
+          mendarat_air: 'MENDARAT DI AIR! • Parasut dilepas, berenang...',
+          terkapar: hParasut.cedera === 'berat'
+            ? 'CEDERA BERAT! • Terhantam tanah tanpa parasut, pingsan...'
+            : 'TERHANTAM KERAS! • Parasut dibuka terlalu rendah...',
+          bangkit: 'Bangkit perlahan menahan sakit...'
+        })[hParasut.faseParasut] || 'Berparasut...';
+        tombolPintuMobil.hidden = true;
+      } else if (controller.state.jatuhMotor) {
         const hJatuh = controller.perbaruiJatuhMotor(dt, orang, {
           pijakanDasar: tinggiTanahNyataPeta,
           aktor: AKTOR_BANGUNAN,
@@ -4640,7 +4676,7 @@
               : adalahPesawat
               ? [`PESAWAT ${kmh} km/j`, hMobil.pesan || '', '[W/S] throttle', '[A/D] roll/steering', '[Panah Atas/Bawah] pitch', `[F] flaps ${hMobil.flaps || 0}`, `[G] gear ${hMobil.gearTurun ? 'turun' : 'naik'}`, '[SPACE] rem/reverse', '[R] reset', '[E] keluar saat berhenti'].filter(Boolean).join(' • ')
               : adalahHeli
-              ? `HELI ${kmh} km/j • [W] rotor & lepas landas/maju • [S] turun/mundur • [A/D] arah • [SPACE] naik • [SHIFT] turun • [E] keluar di darat`
+              ? `HELI ${kmh} km/j • [W] rotor & lepas landas/maju • [S] turun/mundur • [A/D] arah • [SPACE] naik • [SHIFT] turun • [E] keluar / lompat parasut di udara`
               : `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu}${hMobil.subJenis === 'cub' ? ` • [C] Kamera: ${{ ikuti: 'Ikuti Belakang', depan: 'POV Depan', samping: 'Tampak Samping' }[pengontrolKamera.state.mode] || pengontrolKamera.state.mode}` : ''} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
           }
           infoLampuDrive = {
