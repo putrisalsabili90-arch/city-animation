@@ -1820,6 +1820,12 @@ function buatControllerKarakter(opsi = {}) {
     const stirBatas = (stirMaks / (1 + Math.abs(state.kelajuanMobil) * (adalahRoda2 ? 0.045 : 0.032))) * efekStirWheelie;
     const targetStir = -samping * stirBatas;
     state.sudutStir += (targetStir - state.sudutStir) * Math.min(1, (adalahRoda2 ? 12 : 10) * dt);
+    // Kemudi visual wajib berbelok saat A/D ditahan walau motor diam:
+    // terapkan langsung ke poros kemudi (stang-lampu-fork-roda satu
+    // kesatuan) tanpa menunggu kendaraan bergerak.
+    if (kd.porosKemudi && kd.porosKemudi.rotation) {
+      kd.porosKemudi.rotation.y = state.sudutStir;
+    }
 
     let ry = (mobil.rotation && mobil.rotation.y) || 0;
     const efekKemudiAir = state.mobilMengapung ? 0.65 : 1.0;

@@ -46,7 +46,8 @@ function _terapkanCubGLB(inst) {
   // Plat procedural tidak dipertahankan: model GLB sudah berplat
   // "D 7474 NG", plat kedua membuat plat ganda di belakang.
   const pertahankan = new Set([inst.apiTurbo, inst.pendarRem,
-    inst.sorotDepan, inst.ringLampu, inst.lampuDepanMesh]);
+    inst.sorotDepan, inst.ringLampu, inst.lampuDepanMesh,
+    ...(inst.stepMotor || [])]);
   [inst.bodi, inst.forkAtasGrup, inst.wadahDepan, inst.lenganAyun,
    inst.standar].forEach((grup) => {
     if (grup && typeof grup.traverse === 'function') {
@@ -367,6 +368,22 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   const pedalRem = tabung(bodi, 0.010, 0.010, 0.18, 6, chrome, 0.19, 0.26, 0.04);
   pedalRem.rotation.x = Math.PI / 2 - 0.2;
   kotak(bodi, 0.04, 0.028, 0.09, gelap, 0.19, 0.25, 0.13);
+  // Step/footpeg motor terlihat jelas di bawah sepatu pengendara:
+  // permukaan atas y 0,282 (0,344 sesudah skala) di z -0,197 (-0,24
+  // sesudah skala), sol sepatu pose duduk_cub tepat di atasnya.
+  // Dipertahankan saat GLB terpasang agar tidak ikut disembunyikan.
+  const stepMotor = [];
+  for (const sx of [-1, 1]) {
+    const pad = kotak(bodi, 0.15, 0.03, 0.30, gelap, sx * 0.221, 0.267, -0.197);
+    stepMotor.push(pad);
+    for (let k = 0; k < 5; k++) {
+      stepMotor.push(kotak(bodi, 0.13, 0.012, 0.024, trimAbu,
+        sx * 0.221, 0.285, -0.31 + k * 0.056));
+    }
+    const braket = tabung(bodi, 0.012, 0.012, 0.20, 6, chrome, sx * 0.16, 0.25, -0.197);
+    braket.rotation.z = Math.PI / 2;
+    stepMotor.push(braket);
+  }
 
   // 3. Knalpot chrome rendah memanjang: leher dari mesin, muffler meruncing ke belakang kanan.
   const leherKnalpot = tabung(bodi, 0.026, 0.028, 0.42, 10, chrome, 0.14, 0.20, 0.02);
@@ -604,17 +621,18 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
       { x: 0, z: zBelakang * SKALA_CUB, lebar: 0.11 * SKALA_CUB },
       { x: 0, z: zDepan * SKALA_CUB, lebar: 0.10 * SKALA_CUB }
     ],
-    // Pose khusus 'duduk_cub': akar pengendara mundur ke z=-0,38 (pinggul
-    // di tengah jok GLB z -0,885..-0,055 sesudah skala), telapak tepat di
-    // grip (±0,329, 1,232, 0,232), sol sepatu rata di step
-    // (±0,268, 0,305, -0,162). Pembonceng ikut mundur di jok belakang.
+    // Pose khusus 'duduk_cub': akar pengendara mundur ke z=-0,49
+    // (pinggul di tengah jok GLB z -0,90..-0,05 sesudah skala, bokong
+    // menempel permukaan jok y 0,99), telapak tepat di grip
+    // (±0,329, 1,232, 0,289), sol sepatu rata di step terlihat
+    // (±0,27, 0,344, -0,24). Pembonceng di jok belakang.
     posePengemudi: 'duduk_cub',
     poseMasuk: 'masuk_cub',
     poseKeluar: 'keluar_cub',
-    kursiSupir: { x: 0, y: 0.56 * SKALA_CUB, z: -0.38 },
+    kursiSupir: { x: 0, y: 0.664, z: -0.49 },
     kursiPenumpang: { x: 0, y: 0.58 * SKALA_CUB, z: -0.58 * SKALA_CUB },
     titikMasuk: { x: 0.85 * SKALA_CUB, y: 0, z: -0.25 * SKALA_CUB },
-    skalaSupir: 0.70, // skala yang dipakai perhitungan FK pose Cub
+    skalaSupir: 0.75, // skala yang dipakai perhitungan FK pose Cub
     panjang: 1.88 * SKALA_CUB,
     lebar: 0.71 * SKALA_CUB,
     tinggi: 1.19 * SKALA_CUB,
@@ -632,6 +650,6 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   };
   _daftarCubGLB({
     THREE, g, cat, bodi, forkAtasGrup, wadahDepan, lenganAyun, standar,
-    radiusRoda, apiTurbo, pendarRem, sorotDepan, platCub, ringLampu, lampuDepanMesh: lampuDepan, terpasang: false
+    radiusRoda, apiTurbo, pendarRem, sorotDepan, platCub, ringLampu, lampuDepanMesh: lampuDepan, stepMotor, terpasang: false
   });
 }, { tipe: 'kendaraan' });

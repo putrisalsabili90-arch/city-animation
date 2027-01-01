@@ -216,23 +216,28 @@ tambahAnimasi('duduk_cub', (s, t = 0) => {
   const miring = Math.max(-0.24, Math.min(0.24, (typeof t === 'object' && t ? t.miring : t) || 0));
   const wheelie = Math.max(0, Math.min(0.45, (typeof t === 'object' && t ? t.wheelie : 0) || 0));
   const stir = Math.max(-0.55, Math.min(0.55, (typeof t === 'object' && t ? t.sudutStir : 0) || 0));
-  s.pinggul.position.y = 0.38 - wheelie * 0.03;
+  // FK terverifikasi (skala pengendara 0,75, akar kursi z=-0,49):
+  // pinggul (0, 1,00, -0,49) di tengah jok GLB (z -0,90..-0,05,
+  // permukaan y 0,99) dan bokong menempel bantalan; telapak tepat di
+  // grip (±0,329, 1,232, 0,289); sol sepatu rata di step
+  // (±0,27, 0,344, -0,24). Badan condong 0,72 rad agar tangan tetap
+  // mencapai grip walau duduk mundur; kepala melawan condong.
+  s.pinggul.position.y = 0.36 - wheelie * 0.03;
   s.pinggul.rotation.set(0, 0, miring * 0.42);
-  s.badan.rotation.set(0.42 + wheelie * 0.30, -stir * 0.05, miring * 0.22);
-  s.kepala.rotation.set(-0.30 - wheelie * 0.20, stir * 0.10, -miring * 0.22);
-  // Kaki mengangkang wajar melewati bodi, lutut menekuk, sol rata di step.
-  s.kakiKiri.paha.rotation.set(-0.54 - wheelie * 0.06, 0, 0.28);
-  s.kakiKiri.lutut.rotation.x = 0.44;
-  s.kakiKanan.paha.rotation.set(-0.54 - wheelie * 0.06, 0, -0.28);
-  s.kakiKanan.lutut.rotation.x = 0.44;
-  // Lengan menjulur ke grip; yaw bahu mengikuti belokan stang agar
-  // telapak tetap menempel grip saat kemudi berputar.
-  // Faktor mengikuti grip yang berputar pada sumbu rake kemudi:
-  // jarak telapak-grip ±0,05 m pada belok 0,3 rad (FK terverifikasi).
-  s.lenganKiri.bahu.rotation.set(-1.42 - wheelie * 0.10 + stir * 0.95, -stir * 0.42, 0.11);
-  s.lenganKiri.siku.rotation.x = -0.46 - wheelie * 0.08 - stir * 1.0;
-  s.lenganKanan.bahu.rotation.set(-1.42 - wheelie * 0.10 - stir * 0.95, -stir * 0.42, -0.11);
-  s.lenganKanan.siku.rotation.x = -0.46 - wheelie * 0.08 + stir * 1.0;
+  s.badan.rotation.set(0.72 + wheelie * 0.24, stir * 0.50, miring * 0.22);
+  s.kepala.rotation.set(-0.55 - wheelie * 0.18, stir * 0.10, -miring * 0.22);
+  // Paha menurun ke depan, lutut menekuk, sol rata di step motor.
+  s.kakiKiri.paha.rotation.set(-0.73 - wheelie * 0.06, 0, 0.27);
+  s.kakiKiri.lutut.rotation.x = 0.73;
+  s.kakiKanan.paha.rotation.set(-0.73 - wheelie * 0.06, 0, -0.27);
+  s.kakiKanan.lutut.rotation.x = 0.73;
+  // Lengan menjulur ke grip; faktor stir hasil fit FK agar telapak
+  // mengikuti grip yang berputar pada sumbu rake kemudi, termasuk
+  // saat motor diam (jarak telapak-grip <0,03 m pada stir 0,3 rad).
+  s.lenganKiri.bahu.rotation.set(-1.70 - wheelie * 0.10 + stir * 0.95, -stir * 1.35, 0.06);
+  s.lenganKiri.siku.rotation.x = -0.49 - wheelie * 0.08 - stir * 0.55;
+  s.lenganKanan.bahu.rotation.set(-1.70 - wheelie * 0.10 - stir * 0.95, -stir * 1.35, -0.06);
+  s.lenganKanan.siku.rotation.x = -0.49 - wheelie * 0.08 + stir * 0.55;
   _genggamGrip(s);
 });
 
@@ -249,17 +254,17 @@ tambahAnimasi('masuk_cub', (s, t = 0) => {
   } else {
     const f = (p - 0.45) / 0.55;
     const sm = f * f * (3 - 2 * f);
-    s.pinggul.position.y = 0.86 - sm * 0.48;
-    s.badan.rotation.set(0.14 + sm * 0.28, -0.18 * (1 - sm), 0);
-    s.kepala.rotation.x = -sm * 0.30;
-    s.lenganKiri.bahu.rotation.set(-0.95 - sm * 0.47, 0, 0.06 + sm * 0.05);
-    s.lenganKiri.siku.rotation.x = -sm * 0.46;
-    s.lenganKanan.bahu.rotation.set(-0.95 - sm * 0.47, 0, -0.06 - sm * 0.05);
-    s.lenganKanan.siku.rotation.x = -sm * 0.46;
-    s.kakiKiri.paha.rotation.set(-sm * 0.54, 0, sm * 0.28);
-    s.kakiKiri.lutut.rotation.x = sm * 0.44;
-    s.kakiKanan.paha.rotation.set(-0.72 + sm * 0.18, 0, -0.20 - sm * 0.08);
-    s.kakiKanan.lutut.rotation.x = 0.80 - sm * 0.36;
+    s.pinggul.position.y = 0.86 - sm * 0.50;
+    s.badan.rotation.set(0.14 + sm * 0.58, -0.18 * (1 - sm), 0);
+    s.kepala.rotation.x = -sm * 0.55;
+    s.lenganKiri.bahu.rotation.set(-0.95 - sm * 0.75, 0, 0.06);
+    s.lenganKiri.siku.rotation.x = -sm * 0.49;
+    s.lenganKanan.bahu.rotation.set(-0.95 - sm * 0.75, 0, -0.06);
+    s.lenganKanan.siku.rotation.x = -sm * 0.49;
+    s.kakiKiri.paha.rotation.set(-sm * 0.73, 0, sm * 0.27);
+    s.kakiKiri.lutut.rotation.x = sm * 0.73;
+    s.kakiKanan.paha.rotation.set(-0.72 - sm * 0.01, 0, -0.20 - sm * 0.07);
+    s.kakiKanan.lutut.rotation.x = 0.80 - sm * 0.07;
   }
 });
 
@@ -267,15 +272,15 @@ tambahAnimasi('keluar_cub', (s, t = 0) => {
   const p = Math.max(0, Math.min(1, t));
   if (p < 0.55) {
     const f = p / 0.55;
-    s.pinggul.position.y = 0.38 + f * 0.48;
-    s.badan.rotation.set(0.42 - f * 0.28, f * 0.18, 0);
-    s.kepala.rotation.x = -0.30 * (1 - f);
-    s.kakiKiri.paha.rotation.set(-0.54 + f * 0.40, 0, 0.28 * (1 - f));
-    s.kakiKiri.lutut.rotation.x = 0.44 * (1 - f * 0.6);
-    s.kakiKanan.paha.rotation.set(-0.54 - f * 0.18, 0, -0.28 + f * 0.08);
-    s.kakiKanan.lutut.rotation.x = 0.44 + f * 0.36;
-    s.lenganKiri.bahu.rotation.set(-1.42 + f * 0.60, 0, 0.11);
-    s.lenganKanan.bahu.rotation.set(-1.42 + f * 0.60, 0, -0.11);
+    s.pinggul.position.y = 0.36 + f * 0.50;
+    s.badan.rotation.set(0.72 - f * 0.58, f * 0.18, 0);
+    s.kepala.rotation.x = -0.55 * (1 - f);
+    s.kakiKiri.paha.rotation.set(-0.73 + f * 0.59, 0, 0.27 * (1 - f));
+    s.kakiKiri.lutut.rotation.x = 0.73 * (1 - f * 0.75);
+    s.kakiKanan.paha.rotation.set(-0.73 + f * 0.01, 0, -0.27 + f * 0.07);
+    s.kakiKanan.lutut.rotation.x = 0.73 + f * 0.07;
+    s.lenganKiri.bahu.rotation.set(-1.70 + f * 0.88, 0, 0.06);
+    s.lenganKanan.bahu.rotation.set(-1.70 + f * 0.88, 0, -0.06);
   } else {
     const f = (p - 0.55) / 0.45;
     s.pinggul.position.y = 0.86 + f * 0.14;
