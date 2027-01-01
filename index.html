@@ -477,15 +477,15 @@
   </aside>
   <main id="areaPreview">
     <div id="barAtasPreview">
-      <span id="statusPreview">Preview 9:16</span>
+      <span id="statusPreview">Preview 16:9</span>
       <span id="badgeFpsLod" style="font-size:10.5px;font-family:monospace;padding:3px 8px;border-radius:999px;background:#0f2922;border:1px solid #2dd4bf55;color:#99f6e4;white-space:nowrap;">FPS: -- • LOD: Seimbang</span>
       <div id="alatPreview">
         <button id="tombolLihatPetaAtas" type="button" aria-pressed="false">Lihat Peta</button>
         <button id="tombolShowStatusAtas" type="button" aria-pressed="false">Show Status: OFF</button>
         <button id="tombolKeyBinding" type="button" aria-pressed="false">Key Binding</button>
         <button id="tombolKontrolHP" type="button" aria-pressed="false">Kontrol HP: OFF</button>
-        <button id="tombolPortrait" type="button" aria-pressed="true">Portrait 9:16</button>
-        <button id="tombolLandscape" type="button" aria-pressed="false">Landscape 16:9</button>
+        <button id="tombolPortrait" type="button" aria-pressed="false">Portrait 9:16</button>
+        <button id="tombolLandscape" type="button" aria-pressed="true">Landscape 16:9</button>
         <button id="tombolFullscreenAtas" class="tombolAksen" type="button">Fullscreen</button>
       </div>
     </div>
@@ -1359,7 +1359,7 @@
     }
   });
 
-  let aktif = null, namaAdegan = 'Neon Hoodie', modeRasio = 'portrait', sedangProperti = false, namaPropertiAktif = 'komputer';
+  let aktif = null, namaAdegan = 'Neon Hoodie', modeRasio = 'landscape', sedangProperti = false, namaPropertiAktif = 'komputer';
   let namaBangunanAktif = (typeof DAFTAR_BANGUNAN !== 'undefined' && DAFTAR_BANGUNAN[0]) ? DAFTAR_BANGUNAN[0].nama : 'Supermarket';
   let idJalanAktif = (typeof DAFTAR_JALAN !== 'undefined' && DAFTAR_JALAN[0]) ? DAFTAR_JALAN[0].id : 'raya_utama';
   let fokusStudio = { x: 0, y: 1.1, z: 0 };
