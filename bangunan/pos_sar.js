@@ -347,6 +347,8 @@ tambahBangunan({
 
     // 6b. Trailer perahu SAR: rangka, bunk penyangga lambung, as roda, drawbar
     const trailer = new THREE.Group();
+    trailer.name = 'trailerPerahuSar';
+    trailer.userData.trailerPerahuSar = true; // diambil sistem misi untuk ditarik Mobil SAR
     trailer.position.set(4.4, 0, 12.6);
     g.add(trailer);
     for (const sx of [-0.58, 0.58]) kotak(trailer, 0.12, 0.16, 4.9, abuGelap, sx, 0.42, -0.2); // rel rangka
@@ -361,6 +363,7 @@ tambahBangunan({
     for (const sx of [-1.08, 1.08]) {
       const rodaTrailer = tabung(trailer, 0.34, 0.34, 0.20, 18, 0x171a20, sx, 0.34, -0.9);
       rodaTrailer.rotation.z = Math.PI / 2;
+      rodaTrailer.userData.rodaTrailer = true;
       const velgTrailer = tabung(trailer, 0.17, 0.17, 0.22, 14, 0xd8dee4, sx, 0.34, -0.9);
       velgTrailer.rotation.z = Math.PI / 2;
       kotak(trailer, 0.30, 0.07, 0.95, oranye, sx, 0.72, -0.9); // fender trailer
