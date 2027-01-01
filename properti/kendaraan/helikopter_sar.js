@@ -341,8 +341,8 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
     for (const s of [-1, 1]) {
       // u = kiri->kanan teks; port terbaca hidung->ekor, starboard ekor->hidung.
       const decal = bidangLengkung((u, v) => {
-        const z = s > 0 ? -1.02 + (-2.42 + 1.02) * u : -2.42 + (-1.02 + 2.42) * u;
-        const a = 3 + 25 * v;
+        const z = s > 0 ? -1.08 + (-2.36 + 1.08) * u : -2.36 + (-1.08 + 2.36) * u;
+        const a = 7 + 23 * v; // di atas pinstripe navy, di bawah jendela kabin
         return titikPermukaan(z, s > 0 ? a : 180 - a, 0.022);
       }, 24, 6, bahanTeksBasarnas, g, 0, 1);
       decal.castShadow = false;
@@ -352,9 +352,12 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
   // Tulisan RESCUE putih di cheatline pintu geser (ikut grup pintu).
   const bahanTeksRescue = buatBahanTeks('RESCUE', '#ffffff', null, 768, 190, 150);
   if (bahanTeksRescue) {
-    const rescuePintu = pasangMesh(new THREE.PlaneGeometry(1.05, 0.20), bahanTeksRescue, pintuGeser);
-    rescuePintu.position.set(-0.945, 1.35, -0.13);
-    rescuePintu.rotation.y = -Math.PI / 2;
+    // Decal melengkung menempel cheatline pintu (starboard: teks ekor->hidung).
+    const rescuePintu = bidangLengkung((u, v) => {
+      const z = -0.68 + (0.42 + 0.68) * u;
+      const a = -13.5 + 11 * v;
+      return titikPermukaan(z, 180 - a, 0.062);
+    }, 20, 4, bahanTeksRescue, pintuGeser, 0, 1);
     rescuePintu.castShadow = false;
     rescuePintu.renderOrder = 2;
   }
@@ -423,7 +426,8 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
     balok(lengan, 0.20, 0.035, 0.10, bahanGelap, 0.40, -0.05, 0.10, { y: 0.3 }); // pitch horn
   }
   bola(rotorMain, 0.19, bahanGelap, 0, 0.02, 0, V3(1, 0.72, 1));
-  bola(rotorMain, 0.34, bahanOranye, 0, 0.13, 0, V3(1, 0.52, 1)); // kubah kepala rotor
+  bola(rotorMain, 0.23, bahanOranye, 0, 0.10, 0, V3(1, 0.55, 1)); // kubah kepala rotor ramping
+  silinderAntar(rotorMain, V3(0, 0.16, 0), V3(0, 0.24, 0), 0.055, 0.04, bahanGelap, 10); // mur tutup mast
 
   // ---- Boom ekor oranye taper + pita putih + fin + stabilizer ----
   loft([
@@ -449,8 +453,8 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
   // Tulisan RESCUE putih di kedua sisi fin.
   if (bahanTeksRescue) {
     for (const s of [-1, 1]) {
-      const rescueFin = pasangMesh(new THREE.PlaneGeometry(0.88, 0.22), bahanTeksRescue);
-      rescueFin.position.set(s * 0.088, 2.48, -5.72);
+      const rescueFin = pasangMesh(new THREE.PlaneGeometry(0.58, 0.155), bahanTeksRescue);
+      rescueFin.position.set(s * 0.088, 2.46, -5.79); // muat di bidang fin, tidak terpotong tepi
       rescueFin.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
       rescueFin.castShadow = false;
       rescueFin.renderOrder = 2;
@@ -532,6 +536,9 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
       const ikat = pasangMesh(new THREE.TorusGeometry(0.185, 0.018, 8, 18), bahanGelap);
       ikat.position.set(s * 0.94, 0.88, zIkat);
       ikat.scale.set(0.95, 1, 1);
+      // Lengan dudukan pod ke permukaan badan (tidak menggantung bebas).
+      silinderAntar(g, titikPermukaan(zIkat, s > 0 ? -34 : 214, 0.0), V3(s * 0.92, 1.00, zIkat), 0.030, 0.030, bahanGelap, 8);
+      silinderAntar(g, titikPermukaan(zIkat, s > 0 ? -58 : 238, 0.0), V3(s * 0.92, 0.78, zIkat), 0.024, 0.024, bahanGelap, 8);
     }
   }
 
@@ -625,7 +632,11 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
   const searchlight = new THREE.Group();
   searchlight.position.set(-0.42, 0.84, 2.02);
   g.add(searchlight);
-  silinderAntar(g, V3(-0.42, 1.02, 2.02), V3(-0.42, 0.88, 2.02), 0.05, 0.06, bahanGelap, 10);
+  bola(g, 0.20, bahanOranye, -0.42, 1.00, 2.02, V3(1.15, 0.55, 1.3)); // fairing dudukan di perut hidung
+  silinderAntar(g, V3(-0.42, 1.04, 2.02), V3(-0.42, 0.90, 2.02), 0.055, 0.065, bahanGelap, 10); // tiang gimbal
+  silinderAntar(g, V3(-0.64, 0.98, 1.94), V3(-0.60, 0.84, 2.02), 0.028, 0.028, bahanGelap, 8); // lengan yoke kiri
+  silinderAntar(g, V3(-0.20, 0.98, 1.94), V3(-0.24, 0.84, 2.02), 0.028, 0.028, bahanGelap, 8); // lengan yoke kanan
+  silinderAntar(g, V3(-0.62, 0.84, 2.02), V3(-0.22, 0.84, 2.02), 0.034, 0.034, bahanLogam, 10); // poros gimbal menembus bola
   bola(searchlight, 0.175, bahanGelap, 0, 0, 0, V3(1, 0.92, 1));
   const cincinLensa = pasangMesh(new THREE.TorusGeometry(0.125, 0.028, 10, 22), bahanOranye, searchlight);
   cincinLensa.position.set(0, -0.075, 0.115);

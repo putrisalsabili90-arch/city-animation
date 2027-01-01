@@ -30,7 +30,7 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   // strobo, kaca, dan wake tidak menular ke properti lain).
   const bahanLambung = new THREE.MeshLambertMaterial({ color: abuGelap, side: THREE.DoubleSide });
   const bahanKaca = new THREE.MeshLambertMaterial({
-    color: 0x9fd8ef, emissive: 0x1d3a4a, transparent: true, opacity: 0.38,
+    color: 0xbfe6f5, emissive: 0x0e2432, transparent: true, opacity: 0.26,
     depthWrite: false, side: THREE.DoubleSide
   });
   const bahanNavMerah = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
@@ -101,8 +101,11 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   dekHaluan.rotation.x = -0.10;
   kotak(bodi, 0.86, 0.16, 0.70, putih, 0, 0.62, 1.62); // loker haluan
   // Cleat & mata tambat haluan.
-  tabung(bodi, 0.025, 0.025, 0.30, 8, perak, 0, 0.86, 2.52).rotation.z = Math.PI / 2;
-  cincin(bodi, 0.07, 0.018, 6, 12, perak, 0, 0.80, 2.66);
+  kotak(bodi, 0.30, 0.035, 0.14, abuGelap, 0, 0.795, 2.50); // pelat dudukan cleat
+  for (const cx of [-0.09, 0.09]) tabung(bodi, 0.022, 0.026, 0.09, 8, perak, cx, 0.85, 2.50); // kaki cleat
+  tabung(bodi, 0.024, 0.024, 0.34, 8, perak, 0, 0.90, 2.50).rotation.z = Math.PI / 2; // palang cleat di atas kaki
+  kotak(bodi, 0.16, 0.10, 0.035, abuGelap, 0, 0.76, 2.64); // pelat mata tambat haluan
+  cincin(bodi, 0.055, 0.016, 6, 12, perak, 0, 0.76, 2.68);
 
   // ---------------------------------------------------------------------------
   // 2. Tabung pelampung oranye kiri-kanan + haluan melengkung (torus setengah),
@@ -136,17 +139,47 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   const stripHaluan = cincin(bodi, 1.10, 0.05, 6, 22, hitam, 0, 0.46, 1.575, Math.PI);
   stripHaluan.rotation.x = Math.PI / 2;
 
-  // Tulisan RESCUE SAR di kedua sisi tabung (plat tambal oranye tua).
-  for (const sx of [-1, 1]) {
-    const plat = kanvas(bodi, 1.85, 0.32, '#c2410c', (ctx, cw, ch) => {
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 44px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('RESCUE SAR', cw / 2, ch / 2 + 2);
-    }, sx * 1.165, 0.72, -0.35, [384, 68]);
-    plat.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-  }
+  // Tulisan RESCUE SAR decal melengkung menempel permukaan tabung pelampung.
+  const buatDecalTabung = (sx) => {
+    let bahanDecal = null;
+    if (typeof document !== 'undefined' && document.createElement) {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+      const ctx = cv.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#c2410c'; ctx.fillRect(0, 0, 512, 96);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 58px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('RESCUE SAR', 256, 50);
+        bahanDecal = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide });
+      }
+    }
+    if (!bahanDecal) bahanDecal = new THREE.MeshBasicMaterial({ color: oranyeTua, side: THREE.DoubleSide });
+    const nu = 24, nv = 6, titik = [], uv = [], indeks = [];
+    for (let j = 0; j <= nv; j++) {
+      const a = -0.40 + 0.80 * (j / nv); // sudut mengelilingi tabung
+      for (let i = 0; i <= nu; i++) {
+        const u = i / nu;
+        const z = -0.35 + (sx > 0 ? 1 : -1) * (u - 0.5) * 1.80;
+        titik.push(sx * 0.84 + sx * Math.cos(a) * 0.326, 0.66 + Math.sin(a) * 0.326, z);
+        uv.push(u, j / nv);
+      }
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const A = j * (nu + 1) + i, B = A + 1, C = A + nu + 1, D = C + 1;
+      indeks.push(A, C, B, B, C, D);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(titik, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(indeks);
+    geo.computeVertexNormals();
+    const decal = new THREE.Mesh(geo, bahanDecal);
+    decal.name = 'decalRescueTabung';
+    bodi.add(decal);
+  };
+  buatDecalTabung(1);
+  buatDecalTabung(-1);
 
   // ---------------------------------------------------------------------------
   // 3. Konsol kemudi tengah: bodi putih, dasbor, kaca depan miring berbingkai,
@@ -162,7 +195,7 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   mukaKonsol.rotation.x = 0.22;
   kotak(konsol, 0.84, 0.09, 0.50, hitam, 0, 1.33, -0.02); // dasbor
   // Kaca depan (windshield) miring + bingkai tiang & palang atas.
-  const kaca = kotak(konsol, 0.84, 0.52, 0.035, bahanKaca, 0, 1.62, 0.16);
+  const kaca = kotak(konsol, 0.84, 0.52, 0.018, bahanKaca, 0, 1.62, 0.16);
   kaca.rotation.x = -0.30;
   kaca.userData.kaca = true;
   for (const sx of [-0.43, 0.43]) {
@@ -171,6 +204,8 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   }
   const palangKaca = kotak(konsol, 0.90, 0.05, 0.05, hitam, 0, 1.87, 0.08);
   palangKaca.rotation.x = -0.30;
+  const palangKacaBawah = kotak(konsol, 0.90, 0.05, 0.05, hitam, 0, 1.38, 0.24); // bingkai bawah windshield
+  palangKacaBawah.rotation.x = -0.30;
   // Layar plotter navigasi + radio di dasbor.
   const layar = kotak(konsol, 0.30, 0.22, 0.04, 0x0ea5e9, 0.18, 1.46, -0.10, { emissive: 0x075985 });
   layar.rotation.x = -0.35;
@@ -199,17 +234,17 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   kolom.rotation.x = 0.85;
   const setir = new THREE.Group();
   setir.name = 'setir';
-  setir.position.set(-0.22, 1.34, -0.46);
+  setir.position.set(-0.22, 1.42, -0.50);
   setir.rotation.x = 0.55;
   konsol.add(setir);
   const rodaSetir = new THREE.Group();
   rodaSetir.name = 'rodaSetir';
   setir.add(rodaSetir);
-  cincin(rodaSetir, 0.205, 0.024, 8, 22, hitam, 0, 0, 0);
-  kotak(rodaSetir, 0.39, 0.035, 0.03, abu, 0, 0, 0);
+  cincin(rodaSetir, 0.23, 0.028, 8, 22, hitam, 0, 0, 0);
+  kotak(rodaSetir, 0.44, 0.04, 0.03, perak, 0, 0, 0);
   kotak(rodaSetir, 0.035, 0.20, 0.03, abu, 0, -0.10, 0);
   tabung(rodaSetir, 0.055, 0.055, 0.07, 10, hitam, 0, 0, 0).rotation.x = Math.PI / 2;
-  bola(rodaSetir, 0.032, 8, 6, oranye, 0, 0, 0.045);
+  bola(rodaSetir, 0.05, 10, 8, oranye, 0, 0, 0.045);
   // Tuas gas (throttle) di sisi kanan konsol dekat juru mudi.
   kotak(konsol, 0.08, 0.16, 0.24, hitam, -0.46, 1.10, -0.18);
   const tuasGas = new THREE.Group();
@@ -276,8 +311,12 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   const haloStrobo = bola(arch, 0.30, 14, 10, bahanHaloStrobo, 0, 2.08, 0);
   haloStrobo.userData.kaca = true;
   // Lampu putih tiang (masthead) + lampu sorot depan + klakson.
-  bola(arch, 0.045, 10, 8, bahanNavPutih, 0.34, 1.96, 0);
-  kotak(arch, 0.10, 0.05, 0.10, hitam, 0.34, 1.91, 0);
+  kotak(arch, 0.14, 0.05, 0.14, hitam, 0.34, 1.925, 0); // dudukan lampu tiang
+  tabung(arch, 0.068, 0.078, 0.11, 12, hitam, 0.34, 1.99, 0); // rumah lampu tiang
+  bola(arch, 0.052, 12, 8, bahanNavPutih, 0.34, 2.055, 0).scale.set(1, 0.8, 1); // lensa lampu
+  const sangkarLampu = cincin(arch, 0.072, 0.012, 6, 14, hitam, 0.34, 2.05, 0);
+  sangkarLampu.rotation.x = Math.PI / 2;
+  tabung(arch, 0.012, 0.012, 0.07, 6, hitam, 0.34, 2.10, 0); // tiang tutup lampu
   const sorot = kotak(arch, 0.22, 0.16, 0.14, hitam, -0.34, 1.86, 0.05);
   sorot.rotation.x = 0.25;
   kotak(arch, 0.17, 0.11, 0.03, 0xfef08a, -0.34, 1.84, 0.13, { emissive: 0x854d0e }).rotation.x = 0.25;
@@ -290,16 +329,19 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   // Pelampung cincin oranye-putih tergantung di tiang arch sisi port (+X).
   const pelampungCincin = new THREE.Group();
   pelampungCincin.name = 'pelampungCincin';
-  pelampungCincin.position.set(0.80, 1.34, -0.58);
+  pelampungCincin.position.set(0.92, 1.44, -0.58); // di luar bangku, tergantung di tiang arch
   pelampungCincin.rotation.y = Math.PI / 2;
   bodi.add(pelampungCincin);
-  cincin(pelampungCincin, 0.26, 0.075, 10, 22, putih, 0, 0, 0);
+  cincin(pelampungCincin, 0.23, 0.068, 10, 22, putih, 0, 0, 0);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const taliSeg = kotak(pelampungCincin, 0.17, 0.17, 0.16, oranye,
-      Math.cos(a) * 0.26, Math.sin(a) * 0.26, 0);
+    const taliSeg = kotak(pelampungCincin, 0.15, 0.15, 0.145, oranye,
+      Math.cos(a) * 0.23, Math.sin(a) * 0.23, 0);
     taliSeg.rotation.z = a;
   }
+
+  kotak(bodi, 0.34, 0.05, 0.06, hitam, 0.80, 1.70, -0.58); // strap pelampung ke tiang arch
+  tabung(bodi, 0.02, 0.02, 0.16, 6, hitam, 0.92, 1.66, -0.58);
 
   // ---------------------------------------------------------------------------
   // 6. Tandu penyelamatan di dek haluan: papan oranye, rel stainless, tali
@@ -353,7 +395,13 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
   mesinTempel.name = 'mesinTempel';
   mesinTempel.position.set(0, 0.88, -2.42);
   bodi.add(mesinTempel);
-  kotak(mesinTempel, 0.34, 0.30, 0.14, abuGelap, 0, -0.02, 0.02); // bracket transom
+  kotak(mesinTempel, 0.34, 0.34, 0.16, abuGelap, 0, -0.02, 0.05); // bracket klem menempel transom
+  for (const sx of [-0.11, 0.11]) { // baut klem transom
+    tabung(mesinTempel, 0.028, 0.028, 0.16, 8, perak, sx, 0.06, 0.10).rotation.x = Math.PI / 2;
+    bola(mesinTempel, 0.045, 8, 6, hitam, sx, 0.06, 0.19);
+  }
+  tabung(mesinTempel, 0.045, 0.045, 0.44, 10, abu, 0, 0.10, 0.02).rotation.z = Math.PI / 2; // pipa tilt
+  kotak(mesinTempel, 0.09, 0.07, 0.52, abuGelap, 0, 0.02, 0.28); // lengan kemudi ke depan transom
   kotak(mesinTempel, 0.54, 0.66, 0.62, hitam, 0, 0.34, -0.28); // cowling utama
   bola(mesinTempel, 0.30, 14, 10, hitam, 0, 0.67, -0.28).scale.set(0.92, 0.55, 1.05);
   kotak(mesinTempel, 0.56, 0.13, 0.64, oranye, 0, 0.40, -0.28); // strip oranye cowling
@@ -369,7 +417,8 @@ tambahProperti('perahuSar', (g, opsi, { THREE, kotak, tabung, bola, kerucut, cin
     label.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
   }
   kotak(mesinTempel, 0.20, 0.22, 0.34, abuGelap, 0, -0.08, -0.24); // pan mesin
-  kotak(mesinTempel, 0.11, 0.62, 0.20, abu, 0, -0.48, -0.26); // poros vertikal
+  kotak(mesinTempel, 0.15, 0.66, 0.24, abu, 0, -0.48, -0.26); // rumah poros vertikal
+  bola(mesinTempel, 0.115, 12, 8, abuGelap, 0, -0.66, -0.36).scale.set(0.62, 0.62, 2.1); // gearcase torpedo ke hub baling
   const sirip = kotak(mesinTempel, 0.035, 0.30, 0.42, abuGelap, 0, -0.78, -0.30);
   sirip.rotation.x = 0.18; // skeg/sirip bawah
   kotak(mesinTempel, 0.30, 0.035, 0.40, abuGelap, 0, -0.52, -0.28); // pelat anti-kavitasi

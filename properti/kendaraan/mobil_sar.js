@@ -72,14 +72,15 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
   // ------------------------------------------------------------------
   kotak(bodi, 2.16, 0.56, 1.28, oranye, 0, 0.94, 1.92); // kap mesin + fender
   kotak(bodi, 1.72, 0.07, 1.10, oranyeTua, 0, 1.24, 1.94); // panel atas kap
-  kotak(bodi, 0.62, 0.10, 0.55, hitam, 0, 1.27, 2.08); // scoop udara kap
+  kotak(bodi, 0.62, 0.10, 0.42, hitam, 0, 1.27, 1.60); // scoop udara kap (di belakang tulisan)
   for (const sx of [-1, 1]) {
     kotak(bodi, 0.30, 0.34, 1.30, oranye, sx * 0.96, 1.06, 1.92); // bahu fender
     kotak(bodi, 0.04, 0.16, 1.24, putih, sx * 1.09, 0.82, 1.92); // strip reflektif fender
   }
   kotak(bodi, 1.30, 0.42, 0.08, hitam, 0, 0.92, 2.57); // gril
   for (let i = 0; i < 4; i++) kotak(bodi, 1.22, 0.045, 0.03, abuMuda, 0, 0.78 + i * 0.10, 2.62);
-  tulisan(bodi, 1.05, 0.26, 'TIM SAR', '#f97316', '#ffffff', 0, 1.30, 2.575, 0, 52);
+  const teksKap = tulisan(bodi, 1.34, 0.36, 'TIM SAR', '#f97316', '#ffffff', 0, 1.282, 2.16, 0, 58);
+  teksKap.rotation.x = -Math.PI / 2; // rata di kap, tidak tertutup lampu sorot/bullbar
 
   const lampuDepan = [];
   for (const sx of [-0.84, 0.84]) {
@@ -181,10 +182,13 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
     kotak(eng, 0.07, 0.10, panjangP, oranye, 0, 1.28, -panjangP * 0.5); // rangka atas
     kotak(eng, 0.07, 0.94, 0.08, hitam, 0, 0.78, -panjangP + 0.05); // rangka belakang
     kotak(eng, 0.05, 0.05, 0.22, hitam, sx * 0.06, 0.20, -panjangP + 0.20); // gagang pintu
-    if (depan) { // spion samping ikut pintu depan
-      kotak(eng, 0.16, 0.04, 0.04, hitam, sx * 0.10, 0.92, -0.10);
-      kotak(eng, 0.06, 0.26, 0.16, hitam, sx * 0.20, 0.92, -0.10);
-      kotak(eng, 0.02, 0.22, 0.13, perak, sx * 0.20, 0.92, -0.19);
+    if (depan) { // spion samping ikut pintu depan: pelat dudukan + lengan ganda
+      kotak(eng, 0.06, 0.36, 0.16, hitam, sx * 0.05, 0.94, -0.08); // pelat dudukan di rangka pintu
+      kotak(eng, 0.32, 0.045, 0.045, hitam, sx * 0.19, 1.06, -0.08); // lengan atas
+      const lenganBawah = kotak(eng, 0.34, 0.04, 0.04, hitam, sx * 0.18, 0.88, -0.08);
+      lenganBawah.rotation.z = sx * 0.42; // lengan bawah diagonal menyatu ke rumah spion
+      kotak(eng, 0.07, 0.32, 0.19, hitam, sx * 0.36, 1.00, -0.08); // rumah spion
+      kotak(eng, 0.055, 0.27, 0.02, perak, sx * 0.36, 1.00, -0.182); // kaca spion menghadap belakang
     }
     return { engsel: eng, target: 0, progres: 0, sudutMaks: 1.05, arah: sx > 0 ? 1 : -1, sisi: sx };
   };
@@ -268,13 +272,18 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
 
   // Pelampung cincin merah-putih tergantung di roll bar belakang
   const pelampung = new THREE.Group();
-  pelampung.position.set(0, 1.72, -2.56);
+  pelampung.position.set(0, 1.74, -2.65); // di belakang roll bar, tidak menembus pipa
   bodi.add(pelampung);
   cincin(pelampung, 0.30, 0.085, 10, 22, putih, 0, 0, 0);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     const seg = kotak(pelampung, 0.20, 0.20, 0.19, merah, Math.cos(a) * 0.30, Math.sin(a) * 0.30, 0);
     seg.rotation.z = a;
+  }
+
+  for (const sx of [-0.18, 0.18]) { // strap gantungan pelampung ke palang roll bar
+    pipaY(bodi, 0.36, 0.022, hitam, sx, 1.98, -2.60);
+    pipaZ(bodi, 0.26, 0.022, hitam, sx, 2.15, -2.54);
   }
 
   // ------------------------------------------------------------------
@@ -306,11 +315,11 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
   kotak(bodi, 0.20, 0.24, 0.24, hitam, 0.46, 0.66, 2.70); // motor winch
   kotak(bodi, 0.52, 0.08, 0.05, perak, 0, 0.66, 2.84); // fairlead
   // Kabel winch menjulur ke depan-bawah berakhir kait + strap merah
-  const kabel = tabung(bodi, 0.018, 0.018, 0.55, 6, 0x1f2937, 0, 0.52, 3.02);
-  kabel.rotation.x = 2.05;
-  const kait = cincin(bodi, 0.085, 0.028, 6, 14, perak, 0, 0.36, 3.20, Math.PI * 1.45);
-  kait.rotation.z = 2.4;
-  kotak(bodi, 0.07, 0.20, 0.03, merah, 0, 0.50, 3.16); // strap kait
+  const kabel = tabung(bodi, 0.018, 0.018, 0.30, 6, 0x1f2937, 0, 0.58, 2.87);
+  kabel.rotation.x = 0.18; // kabel pendek dari fairlead ke kait tersimpan
+  const kait = cincin(bodi, 0.075, 0.026, 6, 14, perak, 0, 0.45, 2.90, Math.PI * 1.45);
+  kait.rotation.z = 2.4; // kait tersangkut di palang bawah bullbar, tidak menggantung bebas
+  kotak(bodi, 0.07, 0.18, 0.03, merah, 0, 0.58, 2.92); // strap kait
 
   // Corong sirene visual di gril (speaker TOA) + cincin pelindung
   kotak(bodi, 0.24, 0.24, 0.18, hitam, 0, 1.06, 2.60); // boks speaker sirene
@@ -324,8 +333,11 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
   // ------------------------------------------------------------------
   pipaY(bodi, 1.34, 0.075, hitam, -1.17, 1.68, 1.44); // pipa snorkel naik di pilar A kiri
   pipaZ(bodi, 0.42, 0.07, hitam, -1.17, 1.06, 1.62); // siku snorkel ke fender
-  kotak(bodi, 0.20, 0.18, 0.34, hitam, -1.17, 2.40, 1.52); // kepala snorkel
-  kotak(bodi, 0.16, 0.12, 0.03, abu, -1.17, 2.40, 1.70); // mulut isap snorkel
+  kotak(bodi, 0.17, 0.20, 0.24, hitam, -1.17, 2.32, 1.46); // leher kepala snorkel menyatu pipa
+  kotak(bodi, 0.20, 0.18, 0.34, hitam, -1.17, 2.44, 1.52); // kepala snorkel
+  for (const by of [1.42, 1.98]) kotak(bodi, 0.24, 0.07, 0.12, hitam, -1.09, by, 1.40); // braket snorkel ke pilar A
+  kotak(bodi, 0.22, 0.10, 0.30, hitam, -1.10, 1.04, 1.62); // dudukan siku snorkel di fender
+  kotak(bodi, 0.16, 0.12, 0.03, abu, -1.17, 2.44, 1.70); // mulut isap snorkel
   for (const cy of [1.30, 1.95]) {
     const klem = cincin(bodi, 0.082, 0.018, 6, 14, perak, -1.17, cy, 1.44);
     klem.rotation.x = Math.PI / 2;
@@ -335,7 +347,22 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
   for (const rz of [-0.98, -0.28, 0.42]) pipaX(bodi, 1.76, 0.03, hitam, 0, 2.40, rz);
   const serep = cincin(bodi, 0.34, 0.13, 10, 22, 0x171a20, 0, 2.48, -0.28); // ban serep di roof rack
   serep.rotation.x = Math.PI / 2;
-  pipaY(bodi, 0.10, 0.20, abu, 0, 2.48, -0.28); // velg ban serep
+  const velgSerep = cincin(bodi, 0.21, 0.05, 8, 20, abu, 0, 2.50, -0.28); // bibir velg serep
+  velgSerep.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 5; i++) { // palang velg serep
+    const palang = kotak(bodi, 0.40, 0.045, 0.09, abu, 0, 2.50, -0.28);
+    palang.rotation.y = (i / 5) * Math.PI;
+  }
+  pipaY(bodi, 0.12, 0.075, hitam, 0, 2.50, -0.28); // hub serep
+  for (let i = 0; i < 6; i++) { // baut serep
+    const a = (i / 6) * Math.PI * 2;
+    pipaY(bodi, 0.14, 0.022, perak, Math.cos(a) * 0.13, 2.50, -0.28 + Math.sin(a) * 0.13);
+  }
+  for (let i = 0; i < 16; i++) { // lug tapak ban serep
+    const a = (i / 16) * Math.PI * 2;
+    const lug = kotak(bodi, 0.16, 0.20, 0.14, 0x1f242c, Math.cos(a) * 0.45, 2.48, -0.28 + Math.sin(a) * 0.45);
+    lug.rotation.y = -a;
+  }
   pipaY(bodi, 0.62, 0.014, hitam, 0.92, 2.60, -0.78); // antena radio atap
   kotak(bodi, 0.10, 0.07, 0.16, hitam, -0.70, 2.36, 0.55); // antena GPS
 

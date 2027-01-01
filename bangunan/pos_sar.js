@@ -153,7 +153,7 @@ tambahBangunan({
     for (const [mx, mz, mw, md] of [[10.5, 13.5, 7, 0.22], [10.5, 20.5, 7, 0.22], [7.1, 17, 0.22, 7.2], [13.9, 17, 0.22, 7.2]]) {
       kotak(g, mw, 0.03, md, putih, mx, 0.16, mz);
     }
-    tulisan(g, 'AREA SIAGA SAR', 6.5, '#1e3a5f', 10.5, 0.18, 21.6).rotation.x = -Math.PI / 2;
+    tulisan(g, 'AREA SIAGA SAR', 6.5, '#1e3a5f', 10.5, 0.18, 21.35).rotation.x = -Math.PI / 2; // sejajar tengah bay mobil (x 7,1..13,9)
 
     // 2. Dinding luar + strip oranye-navy BASARNAS + pilaster sudut
     const dinding = (wD, dD, x, z) => {
@@ -345,6 +345,40 @@ tambahBangunan({
       silinder(g, 0.20, 0.16, putih, cx, 0.55, cz, 12);
     }
 
+    // 6b. Trailer perahu SAR: rangka, bunk penyangga lambung, as roda, drawbar
+    const trailer = new THREE.Group();
+    trailer.position.set(4.4, 0, 12.6);
+    g.add(trailer);
+    for (const sx of [-0.58, 0.58]) kotak(trailer, 0.12, 0.16, 4.9, abuGelap, sx, 0.42, -0.2); // rel rangka
+    for (const cz of [-2.3, -1.2, 0, 1.2, 2.2]) kotak(trailer, 1.30, 0.10, 0.14, abuGelap, 0, 0.42, cz); // palang rangka
+    for (const sx of [-0.62, 0.62]) { // bunk berlapis karpet menyangga tabung/lambung
+      const bunk = kotak(trailer, 0.34, 0.09, 3.6, 0x1f2937, sx, 0.56, -0.3);
+      bunk.rotation.z = sx > 0 ? -0.28 : 0.28;
+      for (const bz of [-1.7, 0.9]) kotak(trailer, 0.09, 0.22, 0.09, abu, sx, 0.45, bz); // tiang bunk
+    }
+    kotak(trailer, 0.24, 0.08, 2.6, 0x1f2937, 0, 0.50, 0.4); // bunk tengah keel
+    tabung(trailer, 0.045, 0.045, 2.3, 10, abu, 0, 0.34, -0.9).rotation.z = Math.PI / 2; // as roda trailer
+    for (const sx of [-1.08, 1.08]) {
+      const rodaTrailer = tabung(trailer, 0.34, 0.34, 0.20, 18, 0x171a20, sx, 0.34, -0.9);
+      rodaTrailer.rotation.z = Math.PI / 2;
+      const velgTrailer = tabung(trailer, 0.17, 0.17, 0.22, 14, 0xd8dee4, sx, 0.34, -0.9);
+      velgTrailer.rotation.z = Math.PI / 2;
+      kotak(trailer, 0.30, 0.07, 0.95, oranye, sx, 0.72, -0.9); // fender trailer
+    }
+    for (const sx of [-1, 1]) { // drawbar menyatu ke hitch di depan haluan
+      const draw = kotak(trailer, 0.09, 0.12, 2.5, abuGelap, sx * 0.30, 0.40, 3.35);
+      draw.rotation.y = sx * 0.22;
+    }
+    kotak(trailer, 0.22, 0.14, 0.34, hitam, 0, 0.42, 4.55); // coupler hitch
+    silinder(trailer, 0.035, 0.52, abu, 0.22, 0.28, 4.05, 8); // tiang roda joki
+    const rodaJoki = tabung(trailer, 0.13, 0.13, 0.09, 14, 0x171a20, 0.22, 0.13, 4.05);
+    rodaJoki.rotation.z = Math.PI / 2;
+    kotak(trailer, 0.10, 0.85, 0.10, abuGelap, 0, 0.85, 2.55); // tiang winch haluan
+    kotak(trailer, 0.30, 0.22, 0.24, oranyeTua, 0, 1.18, 2.55); // winch trailer
+    const rolHaluan = tabung(trailer, 0.09, 0.09, 0.30, 12, hitam, 0, 1.34, 2.42);
+    rolHaluan.rotation.z = Math.PI / 2; // rol penyangga haluan
+    for (const sx of [-0.62, 0.62]) kotak(trailer, 0.16, 0.12, 0.06, merah, sx, 0.48, -2.68); // lampu belakang trailer
+
     // 7. Interior LOD & properti eksterior
     if (typeof buatProperti === 'function') {
       const ig = grupInterior ? grupInterior(g, 100) : g;
@@ -360,7 +394,7 @@ tambahBangunan({
       // Eksterior (pakai LOD di peta besar). Perahu karet & personel disediakan
       // sistem misi Tim SAR (sistem/tim_sar.js) agar bisa berangkat bertugas;
       // di etalase tampilkan perahu statis sebagai pajangan.
-      if (modeEtalase) buatProperti('perahuSar', THREE, g, { x: 4.4, y: 0.14, z: 12.6, putarY: 0, tanpaLOD: true });
+      if (modeEtalase) buatProperti('perahuSar', THREE, g, { x: 4.4, y: 0.52, z: 12.6, putarY: 0, tanpaLOD: true });
       buatProperti('menaraPantauSar', THREE, g, { x: 12.0, y: 0.14, z: 18.0, tanpaLOD: modeEtalase });
     }
   }

@@ -146,7 +146,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   let perahu = null;
   if (typeof buatProperti === 'function') {
     perahu = buatProperti('perahuSar', THREE, grupDunia, {
-      x: SAR_POSKO.x + 4.4, y: 0.14, z: SAR_POSKO.z + 12.6, tanpaLOD: true
+      x: SAR_POSKO.x + 4.4, y: 0.52, z: SAR_POSKO.z + 12.6, tanpaLOD: true // di atas trailer posko
     });
   }
   if (!perahu) { perahu = new THREE.Group(); grupDunia.add(perahu); }
@@ -154,7 +154,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   // Kendaraan SAR baru: mobil double cabin di apron + helikopter di helipad posko
   let mobilSar = null, heliSar = null;
   if (typeof buatProperti === 'function') {
-    mobilSar = buatProperti('mobilSar', THREE, grupDunia, { x: SAR_APRON.x + 9, y: 0.14, z: SAR_APRON.z - 4, tanpaLOD: true });
+    mobilSar = buatProperti('mobilSar', THREE, grupDunia, { x: SAR_POSKO.x + 10.5, y: 0.14, z: SAR_POSKO.z + 17, tanpaLOD: true }); // tengah bay AREA SIAGA SAR
     heliSar = buatProperti('helikopterSar', THREE, grupDunia, { x: SAR_POSKO.x - 16, y: 0.14, z: SAR_POSKO.z + 12, tanpaLOD: true });
   }
   if (!mobilSar) { mobilSar = new THREE.Group(); grupDunia.add(mobilSar); }
