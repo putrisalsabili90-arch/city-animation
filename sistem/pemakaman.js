@@ -391,6 +391,7 @@ function daftarkanFasilitasPemakamanRS(konfig = {}) {
   _pmk.supirJenazah = konfig.supirJenazah || null;
   if (konfig.posParkir) _pmk.posParkirRS = { ..._pmk.posParkirRS, ...konfig.posParkir };
   if (_pmk.supirJenazah) _setAktorPemakaman.add(_pmk.supirJenazah);
+  _amankanSupirJenazah();
   SISTEM_PEMAKAMAN.terdaftarRS = true;
 }
 
@@ -445,6 +446,66 @@ function _samplePolyline(poly, jarak) {
   return { x: last.b.x, z: last.b.z, rot: 0 };
 }
 
+
+// NPC yang sudah dikubur TIDAK boleh hidup lagi di Ruang Jenazah: pulihkan
+// sehat hanya sesudah prosesi selesai, di posisi asal yang jauh dari RS.
+// Bila posisi asal tidak valid / masih di area RS, respawn wajar di
+// perumahan (Rumah Duka) agar tidak muncul lagi di ruang jenazah.
+function _pulihkanTargetSesudahPemakaman(target) {
+  if (!target) return null;
+  target.status = 'sehat';
+  target.hp = target.hpMaks || 100;
+  target.memar = false;
+  target.terluka = false;
+  target.sudahPanggilMedis = false;
+  target._dalamPemakaman = false;
+  target._menungguMobilJenazah = false;
+  target._laporanJenazahAktif = false;
+  target.vx = 0; target.vz = 0;
+  const rs = ATURAN_PEMAKAMAN.lokasiRS;
+  const asal = target.asalDunia;
+  const asalAman = asal && Number.isFinite(asal.x) && Number.isFinite(asal.z)
+    && Math.hypot(asal.x - rs.xRuang, asal.z - rs.zRuang) > 45
+    && !(asal.x >= 128 && asal.x <= 190 && asal.z >= -130 && asal.z <= -68);
+  const rd = ATURAN_PEMAKAMAN.lokasiRumahDuka;
+  const titik = asalAman
+    ? { x: asal.x, y: asal.y ?? 0.14, z: asal.z, rotY: asal.rotY || 0 }
+    : { x: rd.x + ((SISTEM_PEMAKAMAN.totalPemakaman % 5) - 2) * 1.6, y: 0.14, z: rd.z + 6.5, rotY: 0 };
+  target.posisiDunia = { ...titik };
+  if (target.karakter) {
+    _setAktorPemakaman.delete(target.karakter);
+    if (typeof _aturPosisiDuniaAktor === 'function') {
+      _aturPosisiDuniaAktor(target.karakter, titik.x, titik.y, titik.z, titik.rotY);
+    } else if (target.karakter.position) {
+      target.karakter.position.set(titik.x, titik.y, titik.z);
+    }
+    target.karakter.visible = true;
+    if (typeof animasikan === 'function') animasikan(target.karakter, 'diam', 0);
+  }
+  return titik;
+}
+
+// Sopir mobil jenazah tidak boleh jadi korban tabrak (kendaraan sendiri
+// maupun NPC) selama bertugas: tandai kebal + paksa statusnya tetap sehat
+// agar tidak tergeletak di samping mobil.
+function _amankanSupirJenazah() {
+  const ak = _pmk.supirJenazah;
+  if (!ak) return;
+  ak.userData = ak.userData || {};
+  ak.userData.peranSupirJenazah = true;
+  ak.userData._kebalTabrak = true;
+  _setAktorPemakaman.add(ak);
+  if (typeof DAFTAR_TARGET_PERTARUNGAN !== 'undefined' && Array.isArray(DAFTAR_TARGET_PERTARUNGAN)) {
+    const t = DAFTAR_TARGET_PERTARUNGAN.find(x => x && x.karakter === ak);
+    if (t && (t.status !== 'sehat' || t.hp < (t.hpMaks || 100))) {
+      t.status = 'sehat'; t.hp = t.hpMaks || 100;
+      t.memar = false; t.terluka = false; t.vx = 0; t.vz = 0;
+      t.sudahPanggilMedis = false; t._menungguMobilJenazah = false;
+      t._laporanJenazahAktif = false;
+    }
+  }
+}
+
 function _pindahKeFase(idx) {
   if (idx >= URUTAN_FASE_PEMAKAMAN.length) {
     // Selesai 100%!
@@ -458,19 +519,10 @@ function _pindahKeFase(idx) {
       z: plotSelesai ? plotSelesai.z : -41
     });
 
-    // Pulihkan target medis asli dengan aman agar tidak stuck/error di status.js
+    // Prosesi selesai & jenazah sudah dikubur: NPC dipulihkan sehat di
+    // posisi asal jauh dari Ruang Jenazah (bukan hidup lagi di RS).
     if (_pmk.targetAsli) {
-      const tg = _pmk.targetAsli;
-      tg.status = 'sehat';
-      tg.hp = tg.hpMaks || 100;
-      tg.memar = false;
-      tg.terluka = false;
-      tg.sudahPanggilMedis = false;
-      tg._dalamPemakaman = false;
-      if (tg.karakter) {
-        tg.karakter.visible = true;
-        _setAktorPemakaman.delete(tg.karakter);
-      }
+      _pulihkanTargetSesudahPemakaman(_pmk.targetAsli);
       _pmk.targetAsli = null;
     }
 
@@ -1136,21 +1188,7 @@ function _selesaiMisiSupirJenazah(misi) {
   }
   // Bukan warga sipil / auto-prosesi mati: jenazah tetap diantar & diserahkan
   // ke Ruang Jenazah, lalu NPC dipulihkan ke posisi asal (tidak tergeletak).
-  target.status = 'sehat';
-  target.hp = target.hpMaks || 100;
-  target.memar = false;
-  target.terluka = false;
-  target.sudahPanggilMedis = false;
-  target._dalamPemakaman = false;
-  if (target.karakter) {
-    target.karakter.visible = true;
-    _setAktorPemakaman.delete(target.karakter);
-    const asal = target.asalDunia;
-    if (asal && typeof _aturPosisiDuniaAktor === 'function') {
-      _aturPosisiDuniaAktor(target.karakter, asal.x, asal.y ?? 0.14, asal.z, asal.rotY || 0);
-    }
-    if (typeof animasikan === 'function') animasikan(target.karakter, 'diam', 0);
-  }
+  _pulihkanTargetSesudahPemakaman(target);
   _hudSupirJenazah('⚰️ Supir mobil jenazah kembali siaga di Ruang Jenazah RS');
 }
 
@@ -1371,6 +1409,7 @@ function lompatFasePemakaman() {
 
 function perbaruiSistemPemakaman(dt, waktu = 0) {
   const step = Math.min(Math.max(dt || 0, 0), 0.12);
+  _amankanSupirJenazah();
 
   // Supir mobil jenazah: jalankan penjemputan jenazah (antrean laporan
   // kematian) sebelum prosesi; misi hanya mulai bila prosesi tidak aktif
@@ -1405,7 +1444,7 @@ function perbaruiSistemPemakaman(dt, waktu = 0) {
         _pmk.timerSiagaSupir += step;
         const siklus = _pmk.timerSiagaSupir % 14;
         const animSiaga = siklus < 6 ? 'diam' : (siklus < 10 ? 'lapor_radio_ht' : 'menelepon');
-        _gerakAktorDuniaPmk(_pmk.supirJenazah, _pmk.posParkirRS.x - 2.1, _pmk.posParkirRS.z + 0.5, 0, animSiaga, 'netral', step, waktu);
+        _gerakAktorDuniaPmk(_pmk.supirJenazah, _pmk.posParkirRS.x - 3.6, _pmk.posParkirRS.z + 0.5, 0, animSiaga, 'netral', step, waktu);
         if (SISTEM_SUPIR_JENAZAH.fase === 'siaga' && !SISTEM_SUPIR_JENAZAH.antrean.length) {
           _hudSupirJenazah('⚰️ Supir mobil jenazah siaga di Ruang Jenazah RS');
         }
@@ -1438,7 +1477,7 @@ function perbaruiSistemPemakaman(dt, waktu = 0) {
   if (f === 'evakuasi_kamar_jenazah') {
     _aturPintuMobilJenazah(0, step);
     _aturSirineMobilJenazah(false, waktu);
-    if (_pmk.supirJenazah) _gerakAktorDuniaPmk(_pmk.supirJenazah, rs.xParkir - 2.1, rs.zParkir + 0.5, 0, 'diam', 'murung', step, waktu);
+    if (_pmk.supirJenazah) _gerakAktorDuniaPmk(_pmk.supirJenazah, rs.xParkir - 3.6, rs.zParkir + 0.5, 0, 'diam', 'murung', step, waktu);
     if (SISTEM_PEMAKAMAN.timerFase >= dur) _pindahKeFase(SISTEM_PEMAKAMAN.indeksFase + 1);
   } else if (f === 'keluarga_jemput_rs') {
     // Keluarga mendekati meja jenazah di Ruang Jenazah RS: 1 menangis, 1 menenangkan!

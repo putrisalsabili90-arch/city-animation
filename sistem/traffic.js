@@ -475,6 +475,11 @@ function inisialisasiTrafficAI(THREE, grup, opsi = {}) {
 function catatKecelakaanLaluLintas(kendaraan, targetKorban, kecepatanTabrak = 10.0) {
   if (!kendaraan || !targetKorban || targetKorban._sedangDievakuasiMedis) return null;
   if (_daftarAktorDiKendaraan.has(targetKorban.karakter)) return null;
+  // Sopir mobil jenazah & aktor pemakaman yang sedang bertugas tidak boleh
+  // jadi korban tabrak kendaraan sendiri maupun kendaraan NPC.
+  if (targetKorban.karakter && targetKorban.karakter.userData
+    && (targetKorban.karakter.userData._kebalTabrak || targetKorban.karakter.userData.peranSupirJenazah)) return null;
+  if (typeof apakahAktorPemakaman === 'function' && apakahAktorPemakaman(targetKorban.karakter)) return null;
 
   const kx = kendaraan.position.x, kz = kendaraan.position.z;
   const nx0 = (targetKorban.posisiDunia ? targetKorban.posisiDunia.x : targetKorban.karakter.position.x) - kx;
@@ -714,6 +719,9 @@ function periksaTabrakanKendaraanKeNPC(daftarKendaraanAktif, dt) {
     if (t._cooldownTabrak > 0) t._cooldownTabrak = Math.max(0, t._cooldownTabrak - dt);
     if (t._cooldownTabrak > 0 || t._sedangDievakuasiMedis || t.status === 'pingsan' || t.status === 'tewas') continue;
     if (_daftarAktorDiKendaraan.has(t.karakter)) continue;
+    // Sopir jenazah/aktor pemakaman bertugas: kebal tabrakan kendaraan.
+    if (t.karakter.userData && (t.karakter.userData._kebalTabrak || t.karakter.userData.peranSupirJenazah)) continue;
+    if (typeof apakahAktorPemakaman === 'function' && apakahAktorPemakaman(t.karakter)) continue;
     // Abaikan aktor Polisi/Medis yang sedang berada di dalam mobil/ambulan
     if (t.karakter.scale && t.karakter.scale.y < 0.62) continue;
     // Abaikan Hansip yang sedang mengendarai/membonceng Motor Patroli Hansip dari tabrakan motornya sendiri
