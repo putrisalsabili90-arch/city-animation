@@ -741,6 +741,7 @@
 <script src="animasi/aksi.js"></script>
 <script src="animasi/perawatan.js"></script>
 <script src="animasi/evakuasi.js"></script>
+<script src="animasi/sar.js?v=20270101y"></script>
 <script src="animasi/polisi.js"></script>
 <script src="animasi/ngopi.js"></script>
 <script src="animasi/smartphone_anim.js"></script>
@@ -1169,6 +1170,7 @@
 <script src="sistem/sensor.js"></script>
 <script src="sistem/barbershop.js"></script>
 <script src="sistem/medis.js"></script>
+<script src="sistem/tim_sar.js?v=20270101y"></script>
 <script src="sistem/pertarungan.js?v=20270101d"></script>
 <script src="sistem/traffic.js?v=20270101l"></script>
 <script src="sistem/pantai.js"></script>
@@ -1202,7 +1204,7 @@
 <script src="sistem/pedagang_keliling.js"></script>
 <script src="sistem/katalog_proyek.js"></script>
 <script src="kamera/kamera_ruangan.js"></script>
-<script src="bangunan/bangunan.js"></script>
+<script src="bangunan/bangunan.js?v=20270101y"></script>
 <script src="bangunan/model_prosedural.js?v=20270101t"></script>
 <script src="bangunan/pusat_kota.js"></script>
 <script src="bangunan/perumahan.js"></script>
@@ -1224,7 +1226,7 @@
 <script src="bangunan/pemadam_kebakaran.js"></script>
 <script src="bangunan/kantor_tukang_bangunan.js"></script>
 <script src="bangunan/pemakaman.js"></script>
-<script src="bangunan/pos_sar.js?v=20270101x"></script>
+<script src="bangunan/pos_sar.js?v=20270101y"></script>
 <script src="bangunan/sawah_kebun_sayur.js"></script>
 <script src="bangunan/kebun_jagung.js"></script>
 <script src="bangunan/masjid.js"></script>
@@ -4358,6 +4360,7 @@
       const hMedis = typeof perbaruiMedis === 'function'
         ? perbaruiMedis(dt, { pijakanDasar: tinggiTanahNyataPeta, pemain: orang, aktor: typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : [], waktu })
         : null;
+      if (typeof perbaruiTimSar === 'function') perbaruiTimSar(dt, { waktu });
 
       if (typeof perbaruiSemuaAI === 'function') {
         perbaruiSemuaAI(dt, {

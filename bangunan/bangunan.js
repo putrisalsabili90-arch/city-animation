@@ -391,6 +391,7 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
       if (typeof apakahAktorTambalBan === 'function' && apakahAktorTambalBan(aktor)) continue;
       if (typeof apakahAktorTukangParkir === 'function' && apakahAktorTukangParkir(aktor)) continue;
       if (typeof apakahAktorDamkar === 'function' && apakahAktorDamkar(aktor)) continue;
+      if (typeof apakahAktorTimSar === 'function' && apakahAktorTimSar(aktor)) continue;
       if (typeof apakahAktorTukangBangunan === 'function' && apakahAktorTukangBangunan(aktor)) continue;
       if (typeof apakahAktorEvakuasiApi === 'function' && apakahAktorEvakuasiApi(aktor)) continue;
       if (typeof apakahAktorPemakaman === 'function' && apakahAktorPemakaman(aktor)) continue;
@@ -728,6 +729,7 @@ function buatBangunan(THREE, grup) {
   if (typeof bersihkanBarbershop === 'function') bersihkanBarbershop();
   if (typeof bersihkanPertarungan === 'function') bersihkanPertarungan();
   if (typeof bersihkanMedis === 'function') bersihkanMedis();
+  if (typeof bersihkanTimSar === 'function') bersihkanTimSar();
   if (typeof bersihkanAI === 'function') bersihkanAI();
   if (typeof bersihkanPolisiAI === 'function') bersihkanPolisiAI();
   if (typeof bersihkanHansipAI === 'function') bersihkanHansipAI();
@@ -807,6 +809,7 @@ function buatBangunan(THREE, grup) {
   if (typeof inisialisasiPengelolaanSampah === 'function') inisialisasiPengelolaanSampah(THREE, grup, alat.daftarAktor);
   if (typeof inisialisasiPedagangKeliling === 'function') inisialisasiPedagangKeliling(THREE, grup, alat.daftarAktor);
   if (typeof inisialisasiWargaKotaAI === 'function') inisialisasiWargaKotaAI(THREE, grup, alat.daftarAktor);
+  if (typeof inisialisasiTimSar === 'function') inisialisasiTimSar(THREE, grup, alat.daftarAktor);
 }
 
 // Bangun satu model bangunan terisolasi untuk Etalase Bangunan (tidak mengubah daftar pintu/aktor peta)

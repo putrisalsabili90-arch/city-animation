@@ -357,32 +357,11 @@ tambahBangunan({
       buatProperti('rakPeralatanSar', THREE, ig, { x: 8.6, y: 0.14, z: 1.5, putarY: -Math.PI / 2, tanpaLOD: modeEtalase });
       buatProperti('tanduMedis', THREE, ig, { x: 4.4, y: 0.14, z: -1.6, tanpaLOD: modeEtalase });
       buatProperti('tabungApar', THREE, ig, { x: -0.6, y: 0.14, z: 5.8, tanpaLOD: modeEtalase });
-      // Eksterior (pakai LOD di peta besar)
-      buatProperti('perahuSar', THREE, g, { x: 4.4, y: 0.14, z: 12.6, putarY: 0, tanpaLOD: modeEtalase });
+      // Eksterior (pakai LOD di peta besar). Perahu karet & personel disediakan
+      // sistem misi Tim SAR (sistem/tim_sar.js) agar bisa berangkat bertugas;
+      // di etalase tampilkan perahu statis sebagai pajangan.
+      if (modeEtalase) buatProperti('perahuSar', THREE, g, { x: 4.4, y: 0.14, z: 12.6, putarY: 0, tanpaLOD: true });
       buatProperti('menaraPantauSar', THREE, g, { x: 12.0, y: 0.14, z: 18.0, tanpaLOD: modeEtalase });
-    }
-
-    // 8. Dua personel Tim SAR siaga (pantau horizon + ruang komando)
-    if (!modeEtalase && typeof buatKarakter === 'function' && typeof DAFTAR_TOKOH !== 'undefined') {
-      const dtSar = DAFTAR_TOKOH.find(tk => tk.nama === 'Tim SAR');
-      if (dtSar) {
-        const sk = typeof skalaProporsionalPeta === 'function' ? skalaProporsionalPeta(dtSar.tinggi || 1.02) : 0.72;
-        const daftar = [
-          { label: 'Tim SAR 1 (Pantau)', lx: -4.6, lz: 11.2, ry: 0, gerak: 'pantau_sar' },
-          { label: 'Tim SAR 2 (Komando)', lx: -5.0, lz: -2.0, ry: Math.PI, gerak: 'lapor_radio_ht' }
-        ];
-        for (const p of daftar) {
-          const ak = buatKarakter(THREE, { ...dtSar, lambai: false });
-          ak.scale.setScalar(sk);
-          ak.position.set(p.lx, 0.15, p.lz);
-          ak.rotation.y = p.ry;
-          ak.userData.nama = p.label;
-          ak.userData.namaTokoh = 'Tim SAR';
-          ak.userData.gerakTugas = p.gerak;
-          g.add(ak);
-          daftarAktor(ak);
-        }
-      }
     }
   }
 });

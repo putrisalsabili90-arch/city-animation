@@ -1,0 +1,142 @@
+// Animasi khusus Tim SAR (animasi/sar.js): korban tenggelam melambai, mendayung/
+// mengemudi perahu, mengangkat korban dari air, pertolongan pertama, menyisir
+// dengan senter, rappelling latihan tali, dan briefing siaga.
+(function () {
+  // Korban tenggelam: badan tegak di air, kedua tangan melambai minta tolong
+  tambahAnimasi('korban_tenggelam', (s, t = 0) => {
+    const f = t * 6.5;
+    s.pinggul.position.y = 0.92 + Math.sin(t * 2.6) * 0.05;
+    s.pinggul.rotation.set(0.10, 0, Math.sin(f * 0.5) * 0.08);
+    s.badan.rotation.set(-0.06, Math.sin(f * 0.5) * 0.10, 0);
+    s.kepala.rotation.set(-0.30, Math.sin(t * 1.7) * 0.25, 0);
+    for (const [l, sisi, geser] of [[s.lenganKiri, 1, 0], [s.lenganKanan, -1, Math.PI]]) {
+      l.bahu.rotation.set(-2.85 + Math.sin(f + geser) * 0.35, 0, sisi * (0.35 + Math.cos(f + geser) * 0.30));
+      l.siku.rotation.set(-0.35 + Math.sin(f + geser) * 0.45, 0, -sisi * 0.15);
+    }
+    s.kakiKiri.paha.rotation.x = Math.sin(t * 7.5) * 0.45;
+    s.kakiKiri.lutut.rotation.x = 0.5 + Math.max(0, -Math.sin(t * 7.5)) * 0.5;
+    s.kakiKanan.paha.rotation.x = -Math.sin(t * 7.5) * 0.45;
+    s.kakiKanan.lutut.rotation.x = 0.5 + Math.max(0, Math.sin(t * 7.5)) * 0.5;
+  });
+
+  // Mendayung perahu karet: duduk, badan condong berirama, tangan menarik dayung
+  tambahAnimasi('dayung_perahu', (s, t = 0) => {
+    const f = t * 3.6;
+    const ayun = Math.sin(f);
+    s.pinggul.position.y = 0.62;
+    s.pinggul.rotation.set(0, 0, 0);
+    s.badan.rotation.set(0.18 + ayun * 0.20, ayun * 0.06, 0);
+    s.kepala.rotation.set(-0.10 - ayun * 0.08, 0, 0);
+    for (const [l, sisi] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
+      l.bahu.rotation.set(-0.85 + ayun * 0.45, sisi * 0.12, sisi * 0.28);
+      l.siku.rotation.set(-0.55 - Math.max(0, ayun) * 0.55, 0, -sisi * 0.10);
+    }
+    for (const k of [s.kakiKiri, s.kakiKanan]) {
+      k.paha.rotation.set(-1.35, 0, 0);
+      k.lutut.rotation.set(1.45, 0, 0);
+    }
+  });
+
+  // Mengemudi perahu motor: duduk tegak, satu tangan di kemudi, satu di gas
+  tambahAnimasi('kemudi_perahu', (s, t = 0) => {
+    s.pinggul.position.y = 0.62 + Math.sin(t * 5.2) * 0.012;
+    s.pinggul.rotation.set(0, 0, Math.sin(t * 2.2) * 0.02);
+    s.badan.rotation.set(0.10, Math.sin(t * 0.9) * 0.08, 0);
+    s.kepala.rotation.set(-0.06, Math.sin(t * 0.7) * 0.30, 0);
+    s.lenganKiri.bahu.rotation.set(-0.72, 0.10, 0.22);
+    s.lenganKiri.siku.rotation.set(-0.42, 0, -0.08);
+    s.lenganKanan.bahu.rotation.set(-0.30, -0.25, -0.55);
+    s.lenganKanan.siku.rotation.set(-0.85, 0, 0.20);
+    for (const k of [s.kakiKiri, s.kakiKanan]) {
+      k.paha.rotation.set(-1.35, 0, 0);
+      k.lutut.rotation.set(1.45, 0, 0);
+    }
+  });
+
+  // Mengangkat korban dari air ke perahu: membungkuk meraih lalu menarik ke atas
+  tambahAnimasi('angkat_korban_air', (s, t = 0) => {
+    const f = Math.sin(t * 2.4);
+    const tarik = 0.5 + f * 0.5;
+    s.pinggul.position.y = 0.96 - tarik * 0.10;
+    s.pinggul.rotation.set(0, 0, 0);
+    s.badan.rotation.set(0.55 - tarik * 0.38, 0, 0);
+    s.kepala.rotation.set(0.30 - tarik * 0.18, 0, 0);
+    for (const [l, sisi] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
+      l.bahu.rotation.set(-1.25 + tarik * 0.55, sisi * 0.08, sisi * 0.14);
+      l.siku.rotation.set(-0.25 - tarik * 0.95, 0, -sisi * 0.06);
+    }
+    s.kakiKiri.paha.rotation.set(-0.35, 0, 0.10);
+    s.kakiKiri.lutut.rotation.set(0.55, 0, 0);
+    s.kakiKanan.paha.rotation.set(0.18, 0, -0.10);
+    s.kakiKanan.lutut.rotation.set(0.30, 0, 0);
+  });
+
+  // Pertolongan pertama: berlutut di samping korban, tangan menekan dada / memeriksa
+  tambahAnimasi('pertolongan_pertama', (s, t = 0) => {
+    const tekan = Math.max(0, Math.sin(t * 5.6));
+    s.pinggul.position.y = 0.58 - tekan * 0.035;
+    s.pinggul.rotation.set(0, 0, 0);
+    s.badan.rotation.set(0.42 + tekan * 0.10, 0, 0);
+    s.kepala.rotation.set(0.34, Math.sin(t * 1.3) * 0.10, 0);
+    for (const [l, sisi] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
+      l.bahu.rotation.set(-0.78 - tekan * 0.10, sisi * 0.05, sisi * 0.07);
+      l.siku.rotation.set(-0.12, 0, -sisi * 0.04);
+    }
+    s.kakiKiri.paha.rotation.set(-1.85, 0, 0.08);
+    s.kakiKiri.lutut.rotation.set(2.15, 0, 0);
+    s.kakiKanan.paha.rotation.set(-1.05, 0, -0.08);
+    s.kakiKanan.lutut.rotation.set(1.85, 0, 0);
+  });
+
+  // Menyisir pencarian: berjalan pelan, senter di tangan kanan menyapu kiri-kanan
+  tambahAnimasi('menyisir_senter', (s, t = 0) => {
+    const f = t * 4.4;
+    const sapu = Math.sin(t * 1.15);
+    s.pinggul.position.y = 0.98 + Math.abs(Math.sin(f)) * 0.035;
+    s.pinggul.rotation.set(0, sapu * 0.16, Math.sin(f) * 0.03);
+    s.badan.rotation.set(0.14, sapu * 0.30, 0);
+    s.kepala.rotation.set(0.16, sapu * 0.42, 0);
+    s.lenganKanan.bahu.rotation.set(-0.95, -sapu * 0.35, -0.18);
+    s.lenganKanan.siku.rotation.set(-0.30, 0, 0.06);
+    s.lenganKiri.bahu.rotation.set(Math.sin(f) * 0.38, 0, 0.10);
+    s.lenganKiri.siku.rotation.set(-0.35 - Math.max(0, -Math.sin(f)) * 0.3, 0, -0.06);
+    s.kakiKiri.paha.rotation.x = Math.sin(f) * 0.52;
+    s.kakiKiri.lutut.rotation.x = 0.25 + Math.max(0, -Math.sin(f)) * 0.55;
+    s.kakiKanan.paha.rotation.x = -Math.sin(f) * 0.52;
+    s.kakiKanan.lutut.rotation.x = 0.25 + Math.max(0, Math.sin(f)) * 0.55;
+  });
+
+  // Rappelling latihan tali: duduk di harness, kaki menapak dinding, tangan menahan tali
+  tambahAnimasi('rappelling', (s, t = 0) => {
+    const turun = Math.sin(t * 1.8);
+    s.pinggul.position.y = 0.86 + turun * 0.03;
+    s.pinggul.rotation.set(-0.35, 0, Math.sin(t * 0.9) * 0.04);
+    s.badan.rotation.set(-0.22, 0, 0);
+    s.kepala.rotation.set(0.38, Math.sin(t * 0.8) * 0.18, 0);
+    s.lenganKanan.bahu.rotation.set(0.55, -0.15, -0.35);
+    s.lenganKanan.siku.rotation.set(-0.70 + turun * 0.18, 0, 0.10);
+    s.lenganKiri.bahu.rotation.set(-1.55, 0.10, 0.25);
+    s.lenganKiri.siku.rotation.set(-0.45, 0, -0.08);
+    for (const [k, sisi] of [[s.kakiKiri, 1], [s.kakiKanan, -1]]) {
+      k.paha.rotation.set(-1.05 + turun * 0.12, 0, sisi * 0.14);
+      k.lutut.rotation.set(0.85 - turun * 0.15, 0, 0);
+    }
+  });
+
+  // Briefing siaga: berdiri tegak, sesekali menunjuk peta / memberi arahan
+  tambahAnimasi('briefing_sar', (s, t = 0) => {
+    const tunjuk = Math.max(0, Math.sin(t * 1.1));
+    s.pinggul.position.y = 1.0;
+    s.pinggul.rotation.set(0, Math.sin(t * 0.55) * 0.10, 0);
+    s.badan.rotation.set(0.05, Math.sin(t * 0.55) * 0.14, 0);
+    s.kepala.rotation.set(-0.04, Math.sin(t * 0.8) * 0.28, 0);
+    s.lenganKanan.bahu.rotation.set(-0.35 - tunjuk * 0.75, -0.10, -0.16);
+    s.lenganKanan.siku.rotation.set(-0.55 + tunjuk * 0.35, 0, 0.06);
+    s.lenganKiri.bahu.rotation.set(-0.18, 0.08, 0.30);
+    s.lenganKiri.siku.rotation.set(-1.15, 0, -0.22);
+    s.kakiKiri.paha.rotation.set(0, 0, 0.05);
+    s.kakiKanan.paha.rotation.set(0, 0, -0.05);
+    s.kakiKiri.lutut.rotation.set(0.04, 0, 0);
+    s.kakiKanan.lutut.rotation.set(0.04, 0, 0);
+  });
+})();
