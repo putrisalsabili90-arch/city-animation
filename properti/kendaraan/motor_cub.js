@@ -120,7 +120,7 @@ function _daftarCubGLB(inst) {
   if (_janjiCubGLB) return;
   if (typeof muatModelGLB !== 'function' || typeof fetch !== 'function') return;
   _janjiCubGLB = muatModelGLB(inst.THREE,
-    'assets/motor_cub.glb?v=20270101f')
+    'assets/motor_cub.glb?v=20270101g')
     .then((model) => {
       _modelCubGLB = model;
       _instansCubGLB.forEach(_terapkanCubGLB);
