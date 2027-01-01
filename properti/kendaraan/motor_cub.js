@@ -44,7 +44,7 @@ function _terapkanCubGLB(inst) {
   const kd = inst.g.userData.kendaraan;
   // Sembunyikan visual procedural, pertahankan efek (api, halo, sorot, plat).
   const pertahankan = new Set([inst.apiTurbo, inst.pendarRem,
-    inst.sorotDepan, inst.platCub]);
+    inst.sorotDepan, inst.platCub, inst.ringLampu, inst.lampuDepanMesh]);
   [inst.bodi, inst.forkAtasGrup, inst.wadahDepan, inst.lenganAyun,
    inst.standar].forEach((grup) => {
     if (grup && typeof grup.traverse === 'function') {
@@ -100,6 +100,9 @@ function _terapkanCubGLB(inst) {
   pasangRoda(N.RodaDepan, inst.wadahDepan, 0);
   if (N.KepalaKemudi) inst.forkAtasGrup.add(N.KepalaKemudi);
   if (N.LampuDepan) {
+    // Node lampu GLB wajib dipasang ke kemudi; sebelumnya hanya dirujuk
+    // kd.lampuDepan tanpa ditambahkan ke scene sehingga lampu tak tampil.
+    inst.forkAtasGrup.add(N.LampuDepan);
     let meshLampu = null;
     N.LampuDepan.traverse((o) => {
       if (o.isMesh && o.material && o.material.name === 'KacaLampu') {
@@ -107,7 +110,9 @@ function _terapkanCubGLB(inst) {
       }
     });
     if (!meshLampu) meshLampu = _meshPertamaGLB(N.LampuDepan);
-    if (meshLampu) kd.lampuDepan = [meshLampu];
+    // Kaca procedural dipertahankan untuk emissive tombol L agar tekstur
+    // GLB tidak tercuci; mesh GLB tetap tampil di belakang ring chrome.
+    if (meshLampu && !inst.lampuDepanMesh) kd.lampuDepan = [meshLampu];
   }
   inst.terpasang = true;
   inst.g.userData.motorCub.glb = true;
@@ -123,7 +128,7 @@ function _daftarCubGLB(inst) {
   if (_janjiCubGLB) return;
   if (typeof muatModelGLB !== 'function' || typeof fetch !== 'function') return;
   _janjiCubGLB = muatModelGLB(inst.THREE,
-    'assets/motor_cub.glb?v=20270101i')
+    'assets/motor_cub.glb?v=20270101j')
     .then((model) => {
       _modelCubGLB = model;
       _instansCubGLB.forEach(_terapkanCubGLB);
@@ -234,12 +239,19 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   const geo = _ambilGeometriMotorCub(THREE);
   g.userData.tipe = 'kendaraan';
 
+  // Skala visual Cub diperbesar relatif pengendara chibi (tinggi 1,90 m)
+  // agar proporsi seperti orang naik motor bebek; dimensi kontrak,
+  // kursi, grip, dan titik masuk diskala konsisten di bawah.
+  const SKALA_CUB = 1.22;
   const radiusRoda = 0.30;
   const zDepan = 0.612; // as depan model C70 hasil edit (origin tengah wheelbase)
   const zBelakang = -0.612;
   const porosWheelie = new THREE.Group();
   porosWheelie.position.set(0, radiusRoda, zBelakang);
-  g.add(porosWheelie);
+  const skalaGrup = new THREE.Group();
+  skalaGrup.scale.setScalar(SKALA_CUB);
+  skalaGrup.add(porosWheelie);
+  g.add(skalaGrup);
 
   const bodi = new THREE.Group();
   bodi.position.set(0, -radiusRoda, -zBelakang);
@@ -473,14 +485,14 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   // kaca cembung bulat menonjol di depan batok, bukan kotak putih kecil.
   // Mangkuk bulat chrome (bola terpotong lonjong) + ring torus + kaca bulat
   // cembung dominan Ø~0,22 menonjol di depan batok.
-  const mangkukLampu = benda(forkAtasGrup, new THREE.SphereGeometry(0.108, 24, 18), bahan(chrome), 0, 0.97, -0.135);
+  const mangkukLampu = benda(forkAtasGrup, new THREE.SphereGeometry(0.108, 24, 18), bahan(chrome), 0, 0.94, -0.345);
   if (mangkukLampu.scale) mangkukLampu.scale.set(1, 1, 0.78);
-  const ringLampu = cincin(forkAtasGrup, 0.104, 0.020, 12, 32, chrome, 0, 0.97, -0.062);
+  const ringLampu = cincin(forkAtasGrup, 0.088, 0.018, 12, 32, chrome, 0, 0.94, -0.272);
   const matLampuDepan = new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0x8a7134 });
-  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.103, 28, 20), matLampuDepan, 0, 0.97, -0.070);
+  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.086, 28, 20), matLampuDepan, 0, 0.94, -0.280);
   if (lampuDepan.scale) lampuDepan.scale.set(1, 1, 0.58);
   const sorotDepan = typeof buatBerkasVolumetrik === 'function'
-    ? buatBerkasVolumetrik(THREE, forkAtasGrup, { x: 0, y: 0.97, z: -0.03, radiusDekat: 0.10, radiusJauh: 0.85, panjang: 4.6, warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.11 })
+    ? buatBerkasVolumetrik(THREE, forkAtasGrup, { x: 0, y: 0.94, z: -0.24, radiusDekat: 0.10, radiusJauh: 0.85, panjang: 4.6, warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.11 })
     : (() => {
         const k = kerucut(forkAtasGrup, 0.72, 4.2, 14, 0xfff8cf, 0, 0.84, 2.0, { emissive: 0xfef3c7, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
         k.rotation.x = -Math.PI / 2 - 0.06;
@@ -527,7 +539,7 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     warnaBodi: cat,
     bodi,
     porosWheelie,
-    titikPorosWheelie: { y: radiusRoda, z: zBelakang },
+    titikPorosWheelie: { y: radiusRoda * SKALA_CUB, z: zBelakang * SKALA_CUB },
     porosKemudi,
     standar,
     suspensi: {
@@ -547,23 +559,23 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     lampuDepan: [lampuDepan],
     sorotDepan: [sorotDepan],
     knalpotApi: [apiTurbo],
-    ujungKnalpot: { x: 0.17, y: 0.24, z: -0.82 },
+    ujungKnalpot: { x: 0.17 * SKALA_CUB, y: 0.24 * SKALA_CUB, z: -0.82 * SKALA_CUB },
     titikRodaJejak: [
-      { x: 0, z: zBelakang, lebar: 0.11 },
-      { x: 0, z: zDepan, lebar: 0.10 }
+      { x: 0, z: zBelakang * SKALA_CUB, lebar: 0.11 * SKALA_CUB },
+      { x: 0, z: zDepan * SKALA_CUB, lebar: 0.10 * SKALA_CUB }
     ],
     // Selaras pose 'duduk_skuter': pengendara di jok depan, tangan di grip (±0,29, 1,02, 0,26),
     // kaki di dek samping leg shield; pembonceng di jok belakang.
-    kursiSupir: { x: 0, y: 0.52, z: -0.07 },
-    kursiPenumpang: { x: 0, y: 0.54, z: -0.52 },
-    titikMasuk: { x: 0.85, y: 0, z: -0.12 },
-    skalaSupir: typeof ATURAN_PROPORSI !== 'undefined' ? ATURAN_PROPORSI.skalaKarakterPeta : 0.72,
-    panjang: 1.88,
-    lebar: 0.71,
-    tinggi: 1.19,
-    lebarSumbu: 0.42,
-    panjangSumbu: zDepan - zBelakang,
-    radiusRoda,
+    kursiSupir: { x: 0, y: 0.56 * SKALA_CUB, z: -0.07 * SKALA_CUB },
+    kursiPenumpang: { x: 0, y: 0.58 * SKALA_CUB, z: -0.52 * SKALA_CUB },
+    titikMasuk: { x: 0.85 * SKALA_CUB, y: 0, z: -0.12 * SKALA_CUB },
+    skalaSupir: 0.64, // pengendara sedikit diperkecil khusus Cub
+    panjang: 1.88 * SKALA_CUB,
+    lebar: 0.71 * SKALA_CUB,
+    tinggi: 1.19 * SKALA_CUB,
+    lebarSumbu: 0.42 * SKALA_CUB,
+    panjangSumbu: (zDepan - zBelakang) * SKALA_CUB,
+    radiusRoda: radiusRoda * SKALA_CUB,
     massa: 82,
     kecepatan: 0,
     sudutStir: 0,
@@ -575,6 +587,6 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   };
   _daftarCubGLB({
     THREE, g, cat, bodi, forkAtasGrup, wadahDepan, lenganAyun, standar,
-    radiusRoda, apiTurbo, pendarRem, sorotDepan, platCub, terpasang: false
+    radiusRoda, apiTurbo, pendarRem, sorotDepan, platCub, ringLampu, lampuDepanMesh: lampuDepan, terpasang: false
   });
 }, { tipe: 'kendaraan' });

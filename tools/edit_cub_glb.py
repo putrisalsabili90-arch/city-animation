@@ -38,7 +38,7 @@ Y_AS_M = AS_DEPAN[0] * SKALA                      # 0,300
 
 # Varian warna: merah = tekstur asli persis; lain = hue-shift piksel merah.
 WARNA_VARIAN = ("merah", "hijau", "biru", "kuning")
-HUE_TARGET = {"hijau": 0.38, "biru": 0.58, "kuning": 0.12}
+HUE_TARGET = {"hijau": 0.38, "biru": 0.58, "kuning": 0.14}
 # mesh sumber 0/1/2 -> tekstur hondaC70_01/02/03 (terverifikasi visual)
 TEKSTUR_PER_MESH = (1, 2, 3)
 
@@ -225,6 +225,11 @@ def _hue_shift_merah(arr, hue_target):
     hue /= 6.0
     sat = np.where(mx > 1e-6, d / np.maximum(mx, 1e-6), 0.0)
     merah = ((hue < 0.035) | (hue > 0.97)) & (sat > 0.35) & (mx > 0.15)
+    if hue_target > 0.10 and hue_target < 0.20:
+        # Kuning: saturasi dan value dinaikkan agar tidak pucat tercuci
+        # oleh lighting/ACES (kuning dari merah asli terbaca krem pucat).
+        sat = np.where(merah, np.maximum(sat, 0.88), sat)
+        mx = np.where(merah, np.maximum(mx, 0.82), mx)
     # HSV -> RGB dengan hue target, S/V asli dipertahankan.
     h6 = hue_target * 6.0
     i = int(h6) % 6
