@@ -846,6 +846,31 @@ function sinkronKotakKendaraan(mobil) {
   const kd = mobil && mobil.userData && mobil.userData.kendaraan;
   if (!b || !kd || !mobil.position) return null;
   const rotY = _numKolisi(mobil.rotation && mobil.rotation.y, 0);
+  // Kolisi per bagian (helikopter): kotak utama pun bagian kabin, jadi
+  // sinkronkan SEMUA kotak dari definisi lokalnya; jangan timpa kotak
+  // utama menjadi satu kotak raksasa selebar rotor (kd.lebar/panjang).
+  if (Array.isArray(kd.kotakKolisiBagian) && kd.kotakKolisiBagian.length
+      && Array.isArray(mobil.userData.kolisiTambahan)) {
+    const cB = Math.abs(Math.cos(rotY)), sB = Math.abs(Math.sin(rotY));
+    const cosB = Math.cos(rotY), sinB = Math.sin(rotY);
+    for (const kt of mobil.userData.kolisiTambahan) {
+      const def = kt && kt.defLokal;
+      if (!kt || !def) continue;
+      const lx = def.x || 0, lz = def.z || 0;
+      kt.x = _numKolisi(mobil.position.x, 0) + lx * cosB + lz * sinB;
+      kt.z = _numKolisi(mobil.position.z, 0) - lx * sinB + lz * cosB;
+      kt.yMin = _numKolisi(mobil.position.y, 0) + (def.yMin || 0);
+      kt.yMax = _numKolisi(mobil.position.y, 0) + (def.yMax || 1);
+      kt.h = kt.yMax - kt.yMin;
+      kt.wAsli = def.w || 1;
+      kt.dAsli = def.d || 1;
+      kt.w = kt.wAsli * cB + kt.dAsli * sB;
+      kt.d = kt.wAsli * sB + kt.dAsli * cB;
+      kt.rotY = rotY;
+      _tandaiBoxDinamisGrid(kt);
+    }
+    return b;
+  }
   const wDasar = kd.lebar || 1.96;
   const pDasar = kd.panjang || 4.30;
   const tDasar = kd.tinggi || 1.54;

@@ -761,7 +761,28 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
     massa: 2600,
     kursiSupir: { x: -0.63, y: 1.11, z: 0.63 },
     skalaSupir: 0.85,
-    offsetAmbang: 3.15,
+    offsetAmbang: 2.35,
+    // Kolisi PER BAGIAN mengikuti bentuk (koordinat dunia = model dasar
+    // x SKALA_HELI_SAR 1,5), bukan satu kotak selebar rotor. Sisi kabin
+    // selebar fuselage (x ±1,34); pelampung/skid di bawah garis pintu,
+    // celah pintu bebas agar karakter rapat ke ambang x ±2,35.
+    kotakKolisiBagian: [
+      { nama: 'hidung', x: 0, z: 3.83, w: 1.50, d: 1.20, yMin: 1.15, yMax: 2.55 },
+      { nama: 'kokpit', x: 0, z: 2.06, w: 2.45, d: 1.43, yMin: 1.20, yMax: 3.10 },
+      { nama: 'kabin', utama: true, x: 0, z: -0.30, w: 2.67, d: 3.30, yMin: 1.20, yMax: 3.21 },
+      { nama: 'kabin-belakang-dek-mesin', x: 0, z: -3.08, w: 2.35, d: 2.25, yMin: 1.45, yMax: 3.35 },
+      { nama: 'boom-ekor', x: 0, z: -5.55, w: 1.05, d: 2.70, yMin: 2.00, yMax: 3.05 },
+      { nama: 'boom-ekor-ujung', x: 0, z: -7.99, w: 0.62, d: 2.18, yMin: 2.25, yMax: 3.10 },
+      { nama: 'fin-ekor', x: 0, z: -8.55, w: 0.32, d: 1.65, yMin: 1.80, yMax: 4.68 },
+      { nama: 'baling-baling-ekor', x: 0.33, z: -8.67, w: 0.42, d: 2.37, yMin: 2.38, yMax: 4.76 },
+      { nama: 'stabilizer', x: 0, z: -6.83, w: 3.15, d: 0.55, yMin: 2.88, yMax: 3.12 },
+      { nama: 'pelampung-kiri', x: 1.41, z: -0.45, w: 0.55, d: 3.10, yMin: 1.05, yMax: 1.60 },
+      { nama: 'pelampung-kanan', x: -1.41, z: -0.45, w: 0.55, d: 3.10, yMin: 1.05, yMax: 1.60 },
+      { nama: 'skid-kiri', x: 1.43, z: 0.38, w: 0.24, d: 5.49, yMin: 0.18, yMax: 0.55 },
+      { nama: 'skid-kanan', x: -1.43, z: 0.38, w: 0.24, d: 5.49, yMin: 0.18, yMax: 0.55 },
+      { nama: 'rumah-hoist', x: -1.41, z: -0.15, w: 0.70, d: 1.35, yMin: 2.70, yMax: 3.55 },
+      { nama: 'lengan-hoist', x: -1.95, z: -0.15, w: 1.10, d: 0.22, yMin: 3.32, yMax: 3.52 }
+    ],
     ambangZ: -0.15,
     ketinggianMin: 0.03,
     ketinggianMaks: 55,

@@ -664,6 +664,30 @@ function daftarkanKendaraanPeta(mobil, indukDunia) {
 
   let kotak = null;
   if (typeof RINTANGAN_3D !== 'undefined') {
+    // Kendaraan berkolisi PER BAGIAN (helikopter): tidak ada kotak utama
+    // raksasa selebar rotor; tiap bagian (hidung/kabin/ekor/roda/dll.)
+    // kotak sendiri mengikuti bentuk, kotak 'utama' (kabin) jadi rujukan
+    // userData.kolisi. Celah pintu bebas agar karakter mudah mendekat.
+    const defBagian = Array.isArray(kd.kotakKolisiBagian) && kd.kotakKolisiBagian.length
+      ? kd.kotakKolisiBagian : null;
+    if (defBagian && typeof tambahKolisi3D === 'function') {
+      if (!mobil.userData.kolisiTambahan) {
+        mobil.userData.kolisiTambahan = defBagian.map(def => {
+          const kt = tambahKolisi3D(tr.x + (def.x || 0), tr.y + (def.yMin || 0), tr.z + (def.z || 0),
+            def.w || 1, (def.yMax || 1) - (def.yMin || 0), def.d || 1,
+            { kategori: 'objek', nama: def.nama || null });
+          kt.kendaraan = mobil;
+          kt.kotakTambahanKendaraan = true;
+          kt.kotakBagianKendaraan = true;
+          kt.defLokal = def;
+          return kt;
+        });
+      }
+      kotak = mobil.userData.kolisiTambahan.find(kt => kt.defLokal && kt.defLokal.utama)
+        || mobil.userData.kolisiTambahan[0];
+      mobil.userData.kolisi = kotak;
+      if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(mobil);
+    } else {
     kotak = RINTANGAN_3D.find(b => b.kategori === 'objek' && !b.kendaraan && Math.hypot(b.x - tr.x, b.z - tr.z) < 1.2);
     if (!kotak && typeof tambahKolisi3D === 'function') {
       kotak = tambahKolisi3D(tr.x, tr.y, tr.z, kd.lebar || 1.96, kd.tinggi || 1.54, kd.panjang || 4.30, { kategori: 'objek' });
@@ -686,6 +710,7 @@ function daftarkanKendaraanPeta(mobil, indukDunia) {
         });
       }
       if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(mobil);
+    }
     }
   }
   if (!DAFTAR_KENDARAAN.includes(mobil)) DAFTAR_KENDARAAN.push(mobil);

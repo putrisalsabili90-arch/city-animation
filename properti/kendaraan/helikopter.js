@@ -500,7 +500,30 @@ tambahProperti('helikopter', (g, opsi, { THREE }) => {
     massa: 1700,
     kursiSupir: { x: 0, y: 0.72, z: 0.34 },
     skalaSupir: 0.60,
-    offsetAmbang: 2.0,
+    offsetAmbang: 1.65,
+    // Kolisi PER BAGIAN mengikuti bentuk (bukan satu kotak selebar rotor):
+    // hidung/kokpit/kabin/boom/fin/fenestron/stabilizer/sponson/roda.
+    // Sisi kabin hanya selebar fuselage (x ±0,87) dan sponson berada di
+    // belakang garis pintu (z < -0,16), jadi celah pintu di z=0 bebas:
+    // karakter bisa rapat ke pintu (ambang x ±1,65) untuk naik [E].
+    kotakKolisiBagian: [
+      { nama: 'hidung', x: 0, z: 2.45, w: 0.95, d: 1.15, yMin: 0.82, yMax: 1.62 },
+      { nama: 'kokpit', x: 0, z: 1.45, w: 1.62, d: 1.10, yMin: 0.80, yMax: 2.05 },
+      { nama: 'kabin', utama: true, x: 0, z: -0.35, w: 1.74, d: 2.60, yMin: 0.78, yMax: 2.14 },
+      { nama: 'kabin-belakang-dek-mesin', x: 0, z: -2.15, w: 1.45, d: 1.40, yMin: 0.95, yMax: 2.35 },
+      { nama: 'boom-ekor', x: 0, z: -3.60, w: 0.72, d: 1.90, yMin: 1.25, yMax: 2.00 },
+      { nama: 'boom-ekor-ujung', x: 0, z: -5.15, w: 0.42, d: 1.50, yMin: 1.45, yMax: 2.05 },
+      { nama: 'fin-ekor', x: 0, z: -5.78, w: 0.30, d: 1.10, yMin: 1.15, yMax: 3.12 },
+      { nama: 'baling-baling-ekor-fenestron', x: 0, z: -5.66, w: 0.34, d: 1.05, yMin: 1.62, yMax: 2.70 },
+      { nama: 'stabilizer', x: 0, z: -4.95, w: 1.75, d: 0.42, yMin: 1.82, yMax: 2.02 },
+      { nama: 'sponson-kiri', x: 1.05, z: -0.72, w: 1.00, d: 1.05, yMin: 0.82, yMax: 1.08 },
+      { nama: 'sponson-kanan', x: -1.05, z: -0.72, w: 1.00, d: 1.05, yMin: 0.82, yMax: 1.08 },
+      { nama: 'roda-utama-kiri', x: 1.30, z: -0.85, w: 0.42, d: 1.15, yMin: 0.10, yMax: 0.95 },
+      { nama: 'roda-utama-kanan', x: -1.30, z: -0.85, w: 0.42, d: 1.15, yMin: 0.10, yMax: 0.95 },
+      { nama: 'roda-hidung', x: 0, z: 2.12, w: 0.30, d: 0.48, yMin: 0.10, yMax: 0.60 },
+      { nama: 'step-kabin-kiri', x: 0.90, z: 0.55, w: 0.26, d: 0.46, yMin: 0.70, yMax: 0.80 },
+      { nama: 'step-kabin-kanan', x: -0.90, z: 0.55, w: 0.26, d: 0.46, yMin: 0.70, yMax: 0.80 }
+    ],
     ambangZ: 0,
     ketinggianMin: 0.03,
     ketinggianMaks: 48,
