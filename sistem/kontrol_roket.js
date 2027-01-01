@@ -1,7 +1,9 @@
 // Kontrol dan dinamika penerbangan roket (fisika sungguhan, skala game).
-// Space di landasan memulai hitung mundur 3 detik lalu lepas landas;
-// di udara W/S mengatur throttle manual, Space ditahan = thrust penuh dan
-// Space dilepas = throttle 0 (mesin mati), A/D miring roll,
+// Space harus DITAHAN sejak hitung mundur 3 detik sampai lepas landas;
+// melepas Space selama hitung mundur membatalkan peluncuran, melepasnya
+// kapan pun setelah lepas landas mematikan mesin (throttle 0). Ketukan
+// singkat tidak pernah mengunci throttle. Di udara W/S mengatur throttle
+// manual, A/D miring roll,
 // panah atas/bawah miring pitch, Shift parasut manual, R reset setelah mendarat/crash.
 //
 // Model (dibangun terpisah) menyediakan roket.userData.kendaraan dengan ref visual:
@@ -491,10 +493,10 @@
       switch (kd.fase) {
         case 'landasan':
           return kd.bahanBakar > 0
-            ? 'Di landasan — [Space] meluncur'
+            ? 'Di landasan — tahan [Space] untuk luncur'
             : 'Bahan bakar kosong — [R] reset';
         case 'hitungMundur':
-          return 'Hitung mundur… ' + Math.max(1, Math.ceil(kd.hitungMundur));
+          return 'Hitung mundur… ' + Math.max(1, Math.ceil(kd.hitungMundur)) + ' — tahan SPACE';
         case 'meluncur':
           return 'Meluncur — W/S throttle, A/D miring';
         case 'atmosfer':
@@ -589,6 +591,24 @@
           kd.ketinggianMaks = 0;
         }
       } else if (kd.fase === 'hitungMundur') {
+        if (!luncur) {
+          // SPACE dilepas selama hitung mundur: peluncuran dibatalkan,
+          // mesin/api/asap mati, kembali ke landasan. Ketukan singkat
+          // tidak boleh meluncurkan apalagi mengunci throttle 100%.
+          kd.fase = 'landasan';
+          kd.hitungMundur = 0;
+          kd.throttle = 0;
+          kd.throttleEfektif = 0;
+          kd.throttleManualAktif = false;
+          // apiVisual/asapVisual dibiarkan memudar lewat perbaruiVisual.
+          kd.guncangan = 0;
+          pesanSementara(kd, 'Peluncuran dibatalkan — tahan SPACE untuk luncur', 3);
+          perbaruiBooster(kd, langkah, dasar);
+          perbaruiVisual(roket, kd, langkah, alt);
+          kd.luncurSebelumnya = luncur;
+          kd.resetSebelumnya = reset;
+          return buatStatus(roket, kd, dasar);
+        }
         kd.hitungMundur -= langkah;
         var progres = jepit(1 - Math.max(0, kd.hitungMundur) / 3, 0, 1);
         kd.apiVisual = 0.2 + 0.8 * progres;

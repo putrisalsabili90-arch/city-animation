@@ -276,7 +276,7 @@
       <div class="barisTombol">
         <button id="tombolAutoWaktu" type="button" aria-pressed="false">Auto Siklus 24 Jam: OFF</button>
       </div>
-      <div style="font-size:11px;color:var(--redup);">Keyboard: <b>WASD</b> gerak/kemudi • Helikopter: <b>W</b> rotor &amp; lepas landas, <b>S</b> turun/mundur, <b>A/D</b> arah, <b>Space</b> naik, <b>Shift</b> turun • Roket: <b>Space</b> luncur/thrust, <b>W/S</b> throttle, <b>A/D</b> + <b>Panah</b> miring, <b>Shift</b> parasut, <b>R</b> reset • <b>Q</b> jalan • <b>R</b> lari • <b>Z</b> duduk • <b>J</b> jongkok • <b>T</b> tiarap • <b>X</b> pukul/tendang/injak • <b>E</b> naik/turun/cukur • <b>L</b> lampu • <b>Space</b> lompat/turbo</div>
+      <div style="font-size:11px;color:var(--redup);">Keyboard: <b>WASD</b> gerak/kemudi • Helikopter: <b>W</b> rotor &amp; lepas landas, <b>S</b> turun/mundur, <b>A/D</b> arah, <b>Space</b> naik, <b>Shift</b> turun • Roket: <b>Space</b> tahan luncur/thrust (lepas = mesin mati), <b>W/S</b> throttle, <b>A/D</b> + <b>Panah</b> miring, <b>C</b> kamera, <b>Shift</b> parasut, <b>R</b> reset • <b>Q</b> jalan • <b>R</b> lari • <b>Z</b> duduk • <b>J</b> jongkok • <b>T</b> tiarap • <b>X</b> pukul/tendang/injak • <b>E</b> naik/turun/cukur • <b>L</b> lampu • <b>Space</b> lompat/turbo</div>
     </details>
     <details class="bagian" id="panelCuacaMusim" open>
       <summary class="judulBagian">Cuaca, Musim &amp; Lingkungan</summary>
@@ -1506,7 +1506,8 @@
   const _povPos = new THREE.Vector3();
   const _povLihat = new THREE.Vector3();
   let _povFov = 42;
-  let _povGeserSinematik = 0; // 0..0,35 lebar frame (setViewOffset)
+  let _povGeserSinematik = 0; // 0..0,05 lebar frame (setViewOffset)
+  let _modeKameraRoketLalu = 0;
   const letterboxAtas = document.getElementById('letterboxAtas');
   const letterboxBawah = document.getElementById('letterboxBawah');
   function roketDikendarai() {
@@ -1569,6 +1570,7 @@
     const roket = roketDikendarai();
     if (!roket) {
       modeKameraRoket = 0;
+      _modeKameraRoketLalu = 0;
       _povAktif = false;
       _povGeserSinematik = 0;
       _povPosisiRoketLalu = null;
@@ -1578,6 +1580,18 @@
     }
     const sinematik = modeKameraRoket === 2;
     aturLetterboxRoket(sinematik);
+    if (sinematik && _modeKameraRoketLalu !== 2 && _povAktif) {
+      // Masuk sinematik dari POV Kapsul yang sangat dekat: lerp dari sana
+      // memotong ujung kapsul pada frame-frame pertama. Potong (cut) ke
+      // geometri Ikuti yang membingkai roket utuh, lalu meluncur halus
+      // ke komposisi sinematik — ujung kapsul tidak pernah terpotong.
+      const geoCut = geometriKameraIkutiRoket(roket);
+      _povPos.copy(geoCut.posisi);
+      _povLihat.copy(geoCut.fokus);
+      _povFov = geoCut.fov;
+      _povGeserSinematik = 0;
+    }
+    _modeKameraRoketLalu = modeKameraRoket;
     const langkah = Math.max(0.001, Math.min(0.05, dt || 0.016));
 
     // Feed-forward: geser state POV sebesar perpindahan roket frame ini
@@ -1638,20 +1652,27 @@
         tujuanLihat = tujuanPos.clone().addScaledVector(arah, 60);
         tujuanFov = 58;
       } else {
-        // POV Bumi Sinematik: kamera jauh di samping-atas-belakang roket,
-        // aim turun melewati roket ke Bumi. Komposisi akhir digeser dengan
-        // setViewOffset +0,35 lebar frame sehingga roket utuh (termasuk
-        // ujung kapsul) berada di tepi kiri frame dan Bumi dominan.
-        // Geometri terverifikasi Node: dasar NDC (-0,60,-0,35),
-        // tengah (-0,59,0,11), ujung kapsul (-0,58,0,66) pada 16:9 FOV 46.
-        const sudutDrift = 0.85 + Math.sin(waktu * 0.05) * 0.16;
+        // POV Bumi Sinematik: kamera tinggi di samping-belakang roket,
+        // aim menunduk curam (~66 derajat) melewati roket ke Bumi.
+        // Geometri lama hanya menunduk ~25 derajat: kerucut Bumi dari
+        // 2591 m (radius sudut ~28,6 derajat di sekitar nadir, planet
+        // R=2400) seluruhnya di bawah frame (pusat Bumi NDC y=-2,85,
+        // hanya bintang) dan ujung kapsul terpotong (y=1,01). Geometri
+        // ini diverifikasi dengan menjalankan jalur kode kamera ini
+        // sendiri di Node (THREE vendor, proyeksi NDC): pusat Bumi
+        // (-0,18,-0,54), permukaan bawah roket (-0,11,-0,64), horizon
+        // (-0,66,0,13), ujung kapsul (-0,80,0,53), tengah (-0,61,0,21),
+        // dasar (-0,50,0,02), Bumi menutupi ~43% frame — Bumi dominan di
+        // frame bawah/tengah, roket utuh
+        // di tepi kiri, letterbox terbaca di atas Bumi/langit.
+        const sudutDrift = 0.85 + Math.sin(waktu * 0.05) * 0.08;
         const samping = new THREE.Vector3(
           Math.sin(yaw + sudutDrift), 0, Math.cos(yaw + sudutDrift));
-        tujuanPos = dasar.clone().addScaledVector(atas, 24)
-          .addScaledVector(samping, 34).addScaledVector(depan, -14);
-        tujuanLihat = dasar.clone().addScaledVector(atas, 1)
-          .addScaledVector(samping, -10).addScaledVector(depan, 9);
-        tujuanFov = 46;
+        tujuanPos = dasar.clone().addScaledVector(atas, 38)
+          .addScaledVector(samping, 22).addScaledVector(depan, -24);
+        tujuanLihat = dasar.clone().addScaledVector(atas, -90)
+          .addScaledVector(samping, -30);
+        tujuanFov = 50;
       }
     }
 
@@ -1666,9 +1687,12 @@
     // ketertinggalan terhadap roket yang bergerak.
     const f = 1 - Math.exp(-langkah * 7);
     _povPos.lerp(tujuanPos, f);
-    _povLihat.lerp(tujuanLihat, f);
+    // Aim menunduk lebih lambat dari gerak kamera: bila sama cepat, ujung
+    // kapsul sempat terpotong tepi atas selama transisi masuk sinematik
+    // (terukur NDC y=1,06); dengan laju ini puncak tetap di dalam frame.
+    _povLihat.lerp(tujuanLihat, 1 - Math.exp(-langkah * 2.0));
     _povFov += (tujuanFov - _povFov) * f;
-    const targetGeser = sinematik ? 0.35 : 0;
+    const targetGeser = sinematik ? 0.05 : 0;
     _povGeserSinematik += (targetGeser - _povGeserSinematik) * f;
     kamera.position.copy(_povPos);
     kamera.lookAt(_povLihat);
@@ -4219,7 +4243,7 @@
             if (statusKameraRoket) statusKameraRoket.textContent = NAMA_KAMERA_ROKET[modeKameraRoket];
           }
           petunjukMobil.hidden = false;
-          if (hMobil.transisi === 'masuk') petunjukMobil.textContent = adalahRoket ? 'Naik gantry ke kapsul roket... tekan [SPACE] untuk meluncur.' : (adalahHeli ? 'Naik ke helikopter... tekan [W] untuk menyalakan rotor dan lepas landas.' : (adalahRoda2 ? `Menaiki ${labelKendaraan}...` : 'Membuka pintu & masuk ke mobil...'));
+          if (hMobil.transisi === 'masuk') petunjukMobil.textContent = adalahRoket ? 'Naik gantry ke kapsul roket... tahan [SPACE] untuk meluncur.' : (adalahHeli ? 'Naik ke helikopter... tekan [W] untuk menyalakan rotor dan lepas landas.' : (adalahRoda2 ? `Menaiki ${labelKendaraan}...` : 'Membuka pintu & masuk ke mobil...'));
           else if (hMobil.transisi === 'keluar') petunjukMobil.textContent = adalahRoket ? 'Turun dari roket...' : (adalahHeli ? 'Turun dari helikopter...' : (adalahRoda2 ? `Turun dari ${labelKendaraan}...` : 'Membuka pintu & keluar dari mobil...'));
           else {
             const infoAir = hMobil.mengapung ? 'Di Air (Mengapung) • ' : (hMobil.diAir ? 'Air Dangkal • ' : '');
@@ -4230,7 +4254,7 @@
               : (hMobil.turbo ? 'TURBO! • ' : '');
             const labelSpace = adalahRoda2 ? 'SPACE Standing/Turbo' : 'SPACE Turbo';
             petunjukMobil.textContent = adalahRoket
-              ? `ROKET ${Math.round(hMobil.ketinggian || 0)} m • ${hMobil.pesan || ''} • [SPACE] tahan thrust (lepas = mesin mati) • [W/S] throttle manual • [A/D]+[Panah] miring • [SHIFT] parasut • [C] kamera: ${NAMA_KAMERA_ROKET[modeKameraRoket]} • [R] reset • [E] keluar di darat`
+              ? `ROKET ${Math.round(hMobil.ketinggian || 0)} m • ${hMobil.pesan || ''} • [SPACE] tahan untuk luncur & thrust (lepas = mesin mati) • [W/S] throttle manual • [A/D]+[Panah] miring • [C] kamera: ${NAMA_KAMERA_ROKET[modeKameraRoket]} • [SHIFT] parasut • [R] reset • [E] keluar di darat`
               : adalahHeli
               ? `HELI ${kmh} km/j • [W] rotor & lepas landas/maju • [S] turun/mundur • [A/D] arah • [SPACE] naik • [SHIFT] turun • [E] keluar di darat`
               : `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
