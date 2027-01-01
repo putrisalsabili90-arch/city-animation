@@ -93,21 +93,24 @@
     backdrop-filter: blur(6px); white-space: nowrap; pointer-events: none;
   }
   #petunjukMobil[hidden] { display: none; }
-  #hudHelikopter, #hudRoket, #hudPesawat {
+  #hudHelikopter, #hudRoket, #hudPesawat, #hudJetpack {
     position: absolute; top: 12px; right: 12px; z-index: 13; min-width: 170px; max-width: 235px;
     padding: 9px 11px; border: 1px solid rgba(75, 222, 177, 0.72); border-radius: 12px;
     color: #effff8; background: rgba(8, 24, 28, 0.88); box-shadow: 0 6px 20px rgba(0,0,0,.28);
     font: 700 11px/1.45 system-ui, sans-serif; pointer-events: none; backdrop-filter: blur(7px);
   }
-  #hudHelikopter[hidden], #hudRoket[hidden], #hudPesawat[hidden] { display: none; }
-  #hudHelikopter .judulHudHeli, #hudRoket .judulHudRoket, #hudPesawat .judulHudPesawat { color: #7df3c2; letter-spacing: .08em; font-size: 10px; }
+  #hudHelikopter[hidden], #hudRoket[hidden], #hudPesawat[hidden], #hudJetpack[hidden] { display: none; }
+  #hudHelikopter .judulHudHeli, #hudRoket .judulHudRoket, #hudPesawat .judulHudPesawat, #hudJetpack .judulHudJetpack { color: #7df3c2; letter-spacing: .08em; font-size: 10px; }
+  #hudJetpack { border-color: rgba(250,204,21,.78); }
+  #hudJetpack .judulHudJetpack { color: #fde68a; }
+  #hudJetpack .peringatanJetpack { color: #fca5a5; }
   #hudRoket .judulHudRoket { color: #ffb37d; }
   #hudRoket { border-color: rgba(255,160,90,.75); }
   #hudPesawat { border-color: rgba(125,211,252,.75); }
   #hudPesawat .judulHudPesawat { color: #7dd3fc; }
   #hudPesawat .peringatanStall { color: #fca5a5; }
   /* display:flex di .isiHud* menimpa atribut hidden bawaan browser: baris HUD tersembunyi (mis. STALL) harus benar-benar hilang. */
-  #hudHelikopter .isiHudHeli[hidden], #hudRoket .isiHudRoket[hidden], #hudPesawat .isiHudPesawat[hidden] { display: none; }
+  #hudHelikopter .isiHudHeli[hidden], #hudRoket .isiHudRoket[hidden], #hudPesawat .isiHudPesawat[hidden], #hudJetpack .isiHudJetpack[hidden] { display: none; }
   .letterboxRoket { position: absolute; left: 0; right: 0; width: 100%; height: 7%;
     min-height: 24px; background: #000; z-index: 12; display: none;
     pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .45s ease; }
@@ -116,7 +119,7 @@
   #letterboxAtas { top: 0; bottom: auto; box-shadow: inset 0 -1px 0 rgba(255,255,255,.10); }
   #letterboxBawah { bottom: 0; top: auto; box-shadow: inset 0 1px 0 rgba(255,255,255,.10); }
   .letterboxRoket.aktif { display: block; opacity: 1; visibility: visible; }
-  #hudHelikopter .isiHudHeli, #hudRoket .isiHudRoket, #hudPesawat .isiHudPesawat { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  #hudHelikopter .isiHudHeli, #hudRoket .isiHudRoket, #hudPesawat .isiHudPesawat, #hudJetpack .isiHudJetpack { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
   #lapisanStatus3D {
     position: absolute; inset: 0; z-index: 10; pointer-events: none; overflow: hidden;
   }
@@ -530,6 +533,15 @@
           <div class="isiHudPesawat"><span>FLAPS [F]</span><span id="statusFlapsPesawat">0</span></div>
           <div class="isiHudPesawat peringatanStall" id="statusStallPesawat" hidden><span>STALL!</span><span>hidung turun</span></div>
         </div>
+        <div id="hudJetpack" hidden aria-live="polite">
+          <div class="judulHudJetpack" id="judulHudJetpack">MODE JETPACK ATC</div>
+          <div class="isiHudJetpack"><span id="statusFaseJetpack">SIAP</span><span id="statusAltJetpack">0 m</span></div>
+          <div class="isiHudJetpack"><span>KECEPATAN</span><span id="statusKecJetpack">0 m/s</span></div>
+          <div class="isiHudJetpack"><span>VERTIKAL</span><span id="statusVertikalJetpack">0 m/s</span></div>
+          <div class="isiHudJetpack"><span>BAHAN BAKAR</span><span id="statusBbmJetpack">100%</span></div>
+          <div class="isiHudJetpack"><span>THROTTLE</span><span id="statusThrottleJetpack">0%</span></div>
+          <div class="isiHudJetpack peringatanJetpack" id="statusPeringatanJetpack" hidden><span>BAHAN BAKAR RENDAH!</span><span>[E] parasut</span></div>
+        </div>
         <div class="letterboxRoket" id="letterboxAtas"></div>
         <div class="letterboxRoket" id="letterboxBawah"></div>
         <div id="petunjukMobil" hidden></div>
@@ -567,6 +579,9 @@
             <div class="barisKeyBind"><span>Masuk Mobil / Naik Motor / Mulai Cukur</span><kbd>E</kbd></div>
             <div class="barisKeyBind"><span>Lampu Depan Kendaraan</span><kbd>L</kbd></div>
             <div class="barisKeyBind"><span>Senter On/Off (setelah Equip di Inventory)</span><kbd>F</kbd></div>
+            <div class="barisKeyBind"><span>Jetpack ATC: Pakai / Lepas (di udara = terjun parasut)</span><kbd>E</kbd></div>
+            <div class="barisKeyBind"><span>Jetpack: Naik / Turun / Arah</span><kbd>Space / Shift / WASD</kbd></div>
+            <div class="barisKeyBind"><span>Jetpack: Boost / Rem Udara</span><kbd>R / X</kbd></div>
             <div class="barisKeyBind"><span>Inventory</span><kbd>I</kbd></div>
             <div class="barisKeyBind"><span>Turbo / Standing Motor (Wheelie)</span><kbd>Space (Berkendara)</kbd></div>
             <div class="barisKeyBind"><span>Menu Keyboard / Keluar Fullscreen</span><kbd>? / Esc</kbd></div>
@@ -738,6 +753,7 @@
 <script src="animasi/duduk.js"></script>
 <script src="animasi/jatuh.js"></script>
 <script src="animasi/parasut.js?v=20270101a"></script>
+<script src="animasi/jetpack.js?v=20270101a"></script>
 <script src="animasi/cukur.js"></script>
 <script src="animasi/aksi.js"></script>
 <script src="animasi/perawatan.js"></script>
@@ -1254,7 +1270,8 @@
 <script src="sistem/kontrol_pesawat.js?v=20270101d"></script>
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
-<script src="sistem/controller.js?v=20270101ao"></script>
+<script src="sistem/jetpack.js?v=20270101a"></script>
+<script src="sistem/controller.js?v=20270101ap"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
@@ -1286,6 +1303,15 @@
   const statusGearPesawat = document.getElementById('statusGearPesawat');
   const statusFlapsPesawat = document.getElementById('statusFlapsPesawat');
   const statusStallPesawat = document.getElementById('statusStallPesawat');
+  const hudJetpack = document.getElementById('hudJetpack');
+  const judulHudJetpack = document.getElementById('judulHudJetpack');
+  const statusFaseJetpack = document.getElementById('statusFaseJetpack');
+  const statusAltJetpack = document.getElementById('statusAltJetpack');
+  const statusKecJetpack = document.getElementById('statusKecJetpack');
+  const statusVertikalJetpack = document.getElementById('statusVertikalJetpack');
+  const statusBbmJetpack = document.getElementById('statusBbmJetpack');
+  const statusThrottleJetpack = document.getElementById('statusThrottleJetpack');
+  const statusPeringatanJetpack = document.getElementById('statusPeringatanJetpack');
   const menuGayaRambut = document.getElementById('menuGayaRambut');
   const tombolTutupRambutFloat = document.getElementById('tombolTutupRambutFloat');
   const tombolBukaRambutFloat = document.getElementById('tombolBukaRambutFloat');
@@ -1337,7 +1363,7 @@
       // F juga flaps pesawat: senter hanya saat jalan kaki (Peta besar
       // maupun Etalase), bukan saat mengemudi kendaraan apa pun. F hanya
       // on/off bila senter sudah di-Equip dari panel inventory [I].
-      const jalanKaki = !(controller && controller.state && (controller.state.sedangMengemudi || controller.state.transisiMobil));
+      const jalanKaki = !(controller && controller.state && (controller.state.sedangMengemudi || controller.state.transisiMobil || controller.state.jetpack || controller.state.parasut));
       if (jalanKaki) sistemInventory.toggleItem('senter');
     }
   });
@@ -2001,6 +2027,14 @@
         && (kdAktif.jenis === 'roket' || kdAktif.jenis === 'pesawat' || kdAktif.jenis === 'helikopter')) {
         altTerbang = Math.max(0, mAktif.position.y);
         if (kdAktif.jenis === 'roket') altRoket = altTerbang;
+      }
+      // Jetpack bisa menembus luar angkasa, dan terjun parasut sesudahnya
+      // harus mempertahankan langit hitam + Bumi utuh selama masih tinggi.
+      if (diPeta && orang && orang.position
+        && controller && (controller.state.jetpack || controller.state.parasut)) {
+        const altPemain = Math.max(0, orang.position.y);
+        altTerbang = Math.max(altTerbang, altPemain);
+        altRoket = Math.max(altRoket, altPemain);
       }
     } catch (e) { altRoket = 0; altTerbang = 0; }
     // Kamera peta yang sangat tinggi (overview) juga melihat horizon bulat.
@@ -2775,6 +2809,10 @@
 
   function keLokasi(nama) {
     pengarahPerjalanan.hentikan();
+    if (controller && controller.state.jetpack && orang) {
+      controller.lepaskanJetpack(orang, { pijakanDasar: tinggiTanahNyataPeta, aktor: AKTOR_BANGUNAN },
+        { parkirInstan: true });
+    }
     if (controller && (controller.state.sedangMengemudi || controller.state.transisiMobil) && orang) {
       controller.keluarMobil(orang, { pijakanDasar: tinggiTanahNyataPeta, aktor: AKTOR_BANGUNAN, instan: true });
     }
@@ -2834,6 +2872,23 @@
       setModeKamera('orbit', {
         diPeta: true, jarak: 54, tinggi: 0.24,
         sudut: Math.atan2(x - px, z - pz), instan: true
+      });
+      pilihGerak('diam');
+      perbaruiUiKolisi();
+      return;
+    }
+    if (nama === 'jetpack') {
+      // Spawn di depan Menara ATC menghadap dudukan jetpack (259,2,-213,6).
+      namaAdegan = 'Jetpack Menara ATC';
+      const jx = 259.2, jz = -213.6, x = 261.4, z = -211.4;
+      let y = pijakan(x, z);
+      if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
+      if (y === null || y === undefined || !Number.isFinite(y)) y = 0.14;
+      orang.position.set(x, y, z);
+      orang.rotation.y = Math.atan2(jx - x, jz - z); // menghadap jetpack
+      setModeKamera('orbit', {
+        diPeta: true, jarak: 8.5, tinggi: 0.30,
+        sudut: Math.atan2(x - jx, z - jz), instan: true
       });
       pilihGerak('diam');
       perbaruiUiKolisi();
@@ -3010,7 +3065,16 @@
       pilihLokasi.add(new Option('Roket (Landasan Luncur)', 'roket'));
       pilihLokasi.add(new Option('Pesawat (Bandara)', 'pesawat'));
       pilihLokasi.add(new Option('Capung (Danau)', 'capung'));
+      pilihLokasi.add(new Option('Jetpack (Menara ATC)', 'jetpack'));
       pilihLokasi.onchange = () => keLokasi(pilihLokasi.value);
+      // Ransel jetpack terparkir di dudukan depan Menara ATC.
+      if (typeof buatModelJetpack === 'function' && controller
+          && typeof controller.daftarkanJetpackParkir === 'function'
+          && !controller.state.jetpackParkir) {
+        const modelJetpackAtc = buatModelJetpack(THREE);
+        peta.grup.add(modelJetpackAtc);
+        controller.daftarkanJetpackParkir(modelJetpackAtc);
+      }
     }
     gantiOrangPeta();
     orang.position.set(0, pijakan(0, -5), -5);
@@ -3883,6 +3947,21 @@
     },
     padaTriggerInteraksi() {
       if (!diPeta || !orang || controller.state.transisiMobil || controller.state.jatuhMotor || controller.state.parasut) return;
+      if (controller.state.jetpack) {
+        const sedangTerbangJetpack = !controller.state.jetpack.diTanah;
+        if (controller.lepaskanJetpack(orang, { pijakanDasar: tinggiTanahNyataPeta, aktor: AKTOR_BANGUNAN })) {
+          petunjukMobil.hidden = false;
+          petunjukMobil.textContent = sedangTerbangJetpack
+            ? 'JETPACK DILEPAS! • JATUH BEBAS • Tekan [SPACE] untuk membuka parasut • WASD kendali udara'
+            : 'Jetpack dilepas dan diparkir • Tekan [E] untuk memakai lagi';
+          if (sedangTerbangJetpack) {
+            setModeKamera('orbit', { diPeta: true, jarak: 11, tinggi: 0.30 });
+          }
+          perbaruiStatusPreview();
+          perbaruiUiKolisi();
+        }
+        return;
+      }
       if (controller.state.sedangMengemudi) {
         const kendaraanAktif = controller.state.mobilAktif;
         const kdAktif = kendaraanAktif && kendaraanAktif.userData && kendaraanAktif.userData.kendaraan;
@@ -3934,6 +4013,18 @@
             mulaiCukurRambut(orang, { model: modelRambutDipilih || 'botak' });
             perbaruiMenuRambutFloat(null);
           }
+          return;
+        }
+        const jetpackDekatE = typeof controller.jetpackTerdekat === 'function'
+          ? controller.jetpackTerdekat(orang.position) : null;
+        if (jetpackDekatE && controller.pakaiJetpack(orang, { pijakanDasar: tinggiTanahNyataPeta, aktor: AKTOR_BANGUNAN })) {
+          if (pengarahPerjalanan.sedangBerjalan()) pengarahPerjalanan.hentikan();
+          if (controller.state.sedangDuduk) controller.aturDuduk(false, { karakter: orang, instan: true });
+          setModeKamera('orbit', { diPeta: true, jarak: 9.5, tinggi: 0.30 });
+          petunjukMobil.hidden = false;
+          petunjukMobil.textContent = 'JETPACK TERPASANG • Tahan [SPACE] naik • [SHIFT] turun • WASD arah • [R] boost • [X] rem • [E] lepas';
+          perbaruiStatusPreview();
+          perbaruiUiKolisi();
           return;
         }
         const liftDekat = typeof cariLiftTerdekat === 'function' ? cariLiftTerdekat(orang.position) : null;
@@ -4468,7 +4559,7 @@
   // Akses cepat: ?spawn=helikopter langsung masuk Peta besar di helipad.
   try {
     const _spawnAwal = new URLSearchParams(window.location.search).get('spawn');
-    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket' || _spawnAwal === 'capung' || _spawnAwal === 'pesawat') {
+    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket' || _spawnAwal === 'capung' || _spawnAwal === 'pesawat' || _spawnAwal === 'jetpack') {
       if (!diPeta) tombolPeta.click();
       pilihLokasi.value = _spawnAwal;
       keLokasi(_spawnAwal);
@@ -4487,12 +4578,14 @@
     if (hudHelikopter) hudHelikopter.hidden = true;
     if (hudRoket) hudRoket.hidden = true;
     if (hudPesawat) hudPesawat.hidden = true;
+    if (hudJetpack) hudJetpack.hidden = true;
     perbaruiStateFaceRig(stateFaceRig, dt);
     perbaruiStateFaceRig(stateFaceRigNpc, dt);
     if (diPeta) {
       if (hudHelikopter) hudHelikopter.hidden = true;
     if (hudRoket) hudRoket.hidden = true;
     if (hudPesawat) hudPesawat.hidden = true;
+    if (hudJetpack) hudJetpack.hidden = true;
       const daftarK = typeof DAFTAR_KENDARAAN !== 'undefined' ? DAFTAR_KENDARAAN : [];
       let statusDiAir = false;
       let skalaRiakAir = 1.0;
@@ -4545,7 +4638,47 @@
         perbaruiAIAutoFix(dt, { pijakanDasar: tinggiTanahNyataPeta, waktu });
       }
 
-      if (controller.state.parasut) {
+      if (typeof controller.perbaruiJetpackLingkungan === 'function') {
+        const hJetpackLingkungan = controller.perbaruiJetpackLingkungan(dt, {
+          pijakanDasar: tinggiTanahNyataPeta,
+          aktor: AKTOR_BANGUNAN,
+          waktu
+        });
+        if (hJetpackLingkungan && hJetpackLingkungan.benturan) {
+          infoEfekKendaraan.benturan = hJetpackLingkungan.benturan;
+        }
+      }
+      if (controller.state.jetpack) {
+        const hJetpack = controller.perbaruiJetpack(dt, orang, {
+          pijakanDasar: tinggiTanahNyataPeta,
+          aktor: AKTOR_BANGUNAN,
+          sudutKamera: pengontrolKamera.state.sudut,
+          waktu
+        });
+        animasikan(orang, hJetpack.gerak || 'jetpack_terbang',
+          hJetpack.progresAnimasi !== undefined ? hJetpack.progresAnimasi : waktu, dt);
+        gerakKamera = hJetpack.gerakKamera || 'lari';
+        if (hJetpack.ekspresiDisarankan) ekspresiAktifKonteks = hJetpack.ekspresiDisarankan;
+        if (hJetpack.guncangan > 0.05) pengontrolKamera.guncang(hJetpack.guncangan, 0.34);
+        if (hJetpack.benturan) infoEfekKendaraan.benturan = hJetpack.benturan;
+        if (hudJetpack) {
+          hudJetpack.hidden = false;
+          judulHudJetpack.textContent = hJetpack.diLuarAngkasa
+            ? 'MODE JETPACK • LUAR ANGKASA' : 'MODE JETPACK ATC';
+          statusFaseJetpack.textContent = ({ darat: 'SIAP', terbang: 'TERBANG', mendarat: 'MENDARAT', terkapar: 'TERKAPAR', bangkit: 'BANGKIT' })[hJetpack.faseJetpack] || 'JETPACK';
+          statusAltJetpack.textContent = `${Math.round(Math.max(0, hJetpack.ketinggian || 0))} m`;
+          statusKecJetpack.textContent = `${Math.round(hJetpack.kecepatan || 0)} m/s`;
+          statusVertikalJetpack.textContent = `${(hJetpack.kecepatanVertikal || 0) >= 0 ? '+' : ''}${Math.round(hJetpack.kecepatanVertikal || 0)} m/s`;
+          statusBbmJetpack.textContent = `${Math.round(Math.max(0, hJetpack.bahanBakar ?? 100))}%`;
+          statusThrottleJetpack.textContent = `${Math.round(hJetpack.throttle || 0)}%`;
+          if (statusPeringatanJetpack) statusPeringatanJetpack.hidden = (hJetpack.bahanBakar ?? 100) > 22;
+        }
+        petunjukMobil.hidden = false;
+        petunjukMobil.textContent = hJetpack.diTanah
+          ? `JETPACK ${Math.round(hJetpack.bahanBakar || 0)}% • ${hJetpack.pesan || ''} • [SPACE] naik • WASD arah • [E] lepas & parkir`
+          : `JETPACK ${Math.round(hJetpack.ketinggian || 0)} m • ${hJetpack.pesan || ''} • [SPACE] naik • [SHIFT] turun • WASD arah • [R] boost • [X] rem • [E] lepas & terjun parasut`;
+        tombolPintuMobil.hidden = true;
+      } else if (controller.state.parasut) {
         const hParasut = controller.perbaruiParasut(dt, orang, {
           pijakanDasar: tinggiTanahNyataPeta,
           aktor: AKTOR_BANGUNAN,
@@ -4833,6 +4966,8 @@
         const targetSerangDekat = typeof cariTargetSerangTerdekat === 'function' ? cariTargetSerangTerdekat(orang.position) : null;
         const liftDekatUi = typeof cariLiftTerdekat === 'function' ? cariLiftTerdekat(orang.position) : null;
         const mDekat = controller.cariMobilTerdekat(orang.position, daftarK);
+        const jetpackDekatUi = typeof controller.jetpackTerdekat === 'function'
+          ? controller.jetpackTerdekat(orang.position) : null;
         const dudukDekat = typeof cariTempatDudukTerdekat === 'function'
           ? cariTempatDudukTerdekat(orang.position, { karakter: orang, aktor: AKTOR_BANGUNAN })
           : null;
@@ -4873,6 +5008,10 @@
               ? 'Duduk di Pos Ronda • Tekan [Z] / WASD untuk berdiri'
               : 'Duduk Santai (Kaki Terlentang) • Tekan [Z] / WASD untuk berdiri';
           }
+          tombolPintuMobil.hidden = true;
+        } else if (jetpackDekatUi) {
+          petunjukMobil.hidden = false;
+          petunjukMobil.textContent = `Tekan [E] memakai ransel jetpack ATC • Bahan bakar ${Math.round(jetpackDekatUi.bahanBakar)}% • [SPACE] naik sampai luar angkasa`;
           tombolPintuMobil.hidden = true;
         } else if (mDekat) {
           const kdDekat = mDekat.userData && mDekat.userData.kendaraan;

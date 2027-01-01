@@ -86,6 +86,8 @@ function buatControllerKarakter(opsi = {}) {
     wheelie: { sudut: 0, vSudut: 0, aktif: false, target: 0, menyentuhTanah: false, impulsTurun: 0 },
     jatuhMotor: null,
     parasut: null,
+    jetpack: null,
+    jetpackParkir: null,
     heliTanpaPilot: null,
     ekspresiOtomatis: { mimik: null, sisa: 0 },
     analog: { maju: 0, samping: 0, aktif: false }
@@ -144,8 +146,9 @@ function buatControllerKarakter(opsi = {}) {
       if (typeof opsi.padaTriggerInteraksi === 'function') opsi.padaTriggerInteraksi();
     }
 
+    if (kode === 'KeyX' || k === 'x') tombol.add('x');
     if ((kode === 'KeyX' || k === 'x') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut && !state.jetpack) {
         const sedangCukur = typeof apakahSedangCukur === 'function' && apakahSedangCukur();
         if (!sedangCukur) {
           if (state.sedangDuduk) {
@@ -161,7 +164,7 @@ function buatControllerKarakter(opsi = {}) {
     }
 
     if ((kode === 'KeyZ' || k === 'z') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut && !state.jetpack) {
         if (typeof opsi.padaTriggerDuduk === 'function') {
           opsi.padaTriggerDuduk();
         } else {
@@ -175,21 +178,21 @@ function buatControllerKarakter(opsi = {}) {
     }
 
     if ((kode === 'KeyJ' || k === 'j') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut && !state.jetpack) {
         aturJongkok(!state.sedangJongkok);
         if (typeof opsi.padaUbahJongkok === 'function') opsi.padaUbahJongkok(state.sedangJongkok);
       }
     }
 
     if ((kode === 'KeyT' || k === 't') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut && !state.jetpack) {
         aturTiarap(!state.sedangTiarap);
         if (typeof opsi.padaUbahTiarap === 'function') opsi.padaUbahTiarap(state.sedangTiarap);
       }
     }
 
     if ((kode === 'KeyQ' || k === 'q') && !e.repeat) {
-      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut) {
+      if (!state.sedangMengemudi && !state.transisiMobil && !state.berenang && !state.jatuhMotor && !state.parasut && !state.jetpack) {
         state.waktuTekanQ = Date.now();
         state.jalanToggle = !state.jalanToggle;
         if (state.jalanToggle) {
@@ -209,7 +212,8 @@ function buatControllerKarakter(opsi = {}) {
       tombol.add('r');
       state.waktuTekanR = Date.now();
       // Di roket R adalah reset ke landasan, bukan toggle lari.
-      if (sedangPilotRoket || sedangPilotPesawat) {
+      // Di jetpack R adalah boost, bukan toggle lari.
+      if (sedangPilotRoket || sedangPilotPesawat || state.jetpack) {
         // tombol 'r' dibaca perbaruiRoket/perbaruiPesawat; toggle lari tidak berubah
       } else {
       state.lariToggle = !state.lariToggle;
@@ -240,7 +244,7 @@ function buatControllerKarakter(opsi = {}) {
         if (!e.repeat) jumlahTekananRoket.space++;
       }
       if (!e.repeat && state.parasut && state.parasut.fase === 'jatuh_bebas') state.parasut.mintaBuka = true;
-      else if (!e.repeat && !state.sedangMengemudi && !state.transisiMobil && !state.jatuhMotor && !state.parasut) lompat();
+      else if (!e.repeat && !state.sedangMengemudi && !state.transisiMobil && !state.jatuhMotor && !state.parasut && !state.jetpack) lompat();
     }
   }
 
@@ -269,6 +273,7 @@ function buatControllerKarakter(opsi = {}) {
       waktuMulaiSpaceFisik = -Infinity;
     }
 
+    if (kode === 'KeyX' || k === 'x') tombol.delete('x');
     if (kode === 'KeyQ' || k === 'q') {
       tombol.delete('q');
       if (Date.now() - state.waktuTekanQ > A.batasTapLariMs) {
@@ -555,6 +560,7 @@ function buatControllerKarakter(opsi = {}) {
   function perbarui(dt, karakter, konteks = {}) {
     if (!karakter) return { bergerak: false, gerak: 'diam', tinggiLompat: 0, diTanah: true };
     if (state.jatuhMotor) return perbaruiJatuhMotor(dt, karakter, konteks);
+    if (state.jetpack) return perbaruiJetpack(dt, karakter, konteks);
     if (state.parasut) return perbaruiParasut(dt, karakter, konteks);
     if (state.heliTanpaPilot) _perbaruiHeliTanpaPilot(dt, konteks);
     const input = arahInput();
@@ -1929,34 +1935,20 @@ function buatControllerKarakter(opsi = {}) {
     if (karakter.scale && typeof karakter.scale.setScalar === 'function') {
       karakter.scale.setScalar(skAsli);
     }
-    const model = _buatModelParasut();
-    if (model && karakter.parent && typeof karakter.parent.add === 'function') {
-      karakter.parent.add(model);
-    }
-    state.parasut = {
-      fase: 'jatuh_bebas',
-      waktuFase: 0,
+    _mulaiJatuhBebasParasut(karakter, {
       vx: majuX * vMaju + sisiX * 2.4,
       vy: Math.min(0, kd.kecepatanY || 0),
       vz: majuZ * vMaju + sisiZ * 2.4,
       yaw: ry,
-      terbuka: 0,
-      mintaBuka: false,
       heli,
-      heliMendarat: false,
-      model,
       skalaAsli: skAsli,
-      ketinggianAwal: ketinggian,
-      cedera: null
-    };
+      ketinggianAwal: ketinggian
+    });
     state.heliTanpaPilot = { heli, mendarat: false };
     state.sedangMengemudi = false;
     state.transisiMobil = null;
     state.mobilAktif = null;
     state.kelajuanMobil = 0;
-    state.diTanah = false;
-    state.berenang = false;
-    state.ekspresiOtomatis = { mimik: 'panik', sisa: 2.0 };
     if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(heli);
     return true;
   }
@@ -2235,8 +2227,614 @@ function buatControllerKarakter(opsi = {}) {
     state.tinggiLompat = 0;
   }
 
+  // Mulai jatuh bebas berparasut dari sumber apa pun (helikopter/jetpack).
+  function _mulaiJatuhBebasParasut(karakter, opsi = {}) {
+    if (!karakter || !karakter.position || state.parasut) return false;
+    const model = _buatModelParasut();
+    if (model && karakter.parent && typeof karakter.parent.add === 'function') {
+      karakter.parent.add(model);
+    }
+    state.parasut = {
+      fase: 'jatuh_bebas',
+      waktuFase: 0,
+      waktuTotal: 0,
+      vx: opsi.vx || 0,
+      vy: opsi.vy || 0,
+      vz: opsi.vz || 0,
+      yaw: opsi.yaw || 0,
+      terbuka: 0,
+      mintaBuka: false,
+      heli: opsi.heli || null,
+      heliMendarat: false,
+      dariJetpack: !!opsi.dariJetpack,
+      model,
+      skalaAsli: opsi.skalaAsli || state.skalaAsliKarakter || 1,
+      ketinggianAwal: opsi.ketinggianAwal || 0,
+      cedera: null
+    };
+    state.diTanah = false;
+    state.berenang = false;
+    state.diAir = false;
+    state.ekspresiOtomatis = { mimik: 'panik', sisa: 2.0 };
+    _sinkronModelParasut(state.parasut, karakter);
+    return true;
+  }
+
+  // ---- Jetpack ATC: ransel terbang pemain ----
+  // Terparkir di depan Menara ATC; E memakai/melepas. SPACE naik, SHIFT
+  // turun, WASD arah relatif kamera, R boost, X rem udara. Melepas di udara
+  // menyambung ke mekanisme parasut yang sama seperti lompat dari helikopter,
+  // sedangkan jetpacknya jatuh sendiri dan bisa dipakai lagi di titik jatuhnya.
+  const JETPACK_ATC = { x: 259.2, y: 0.14, z: -213.6, yaw: 0.42 };
+  const JETPACK_BATAS_Y = 2600; // sama dengan langit-langit roket: luar angkasa
+
+  function _apiJetpack(model) {
+    return model && model.userData ? model.userData.jetpack : null;
+  }
+
+  function daftarkanJetpackParkir(model, opsi = {}) {
+    if (!model) return null;
+    const api = _apiJetpack(model);
+    state.jetpackParkir = {
+      model,
+      api,
+      x: Number.isFinite(opsi.x) ? opsi.x : JETPACK_ATC.x,
+      y: Number.isFinite(opsi.y) ? opsi.y : JETPACK_ATC.y,
+      z: Number.isFinite(opsi.z) ? opsi.z : JETPACK_ATC.z,
+      yaw: Number.isFinite(opsi.yaw) ? opsi.yaw : JETPACK_ATC.yaw,
+      bahanBakar: Number.isFinite(opsi.bahanBakar) ? opsi.bahanBakar : 100,
+      terparkir: true,
+      jatuh: null
+    };
+    if (api && typeof api.aturMode === 'function') api.aturMode('parkir');
+    return state.jetpackParkir;
+  }
+
+  function jetpackTerdekat(posisi, jarakMaks = 3.6) {
+    const jp = state.jetpackParkir;
+    if (!jp || !jp.terparkir || jp.jatuh || state.jetpack || state.parasut || !posisi) return null;
+    const jarak = Math.hypot(posisi.x - jp.x, posisi.z - jp.z);
+    const bedaY = Math.abs((posisi.y || 0) - jp.y);
+    if (jarak > jarakMaks || bedaY > 2.6) return null;
+    return { ...jp, jarak };
+  }
+
+  function _tanahJetpack(x, z, konteks = {}, ySaatIni = Infinity) {
+    const pDasar = konteks.pijakanDasar || konteks.pijakan;
+    let tanah = typeof pDasar === 'function' ? pDasar(x, z) : 0;
+    if (!Number.isFinite(tanah)) tanah = 0;
+    if (typeof ambilPermukaanPendaratanHelikopter === 'function') {
+      const perm = ambilPermukaanPendaratanHelikopter(x, z);
+      if (perm && ySaatIni >= perm.yPermukaan - 0.4) {
+        tanah = Math.max(tanah, perm.yPermukaan);
+      }
+    }
+    return tanah;
+  }
+
+  function _sinkronModelJetpackDipakai(jp, karakter) {
+    const api = jp && jp.api;
+    if (!api || !karakter || !karakter.position) return;
+    const sk = jp.skalaAsli || 1;
+    const yaw = jp.yaw || 0;
+    const pitch = jp.pitch || 0;
+    const roll = jp.roll || 0;
+    // Offset punggung lokal (0, 0.92, -0.34) diputar roll -> pitch -> yaw.
+    let lx = 0, ly = 0.92 * sk, lz = -0.34 * sk;
+    const cz = Math.cos(roll), sz = Math.sin(roll);
+    let x1 = lx * cz - ly * sz;
+    let y1 = lx * sz + ly * cz;
+    const cx = Math.cos(pitch), sx = Math.sin(pitch);
+    let y2 = y1 * cx - lz * sx;
+    let z2 = y1 * sx + lz * cx;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const x3 = x1 * cy + z2 * sy;
+    const z3 = -x1 * sy + z2 * cy;
+    api.aturTransform(
+      karakter.position.x + x3,
+      karakter.position.y + y2,
+      karakter.position.z + z3,
+      yaw, pitch, roll);
+  }
+
+  function pakaiJetpack(karakter, konteks = {}) {
+    if (!karakter || !karakter.position || state.jetpack || state.parasut
+        || state.sedangMengemudi || state.transisiMobil || state.jatuhMotor) return false;
+    const dekat = jetpackTerdekat(karakter.position, 4.2);
+    if (!dekat) return false;
+    const jpParkir = state.jetpackParkir;
+    jpParkir.terparkir = false;
+    jpParkir.jatuh = null;
+    const tanah = _tanahJetpack(karakter.position.x, karakter.position.z, konteks, karakter.position.y);
+    const skAsli = (karakter.scale && karakter.scale.y) || state.skalaAsliKarakter || 1;
+    state.skalaAsliKarakter = skAsli;
+    state.jetpack = {
+      fase: 'darat',
+      waktuFase: 0,
+      waktuTotal: 0,
+      vx: 0, vy: 0, vz: 0,
+      yaw: (karakter.rotation && karakter.rotation.y) || jpParkir.yaw || 0,
+      pitch: 0, roll: 0,
+      throttle: 0,
+      bahanBakar: Math.max(0, Math.min(100, jpParkir.bahanBakar)),
+      model: jpParkir.model,
+      api: jpParkir.api,
+      skalaAsli: skAsli,
+      diTanah: karakter.position.y <= tanah + 0.35,
+      tanahY: tanah,
+      ketinggian: Math.max(0, karakter.position.y - tanah),
+      pesan: 'Jetpack terpasang'
+    };
+    if (state.jetpack.api && typeof state.jetpack.api.aturMode === 'function') {
+      state.jetpack.api.aturMode('dipakai');
+    }
+    state.sedangDuduk = false;
+    state.sedangJongkok = false;
+    state.sedangTiarap = false;
+    state.jalanToggle = false;
+    state.lariToggle = false;
+    state.berenang = false;
+    state.diAir = false;
+    _sinkronModelJetpackDipakai(state.jetpack, karakter);
+    if (state.jetpack.api) {
+      state.jetpack.api.perbarui(0, { throttle: 0, bahanBakar: state.jetpack.bahanBakar });
+    }
+    return true;
+  }
+
+  function _parkirJetpackDi(karakter, konteks, x, z, yaw) {
+    const jp = state.jetpack;
+    const parkir = state.jetpackParkir;
+    if (!jp || !parkir) return false;
+    const tanah = _tanahJetpack(x, z, konteks, karakter ? karakter.position.y : Infinity);
+    parkir.x = x; parkir.y = tanah; parkir.z = z; parkir.yaw = yaw || 0;
+    parkir.bahanBakar = jp.bahanBakar;
+    parkir.terparkir = true;
+    parkir.jatuh = null;
+    const diDudukan = Math.hypot(x - JETPACK_ATC.x, z - JETPACK_ATC.z) < 1.2;
+    if (jp.api) {
+      if (diDudukan) {
+        jp.api.aturMode('parkir');
+      } else {
+        jp.api.aturMode('tergeletak');
+        // Tergeletak miring di tanah, tetap bisa diambil lagi dengan E.
+        jp.api.aturTransform(x, tanah + 0.34, z, yaw || 0, 0.25, 1.25);
+      }
+      jp.api.perbarui(0, { throttle: 0, bahanBakar: parkir.bahanBakar });
+    }
+    state.jetpack = null;
+    if (karakter && karakter.rotation) {
+      karakter.rotation.x = 0;
+      karakter.rotation.z = 0;
+    }
+    state.diTanah = true;
+    state.kecepatanY = 0;
+    state.tinggiLompat = 0;
+    return true;
+  }
+
+  function lepaskanJetpack(karakter, konteks = {}, opsi = {}) {
+    const jp = state.jetpack;
+    if (!jp || !karakter || !karakter.position) return false;
+    const tanah = _tanahJetpack(karakter.position.x, karakter.position.z, konteks, karakter.position.y);
+    const ketinggian = karakter.position.y - tanah;
+    if (opsi.parkirInstan || jp.diTanah || ketinggian <= 0.35) {
+      // Di darat: letakkan jetpack di samping pemain (atau kembali ke
+      // dudukan ATC bila pemain sedang berada tepat di depannya).
+      const dekatDudukan = Math.hypot(karakter.position.x - JETPACK_ATC.x,
+        karakter.position.z - JETPACK_ATC.z) < 3.4;
+      if (dekatDudukan && !opsi.parkirDiTempat) {
+        return _parkirJetpackDi(karakter, konteks, JETPACK_ATC.x, JETPACK_ATC.z, JETPACK_ATC.yaw);
+      }
+      const sisiX = Math.cos(jp.yaw), sisiZ = -Math.sin(jp.yaw);
+      return _parkirJetpackDi(karakter, konteks,
+        karakter.position.x + sisiX * 0.95,
+        karakter.position.z + sisiZ * 0.95,
+        jp.yaw);
+    }
+    // Di udara: jetpack terlepas dan jatuh sendiri; pemain terjun bebas
+    // dengan mekanisme parasut yang sudah ada (SPACE membuka kanopi).
+    const parkir = state.jetpackParkir;
+    if (parkir) {
+      parkir.terparkir = false;
+      parkir.bahanBakar = jp.bahanBakar;
+      parkir.jatuh = {
+        x: karakter.position.x - Math.sin(jp.yaw) * 0.4,
+        y: karakter.position.y + 0.85,
+        z: karakter.position.z - Math.cos(jp.yaw) * 0.4,
+        vx: jp.vx * 0.92, vy: jp.vy * 0.9, vz: jp.vz * 0.92,
+        yaw: jp.yaw, pitch: jp.pitch, roll: jp.roll,
+        putarPitch: 2.6, putarRoll: -3.4,
+        waktu: 0
+      };
+      if (jp.api && typeof jp.api.aturMode === 'function') jp.api.aturMode('jatuh');
+    }
+    const vx = jp.vx, vy = jp.vy, vz = jp.vz, yaw = jp.yaw;
+    state.jetpack = null;
+    if (karakter.rotation) {
+      karakter.rotation.order = 'YXZ';
+      karakter.rotation.set(0, yaw, 0);
+    }
+    return _mulaiJatuhBebasParasut(karakter, {
+      vx, vy, vz, yaw,
+      skalaAsli: jp.skalaAsli,
+      ketinggianAwal: ketinggian,
+      dariJetpack: true
+    });
+  }
+
+  function perbaruiJetpackLingkungan(dt, konteks = {}) {
+    const parkir = state.jetpackParkir;
+    if (!parkir || !parkir.api) return null;
+    const langkah = Math.max(0.001, Math.min(0.05, dt || 0.016));
+    if (parkir.jatuh) {
+      const j = parkir.jatuh;
+      j.waktu += langkah;
+      const rho = Math.exp(-Math.max(0, j.y) / 520);
+      j.vy -= 22 * (1 - 0.45 * Math.min(1, Math.max(0, j.y) / JETPACK_BATAS_Y)) * langkah;
+      j.vy += (-38 - j.vy) * Math.min(1, langkah * 0.22 * rho);
+      const redam = Math.max(0, 1 - langkah * 0.28 * rho);
+      j.vx *= redam; j.vz *= redam;
+      j.x += j.vx * langkah;
+      j.y += j.vy * langkah;
+      j.z += j.vz * langkah;
+      j.pitch += j.putarPitch * langkah;
+      j.roll += j.putarRoll * langkah;
+      const tanah = _tanahJetpack(j.x, j.z, konteks, j.y);
+      let benturan = null;
+      if (j.y <= tanah + 0.34) {
+        const impak = Math.abs(j.vy);
+        j.y = tanah + 0.34;
+        benturan = { x: j.x, y: tanah + 0.10, z: j.z, kekuatan: Math.max(3, impak),
+          jumlahDebu: impak > 14 ? 20 : 9, jumlahPercikan: impak > 18 ? 7 : 0 };
+        parkir.x = j.x; parkir.y = tanah; parkir.z = j.z; parkir.yaw = j.yaw;
+        parkir.terparkir = true;
+        parkir.jatuh = null;
+        parkir.api.aturMode('tergeletak');
+        parkir.api.aturTransform(j.x, tanah + 0.34, j.z, j.yaw, 0.25, 1.25);
+        parkir.api.perbarui(langkah, { throttle: 0, bahanBakar: parkir.bahanBakar,
+          tanahY: tanah, jarakTanah: 0.3 });
+        return { jatuh: false, terparkir: true, benturan, bahanBakar: parkir.bahanBakar };
+      }
+      parkir.api.aturTransform(j.x, j.y, j.z, j.yaw, j.pitch, j.roll);
+      parkir.api.perbarui(langkah, {
+        throttle: j.waktu < 0.45 ? 0.35 * (1 - j.waktu / 0.45) : 0,
+        bahanBakar: parkir.bahanBakar,
+        vx: j.vx, vy: j.vy, vz: j.vz,
+        tanahY: tanah, jarakTanah: j.y - tanah,
+        diLuarAngkasa: j.y >= 600
+      });
+      return { jatuh: true, terparkir: false, benturan, bahanBakar: parkir.bahanBakar,
+        ketinggian: Math.max(0, j.y - tanah) };
+    }
+    if (parkir.terparkir && !state.jetpack) {
+      // Mengisi bahan bakar perlahan saat terparkir/tergeletak.
+      parkir.bahanBakar = Math.min(100, parkir.bahanBakar + langkah * 9);
+      const diDudukan = Math.hypot(parkir.x - JETPACK_ATC.x, parkir.z - JETPACK_ATC.z) < 1.2;
+      if (diDudukan) parkir.api.aturMode('parkir');
+      parkir.api.perbarui(langkah, { throttle: 0, bahanBakar: parkir.bahanBakar });
+      return { jatuh: false, terparkir: true, bahanBakar: parkir.bahanBakar };
+    }
+    return null;
+  }
+
+  function perbaruiJetpack(dt, karakter, konteks = {}) {
+    const jp = state.jetpack;
+    if (!jp || !karakter || !karakter.position) return { mengemudi: false, jetpack: false };
+    const langkahTotal = Math.max(0.001, Math.min(0.05, dt || 0.016));
+    jp.waktuTotal += langkahTotal;
+    jp.waktuFase += langkahTotal;
+    const pDasar = konteks.pijakanDasar || konteks.pijakan || (() => 0);
+    const { maju, samping } = arahInput();
+    const naik = tombol.has('space');
+    const turun = tombol.has('shift');
+    const boost = tombol.has('r');
+    const rem = tombol.has('x');
+    const sudutKamera = konteks.sudutKamera !== undefined ? konteks.sudutKamera : jp.yaw + Math.PI;
+    const fX = -Math.sin(sudutKamera), fZ = -Math.cos(sudutKamera);
+    const rX = Math.cos(sudutKamera), rZ = -Math.sin(sudutKamera);
+    let benturan = null;
+    let guncangan = 0;
+    let pesan = '';
+
+    // Sub-langkah agar kecepatan tinggi tidak menembus dinding/tanah.
+    const lajuAwal = Math.hypot(jp.vx, jp.vy, jp.vz);
+    const jumlahSub = Math.max(1, Math.min(8, Math.ceil(lajuAwal * langkahTotal / 0.55)));
+    const langkah = langkahTotal / jumlahSub;
+
+    for (let sub = 0; sub < jumlahSub; sub++) {
+      const tanahAwal = _tanahJetpack(karakter.position.x, karakter.position.z, konteks, karakter.position.y);
+      const alt = Math.max(0, karakter.position.y - tanahAwal);
+      const rho = Math.exp(-alt / 520); // udara menipis menuju luar angkasa
+      const gravitasi = 22 * (1 - 0.52 * Math.min(1, alt / JETPACK_BATAS_Y));
+      const adaBahan = jp.bahanBakar > 0.01;
+      let konsumsi = 0;
+
+      if (jp.fase === 'terkapar' || jp.fase === 'bangkit' || jp.fase === 'mendarat') {
+        jp.vx = 0; jp.vz = 0; jp.vy = 0;
+        jp.throttle += (0 - jp.throttle) * Math.min(1, langkah * 7);
+        karakter.position.y = tanahAwal;
+        jp.diTanah = true;
+        jp.tanahY = tanahAwal;
+        jp.ketinggian = 0;
+        break;
+      }
+
+      if (jp.diTanah && !(naik && adaBahan)) {
+        // Di darat pemain tetap bisa berjalan memakai jetpack.
+        jp.fase = 'darat';
+        const lajuJalan = boost ? 6.4 : 3.9;
+        let targetVx = 0, targetVz = 0;
+        if (maju || samping) {
+          const mag = Math.hypot(maju, samping) || 1;
+          targetVx = (fX * maju + rX * samping) / mag * lajuJalan;
+          targetVz = (fZ * maju + rZ * samping) / mag * lajuJalan;
+          const targetYaw = Math.atan2(targetVx, targetVz);
+          jp.yaw += selisihSudut(targetYaw, jp.yaw) * Math.min(1, langkah * 9);
+        }
+        const campur = Math.min(1, langkah * 8);
+        jp.vx += (targetVx - jp.vx) * campur;
+        jp.vz += (targetVz - jp.vz) * campur;
+        jp.vy = 0;
+        jp.throttle += ((adaBahan ? 0.045 : 0) - jp.throttle) * Math.min(1, langkah * 6);
+        konsumsi = adaBahan ? 0.012 : 0;
+        pesan = adaBahan
+          ? 'Jetpack siap • tahan [SPACE] untuk lepas landas'
+          : 'Bahan bakar habis • lepas [E] dan tunggu pengisian di dudukan';
+      } else {
+        if (jp.diTanah && naik && adaBahan) {
+          jp.diTanah = false;
+          jp.fase = 'terbang';
+          jp.waktuFase = 0;
+          jp.vy = Math.max(jp.vy, 2.6);
+          guncangan = Math.max(guncangan, 0.16);
+          benturan = benturan || { x: karakter.position.x, y: tanahAwal + 0.08,
+            z: karakter.position.z, kekuatan: 5, jumlahDebu: 16 };
+        }
+        jp.fase = 'terbang';
+        // --- Vertikal: hover otomatis, SPACE naik, SHIFT turun, X rem ---
+        let targetVy;
+        let targetThrottle;
+        if (!adaBahan) {
+          targetVy = -34;
+          targetThrottle = 0;
+          pesan = 'BAHAN BAKAR HABIS! • [E] lepas & terjun parasut';
+        } else if (rem) {
+          targetVy = 0;
+          targetThrottle = 0.52;
+          pesan = 'Rem udara aktif';
+        } else if (naik) {
+          const plafon = alt > JETPACK_BATAS_Y - 90
+            ? Math.max(0, (JETPACK_BATAS_Y - alt) / 90) : 1;
+          targetVy = (boost ? 46 : 19) * plafon + (alt > 900 ? 14 : 0);
+          if (alt >= JETPACK_BATAS_Y) targetVy = 0;
+          targetThrottle = boost ? 1.22 : 0.92;
+          konsumsi += boost ? 1.02 : 0.60;
+          pesan = alt >= 600 ? 'LUAR ANGKASA' : (boost ? 'Boost jetpack!' : 'Jetpack naik');
+        } else if (turun) {
+          targetVy = boost ? -19 : -10.5;
+          targetThrottle = 0.24;
+          konsumsi += 0.16;
+          pesan = 'Jetpack turun';
+        } else {
+          targetVy = 0; // hover stabil
+          targetThrottle = 0.46;
+          konsumsi += 0.30;
+          pesan = alt >= 600 ? 'Melayang di luar angkasa' : 'Hover jetpack';
+        }
+        // Flare pendaratan otomatis: semburan merem laju turun makin dekat
+        // tanah, jadi SHIFT sampai menyentuh tanah tetap mendarat aman.
+        if (adaBahan && targetVy < 0 && alt < 14) {
+          targetVy = Math.max(targetVy, -(2.2 + alt * 0.6));
+        }
+        if (adaBahan) {
+          const respons = rem ? 4.5 : (naik ? 1.55 : (turun ? 2.6 : 4.0));
+          jp.vy += (targetVy - jp.vy) * Math.min(1, langkah * respons);
+        } else {
+          jp.vy -= gravitasi * langkah;
+          jp.vy += (-34 - jp.vy) * Math.min(1, langkah * 0.35 * rho);
+        }
+        jp.throttle += (targetThrottle - jp.throttle) * Math.min(1, langkah * 7);
+
+        // --- Horizontal: WASD relatif kamera, dinamis + drag udara ---
+        const maksHorizontal = rem ? 0 : (boost ? (alt > 600 ? 48 : 34) : 17);
+        let targetVx = 0, targetVz = 0;
+        if ((maju || samping) && !rem && adaBahan) {
+          const mag = Math.hypot(maju, samping) || 1;
+          targetVx = (fX * maju + rX * samping) / mag * maksHorizontal;
+          targetVz = (fZ * maju + rZ * samping) / mag * maksHorizontal;
+          konsumsi += boost ? 0.34 : 0.16;
+          const targetYaw = Math.atan2(targetVx, targetVz);
+          jp.yaw += selisihSudut(targetYaw, jp.yaw) * Math.min(1, langkah * (boost ? 2.6 : 3.6));
+        }
+        const responsH = rem ? 3.4 : (adaBahan ? 1.65 : 0.35 * rho);
+        const campurH = Math.min(1, langkah * responsH);
+        jp.vx += (targetVx - jp.vx) * campurH;
+        jp.vz += (targetVz - jp.vz) * campurH;
+        if (!maju && !samping && !rem) {
+          const redam = Math.max(0, 1 - langkah * (0.55 * rho + 0.08));
+          jp.vx *= redam; jp.vz *= redam;
+        }
+        if (rem) konsumsi += 0.22;
+      }
+
+      jp.bahanBakar = Math.max(0, jp.bahanBakar - konsumsi * langkah);
+      if (state.jetpackParkir) state.jetpackParkir.bahanBakar = jp.bahanBakar;
+
+      // --- Integrasi + kolisi ---
+      const nx = karakter.position.x + jp.vx * langkah;
+      const nz = karakter.position.z + jp.vz * langkah;
+      let rx = nx, rz = nz, lantaiY = tanahAwal, atapY = null, perm = null;
+      if (typeof gerakDenganKolisi3D === 'function' && konteks.kolisi3D !== false) {
+        const res = gerakDenganKolisi3D({
+          x: karakter.position.x, y: karakter.position.y, z: karakter.position.z,
+          nx, nz, skala: jp.skalaAsli, pijakanDasar: pDasar,
+          konteks: { ...konteks, rotY: jp.yaw,
+            sendi: karakter.userData && karakter.userData.sendi, punyaRansel: true }
+        });
+        rx = res.x; rz = res.z; lantaiY = res.lantaiY; atapY = res.atapY; perm = res.permukaan;
+        if (res.terbenturDinding) {
+          const impakDinding = Math.hypot(jp.vx, jp.vz);
+          if (impakDinding > 7) {
+            guncangan = Math.max(guncangan, Math.min(0.65, impakDinding / 42));
+            benturan = benturan || { x: rx, y: karakter.position.y + 0.7, z: rz,
+              kekuatan: impakDinding, jumlahDebu: 8, jumlahPercikan: 5 };
+          }
+          jp.vx *= 0.32; jp.vz *= 0.32;
+        }
+      } else {
+        lantaiY = _tanahJetpack(nx, nz, konteks, karakter.position.y);
+      }
+      // Atap/helipad tower adalah permukaan pendaratan jetpack juga.
+      if (typeof ambilPermukaanPendaratanHelikopter === 'function') {
+        const permPad = ambilPermukaanPendaratanHelikopter(rx, rz);
+        if (permPad && karakter.position.y >= permPad.yPermukaan - 0.4) {
+          lantaiY = Math.max(lantaiY, permPad.yPermukaan);
+        }
+      }
+      jp.tanahY = lantaiY;
+      let yBaru = karakter.position.y + jp.vy * langkah;
+      const tinggiKarakter = 1.55 * jp.skalaAsli;
+      if (atapY !== null && atapY !== undefined && jp.vy > 0 && yBaru + tinggiKarakter > atapY) {
+        yBaru = Math.max(lantaiY, atapY - tinggiKarakter);
+        jp.vy = Math.min(jp.vy, 0);
+        guncangan = Math.max(guncangan, 0.18);
+      }
+      if (yBaru >= JETPACK_BATAS_Y) {
+        yBaru = JETPACK_BATAS_Y;
+        jp.vy = Math.min(jp.vy, 0);
+      }
+      const ambangAir = (typeof ATURAN_PHYSICS !== 'undefined'
+        ? ATURAN_PHYSICS.air.ambangBerenang : 0.68) * jp.skalaAsli;
+      const diAirDalam = perm && perm.diAir && perm.kedalaman >= ambangAir;
+      const lantaiEfektif = diAirDalam ? Math.max(lantaiY, perm.mukaAir - 0.12) : lantaiY;
+
+      if (!jp.diTanah && yBaru <= lantaiEfektif && jp.vy <= 0.4) {
+        const impak = Math.abs(jp.vy);
+        const lajuHorizontal = Math.hypot(jp.vx, jp.vz);
+        karakter.position.set(rx, lantaiEfektif, rz);
+        benturan = { x: rx, y: lantaiEfektif + 0.08, z: rz,
+          kekuatan: Math.max(4, impak + lajuHorizontal * 0.35),
+          jumlahDebu: diAirDalam ? 4 : (impak > 10 ? 24 : 14),
+          jumlahPercikan: diAirDalam ? 18 : (impak > 14 ? 7 : 0) };
+        jp.vx = 0; jp.vz = 0; jp.vy = 0;
+        jp.diTanah = true;
+        jp.ketinggian = 0;
+        jp.waktuFase = 0;
+        if (impak > 15) {
+          jp.fase = 'terkapar';
+          jp.durasiTerkapar = 3.4;
+          guncangan = Math.max(guncangan, 0.85);
+          state.ekspresiOtomatis = { mimik: 'meringis', sisa: 4 };
+          pesan = 'Mendarat keras! Jetpack menghantam tanah';
+        } else if (impak > 8.5 || lajuHorizontal > 13) {
+          jp.fase = 'mendarat';
+          jp.durasiMendarat = 0.85;
+          guncangan = Math.max(guncangan, 0.42);
+          pesan = diAirDalam ? 'Mendarat di air!' : 'Mendarat keras, lutut menyerap benturan';
+        } else {
+          jp.fase = 'mendarat';
+          jp.durasiMendarat = 0.58;
+          guncangan = Math.max(guncangan, 0.16);
+          pesan = diAirDalam ? 'Mendarat di permukaan air' : 'Mendarat aman';
+          state.ekspresiOtomatis = { mimik: 'senang', sisa: 1.1 };
+        }
+        break;
+      }
+      karakter.position.set(rx, yBaru, rz);
+      jp.ketinggian = Math.max(0, yBaru - lantaiY);
+      if (jp.diTanah) {
+        karakter.position.y = lantaiEfektif;
+        jp.ketinggian = 0;
+      }
+    }
+
+    // Fase pemulihan setelah mendarat/terkapar.
+    if (jp.fase === 'mendarat' && jp.waktuFase >= (jp.durasiMendarat || 0.58)) {
+      jp.fase = 'darat'; jp.waktuFase = 0;
+    } else if (jp.fase === 'terkapar' && jp.waktuFase >= (jp.durasiTerkapar || 3.4)) {
+      jp.fase = 'bangkit'; jp.waktuFase = 0;
+    } else if (jp.fase === 'bangkit' && jp.waktuFase >= 1.15) {
+      jp.fase = 'darat'; jp.waktuFase = 0;
+    }
+    if (jp.fase === 'terkapar') pesan = 'Terkapar setelah mendarat keras...';
+    else if (jp.fase === 'bangkit') pesan = 'Bangkit kembali...';
+    jp.pesan = pesan || jp.pesan;
+
+    // Kemiringan badan dinamis mengikuti kecepatan lokal.
+    const sinYaw = Math.sin(jp.yaw), cosYaw = Math.cos(jp.yaw);
+    const vMajuLokal = jp.vx * sinYaw + jp.vz * cosYaw;
+    const vSampingLokal = jp.vx * cosYaw - jp.vz * sinYaw;
+    const targetPitch = jp.diTanah ? 0
+      : Math.max(-0.18, Math.min(0.62, vMajuLokal * 0.016 + (naik ? -0.05 : 0)));
+    const targetRoll = jp.diTanah ? 0
+      : Math.max(-0.48, Math.min(0.48, -vSampingLokal * 0.018 - samping * 0.10));
+    const campurTilt = Math.min(1, langkahTotal * 5.5);
+    jp.pitch += (targetPitch - jp.pitch) * campurTilt;
+    jp.roll += (targetRoll - jp.roll) * campurTilt;
+    if (karakter.rotation) {
+      karakter.rotation.order = 'YXZ';
+      karakter.rotation.y = jp.yaw;
+      karakter.rotation.x = jp.pitch;
+      karakter.rotation.z = jp.roll;
+    }
+    state.diTanah = jp.diTanah;
+    state.kecepatanY = jp.vy;
+    state.aktifInput = naik || turun || boost || rem || maju !== 0 || samping !== 0;
+
+    _sinkronModelJetpackDipakai(jp, karakter);
+    if (jp.api) {
+      jp.api.perbarui(langkahTotal, {
+        throttle: jp.throttle,
+        boost,
+        bahanBakar: jp.bahanBakar,
+        vx: jp.vx, vy: jp.vy, vz: jp.vz,
+        tanahY: jp.tanahY,
+        jarakTanah: jp.ketinggian,
+        diLuarAngkasa: jp.ketinggian >= 600
+      });
+    }
+
+    const kecepatan = Math.hypot(jp.vx, jp.vy, jp.vz);
+    const gerakAnimasi = jp.fase === 'terkapar' ? 'jatuh_terkapar'
+      : jp.fase === 'bangkit' ? 'bangkit_jatuh'
+      : jp.fase === 'mendarat' ? 'jetpack_mendarat'
+      : jp.diTanah ? (Math.hypot(jp.vx, jp.vz) > 0.5 ? (boost ? 'lari' : 'jalan') : 'diam')
+      : 'jetpack_terbang';
+    return {
+      mengemudi: false,
+      jetpack: true,
+      faseJetpack: jp.fase,
+      gerak: gerakAnimasi,
+      progresAnimasi: gerakAnimasi === 'jetpack_terbang'
+        ? { waktu: jp.waktuTotal, throttle: jp.throttle, maju, samping,
+            kecepatanVertikal: jp.vy, boost, rem }
+        : gerakAnimasi === 'jetpack_mendarat'
+          ? { progres: Math.min(1, jp.waktuFase / (jp.durasiMendarat || 0.58)) }
+          : jp.waktuTotal,
+      ketinggian: jp.ketinggian,
+      kecepatan,
+      kecepatanVertikal: jp.vy,
+      kecepatanHorizontal: Math.hypot(jp.vx, jp.vz),
+      bahanBakar: jp.bahanBakar,
+      throttle: Math.round(Math.min(1.3, jp.throttle) / 1.3 * 100),
+      throttleMentah: jp.throttle,
+      boost,
+      rem,
+      diTanah: jp.diTanah,
+      diLuarAngkasa: jp.ketinggian >= 600,
+      pesan: jp.pesan,
+      benturan,
+      guncangan,
+      ekspresiDisarankan: jp.fase === 'terkapar' ? 'meringis'
+        : (jp.bahanBakar <= 0.01 && !jp.diTanah ? 'panik' : null),
+      gerakKamera: jp.diTanah ? 'jalan' : 'lari'
+    };
+  }
+
   function perbaruiMobil(dt, karakter, konteks = {}) {
     if (state.jatuhMotor) return perbaruiJatuhMotor(dt, karakter, konteks);
+    if (state.jetpack) return perbaruiJetpack(dt, karakter, konteks);
     if (state.parasut) return perbaruiParasut(dt, karakter, konteks);
     if (state.transisiMobil) return perbaruiTransisiMobil(dt, karakter);
     const mobil = state.mobilAktif;
@@ -2569,6 +3167,12 @@ function buatControllerKarakter(opsi = {}) {
     perbaruiJatuhMotor,
     lompatDariHelikopter,
     perbaruiParasut,
+    daftarkanJetpackParkir,
+    jetpackTerdekat,
+    pakaiJetpack,
+    lepaskanJetpack,
+    perbaruiJetpack,
+    perbaruiJetpackLingkungan,
     perbaruiMobil
   };
 }
