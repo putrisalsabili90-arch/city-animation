@@ -6,6 +6,47 @@
 // - Menjaga penuh titik tiang penanda Bandara (270, -244) & koridor Jl. Raya Bandara (x <= 189.5).
 // - Aktor: Pilot (inspeksi pesawat di apron) & 2 Petugas Bandara (check-in terminal & radio apron).
 
+
+// Tekstur beton prosedural (sambungan dilatasi + noda) untuk apron/plaza.
+function teksturBetonBandara(THREE, ulangX, ulangY, dasar = '#8b939c') {
+  if (typeof document === 'undefined' || typeof THREE.CanvasTexture !== 'function') return null;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const c = cv.getContext('2d');
+  c.fillStyle = dasar; c.fillRect(0, 0, 256, 256);
+  let benih = 12345;
+  const acak = () => { benih = (benih * 1103515245 + 12345) % 2147483648; return benih / 2147483648; };
+  for (let i = 0; i < 2600; i++) {
+    const v = 118 + Math.floor(acak() * 46);
+    c.fillStyle = `rgba(${v},${v + 4},${v + 9},0.35)`;
+    c.fillRect(acak() * 256, acak() * 256, 2, 2);
+  }
+  for (let i = 0; i < 14; i++) {
+    c.fillStyle = `rgba(52,58,64,${0.05 + acak() * 0.10})`;
+    c.beginPath(); c.ellipse(acak() * 256, acak() * 256, 14 + acak() * 42, 8 + acak() * 24, acak() * 3, 0, 7); c.fill();
+  }
+  c.strokeStyle = 'rgba(38,44,50,0.85)'; c.lineWidth = 3;
+  c.strokeRect(0, 0, 256, 256);
+  c.strokeStyle = 'rgba(255,255,255,0.10)'; c.lineWidth = 1;
+  c.strokeRect(3, 3, 250, 250);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(ulangX, ulangY);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+function pelatBetonBandara(THREE, g, w, d, x, y, z, dasar) {
+  const tex = teksturBetonBandara(THREE, Math.max(1, Math.round(w / 7)), Math.max(1, Math.round(d / 7)), dasar);
+  const mat = tex
+    ? new THREE.MeshLambertMaterial({ map: tex })
+    : new THREE.MeshLambertMaterial({ color: 0x8b939c });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.10, d), mat);
+  m.position.set(x, y, z);
+  m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+
 tambahBangunan({
   nama: 'Bandara',
   tinggiPapan: 24,
@@ -77,6 +118,25 @@ tambahBangunan({
     tambahKolisi3D(321, 0.08, -220.8, 4.4, 5.2, 4.4, { kategori: 'objek' });
     tambahKolisi3D(316.8, 0.08, -221.3, 5.4, 2.6, 2.4, { kategori: 'objek' });
 
+    // 4d. Kolisi detail baru: kolom kanopi terminal, kolom jet bridge,
+    // tiang lampu apron, pagar apron selatan/timur (celah gerbang di x 298).
+    for (const px of [tx - 6.2, tx + 6.2]) {
+      rintangan.push([px, tz + 9.7, 0.5, 0.5, meta]);
+      tambahKolisi3D(px, 0.08, tz + 9.7, 0.5, 4.0, 0.5, { kategori: 'objek' });
+    }
+    rintangan.push([254.7, -232.9, 0.9, 0.9, meta]); // kolom jet bridge
+    tambahKolisi3D(254.7, 0.08, -232.9, 0.9, 4.6, 0.9, { kategori: 'objek' });
+    for (const [lx, lz] of [[286, -258], [310, -258], [310, -234]]) {
+      rintangan.push([lx, lz, 0.5, 0.5, meta]);
+      tambahKolisi3D(lx, 0.08, lz, 0.5, 9.0, 0.5, { kategori: 'objek' });
+    }
+    rintangan.push([290, -231.6, 12, 0.3, meta]);  // pagar apron selatan barat
+    rintangan.push([306, -231.6, 12, 0.3, meta]);  // pagar apron selatan timur
+    rintangan.push([312.4, -246, 0.3, 28, meta]);  // pagar apron timur
+    tambahKolisi3D(290, 0.08, -231.6, 12, 1.6, 0.3, { kategori: 'objek' });
+    tambahKolisi3D(306, 0.08, -231.6, 12, 1.6, 0.3, { kategori: 'objek' });
+    tambahKolisi3D(312.4, 0.08, -246, 0.3, 1.6, 28, { kategori: 'objek' });
+
     // 5. Tiang penanda arah & papan totem RYULAB AIRPORT di (270, -244) beserta kolisi 3D
     tambahUnit('totemBandara', 270, -244, 1.2, 1.2, { tembus: true });
     tambahKolisi3D(270, 0, -244, 0.56, 6.5, 0.56, { kategori: 'objek' });
@@ -106,45 +166,79 @@ tambahBangunan({
       }
     },
 
-    terminalBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, daftarAktor, grupInterior }) {
+    terminalBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, benda, tulisan, daftarPintu, daftarAktor, grupInterior }) {
       const h = 6.2;
-      const putih = 0xf8fafc;
-      const navy = 0x1e3a5f;
-      const baja = 0x334155;
-      const merah = 0xdc2626;
-      const kaca = 0x7dd3fc;
+      const putih = 0xf1f5f9;
+      const navy = 0x16324f;
+      const baja = 0x2f3e4e;
+      const merah = 0xc81e1e;
+      const kaca = 0x5fb6d9;
+      const kacaGelap = 0x2e7ea6;
+      const aluminium = 0xb8c4cf;
 
-      // Pelataran granit & lantai marmer lobi terminal
-      kotak(g, 34, 0.12, 20, 0xcbd5e1, 0, 0.06, 0);
-      kotak(g, 27.5, 0.04, 13.5, 0xe2e8f0, 0, 0.13, 0);
-      kotak(g, 3.4, 0.02, 12.6, 0x1e3a5f, 0, 0.155, 0); // karpet jalur boarding tengah
+      // Plaza beton bertekstur + lantai lobi + karpet boarding.
+      pelatBetonBandara(THREE, g, 36, 24, 0, 0.05, 1.5, '#9aa3ab');
+      kotak(g, 27.5, 0.04, 13.5, 0xdde5ec, 0, 0.13, 0);
+      kotak(g, 3.4, 0.02, 12.6, navy, 0, 0.155, 0);
+      // Marka drop-off kuning di plaza depan.
+      kotak(g, 16, 0.02, 0.28, 0xfacc15, 0, 0.115, 11.6);
+      for (let mx = -7.5; mx <= 7.5; mx += 2.5) kotak(g, 1.1, 0.02, 0.24, 0xf8fafc, mx, 0.115, 10.6);
 
-      // Dinding samping & dinding depan/belakang kaca panorama
-      for (const sx of [-13.83, 13.83]) {
-        kotak(g, 0.34, 1.3, 13.24, navy, sx, 0.65, 0);
-        kotak(g, 0.34, 1.4, 13.24, putih, sx, h - 0.70, 0);
-        kotakKaca(g, 0.10, 3.5, 11.8, kaca, 0.38, sx, 3.05, 0);
-      }
-      for (const [sz, sw, ox] of [[6.83, 11.56, 8.20], [-6.83, 11.76, 8.10]]) {
+      // Fasad kaca berbingkai: plint navy, panel kaca tersegmentasi dengan
+      // mullion vertikal + transom horizontal, spandrel putih di atas.
+      const fasad = (sz, sw, ox) => {
         for (const s of [-1, 1]) {
-          kotak(g, sw, 1.15, 0.34, navy, s * ox, 0.575, sz);
-          kotak(g, sw, 1.35, 0.34, putih, s * ox, h - 0.675, sz);
-          kotakKaca(g, sw - 0.8, 3.70, 0.10, kaca, 0.36, s * ox, 3.00, sz);
+          const cx = s * ox;
+          kotak(g, sw, 0.85, 0.38, navy, cx, 0.425, sz);
+          kotak(g, sw, 1.15, 0.38, putih, cx, h - 0.575, sz);
+          kotak(g, sw, 0.16, 0.44, merah, cx, h - 1.22, sz);
+          const nPanel = Math.max(3, Math.round(sw / 1.85));
+          const lebarPanel = sw / nPanel;
+          for (let i = 0; i < nPanel; i++) {
+            const px = cx - sw / 2 + lebarPanel * (i + 0.5);
+            kotakKaca(g, lebarPanel - 0.14, 3.85, 0.09, i % 2 ? kacaGelap : kaca, 0.42, px, 2.92, sz);
+          }
+          for (let i = 0; i <= nPanel; i++) {
+            kotak(g, 0.13, 4.05, 0.20, baja, cx - sw / 2 + lebarPanel * i, 2.92, sz);
+          }
+          for (const ty of [0.92, 2.92, 4.92]) kotak(g, sw, 0.13, 0.20, baja, cx, ty, sz);
         }
+      };
+      fasad(6.83, 11.56, 8.20);
+      fasad(-6.83, 11.76, 8.10);
+      // Dinding samping: kaca tersegmentasi + kolom sudut.
+      for (const sx of [-13.83, 13.83]) {
+        kotak(g, 0.38, 0.85, 13.24, navy, sx, 0.425, 0);
+        kotak(g, 0.38, 1.15, 13.24, putih, sx, h - 0.575, 0);
+        kotak(g, 0.44, 0.16, 13.24, merah, sx, h - 1.22, 0);
+        for (let i = 0; i < 7; i++) {
+          const pz = -5.67 + i * 1.89;
+          kotakKaca(g, 0.09, 3.85, 1.72, i % 2 ? kaca : kacaGelap, 0.42, sx, 2.92, pz);
+          kotak(g, 0.20, 4.05, 0.13, baja, sx, 2.92, pz - 0.945);
+        }
+        kotak(g, 0.20, 4.05, 0.13, baja, sx, 2.92, 6.62);
+        for (const ty of [0.92, 4.92]) kotak(g, 0.20, 0.13, 13.24, baja, sx, ty, 0);
+      }
+      for (const sx of [-13.9, 13.9]) for (const sz of [-6.9, 6.9]) {
+        kotak(g, 0.55, h, 0.55, aluminium, sx, h / 2, sz);
       }
 
-      // 2 Pintu Kaca Geser Otomatis (Depan Utama + Gate Apron)
+      // 2 Pintu Kaca Geser Otomatis (Depan Utama + Gate Apron), bingkai rapi.
       const buatPintuGeser = (nama, dz, lebar) => {
-        kotak(g, lebar + 0.4, h - 3.40, 0.34, putih, 0, 3.40 + (h - 3.40) / 2, dz);
+        kotak(g, lebar + 0.5, h - 3.40, 0.40, putih, 0, 3.40 + (h - 3.40) / 2, dz);
+        kotak(g, lebar + 0.5, 0.22, 0.46, merah, 0, 3.52, dz);
+        for (const s of [-1, 1]) kotak(g, 0.22, 3.45, 0.46, baja, s * (lebar / 2 + 0.14), 1.72, dz);
         const wrap = new THREE.Group();
         wrap.position.set(0, 0, dz);
         g.add(wrap);
         const half = lebar / 2;
         const buatD = (px) => {
           const d = new THREE.Group();
-          kotakKaca(d, half - 0.12, 3.24, 0.07, kaca, 0.44, 0, 1.66, 0);
-          kotak(d, half - 0.04, 0.12, 0.10, merah, 0, 0.08, 0);
-          kotak(d, half - 0.04, 0.12, 0.10, merah, 0, 3.30, 0);
+          kotakKaca(d, half - 0.16, 3.10, 0.07, kaca, 0.46, 0, 1.72, 0);
+          kotak(d, half - 0.04, 0.14, 0.11, baja, 0, 0.10, 0);
+          kotak(d, half - 0.04, 0.14, 0.11, baja, 0, 3.34, 0);
+          kotak(d, 0.10, 3.24, 0.11, baja, px > 0 ? -half / 2 + 0.08 : half / 2 - 0.08, 1.72, 0);
+          kotak(d, half - 0.30, 0.10, 0.09, merah, 0, 1.05, 0.02);
           d.position.set(px, 0, 0);
           wrap.add(d);
           return d;
@@ -165,14 +259,80 @@ tambahBangunan({
       buatPintuGeser('Pintu Utama Bandara', 6.83, 4.80);
       buatPintuGeser('Pintu Gate 1 Bandara', -6.83, 4.40);
 
-      // Kanopi drop-off penumpang depan & atap sayap lengkung modern
-      kotak(g, 14.0, 0.30, 3.2, baja, 0, 4.15, 8.5);
-      for (const px of [-6.2, 6.2]) silinder(g, 0.22, 4.0, 0xcbd5e1, px, 2.0, 9.7, 10);
-      kotak(g, 30.2, 0.58, 16.4, navy, 0, h + 0.26, 0);
-      kotak(g, 30.8, 0.28, 16.8, merah, 0, h + 0.65, 0);
-      kotak(g, 16.5, 2.1, 0.35, merah, 0, h + 1.85, 7.2);
-      tulisan(g, 'RYULAB AIRPORT', 15.8, '#dc2626', 0, h + 1.85, 7.45);
-      tulisan(g, 'GATE 1 • BOARDING', 4.6, '#1e3a5f', 0, 4.05, -7.08);
+      // Kanopi pintu masuk: pelat berlapis, lis merah, 4 kolom, lampu bawah.
+      kotak(g, 15.0, 0.24, 4.4, baja, 0, 4.30, 8.9);
+      kotak(g, 15.4, 0.16, 4.8, aluminium, 0, 4.50, 8.9);
+      kotak(g, 15.4, 0.20, 0.18, merah, 0, 4.38, 11.22);
+      for (const px of [-6.2, 6.2]) {
+        silinder(g, 0.20, 4.2, aluminium, px, 2.1, 9.7, 12);
+        silinder(g, 0.34, 0.22, baja, px, 0.11, 9.7, 12);
+      }
+      for (let lx = -6; lx <= 6; lx += 3) kotak(g, 1.4, 0.06, 0.30, 0xfef9c3, lx, 4.16, 9.4);
+      tulisan(g, 'KEBERANGKATAN • DEPARTURES', 8.6, '#16324f', 0, 4.95, 7.08);
+      // Bollard + planter di depan pintu.
+      for (const px of [-3.6, -1.8, 1.8, 3.6]) {
+        silinder(g, 0.11, 0.85, baja, px, 0.43, 10.9, 10);
+        silinder(g, 0.115, 0.16, 0xfacc15, px, 0.72, 10.9, 10);
+      }
+      for (const px of [-9.5, 9.5]) {
+        kotak(g, 3.4, 0.55, 0.9, 0x64748b, px, 0.28, 8.6);
+        for (let i = 0; i < 4; i++) {
+          const semak = benda(g, new THREE.SphereGeometry(0.42, 10, 8), 0x2e7d46, px - 1.2 + i * 0.8, 0.78, 8.6);
+          semak.scale.y = 0.75;
+        }
+      }
+      // Tiang bendera di plaza.
+      for (const [px, warnaB] of [[-12.5, merah], [12.5, navy]]) {
+        silinder(g, 0.07, 7.5, aluminium, px, 3.75, 10.5, 8);
+        kotak(g, 1.7, 1.05, 0.05, warnaB, px + 0.88, 6.85, 10.5);
+      }
+
+      // Atap berlapis: slab utama overhang, fascia merah, clerestory kaca,
+      // atap atas lebih kecil, skylight, unit AC dan ventilasi.
+      kotak(g, 30.6, 0.42, 17.0, baja, 0, h + 0.21, 0);
+      kotak(g, 31.0, 0.30, 17.4, merah, 0, h + 0.55, 0);
+      kotak(g, 29.6, 0.22, 16.0, aluminium, 0, h + 0.80, 0);
+      kotakKaca(g, 22.0, 0.85, 10.5, kacaGelap, 0.50, 0, h + 1.32, 0);
+      for (let mx = -10.5; mx <= 10.5; mx += 2.1) {
+        kotak(g, 0.14, 0.9, 0.16, baja, mx, h + 1.32, 5.28);
+        kotak(g, 0.14, 0.9, 0.16, baja, mx, h + 1.32, -5.28);
+      }
+      kotak(g, 23.2, 0.34, 11.7, navy, 0, h + 1.92, 0);
+      kotak(g, 23.6, 0.18, 12.1, aluminium, 0, h + 2.16, 0);
+      for (const px of [-7.5, 0, 7.5]) kotakKaca(g, 4.6, 0.10, 3.2, 0x9fd8ef, 0.55, px, h + 2.30, 0);
+      for (const [px, pz] of [[-12.2, -5.6], [12.2, -5.6], [-12.2, 5.6], [12.2, 5.6]]) {
+        kotak(g, 2.2, 0.9, 1.5, 0x9fb0bd, px, h + 1.35, pz);
+        silinder(g, 0.42, 0.18, baja, px, h + 1.88, pz, 14);
+      }
+      // Signage utama di fascia atap depan + sisi apron.
+      kotak(g, 17.5, 1.9, 0.32, merah, 0, h + 0.62, 8.62);
+      tulisan(g, 'RYULAB AIRPORT', 16.6, '#c81e1e', 0, h + 0.62, 8.82);
+      kotak(g, 17.5, 1.9, 0.32, merah, 0, h + 0.62, -8.62);
+      const papanGate = tulisan(g, 'RYULAB AIRPORT • GATE 1', 13.5, '#c81e1e', 0, h + 0.62, -8.82);
+      papanGate.rotation.y = Math.PI;
+
+      // Jet bridge dari sudut timur laut terminal ke arah apron.
+      const jb = new THREE.Group();
+      jb.position.set(13.2, 0, -5.2);
+      jb.rotation.y = -0.62;
+      g.add(jb);
+      kotak(jb, 2.3, 2.5, 2.6, aluminium, 0, 3.6, 0);
+      kotak(jb, 2.0, 2.2, 10.2, putih, 0, 3.75, -6.4);
+      kotak(jb, 2.15, 0.28, 10.4, baja, 0, 4.98, -6.4);
+      kotak(jb, 2.15, 0.30, 10.4, navy, 0, 2.52, -6.4);
+      for (const sx of [-1.02, 1.02]) {
+        kotakKaca(jb, 0.07, 0.85, 9.4, kacaGelap, 0.55, sx, 4.25, -6.4);
+        for (let mz = -11.0; mz <= -2.0; mz += 1.7) kotak(jb, 0.10, 2.2, 0.14, baja, sx, 3.75, mz);
+      }
+      kotak(jb, 2.5, 2.7, 2.2, baja, 0, 3.65, -12.0);
+      kotakKaca(jb, 1.9, 1.1, 0.08, kaca, 0.5, 0, 4.1, -13.12);
+      // Kolom penyangga + roda bogie jet bridge (kolisi di rencana: 254.7,-232.9).
+      silinder(jb, 0.34, 2.6, baja, 0, 1.3, -9.5, 12);
+      kotak(jb, 1.7, 0.5, 0.9, baja, 0, 0.42, -9.5);
+      for (const sx of [-0.62, 0.62]) {
+        const rodaJb = silinder(jb, 0.34, 0.24, 0x1d1f23, sx, 0.34, -9.5, 14);
+        rodaJb.rotation.z = Math.PI / 2;
+      }
 
       // Interior Terminal (Check-in, X-ray, kursi tunggu, APAR)
       if (typeof buatProperti === 'function') {
@@ -207,32 +367,204 @@ tambahBangunan({
         }
       }
     },
-
-    menaraAtc(g, b, { kotak, kotakKaca, silinder, tulisan }) {
-      const putih = 0xf8fafc;
-      const navy = 0x1e3a5f;
-      const merah = 0xdc2626;
-      const kaca = 0x38bdf8;
-      // Podium dasar + batang menara beton bertingkat
-      kotak(g, 6.8, 3.8, 6.8, navy, 0, 1.9, 0);
-      kotakKaca(g, 2.2, 2.5, 0.12, kaca, 0.45, 0, 1.35, 3.45);
-      kotak(g, 4.4, 11.2, 4.4, putih, 0, 9.4, 0);
-      kotak(g, 4.55, 0.45, 4.55, merah, 0, 7.2, 0);
-      kotak(g, 4.55, 0.45, 4.55, merah, 0, 11.6, 0);
-      // Kabin kontrol kaca 360 derajat di puncak menara
-      kotak(g, 6.8, 0.65, 6.8, navy, 0, 15.2, 0);
-      kotakKaca(g, 6.6, 2.8, 6.6, kaca, 0.46, 0, 16.9, 0);
-      for (const sx of [-3.2, 3.2]) for (const sz of [-3.2, 3.2]) kotak(g, 0.28, 2.9, 0.28, 0x0f172a, sx, 16.9, sz);
-      kotak(g, 7.4, 0.55, 7.4, merah, 0, 18.6, 0);
-      // Radar & antena ATC
-      silinder(g, 0.20, 3.6, 0xcbd5e1, 0, 20.6, 0, 8);
-      kotak(g, 2.8, 0.45, 0.35, putih, 0, 21.8, 0);
-      tulisan(g, 'ATC TOWER', 4.6, '#1e3a5f', 0, 15.2, 3.52);
+    menaraAtc(g, b, { THREE, kotak, kotakKaca, silinder, benda, tulisan }) {
+      const putih = 0xe8edf2;
+      const navy = 0x16324f;
+      const baja = 0x2f3e4e;
+      const merah = 0xc81e1e;
+      const kaca = 0x3fa7cf;
+      const aluminium = 0xb8c4cf;
+      // Podium dasar berpintu + jendela + lis.
+      kotak(g, 7.0, 0.35, 7.0, baja, 0, 0.18, 0);
+      kotak(g, 6.8, 3.6, 6.8, navy, 0, 2.0, 0);
+      kotak(g, 7.0, 0.28, 7.0, merah, 0, 3.92, 0);
+      kotakKaca(g, 1.5, 2.6, 0.12, kaca, 0.5, 0, 1.45, 3.44);
+      kotak(g, 1.7, 0.16, 0.18, aluminium, 0, 2.82, 3.44);
+      for (const sx of [-2.3, 2.3]) {
+        kotakKaca(g, 1.5, 1.3, 0.12, kaca, 0.5, sx, 2.2, 3.44);
+        kotak(g, 1.66, 0.12, 0.18, aluminium, sx, 1.48, 3.44);
+        kotakKaca(g, 0.12, 1.3, 1.5, kaca, 0.5, sx > 0 ? 3.44 : -3.44, 2.2, 0);
+      }
+      tulisan(g, 'MENARA ATC', 4.4, '#16324f', 0, 3.35, 3.52);
+      // Batang menara meruncing (prisma 4 sisi) + rusuk sudut + celah jendela.
+      const batang = benda(g, new THREE.CylinderGeometry(2.55, 3.25, 11.0, 4), putih, 0, 9.55, 0);
+      batang.rotation.y = Math.PI / 4;
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const rusuk = kotak(g, 0.22, 11.0, 0.22, aluminium, sx * 1.98, 9.55, sz * 1.98);
+        rusuk.rotation.z = -sx * 0.045;
+        rusuk.rotation.x = sz * 0.045;
+      }
+      for (const y of [6.4, 9.4, 12.4]) {
+        kotak(g, 4.62 - (y - 6.4) * 0.07, 0.34, 4.62 - (y - 6.4) * 0.07, merah, 0, y, 0);
+        kotakKaca(g, 0.85, 1.5, 0.10, kaca, 0.55, 0, y + 1.35, 2.18 - (y - 6.4) * 0.035);
+      }
+      // Balkon keliling dengan pagar sebelum kabin.
+      kotak(g, 7.3, 0.42, 7.3, baja, 0, 15.25, 0);
+      kotak(g, 7.5, 0.16, 7.5, merah, 0, 15.52, 0);
+      for (let i = -3; i <= 3; i++) {
+        kotak(g, 0.07, 0.85, 0.07, aluminium, i * 1.05, 16.0, 3.58);
+        kotak(g, 0.07, 0.85, 0.07, aluminium, i * 1.05, 16.0, -3.58);
+        kotak(g, 0.07, 0.85, 0.07, aluminium, 3.58, 16.0, i * 1.05);
+        kotak(g, 0.07, 0.85, 0.07, aluminium, -3.58, 16.0, i * 1.05);
+      }
+      for (const sz of [-3.58, 3.58]) kotak(g, 7.3, 0.08, 0.08, aluminium, 0, 16.44, sz);
+      for (const sx of [-3.58, 3.58]) kotak(g, 0.08, 0.08, 7.3, aluminium, sx, 16.44, 0);
+      // Kabin kaca miring: lebih lebar di atas, mullion miring mengikuti kaca.
+      const kabin = benda(g, new THREE.CylinderGeometry(4.35, 3.55, 2.7, 8), kaca, 0, 17.55, 0);
+      kabin.material = new THREE.MeshLambertMaterial({ color: kaca, transparent: true, opacity: 0.52 });
+      kabin.material.userData = { jenisPBR: 'kaca' };
+      kabin.rotation.y = Math.PI / 8;
+      kotak(g, 6.4, 0.35, 6.4, navy, 0, 16.28, 0);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + Math.PI / 8;
+        const mullion = kotak(g, 0.16, 2.95, 0.16, baja, Math.sin(a) * 3.95, 17.55, Math.cos(a) * 3.95);
+        mullion.rotation.z = -Math.sin(a) * 0.29;
+        mullion.rotation.x = Math.cos(a) * 0.29;
+      }
+      for (const [y, r] of [[16.35, 3.62], [18.78, 4.42]]) {
+        const cincin = benda(g, new THREE.TorusGeometry(r, 0.09, 8, 8), baja, 0, y, 0);
+        cincin.rotation.x = Math.PI / 2;
+        cincin.rotation.z = Math.PI / 8;
+      }
+      // Atap kabin overhang berlapis + radar + antena + beacon.
+      const atapKabin = benda(g, new THREE.CylinderGeometry(4.95, 4.95, 0.34, 8), merah, 0, 19.12, 0);
+      atapKabin.rotation.y = Math.PI / 8;
+      const atapAtas = benda(g, new THREE.CylinderGeometry(4.35, 4.65, 0.30, 8), baja, 0, 19.44, 0);
+      atapAtas.rotation.y = Math.PI / 8;
+      silinder(g, 0.30, 0.85, aluminium, 0, 20.0, 0, 12);
+      const radar = kotak(g, 3.4, 0.16, 0.85, putih, 0, 20.55, 0);
+      radar.rotation.y = 0.5;
+      kotak(g, 3.4, 0.10, 0.18, merah, 0, 20.68, 0).rotation.y = 0.5;
+      for (const [px, pz, t] of [[-2.6, -2.2, 2.6], [2.8, -1.8, 1.9], [2.4, 2.5, 1.5]]) {
+        silinder(g, 0.045, t, baja, px, 19.6 + t / 2, pz, 6);
+        benda(g, new THREE.SphereGeometry(0.11, 8, 8), merah, px, 19.68 + t, pz);
+      }
+      tulisan(g, 'ATC TOWER', 4.6, '#16324f', 0, 15.25, 3.72);
     },
+    apronBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, benda, tulisan, daftarAktor }) {
+      const baja = 0x2f3e4e;
+      const kuning = 0xfacc15;
+      const putih = 0xf8fafc;
+      const merah = 0xc81e1e;
+      // Pelat apron beton bertekstur + hamparan beton penghubung ke terminal
+      // dan helipad (di bawah dek helipad/plaza, mengganti tanah putih kosong).
+      pelatBetonBandara(THREE, g, 86, 30, -29, 0.02, 1, '#848d96');
+      pelatBetonBandara(THREE, g, 28, 28, 0, 0.055, 0, '#8b939c');
+      // Taxiway penghubung apron -> runway (lokal z -14..-24) + garis tengah.
+      pelatBetonBandara(THREE, g, 12, 11, 0, 0.045, -19, '#767f89');
+      kotak(g, 0.34, 0.025, 10.6, kuning, 0, 0.115, -19);
+      for (const sx of [-5.6, 5.6]) {
+        kotak(g, 0.22, 0.025, 10.6, putih, sx, 0.115, -19);
+        for (let lz = -23.5; lz <= -14.5; lz += 3) {
+          silinder(g, 0.13, 0.22, 0x2563eb, sx, 0.16, lz, 10);
+        }
+      }
+      // Marka stand parkir pesawat: garis lead-in, stop bar, kotak peralatan.
+      kotak(g, 0.36, 0.025, 22, kuning, 0, 0.115, 0);
+      kotak(g, 4.6, 0.025, 0.42, kuning, 0, 0.118, -9.5);
+      kotak(g, 4.6, 0.025, 0.42, putih, 0, 0.118, 10.5);
+      for (const [mx, mz, mw, md] of [[-10.5, -6, 7, 0.26], [-10.5, 6, 7, 0.26], [-14, 0, 0.26, 12.3]]) {
+        kotak(g, mw, 0.025, md, putih, mx, 0.112, mz);
+      }
+      const nomorStand = tulisan(g, 'STAND 1', 5.2, '#3f4750', 6.8, 0.12, 8.6);
+      nomorStand.rotation.x = -Math.PI / 2;
+      // Kerucut pengaman mengelilingi stand.
+      for (const [cx, cz] of [[-8, -10], [8, -10], [-8, 10], [8, 10], [-11, 0], [11, 0]]) {
+        benda(g, new THREE.ConeGeometry(0.30, 0.78, 12), 0xf97316, cx, 0.49, cz);
+        kotak(g, 0.56, 0.07, 0.56, 0x9a3412, cx, 0.13, cz);
+        silinder(g, 0.20, 0.14, putih, cx, 0.52, cz, 12);
+      }
+      // Tiang lampu apron (floodlight) 3 titik, kolisi di rencana.
+      for (const [lx, lz] of [[-12, -12], [12, -12], [12, 12]]) {
+        silinder(g, 0.16, 9.0, baja, lx, 4.5, lz, 10);
+        silinder(g, 0.42, 0.35, baja, lx, 0.18, lz, 12);
+        const kepala = kotak(g, 1.9, 0.55, 0.35, baja, lx, 9.15, lz);
+        kepala.rotation.y = Math.atan2(-lx, -lz);
+        for (let i = -1; i <= 1; i++) {
+          const lampu = kotak(g, 0.5, 0.36, 0.08, 0xfef9c3,
+            lx + Math.cos(kepala.rotation.y) * i * 0.6 - Math.sin(kepala.rotation.y) * 0.2,
+            9.15, lz - Math.sin(kepala.rotation.y) * i * 0.6 - Math.cos(kepala.rotation.y) * 0.2);
+          lampu.rotation.y = kepala.rotation.y;
+        }
+      }
+      // Pagar apron selatan + timur dengan celah gerbang di tengah selatan.
+      const pagar = (x0, z0, x1, z1) => {
+        const panjang = Math.hypot(x1 - x0, z1 - z0);
+        const sudut = Math.atan2(x1 - x0, z1 - z0);
+        for (const y of [0.55, 1.05, 1.55]) {
+          const rel = kotak(g, 0.06, 0.07, panjang, 0x8fa3b5, (x0 + x1) / 2, y, (z0 + z1) / 2);
+          rel.rotation.y = sudut;
+        }
+        const n = Math.max(2, Math.round(panjang / 2.4));
+        for (let i = 0; i <= n; i++) {
+          kotak(g, 0.09, 1.65, 0.09, baja, x0 + ((x1 - x0) * i) / n, 0.83, z0 + ((z1 - z0) * i) / n);
+        }
+        // Kawat miring tipis antar tiang agar terbaca pagar kawat.
+        for (let i = 0; i < n; i++) {
+          const ax = x0 + ((x1 - x0) * i) / n, az = z0 + ((z1 - z0) * i) / n;
+          const bx = x0 + ((x1 - x0) * (i + 1)) / n, bz = z0 + ((z1 - z0) * (i + 1)) / n;
+          const kawat = kotak(g, 0.03, 0.03, Math.hypot(bx - ax, bz - az, 1.0), 0xaebfcc,
+            (ax + bx) / 2, 1.05, (az + bz) / 2);
+          kawat.rotation.y = sudut;
+          kawat.rotation.x = 0.62;
+        }
+      };
+      pagar(-14, 14.4, -2, 14.4);
+      pagar(2, 14.4, 14, 14.4);
+      pagar(14.4, -14, 14.4, 14);
+      // Gerbang pagar terbuka di celah selatan.
+      const gerbang = kotak(g, 0.06, 1.3, 3.6, 0x8fa3b5, 3.4, 0.85, 13.2);
+      gerbang.rotation.y = 0.9;
 
-    apronBandara(g, b, { THREE, modeEtalase, kotak, daftarAktor }) {
-      kotak(g, 28, 0.10, 28, 0x475569, 0, 0.05, 0);
-      kotak(g, 0.32, 0.02, 20, 0xfacc15, 0, 0.115, 0);
+      // Peralatan darat: tangga pesawat, gerobak bagasi, GPU, truk tangki kecil.
+      const tangga = new THREE.Group();
+      tangga.position.set(-11.5, 0, 8.5);
+      tangga.rotation.y = 0.5;
+      g.add(tangga);
+      kotak(tangga, 1.6, 0.5, 3.6, putih, 0, 0.65, 0);
+      kotakKaca(tangga, 1.4, 0.7, 0.9, 0x3fa7cf, 0.55, 0, 1.25, 1.55);
+      for (let i = 0; i < 8; i++) {
+        kotak(tangga, 1.25, 0.10, 0.42, aluminiumTangga(i), 0, 0.95 + i * 0.34, 1.1 - i * 0.40);
+      }
+      function aluminiumTangga() { return 0xb8c4cf; }
+      for (const sx of [-0.68, 0.68]) {
+        const relT = kotak(tangga, 0.07, 0.07, 3.6, baja, sx, 2.35, -0.35);
+        relT.rotation.x = 0.71;
+        for (const sz of [-1.35, 1.35]) {
+          const rodaT = silinder(tangga, 0.34, 0.22, 0x1d1f23, sx, 0.34, sz, 14);
+          rodaT.rotation.z = Math.PI / 2;
+        }
+      }
+      kotak(tangga, 1.5, 0.12, 1.0, baja, 0, 3.72, -2.15);
+      // Gerobak bagasi berkanopi + koper warna-warni.
+      const gerobak = new THREE.Group();
+      gerobak.position.set(10.8, 0, 6.5);
+      gerobak.rotation.y = -0.35;
+      g.add(gerobak);
+      kotak(gerobak, 1.7, 0.18, 3.2, baja, 0, 0.55, 0);
+      kotak(gerobak, 1.85, 0.14, 3.35, merah, 0, 2.05, 0);
+      for (const sx of [-0.78, 0.78]) for (const sz of [-1.5, 1.5]) {
+        kotak(gerobak, 0.09, 1.5, 0.09, baja, sx, 1.3, sz);
+        const rodaG = silinder(gerobak, 0.30, 0.20, 0x1d1f23, sx, 0.30, sz * 0.82, 12);
+        rodaG.rotation.z = Math.PI / 2;
+      }
+      const warnaKoper = [0x2563eb, 0xf59e0b, 0x16a34a, 0x9333ea, 0xdc2626, 0x0ea5e9];
+      warnaKoper.forEach((wk, i) => {
+        kotak(gerobak, 0.62, 0.85, 0.30, wk, -0.42 + (i % 2) * 0.84, 1.08, -1.05 + Math.floor(i / 2) * 1.0);
+      });
+      // Unit daya darat (GPU) + kabel.
+      kotak(g, 1.5, 1.05, 2.3, 0xf59e0b, 9.6, 0.72, -6.5);
+      kotak(g, 1.56, 0.16, 2.36, baja, 9.6, 1.32, -6.5);
+      tulisan(g, 'GPU', 1.1, '#92400e', 9.6, 0.85, -5.32);
+      for (const sx of [-0.6, 0.6]) for (const sz of [-0.85, 0.85]) {
+        const rodaU = silinder(g, 0.26, 0.18, 0x1d1f23, 9.6 + sx, 0.26, -6.5 + sz, 12);
+        rodaU.rotation.z = Math.PI / 2;
+      }
+      // Papan petunjuk apron.
+      for (const px of [-13.2, -9.8]) kotak(g, 0.14, 2.2, 0.14, baja, px, 1.1, -12.8);
+      kotak(g, 4.2, 1.0, 0.14, 0x16324f, -11.5, 2.35, -12.8);
+      tulisan(g, 'APRON • STAND 1', 3.9, '#16324f', -11.5, 2.35, -12.68);
+
       if (typeof buatProperti === 'function') {
         // Parkir SIAP TAKEOFF di threshold barat runway (228,-278), hidung
         // menghadap timur (+X) sejajar runway z=-278: throttle langsung
@@ -265,7 +597,6 @@ tambahBangunan({
         spawn('Petugas Bandara', 'Ground Staff Apron', -4.6, 11.4, -0.45, 'lapor_radio_ht');
       }
     },
-
     helipadBandara(g, b, { THREE, modeEtalase, silinder, kotak }) {
       silinder(g, 7.6, 0.18, 0x29445a, 0, 0.09, 0, 40);
       silinder(g, 7.15, 0.05, 0x53a9c6, 0, 0.205, 0, 40);
