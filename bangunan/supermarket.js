@@ -15,11 +15,10 @@ tambahBangunan({
     // Kanopi depan pintu masuk (kolisi 3D di atas kepala)
     tambahKolisi3D(x, 5.32, z + 7.9, 7.6, 0.4, 2.2);
 
-    // Tiang pembatas (bollard) di depan pintu kaca: pejalan kaki lewat di
-    // sela 0,8 m, kendaraan (motor lebar 0,72 m) tidak bisa menembus kaca
-    // pintu/etalase masuk interior. Dinding kaca etalase sendiri sudah
-    // berkolisi penuh dari tambahRuangan.
-    for (let bx = -2.0; bx <= 2.01; bx += 0.8) {
+    // Tiang pembatas (bollard) hanya di sisi luar jalur pintu, melindungi
+    // etalase kiri/kanan. Koridor pintu selebar 4,8 m dibiarkan kosong total
+    // agar NPC dan pemain bisa masuk-keluar lancar tanpa tersangkut.
+    for (const bx of [-4.8, -4.0, -3.2, 3.2, 4.0, 4.8]) {
       rintangan.push([x + bx, z + 7.8, 0.30, 0.30, meta]);
       tambahKolisi3D(x + bx, 0.05, z + 7.8, 0.30, 0.85, 0.30, { kategori: 'objek' });
     }
