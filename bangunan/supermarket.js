@@ -36,7 +36,8 @@ tambahBangunan({
     // Kolisi 3D untuk properti halaman parkir di depan Supermarket (z pusat halaman = z + 13.9 = -19.1)
     // Catatan: 4 unit motor/skuter di bawah kanopi kiri otomatis mendapat kotak kolisi dinamis per unit oleh daftarkanKendaraanPeta
     const zp = z + 13.9;
-    rintangan.push([x - 8.2, zp + 2.5, 5.2, 2.2, meta]);
+    // Zona kanopi motor TIDAK diberi rintangan blok: 4 Cub di bawahnya harus bisa
+    // didekati dan dinaiki pemain; kolisi tiap motor dari daftarkanKendaraanPeta.
     const objekParkir = [
       [x - 4.0, zp + 3.4, 1.98, 4.3, 1.58],  // mobil parkir biru
       [x + 3.6, zp + 3.4, 1.98, 4.3, 1.58],  // mobil parkir putih

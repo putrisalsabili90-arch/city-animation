@@ -452,8 +452,11 @@ tambahProperti('pesawatTerbang', (g, opsi, { THREE }) => {
     }
   };
   buatPintuGear(0, 1.68, 10.45, 0.95, 1.7);       // rongga nose gear di perut hidung
-  buatPintuGear(-2.15, 1.86, -0.55, 1.55, 2.1);   // rongga main gear bawah sayap kiri
-  buatPintuGear(2.15, 1.86, -0.55, 1.55, 2.1);    // rongga main gear bawah sayap kanan
+  // Pintu main gear rata di permukaan fairing perut (bola y2,05 skala x1,45/y0,72,
+  // dasar y1,33): panel di x±0,72 y1,44 menempel perut, bukan melayang di x±2,15
+  // di samping fairing yang terbaca pasangan hitam menggantung saat retract.
+  buatPintuGear(-0.72, 1.44, -0.55, 1.40, 2.1);   // rongga main gear perut kiri
+  buatPintuGear(0.72, 1.44, -0.55, 1.40, 2.1);    // rongga main gear perut kanan
 
   // Antena + APU exhaust kecil.
   const antena = balok(g, 0.05, 0.42, 0.55, bahanBadan, 0, 4.72, 3.4);

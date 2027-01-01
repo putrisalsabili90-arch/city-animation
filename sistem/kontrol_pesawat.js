@@ -108,7 +108,8 @@
       const tinggi = pesawat.position.y - yTanah;
       const diDarat = tinggi <= 0.05 && kd.gamma <= 0.01;
 
-      if (input.reset && (kd.crash || diDarat)) reset(kd, pesawat);
+      // R reset dari fase apa pun (parkir/taxi/terbang tinggi/crash) ke parkir apron.
+      if (input.reset) { reset(kd, pesawat); animasi(kd, 0); return hasil(kd, pesawat, dasar, false); }
       if (kd.crash) {
         kd.throttle = 0; kd.spool = Math.max(0, kd.spool - langkah * 1.5);
         kd.kecepatan = Math.max(0, kd.kecepatan - 14 * langkah);

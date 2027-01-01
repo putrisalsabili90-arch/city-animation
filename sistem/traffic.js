@@ -379,7 +379,7 @@ function inisialisasiTrafficAI(THREE, grup, opsi = {}) {
     },
     {
       nama: 'Motor Harian Barat',
-      prop: 'motorParkir', jenis: 'motor', warna: 0x7c3aed, lajur: 'kanan', kec: 13.6,
+      prop: 'motorParkir', jenis: 'motor', warna: 0x1d5fa8, lajur: 'kanan', kec: 13.6,
       titik: [{ x: 35, z: -8 }, { x: 190, z: -8 }, { x: 105, z: -8 }, { x: 105, z: -140 }, { x: 0, z: -140 }, { x: 0, z: -8 }]
     }
   ];

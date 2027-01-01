@@ -106,6 +106,8 @@
   #hudPesawat { border-color: rgba(125,211,252,.75); }
   #hudPesawat .judulHudPesawat { color: #7dd3fc; }
   #hudPesawat .peringatanStall { color: #fca5a5; }
+  /* display:flex di .isiHud* menimpa atribut hidden bawaan browser: baris HUD tersembunyi (mis. STALL) harus benar-benar hilang. */
+  #hudHelikopter .isiHudHeli[hidden], #hudRoket .isiHudRoket[hidden], #hudPesawat .isiHudPesawat[hidden] { display: none; }
   .letterboxRoket { position: absolute; left: 0; right: 0; width: 100%; height: 7%;
     min-height: 24px; background: #000; z-index: 12; display: none;
     pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .45s ease; }
@@ -728,7 +730,7 @@
 <script src="animasi/lambai.js"></script>
 <script src="animasi/lompat.js"></script>
 <script src="animasi/berenang.js"></script>
-<script src="animasi/kendaraan.js"></script>
+<script src="animasi/kendaraan.js?v=20270101c"></script>
 <script src="animasi/jongkok.js"></script>
 <script src="animasi/tiarap.js"></script>
 <script src="animasi/duduk.js"></script>
@@ -978,12 +980,12 @@
 <script src="properti/kendaraan/motor_parkir.js"></script>
 <script src="properti/kendaraan/motor_hansip.js"></script>
 <script src="properti/kendaraan/skuter_matic.js"></script>
-<script src="properti/kendaraan/motor_cub.js"></script>
-<script src="properti/kendaraan/pesawat_terbang.js?v=20270101b"></script>
+<script src="properti/kendaraan/motor_cub.js?v=20270101c"></script>
+<script src="properti/kendaraan/pesawat_terbang.js?v=20270101c"></script>
 <script src="properti/kendaraan/helikopter.js"></script>
 <script src="properti/kendaraan/roket.js"></script>
 <script src="properti/fasilitas/rambu_parkir.js"></script>
-<script src="properti/fasilitas/halaman_parkir.js"></script>
+<script src="properti/fasilitas/halaman_parkir.js?v=20270101c"></script>
 <script src="properti/fasilitas/parkiran_barbershop.js"></script>
 <script src="properti/fasilitas/plang_jalan.js"></script>
 <script src="properti/fasilitas/poster_rambut.js"></script>
@@ -1163,7 +1165,7 @@
 <script src="sistem/barbershop.js"></script>
 <script src="sistem/medis.js"></script>
 <script src="sistem/pertarungan.js"></script>
-<script src="sistem/traffic.js"></script>
+<script src="sistem/traffic.js?v=20270101c"></script>
 <script src="sistem/pantai.js"></script>
 <script src="sistem/aturan_ikan.js"></script>
 <script src="sistem/phisics_ikan.js"></script>
@@ -1202,7 +1204,7 @@
 <script src="bangunan/warung.js"></script>
 <script src="bangunan/pasar.js"></script>
 <script src="bangunan/barbershop.js"></script>
-<script src="bangunan/supermarket.js"></script>
+<script src="bangunan/supermarket.js?v=20270101c"></script>
 <script src="bangunan/rumah_sakit.js"></script>
 <script src="bangunan/sekolah.js"></script>
 <script src="bangunan/kantor_polisi.js"></script>
@@ -1237,7 +1239,7 @@
 <script src="sistem/vfx.js"></script>
 <script src="sistem/kontrol_terbang_helikopter.js"></script>
 <script src="sistem/kontrol_roket.js"></script>
-<script src="sistem/kontrol_pesawat.js?v=20270101b"></script>
+<script src="sistem/kontrol_pesawat.js?v=20270101c"></script>
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
 <script src="sistem/controller.js?v=20270101b"></script>

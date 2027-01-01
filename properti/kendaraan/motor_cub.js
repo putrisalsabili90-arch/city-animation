@@ -324,11 +324,13 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   const leher = tabung(forkAtasGrup, 0.045, 0.055, 0.30, 10, cat, 0, 0.80, -0.24);
   leher.rotation.x = -0.36;
   // Headlamp bulat: mangkuk chrome, ring, kaca cembung menyala.
-  const mangkukLampu = tabung(forkAtasGrup, 0.085, 0.062, 0.09, 18, chrome, 0, 0.97, -0.155);
+  // Headlamp bulat besar jelas (Ø~0,21): mangkuk chrome, ring chrome tebal,
+  // kaca cembung bulat menonjol di depan batok, bukan kotak putih kecil.
+  const mangkukLampu = tabung(forkAtasGrup, 0.105, 0.072, 0.11, 24, chrome, 0, 0.97, -0.145);
   mangkukLampu.rotation.x = Math.PI / 2;
-  const ringLampu = cincin(forkAtasGrup, 0.082, 0.012, 8, 22, chrome, 0, 0.97, -0.108);
-  const matLampuDepan = new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0x6b5a2a });
-  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.074, 18, 12), matLampuDepan, 0, 0.97, -0.115);
+  const ringLampu = cincin(forkAtasGrup, 0.102, 0.018, 10, 28, chrome, 0, 0.97, -0.088);
+  const matLampuDepan = new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0x8a7134 });
+  const lampuDepan = benda(forkAtasGrup, new THREE.SphereGeometry(0.094, 24, 16), matLampuDepan, 0, 0.97, -0.092);
   if (lampuDepan.scale) lampuDepan.scale.set(1, 1, 0.45);
   const sorotDepan = typeof buatBerkasVolumetrik === 'function'
     ? buatBerkasVolumetrik(THREE, forkAtasGrup, { x: 0, y: 0.97, z: -0.08, radiusDekat: 0.09, radiusJauh: 0.85, panjang: 4.6, warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.11 })
@@ -350,16 +352,16 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   const mukaSpeedo = tabung(forkAtasGrup, 0.038, 0.038, 0.008, 16, 0xf8fafc, 0, 1.085, -0.345);
   mukaSpeedo.rotation.x = Math.PI / 2 - 0.55;
   // Stang chrome melengkung: palang tengah + grip di jangkauan tangan pose duduk_skuter.
-  const stang = tabung(forkAtasGrup, 0.013, 0.013, 0.52, 8, chrome, 0, 1.02, -0.30);
+  const stang = tabung(forkAtasGrup, 0.013, 0.013, 0.52, 8, chrome, 0, 1.02, -0.36);
   stang.rotation.z = Math.PI / 2;
   for (const sx of [-1, 1]) {
     const riser = tabung(forkAtasGrup, 0.012, 0.012, 0.12, 6, chrome, sx * 0.07, 0.98, -0.295);
     riser.rotation.x = -0.3;
-    const grip = tabung(forkAtasGrup, 0.021, 0.021, 0.125, 10, gelap, sx * 0.29, 1.02, -0.30);
+    const grip = tabung(forkAtasGrup, 0.021, 0.021, 0.125, 10, gelap, sx * 0.29, 1.02, -0.36);
     grip.rotation.z = Math.PI / 2;
     // Tuas rem/kopling chrome di depan grip + rumah saklar.
-    kotak(forkAtasGrup, 0.11, 0.012, 0.018, chrome, sx * 0.27, 1.005, -0.255).rotation.y = sx * 0.15;
-    kotak(forkAtasGrup, 0.045, 0.04, 0.045, gelap, sx * 0.215, 1.02, -0.30);
+    kotak(forkAtasGrup, 0.11, 0.012, 0.018, chrome, sx * 0.27, 1.005, -0.315).rotation.y = sx * 0.15;
+    kotak(forkAtasGrup, 0.045, 0.04, 0.045, gelap, sx * 0.215, 1.02, -0.36);
     // Spion bulat chrome bertangkai panjang khas Cub.
     const tangkai = tabung(forkAtasGrup, 0.006, 0.006, 0.24, 6, chrome, sx * 0.27, 1.14, -0.30);
     tangkai.rotation.z = -sx * 0.22;
@@ -403,9 +405,9 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
       { x: 0, z: zBelakang, lebar: 0.11 },
       { x: 0, z: zDepan, lebar: 0.10 }
     ],
-    // Selaras pose 'duduk_skuter': pengendara di jok depan, tangan di grip (±0,29, 1,02, 0,32),
+    // Selaras pose 'duduk_skuter': pengendara di jok depan, tangan di grip (±0,29, 1,02, 0,26),
     // kaki di dek samping leg shield; pembonceng di jok belakang.
-    kursiSupir: { x: 0, y: 0.52, z: -0.16 },
+    kursiSupir: { x: 0, y: 0.52, z: -0.07 },
     kursiPenumpang: { x: 0, y: 0.54, z: -0.52 },
     titikMasuk: { x: 0.85, y: 0, z: -0.12 },
     skalaSupir: typeof ATURAN_PROPORSI !== 'undefined' ? ATURAN_PROPORSI.skalaKarakterPeta : 0.72,
