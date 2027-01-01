@@ -31,7 +31,7 @@ tambahBangunan({
     }
 
     // Kanopi pintu masuk depan & kolom kanopi
-    tambahKolisi3D(x, 4.85, z + d / 2 + 1.9, 10.6, 0.35, 3.8, { kategori: 'bangunan' });
+    tambahKolisi3D(x, 4.85, z + d / 2 + 2.8, 13.9, 0.55, 5.9, { kategori: 'bangunan' });
 
     // Objek interior ruangan & halaman luar (bebas tumpang-tindih 2D maupun 3D)
     const objekRS = [
@@ -138,17 +138,27 @@ tambahBangunan({
       kotakKaca(g, lebarJen, tp - 1.2, 0.12, warna.kaca, 0.34, xJen, (tp + 1.2) / 2, zd);
       kotak(g, lebarJen + 0.1, 0.12, t + 0.05, toskaRS, xJen, 1.15, zd);
       kotak(g, lebarJen + 0.1, 0.12, t + 0.05, toskaRS, xJen, tp, zd);
+      // Kisi mullion kaca fasad: tiang vertikal + rel tengah, interior tetap terlihat
+      for (let mi = 1; mi < 7; mi++) {
+        kotak(g, 0.09, tp - 1.2, 0.16, toskaRS, xJen - lebarJen / 2 + (lebarJen / 7) * mi, (tp + 1.2) / 2, zd + 0.02);
+      }
+      kotak(g, lebarJen, 0.09, 0.16, toskaRS, xJen, 3.0, zd + 0.02);
+      // Band spandrel toska lantai 2 di belakang deret jendela atas
+      kotak(g, segDepan - 0.4, 1.95, 0.10, 0xd7ece9, xc, 6.2, zd + 0.16);
+      kotak(g, segDepan - 0.4, 0.16, 0.14, toskaRS, xc, 5.18, zd + 0.18);
 
       // Tanda Palang Merah besar pada dinding fasad kiri & kanan
       kotak(g, 1.8, 0.56, 0.14, warna.merah, s * 11.4, 3.0, b.d / 2 + 0.08);
       kotak(g, 0.56, 1.8, 0.14, warna.merah, s * 11.4, 3.0, b.d / 2 + 0.08);
       // Jendela lantai atas berbingkai 3D, ambang sill bawah, & mullion silang
       for (const jx of [s * 5.2, s * 9.8, s * 13.0]) {
-        kotak(g, 1.82, 1.32, 0.10, warna.kaca, jx, 6.2, b.d / 2 + 0.05);
-        kotak(g, 2.02, 0.12, 0.24, toskaRS, jx, 5.52, b.d / 2 + 0.10);
-        kotak(g, 2.00, 0.11, 0.20, toskaRS, jx, 6.88, b.d / 2 + 0.09);
-        kotak(g, 0.08, 1.32, 0.16, toskaRS, jx, 6.2, b.d / 2 + 0.08);
-        kotak(g, 1.82, 0.08, 0.16, toskaRS, jx, 6.2, b.d / 2 + 0.08);
+        kotak(g, 1.82, 1.32, 0.10, warna.kaca, jx, 6.2, b.d / 2 + 0.24);
+        kotak(g, 2.02, 0.12, 0.24, toskaRS, jx, 5.52, b.d / 2 + 0.28);
+        kotak(g, 2.00, 0.11, 0.20, toskaRS, jx, 6.88, b.d / 2 + 0.27);
+        kotak(g, 0.08, 1.32, 0.16, toskaRS, jx, 6.2, b.d / 2 + 0.27);
+        kotak(g, 1.82, 0.08, 0.16, toskaRS, jx, 6.2, b.d / 2 + 0.27);
+        const sirip = kotak(g, 2.1, 0.07, 0.62, toskaMuda, jx, 7.02, b.d / 2 + 0.42);
+        sirip.rotation.x = 0.38; // sirip peneduh matahari lantai 2
       }
     }
 
@@ -189,11 +199,57 @@ tambahBangunan({
       lampu: lampuSensor
     });
 
-    // 4. Atap bertingkat, kanopi IGD depan, & papan RUMAH SAKIT
+    // 4. Atap bertingkat berparapet, kanopi drop-off ambulan, & signage besar
     kotak(g, b.w + 0.4, 0.95, b.d + 0.4, toskaMuda, 0, tinggi + 0.40, 0);
-    kotak(g, 10.6, 0.30, 3.8, toskaMuda, 0, 4.95, b.d / 2 + 1.9);
-    for (const px of [-4.7, 4.7]) silinder(g, 0.18, 4.85, warna.putih, px, 2.42, b.d / 2 + 3.5);
-    tulisan(g, 'RUMAH SAKIT', 13, '#0f766e', 0, tinggi + 0.44, b.d / 2 + 0.24);
+    kotak(g, b.w + 0.9, 0.22, b.d + 0.9, toskaRS, 0, tinggi + 0.95, 0); // lis parapet atap
+    kotak(g, b.w - 3.0, 0.18, b.d - 3.0, 0xcbd5e1, 0, tinggi + 1.02, 0); // dak atap
+    // Rumah mesin atap + unit AC + ventilasi
+    kotak(g, 7.0, 1.7, 4.6, 0xe2e8f0, -8.5, tinggi + 1.9, -2.5);
+    kotak(g, 7.3, 0.22, 4.9, toskaRS, -8.5, tinggi + 2.85, -2.5);
+    for (const [ax, az] of [[3.5, -3.5], [7.5, -3.5], [11.0, 1.5], [5.5, 3.0]]) {
+      kotak(g, 1.9, 1.05, 1.4, 0x94a3b8, ax, tinggi + 1.62, az);
+      silinder(g, 0.42, 0.16, 0x475569, ax, tinggi + 2.22, az, 14); // kipas AC atap
+    }
+    for (const [vx, vz] of [[-1.5, -4.5], [12.5, -4.5]]) {
+      silinder(g, 0.30, 1.15, 0xcbd5e1, vx, tinggi + 1.65, vz, 12);
+      silinder(g, 0.46, 0.22, toskaRS, vx, tinggi + 2.32, vz, 12); // tudung ventilasi
+    }
+    // Menara palang merah di atap tengah (penanda RS dari jauh)
+    kotak(g, 0.55, 2.6, 0.55, warna.putih, 0, tinggi + 2.3, 4.6);
+    kotak(g, 2.5, 0.78, 0.34, warna.merah, 0, tinggi + 3.85, 4.6);
+    kotak(g, 0.78, 2.5, 0.34, warna.merah, 0, tinggi + 3.85, 4.6);
+
+    // Kanopi drop-off ambulan: atap lebar berlis merah IGD menaungi jalur tandu
+    // (jalur tengah x -4..4, z pintu..titik IGD z=17 tetap bebas kolom)
+    kotak(g, 13.6, 0.28, 5.6, 0xf1f5f9, 0, 5.18, b.d / 2 + 2.8);
+    kotak(g, 13.9, 0.42, 5.9, toskaRS, 0, 4.98, b.d / 2 + 2.8);
+    kotak(g, 13.9, 0.30, 0.22, warna.merah, 0, 4.72, b.d / 2 + 5.62); // lis merah tepi kanopi
+    for (const px of [-6.6, 6.6]) {
+      silinder(g, 0.20, 4.9, warna.putih, px, 2.45, b.d / 2 + 5.2);
+      silinder(g, 0.34, 0.5, toskaRS, px, 0.25, b.d / 2 + 5.2, 12); // kaki kolom kanopi
+    }
+    for (const lx of [-4.2, 0, 4.2]) {
+      kotak(g, 1.5, 0.08, 0.5, 0xfff7cc, lx, 4.80, b.d / 2 + 2.8); // lampu plafon kanopi
+    }
+    for (const px of [-2.6, 2.6]) silinder(g, 0.07, 0.85, 0x475569, px, 5.55, b.d / 2 + 5.55, 8);
+    tulisan(g, 'IGD 24 JAM', 6.4, '#c0392b', 0, 5.95, b.d / 2 + 5.72);
+    // Papan nama utama berpanel di fasad atap + palang merah pendamping
+    kotak(g, 14.6, 2.15, 0.30, toskaRS, 0, tinggi + 0.44, b.d / 2 + 0.10);
+    tulisan(g, 'RUMAH SAKIT', 13.6, '#0f766e', 0, tinggi + 0.44, b.d / 2 + 0.28);
+    // Papan tegak (blade) di sudut barat fasad agar terbaca dari jalan samping
+    const blade = tulisan(g, 'IGD 24 JAM', 4.6, '#c0392b', -b.w / 2 - 0.35, 4.6, b.d / 2 - 1.2);
+    if (blade) blade.rotation.y = -Math.PI / 2;
+    kotak(g, 0.18, 1.15, 4.9, 0x7f1d1d, -b.w / 2 - 0.28, 4.6, b.d / 2 - 1.2);
+
+    // Plint pondasi & lis medis keliling fasad depan + jendela dinding barat
+    kotak(g, b.w + 0.3, 0.55, 0.30, 0x64748b, 0, 0.28, b.d / 2 + 0.05);
+    kotak(g, b.w + 0.3, 0.20, 0.34, toskaRS, 0, 1.28, b.d / 2 + 0.05);
+    for (const wz of [-5.2, -1.8, 1.8, 5.2]) {
+      kotak(g, 0.12, 1.5, 1.9, warna.kaca, -b.w / 2 - 0.04, 6.1, wz);
+      kotak(g, 0.16, 0.12, 2.1, toskaRS, -b.w / 2 - 0.06, 5.28, wz);
+      kotak(g, 0.12, 1.9, 1.9, warna.kaca, -b.w / 2 - 0.04, 3.1, wz);
+      kotak(g, 0.16, 0.12, 2.1, toskaRS, -b.w / 2 - 0.06, 2.08, wz);
+    }
 
     // 5. Sekat partisi interior pemisah Lobi Resepsionis, Kamar Periksa, & Ruang Tim Medis
     for (const [sx, labelRuang] of [[-5.4, 'KAMAR PERIKSA'], [5.4, 'RUANG TIM MEDIS']]) {
@@ -218,6 +274,28 @@ tambahBangunan({
       silinder(g, 0.14, 0.30, 0xfacc15, lx, 0.28, lz); // lampu sudut helipad RS
     }
     tulisan(g, 'HELIPAD IGD', 4.6, '#facc15', 10, 0.24, 26.6);
+    // Lingkaran touchdown helipad + garis tepi pengaman kuning
+    for (let ci = 0; ci < 20; ci++) {
+      const ca = (ci / 20) * Math.PI * 2;
+      const seg = kotak(g, 1.55, 0.045, 0.34, 0xfacc15, 10 + Math.cos(ca) * 4.9, 0.20, 20 + Math.sin(ca) * 4.9);
+      seg.rotation.y = -ca;
+    }
+    for (const [ex, ez, ew, ed] of [[10, 13.05, 13.8, 0.3], [10, 26.95, 13.8, 0.3],
+        [3.05, 20, 0.3, 13.8], [16.95, 20, 0.3, 13.8]]) {
+      kotak(g, ew, 0.045, ed, 0xf8fafc, ex, 0.20, ez);
+    }
+    // Tiang lampu sorot helipad di sudut luar pad (barat dibiarkan terbuka untuk tandu)
+    for (const [fx, fz] of [[17.6, 12.4], [17.6, 27.6]]) {
+      silinder(g, 0.09, 3.4, 0x475569, fx, 1.7, fz, 8);
+      kotak(g, 0.55, 0.32, 0.30, 0xfff7cc, fx - 0.25, 3.45, fz);
+    }
+    // Pagar pengaman rendah sisi timur & selatan helipad
+    for (let pi = 0; pi <= 6; pi++) {
+      silinder(g, 0.05, 0.85, 0x94a3b8, 17.55, 0.43, 13.6 + pi * 2.15, 6);
+      silinder(g, 0.05, 0.85, 0x94a3b8, 4.2 + pi * 2.2, 0.43, 27.55, 6);
+    }
+    kotak(g, 0.07, 0.07, 13.2, 0xfacc15, 17.55, 0.86, 20);
+    kotak(g, 13.4, 0.07, 0.07, 0xfacc15, 10.8, 0.86, 27.55);
 
     // Halaman parkir khusus Mobil Ambulan Rumah Sakit (posisi dunia 139, -82 => lokal -11, +20)
     kotak(g, 7.6, 0.06, 4.4, 0x334155, -11, 0.03, 20);
@@ -250,6 +328,48 @@ tambahBangunan({
     const palangParkir = kotak(g, 3.4, 0.14, 0.14, 0xdc2626, 5.25, 1.02, 14.6);
     if (palangParkir) palangParkir.rotation.z = 0.32;
 
+    // 5c. Jalur drop-off ambulan beraspal dari pintu IGD ke titik berhenti (z=17)
+    kotak(g, 8.6, 0.07, 9.6, 0x3f4a5a, -0.4, 0.035, 12.6);
+    kotak(g, 0.22, 0.09, 9.6, warna.merah, -4.55, 0.045, 12.6);
+    kotak(g, 0.22, 0.09, 9.6, warna.merah, 3.75, 0.045, 12.6);
+    for (let zi = 0; zi < 5; zi++) { // zebra penyeberangan depan pintu
+      kotak(g, 0.85, 0.09, 2.4, 0xf8fafc, -3.4 + zi * 1.7, 0.045, 10.6);
+    }
+    const markaIgd = tulisan(g, 'IGD', 3.4, '#c0392b', -0.4, 0.10, 15.6);
+    if (markaIgd) { markaIgd.rotation.x = -Math.PI / 2; markaIgd.rotation.z = Math.PI; }
+
+    // Taman depan: bedeng bunga + semak bulat + pohon kecil mengapit fasad
+    for (const s of [-1, 1]) {
+      kotak(g, 7.6, 0.34, 1.5, 0x8a6a4a, s * 10.6, 0.17, 9.35);      // bedeng taman
+      kotak(g, 7.6, 0.16, 1.5, 0x3f7d3a, s * 10.6, 0.40, 9.35);      // rumput bedeng
+      for (let bi = 0; bi < 6; bi++) {
+        const bx = s * 10.6 - 3.1 + bi * 1.25;
+        silinder(g, 0.34, 0.42, 0x2f6b35, bx, 0.66, 9.35, 10);       // semak
+        silinder(g, 0.13, 0.20, [0xe75480, 0xf2c94c, 0xffffff][bi % 3], bx, 0.94, 9.35, 8); // bunga
+      }
+      // Pohon peneduh halaman (batang + tajuk berlapis) di luar jalur kendaraan
+      silinder(g, 0.16, 2.3, 0x6b4a2f, s * 14.2, 1.15, 11.6, 8);
+      silinder(g, 1.25, 1.15, 0x2f7d3a, s * 14.2, 2.85, 11.6, 12);
+      silinder(g, 0.85, 0.95, 0x3f9d4a, s * 14.2, 3.75, 11.6, 12);
+    }
+
+    // Parkir pengunjung sisi barat: petak bermarka + papan PARKIR
+    kotak(g, 6.4, 0.06, 11.0, 0x46536a, -18.6, 0.03, 14.5);
+    for (let pk = 0; pk <= 4; pk++) {
+      kotak(g, 5.6, 0.08, 0.16, 0xf8fafc, -18.6, 0.04, 9.8 + pk * 2.45);
+    }
+    kotak(g, 0.16, 0.08, 10.2, 0xfacc15, -15.75, 0.04, 14.7);
+    silinder(g, 0.07, 2.5, 0x475569, -15.9, 1.25, 8.9, 8);
+    tulisan(g, 'PARKIR', 3.0, '#0f766e', -15.9, 2.75, 8.9);
+
+    // Selasar beratap penghubung fasad utama -> Ruang Jenazah (terintegrasi)
+    kotak(g, 12.4, 0.16, 2.0, toskaMuda, 12.6, 3.35, 9.55);
+    kotak(g, 12.4, 0.20, 0.18, toskaRS, 12.6, 3.18, 10.5);
+    for (const cx of [7.2, 11.2, 15.2, 18.4]) {
+      silinder(g, 0.11, 3.2, warna.putih, cx, 1.6, 10.35, 8);
+    }
+    tulisan(g, 'RUANG JENAZAH ->', 4.2, '#14532d', 12.6, 2.78, 10.62);
+
     // 6. Penempatan seluruh properti interior & halaman luar Rumah Sakit
     const panelLampuRS = [];
     const entitasDunia = [];
@@ -271,6 +391,21 @@ tambahBangunan({
       buatProperti('kursiTunggu', THREE, g, { x: 3.6, y: 0.1, z: 5.4, putarY: Math.PI });
       buatProperti('potTanaman', THREE, g, { x: -4.1, y: 0.1, z: 6.4 });
       buatProperti('potTanaman', THREE, g, { x: 4.1, y: 0.1, z: 6.4 });
+      // Backdrop resepsionis berpalang merah + papan informasi + jam dinding lobi
+      kotak(g, 5.6, 3.1, 0.14, 0xd7ece9, 0, 1.95, -5.55);
+      kotak(g, 1.35, 0.42, 0.10, warna.merah, 0, 2.95, -5.44);
+      kotak(g, 0.42, 1.35, 0.10, warna.merah, 0, 2.95, -5.44);
+      tulisan(g, 'PENDAFTARAN', 3.6, '#0f766e', 0, 1.85, -5.44);
+      kotak(g, 2.3, 1.5, 0.10, 0x0f766e, 4.55, 2.15, -5.6);
+      tulisan(g, 'INFO LAYANAN', 2.15, '#0f766e', 4.55, 2.55, -5.52);
+      silinder(g, 0.42, 0.09, 0xf8fafc, -4.55, 3.15, -5.62, 18).rotation.x = Math.PI / 2;
+      kotak(g, 0.05, 0.34, 0.05, 0x1f2937, -4.55, 3.28, -5.54);
+      kotak(g, 0.26, 0.05, 0.05, 0x1f2937, -4.44, 3.15, -5.54);
+      // Garis pemandu lantai berwarna: merah ke IGD/periksa, hijau ke ruang pasien
+      kotak(g, 0.34, 0.02, 9.6, warna.merah, -1.15, 0.125, 1.2);
+      kotak(g, 4.6, 0.02, 0.34, warna.merah, -3.3, 0.125, -3.4);
+      kotak(g, 0.34, 0.02, 9.6, 0x2f9e44, 1.15, 0.125, 1.2);
+      kotak(g, 4.6, 0.02, 0.34, 0x2f9e44, 3.3, 0.125, 5.6);
 
       // Kamar Pemeriksaan & Perawatan Pasien (sayap kiri, sisi kanan ranjang terbuka untuk blankar)
       ranjang = buatProperti('ranjangPasien', THREE, g, { x: -11.0, y: 0.1, z: -2.8 });
