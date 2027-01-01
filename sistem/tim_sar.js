@@ -118,26 +118,122 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   grupDunia.add(korban);
   if (typeof daftarAktor === 'function') daftarAktor(korban);
 
-  // Anjing pelacak sederhana: badan, kepala, telinga, ekor, 4 kaki, rompi SAR
+  // Anjing pelacak realistis prosedural: badan membulat, kepala bermoncong,
+  // telinga terkulai, kaki beruas bertelapak, ekor melengkung, rompi+harness SAR.
   const anjing = new THREE.Group();
   anjing.userData.dinamis = true; // jangan dibekukan optimasi render: anjing bergerak mengikuti tim
-  const cokelat = 0x8a5a33;
-  kotakKe(anjing, 0.42, 0.42, 0.95, cokelat, 0, 0.55, 0);
-  kotakKe(anjing, 0.46, 0.30, 0.55, 0xf97316, 0, 0.62, -0.05); // rompi anjing SAR
-  kotakKe(anjing, 0.36, 0.34, 0.42, cokelat, 0, 0.78, 0.62);
-  kotakKe(anjing, 0.20, 0.18, 0.30, 0x6b4423, 0, 0.68, 0.92);
-  for (const sx of [-0.14, 0.14]) kotakKe(anjing, 0.10, 0.30, 0.16, 0x5b3a1e, sx, 1.02, 0.52);
-  const ekor = kotakKe(anjing, 0.10, 0.10, 0.45, cokelat, 0, 0.78, -0.62);
-  ekor.rotation.x = -0.7;
-  const kakiAnjing = [];
-  for (const [kx, kz] of [[-0.15, 0.34], [0.15, 0.34], [-0.15, -0.34], [0.15, -0.34]]) {
-    // Poros kaki di pinggul/bahu agar ayunan berlari natural, bukan berputar di tengah kaki
+  const bulu = 0x9a6535, buluGelap = 0x65401f, buluTerang = 0xd9b380, krem = 0xf0dcba;
+  const bolaKe = (induk, rx, ry, rz, warna, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 13), bahan(warna));
+    m.scale.set(rx, ry, rz); m.position.set(x, y, z); induk.add(m); return m;
+  };
+  const tabungAntara = (induk, a, b, r1, r2, warna) => {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+    const arah = vb.clone().sub(va), panjang = arah.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, panjang, 12), bahan(warna));
+    m.position.copy(va).add(vb).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), arah.normalize());
+    induk.add(m); return m;
+  };
+  const cincinKe = (induk, radius, tabung, warna, x, y, z, sx = 1, sy = 1) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tabung, 10, 28), bahan(warna));
+    m.position.set(x, y, z); m.scale.set(sx, sy, 1); induk.add(m); return m;
+  };
+
+  // Badan membulat berlapis: dada, perut, pinggul, punggung gelap, perut krem
+  bolaKe(anjing, 0.235, 0.270, 0.340, bulu, 0, 0.60, 0.22);          // dada
+  bolaKe(anjing, 0.220, 0.245, 0.360, bulu, 0, 0.58, -0.14);         // perut
+  bolaKe(anjing, 0.225, 0.255, 0.270, bulu, 0, 0.60, -0.40);         // pinggul
+  bolaKe(anjing, 0.205, 0.180, 0.520, buluGelap, 0, 0.74, -0.10);    // pelana punggung gelap
+  bolaKe(anjing, 0.180, 0.170, 0.430, krem, 0, 0.43, -0.02);         // perut bawah krem
+  bolaKe(anjing, 0.190, 0.220, 0.200, buluTerang, 0, 0.55, 0.42);    // dada depan terang
+  tabungAntara(anjing, [0, 0.62, 0.38], [0, 0.86, 0.58], 0.185, 0.150, bulu); // leher miring
+  bolaKe(anjing, 0.170, 0.190, 0.180, buluTerang, 0, 0.72, 0.50);    // surai leher
+
+  // Kepala dalam grup sendiri agar bisa menoleh/mengendus
+  const kepalaAnjing = new THREE.Group();
+  kepalaAnjing.position.set(0, 0.90, 0.62);
+  kepalaAnjing.userData.dinamis = true;
+  anjing.add(kepalaAnjing);
+  bolaKe(kepalaAnjing, 0.185, 0.175, 0.200, bulu, 0, 0.02, 0);       // tengkorak
+  bolaKe(kepalaAnjing, 0.160, 0.130, 0.150, buluTerang, 0, -0.05, 0.08); // pipi
+  bolaKe(kepalaAnjing, 0.105, 0.085, 0.190, buluTerang, 0, -0.045, 0.24); // moncong
+  bolaKe(kepalaAnjing, 0.085, 0.060, 0.140, krem, 0, -0.115, 0.22);  // rahang bawah
+  bolaKe(kepalaAnjing, 0.055, 0.045, 0.055, 0x1c1410, 0, -0.015, 0.42); // hidung
+  bolaKe(kepalaAnjing, 0.035, 0.018, 0.070, 0xd96a7a, 0, -0.135, 0.34); // lidah
+  for (const sx of [-1, 1]) {
+    bolaKe(kepalaAnjing, 0.032, 0.038, 0.025, 0x20140c, sx * 0.105, 0.075, 0.155); // mata
+    bolaKe(kepalaAnjing, 0.010, 0.012, 0.008, 0xffffff, sx * 0.115, 0.092, 0.176); // kilau mata
+    const alis = bolaKe(kepalaAnjing, 0.045, 0.016, 0.025, buluTerang, sx * 0.105, 0.135, 0.150);
+    alis.rotation.z = -sx * 0.25;
+    bolaKe(kepalaAnjing, 0.012, 0.012, 0.012, 0x3a2415, sx * 0.045, -0.055, 0.38); // lubang hidung
+  }
+  // Telinga terkulai berporos di pangkal agar berayun saat berlari
+  const telingaAnjing = [];
+  for (const sx of [-1, 1]) {
+    const porosTelinga = new THREE.Group();
+    porosTelinga.position.set(sx * 0.145, 0.16, -0.02);
+    porosTelinga.userData.dinamis = true;
+    const daunTelinga = bolaKe(porosTelinga, 0.075, 0.190, 0.115, buluGelap, sx * 0.045, -0.16, 0);
+    daunTelinga.rotation.z = sx * 0.18;
+    bolaKe(porosTelinga, 0.050, 0.140, 0.080, 0x8a5a3a, sx * 0.055, -0.15, 0.035); // telinga dalam
+    kepalaAnjing.add(porosTelinga);
+    telingaAnjing.push(porosTelinga);
+  }
+  // Kalung harness leher + lonceng kecil
+  const kalung = cincinKe(anjing, 0.175, 0.028, 0x1e3a5f, 0, 0.80, 0.52, 1, 1.08);
+  kalung.rotation.x = 0.55;
+  bolaKe(anjing, 0.035, 0.035, 0.035, 0xfacc15, 0, 0.63, 0.62);
+
+  // Rompi SAR oranye mengikuti lengkung badan + strip pantul + harness
+  bolaKe(anjing, 0.252, 0.275, 0.330, 0xf97316, 0, 0.63, 0.02);      // panel rompi utama
+  bolaKe(anjing, 0.235, 0.240, 0.300, bulu, 0, 0.50, 0.02);          // perut tetap terlihat di bawah rompi
+  for (const sz of [0.20, -0.16]) {
+    const strip = cincinKe(anjing, 0.255, 0.022, 0xfacc15, 0, 0.62, sz, 1, 1.08);
+    strip.material = new THREE.MeshBasicMaterial({ color: 0xfde047 }); // strip pantul menyala
+  }
+  for (const sx of [-1, 1]) {
+    const panelSamping = bolaKe(anjing, 0.035, 0.150, 0.240, 0xea580c, sx * 0.245, 0.64, 0.02);
+    panelSamping.rotation.x = 0.05;
+    kotakKe(anjing, 0.02, 0.10, 0.20, 0xffffff, sx * 0.272, 0.68, 0.02); // label SAR samping
+  }
+  tabungAntara(anjing, [-0.10, 0.90, 0.10], [0.10, 0.90, 0.10], 0.025, 0.025, 0x181c22); // gagang harness
+  tabungAntara(anjing, [-0.10, 0.90, 0.10], [-0.13, 0.82, 0.10], 0.022, 0.022, 0x181c22);
+  tabungAntara(anjing, [0.10, 0.90, 0.10], [0.13, 0.82, 0.10], 0.022, 0.022, 0x181c22);
+  const taliDada = cincinKe(anjing, 0.240, 0.020, 0x181c22, 0, 0.60, 0.30, 1, 1.10);
+  taliDada.rotation.x = 0.12;
+
+  // Ekor melengkung beruas dalam grup poros agar bergoyang
+  const ekor = new THREE.Group();
+  ekor.position.set(0, 0.72, -0.62);
+  ekor.userData.dinamis = true;
+  anjing.add(ekor);
+  tabungAntara(ekor, [0, 0, 0], [0, 0.14, -0.20], 0.055, 0.045, bulu);
+  tabungAntara(ekor, [0, 0.14, -0.20], [0, 0.30, -0.30], 0.045, 0.032, buluGelap);
+  bolaKe(ekor, 0.045, 0.060, 0.045, krem, 0, 0.34, -0.32);           // ujung ekor krem
+
+  // Empat kaki beruas: paha/betis berporos lutut + telapak berjari
+  const kakiAnjing = [], lututAnjing = [];
+  for (const [kx, kz, belakang] of [[-0.16, 0.34, 0], [0.16, 0.34, 0], [-0.17, -0.40, 1], [0.17, -0.40, 1]]) {
     const porosKaki = new THREE.Group();
-    porosKaki.position.set(kx, 0.42, kz);
+    porosKaki.position.set(kx, 0.525, kz);
     porosKaki.userData.dinamis = true;
-    kotakKe(porosKaki, 0.11, 0.42, 0.11, cokelat, 0, -0.21, 0);
+    bolaKe(porosKaki, belakang ? 0.105 : 0.085, belakang ? 0.170 : 0.140, belakang ? 0.150 : 0.115,
+      bulu, 0, -0.10, belakang ? -0.03 : 0);                          // paha/bahu berotot
+    tabungAntara(porosKaki, [0, -0.08, 0], [0, -0.27, belakang ? 0.03 : 0], 0.062, 0.045, bulu);
+    const lutut = new THREE.Group();
+    lutut.position.set(0, -0.27, belakang ? 0.03 : 0);
+    lutut.userData.dinamis = true;
+    tabungAntara(lutut, [0, 0, 0], [0, -0.19, -0.01], 0.042, 0.034, buluTerang); // betis
+    bolaKe(lutut, 0.055, 0.040, 0.095, krem, 0, -0.215, 0.035);       // telapak
+    for (const jx of [-0.035, 0, 0.035]) {
+      bolaKe(lutut, 0.018, 0.016, 0.035, krem, jx, -0.225, 0.115);    // jari
+      bolaKe(lutut, 0.008, 0.008, 0.018, 0x2a1c12, jx, -0.228, 0.150); // cakar
+    }
+    porosKaki.add(lutut);
     anjing.add(porosKaki);
     kakiAnjing.push(porosKaki);
+    lututAnjing.push(lutut);
   }
   anjing.position.set(SAR_APRON.x + 5.2, _sarTanah(SAR_APRON.x + 5.2, SAR_APRON.z), SAR_APRON.z);
   grupDunia.add(anjing);
@@ -225,7 +321,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
 
   _sar = {
     THREE, grupDunia, personel, korban, anjing, kakiAnjing, perahu, posPerahuAwal,
-    tandu, posTanduAwal, mobilSar, heliSar, posMobilAwal, posHeliAwal, pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor,
+    tandu, posTanduAwal, mobilSar, heliSar, posMobilAwal, posHeliAwal, pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor, kepalaAnjing, telingaAnjing, lututAnjing,
     posSiaga, misi: null, jeda: 18, indeksJadwal: 0, totalMisi: 0, waktu: 0
   };
   return _sar;
@@ -311,7 +407,24 @@ function _sarAnjingAnimasiBergerak(kecepatanNyata, waktu) {
   _sar.kakiAnjing.forEach((k, i) => {
     k.rotation.x = bergerak ? Math.sin(f + faseKaki[i]) * Math.min(0.72, 0.34 + kecepatanNyata * 0.055) : 0;
   });
-  if (_sar.ekorAnjing) _sar.ekorAnjing.rotation.y = Math.sin(waktu * (bergerak ? 9 : 4)) * 0.35;
+  // Lutut menekuk mengikuti ayunan, telapak tidak kaku seperti balok
+  if (_sar.lututAnjing) _sar.lututAnjing.forEach((l, i) => {
+    l.rotation.x = bergerak ? Math.max(0, Math.sin(f + faseKaki[i] - 0.7)) * 0.85 : 0.04;
+  });
+  // Kepala menoleh-mengendus, telinga terkulai berayun, ekor melengkung bergoyang
+  if (_sar.kepalaAnjing) {
+    _sar.kepalaAnjing.rotation.y = Math.sin(waktu * (bergerak ? 1.7 : 0.8)) * (bergerak ? 0.16 : 0.38);
+    _sar.kepalaAnjing.rotation.x = bergerak ? Math.sin(f * 0.5) * 0.07
+      : 0.16 + Math.sin(waktu * 1.3) * 0.10; // mengendus tanah saat siaga
+  }
+  if (_sar.telingaAnjing) _sar.telingaAnjing.forEach((t, i) => {
+    t.rotation.x = bergerak ? Math.sin(f + i * 0.6) * 0.38 - 0.15 : Math.sin(waktu * 2 + i) * 0.06;
+    t.rotation.z = (i ? 1 : -1) * (bergerak ? 0.12 + Math.abs(Math.sin(f)) * 0.10 : 0.05);
+  });
+  if (_sar.ekorAnjing) {
+    _sar.ekorAnjing.rotation.y = Math.sin(waktu * (bergerak ? 9 : 5)) * 0.45;
+    _sar.ekorAnjing.rotation.x = Math.sin(waktu * (bergerak ? 7 : 3.5)) * 0.10;
+  }
   return bergerak ? Math.abs(Math.sin(f)) * 0.035 : 0;
 }
 function _sarAnjingIkut(tx, tz, kecepatan, dt, waktu) {
