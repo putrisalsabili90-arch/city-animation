@@ -31,9 +31,13 @@ const POS_PENYAPU_JALAN = [
   { id: 'penyapu_pusat_kota', lokasi: 'Pusat kota', x1: 48, z1: -73.5, x2: 72, z2: -73.5, rot: 0 }
 ];
 
+// Penarik gerobak: path khusus titik kumpul/TPS -> jalan raya (lajur kiri) ->
+// Jembatan Laut TPA -> gerbang TPA -> area bongkar, bongkar muat, kembali kosong.
 const POS_PENARIK_SAMPAH = [
-  { id: 'penarik_kota_tpa', lokasi: 'Jalur Pasar - Jembatan TPA', x1: 112, z1: -19.5, x2: 148, z2: -19.5 },
-  { id: 'penarik_tpa', lokasi: 'Pulau TPA Sampah', x1: 526, z1: 123.5, x2: 548, z2: 123.5 }
+  { id: 'penarik_kota_tpa', lokasi: 'TPS Timur - TPA', namaKumpul: 'TPS Timur',
+    kumpul: { x: 148, z: -19.5 }, jalanMasuk: { x: 148, z: -13.5 }, bongkar: { x: 528.5, z: 114.5 } },
+  { id: 'penarik_tpa', lokasi: 'Pulau TPA Sampah', namaKumpul: 'Titik Kumpul Pulau TPA',
+    kumpul: { x: 548, z: 123.5 }, jalanMasuk: { x: 548, z: 130.5 }, bongkar: { x: 530.5, z: 114.5 } }
 ];
 
 const POS_PENGELOLA_SAMPAH = [
@@ -259,6 +263,32 @@ function _buatKantongSampah() {
   return g;
 }
 
+// Rute khusus gerobak: titik kumpul -> bahu jalan -> jaringan jalan lajur kiri
+// (mengikuti jalan/setapak, melintasi Jembatan Laut TPA) -> gerbang -> area bongkar.
+function _ruteGerobakKeTpa(cfg) {
+  const titik = [{ x: cfg.kumpul.x, z: cfg.kumpul.z }, { x: cfg.jalanMasuk.x, z: cfg.jalanMasuk.z }];
+  let jalan = null;
+  if (typeof cariRuteJalan === 'function') {
+    const r = cariRuteJalan(cfg.jalanMasuk, { x: 534, z: 132 }, { lajur: 'kiri' });
+    if (r && Array.isArray(r.titik) && r.titik.length) jalan = r.titik;
+  }
+  if (!jalan) jalan = [{ x: cfg.jalanMasuk.x, z: cfg.jalanMasuk.z }, { x: 200, z: 135 }, { x: 534, z: 132 }];
+  for (let i = 0; i < jalan.length; i++) {
+    if (i > 0) { // rapatkan maks 9 m agar gerobak mengikuti tikungan jalan
+      const a = jalan[i - 1], b = jalan[i];
+      const n = Math.floor(Math.hypot(b.x - a.x, b.z - a.z) / 9);
+      for (let k = 1; k <= n; k++) titik.push({ x: a.x + (b.x - a.x) * k / (n + 1), z: a.z + (b.z - a.z) * k / (n + 1) });
+    }
+    titik.push({ x: jalan[i].x, z: jalan[i].z });
+  }
+  // Lajur pejalan internal TPA: gerbang -> sisi barat -> area bongkar
+  titik.push({ x: 530, z: 128 }, { x: 528.5, z: 121 }, { x: cfg.bongkar.x, z: cfg.bongkar.z });
+  return titik;
+}
+
+let _hudGerobakSampah = null;
+function _hudGerobak(teks) { if (_hudGerobakSampah) _hudGerobakSampah.textContent = teks; }
+
 function bersihkanSistemPengelolaanSampah() {
   for (const p of DAFTAR_PETUGAS_SAMPAH) {
     if (p.aktor && p.aktor.parent && typeof p.aktor.parent.remove === 'function') p.aktor.parent.remove(p.aktor);
@@ -281,6 +311,8 @@ function bersihkanSistemPengelolaanSampah() {
   }
   for (const brg of _TRUK_SAMPAH.burung) if (brg.grup.parent) brg.grup.parent.remove(brg.grup);
   if (_TRUK_SAMPAH.hud && _TRUK_SAMPAH.hud.parentNode) _TRUK_SAMPAH.hud.parentNode.removeChild(_TRUK_SAMPAH.hud);
+  if (_hudGerobakSampah && _hudGerobakSampah.parentNode) _hudGerobakSampah.parentNode.removeChild(_hudGerobakSampah);
+  _hudGerobakSampah = null;
   Object.assign(_TRUK_SAMPAH, { truk: null, supir: null, kernet: null, fase: 'siaga', timer: 10,
     rute: [], indeks: 0, kecepatan: 0, kantong: null, hud: null, asap: null, burung: [], tumpukBongkar: null });
   _STATE_SIKLUS_SAMPAH.terpasang = false;
@@ -337,14 +369,17 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
     }
   }
 
-  // 2. Spawn 2 Penarik Sampah + gerobakSampah di depannya
-  for (const cfg of POS_PENARIK_SAMPAH) {
-    const ent = spawnPekerja('Penarik Sampah', cfg.id, cfg.lokasi, cfg.x1, cfg.z1, Math.PI * 0.5, {
-      jenis: 'penarik', x1: cfg.x1, z1: cfg.z1, x2: cfg.x2, z2: cfg.z2, fase: 0.25, arah: 1, gerobak: null, modeMuat: 'jalan', timerMuat: 0
+  // 2. Spawn 2 Penarik Sampah + gerobakSampah: siklus muat di titik kumpul ->
+  //    dorong gerobak path khusus ke TPA -> bongkar -> kembali kosong -> muat lagi
+  for (let pi = 0; pi < POS_PENARIK_SAMPAH.length; pi++) {
+    const cfg = POS_PENARIK_SAMPAH[pi];
+    const ent = spawnPekerja('Penarik Sampah', cfg.id, cfg.lokasi, cfg.kumpul.x, cfg.kumpul.z, Math.PI * 0.5, {
+      jenis: 'penarik', cfg, rute: _ruteGerobakKeTpa(cfg), indeksRute: 0,
+      modeGerobak: 'muat', timerGerobak: -pi * 6, gerobak: null, arahGeser: 1, perjalananGerobak: 0
     });
     if (ent) {
       if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.gerobakSampah) {
-        const gr = buatProperti('gerobakSampah', THREE, induk, { x: cfg.x1 + 1.45, y: ent.y, z: cfg.z1, putarY: Math.PI * 0.5, tanpaLOD: true });
+        const gr = buatProperti('gerobakSampah', THREE, induk, { x: cfg.kumpul.x + 1.45, y: ent.y, z: cfg.kumpul.z, putarY: Math.PI * 0.5, tanpaLOD: true });
         if (gr) {
           gr.userData = gr.userData || {};
           gr.userData.dinamis = true;
@@ -353,6 +388,17 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
       }
       DAFTAR_PETUGAS_SAMPAH.push(ent);
     }
+  }
+
+  if (typeof document !== 'undefined' && document.body) {
+    const hudG = document.createElement('div');
+    hudG.id = 'hudGerobakSampah';
+    hudG.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:164px;z-index:40;' +
+      'background:rgba(54,83,20,.88);color:#fff;padding:6px 16px;border-radius:999px;' +
+      'font:600 13px system-ui,sans-serif;pointer-events:none;white-space:nowrap;';
+    hudG.textContent = '🛒 Penarik gerobak memuat sampah di TPS Timur';
+    document.body.appendChild(hudG);
+    _hudGerobakSampah = hudG;
   }
 
   // 3. Spawn 3 Pengelola Sampah di TPA, Pabrik Daur Ulang & Insinerator
@@ -578,29 +624,54 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0, opsi = {}) {
         if (sisa < 0.5 || p.timerMode > 14) { p.mode = 'sapu'; p.timerMode = 0; }
       }
     } else if (p.jenis === 'penarik') {
-      if (p.modeMuat === 'muat') {
-        // Berhenti di ujung rute: mengangkat kantong ke gerobak / membongkar muatan
-        p.timerMuat += step;
+      // Siklus gerobak: muat di titik kumpul/TPS -> dorong path khusus ke TPA ->
+      // bongkar di area bongkar -> kembali kosong -> muat lagi (berulang).
+      const pos = p.aktor.position;
+      const rotY = p.aktor.rotation ? p.aktor.rotation.y : 0;
+      if (p.gerobak && p.gerobak.position) { // gerobak selalu di depan penarik
+        const gx = pos.x + Math.sin(rotY) * 1.38, gz = pos.z + Math.cos(rotY) * 1.38;
+        p.gerobak.position.set(gx, _tinggiSampahLantai(gx, gz), gz);
+        if (p.gerobak.rotation) p.gerobak.rotation.y = rotY;
+      }
+      p.timerGerobak += step;
+      const utama = p.id === 'penarik_kota_tpa';
+      if (p.modeGerobak === 'muat') {
+        if (p.aktor.rotation) p.aktor.rotation.y = Math.atan2(p.cfg.jalanMasuk.x - pos.x, p.cfg.jalanMasuk.z - pos.z);
         if (fAnim) fAnim(p.aktor, 'angkat_sampah_jalan', waktu + i * 0.9, step);
-        if (p.timerMuat >= 3.2) { p.modeMuat = 'jalan'; p.timerMuat = 0; }
-        continue;
+        if (utama) _hudGerobak(`🛒 Penarik gerobak memuat sampah di ${p.cfg.namaKumpul}`);
+        if (p.timerGerobak >= 4.5) {
+          p.modeGerobak = 'ke_tpa'; p.timerGerobak = 0; p.indeksRute = 1;
+          if (utama) _hudGerobak('🛒 Gerobak penuh didorong ke TPA Sampah Terpadu');
+        }
+      } else if (p.modeGerobak === 'ke_tpa' || p.modeGerobak === 'kembali') {
+        const rute = p.modeGerobak === 'ke_tpa' ? p.rute : p.ruteBalik;
+        const titik = rute[Math.min(p.indeksRute, rute.length - 1)];
+        const sisa = _gerakPetugasSampah(p, titik.x, titik.z, p.modeGerobak === 'ke_tpa' ? 2.45 : 2.85, step);
+        if (fAnim) fAnim(p.aktor, 'dorong_gerobak_sampah', waktu + i * 0.9, step);
+        if (sisa < 1.1) p.indeksRute++;
+        if (p.indeksRute >= rute.length) {
+          p.timerGerobak = 0; p.indeksRute = 1;
+          if (p.modeGerobak === 'ke_tpa') {
+            p.modeGerobak = 'bongkar'; p.perjalananGerobak++;
+            if (utama) _hudGerobak('🛒 Gerobak tiba di TPA — bongkar muatan di area bongkar');
+          } else {
+            p.modeGerobak = 'muat';
+            if (utama) _hudGerobak(`🛒 Gerobak kosong kembali ke ${p.cfg.namaKumpul}`);
+          }
+        }
+      } else { // bongkar di area bongkar TPA
+        if (p.aktor.rotation) p.aktor.rotation.y = Math.atan2(534 - pos.x, 110 - pos.z);
+        if (fAnim) fAnim(p.aktor, p.timerGerobak < 2.6 ? 'angkat_sampah_jalan' : 'buang_sampah_tong', waktu + i * 0.9, step);
+        if (p.timerGerobak >= 5.2) {
+          if (typeof STATE_SAMPAH !== 'undefined') {
+            STATE_SAMPAH.diTpaKg += 18;
+            STATE_SAMPAH.sampahJalanan = Math.max(0, STATE_SAMPAH.sampahJalanan - 2);
+          }
+          if (!p.ruteBalik) p.ruteBalik = p.rute.slice().reverse();
+          p.modeGerobak = 'kembali'; p.timerGerobak = 0; p.indeksRute = 1;
+          if (utama) _hudGerobak('🛒 Muatan dibongkar di TPA — gerobak kembali kosong');
+        }
       }
-      p.fase += p.arah * step * 0.085;
-      if (p.fase >= 1) { p.fase = 1; p.arah = -1; p.modeMuat = 'muat'; p.timerMuat = 0; }
-      if (p.fase <= 0) { p.fase = 0; p.arah = 1; p.modeMuat = 'muat'; p.timerMuat = 0; }
-      const dx = p.x2 - p.x1, dz = p.z2 - p.z1;
-      const nx = p.x1 + dx * p.fase;
-      const nz = p.z1 + dz * p.fase;
-      const ny = _tinggiSampahLantai(nx, nz);
-      const rot = Math.atan2(dx * p.arah, dz * p.arah);
-      p.aktor.position.set(nx, ny, nz);
-      if (p.aktor.rotation) p.aktor.rotation.y = rot;
-      if (p.gerobak && p.gerobak.position) {
-        const fx = Math.sin(rot), fz = Math.cos(rot);
-        p.gerobak.position.set(nx + fx * 1.38, ny, nz + fz * 1.38);
-        if (p.gerobak.rotation) p.gerobak.rotation.y = rot;
-      }
-      if (fAnim) fAnim(p.aktor, 'dorong_gerobak_sampah', waktu + i * 0.9, step);
     } else if (p.jenis === 'pengelola') {
       const daftar = TUGAS_PENGELOLA[p.tujuan] || [];
       if (!daftar.length) {
