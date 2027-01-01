@@ -1156,8 +1156,8 @@ function buatControllerKarakter(opsi = {}) {
     const ryMobil = (mobil.rotation && mobil.rotation.y) || 0;
     const pintuSisi = kd.pintu && kd.pintu[tr.sisi];
     const namaAnim = tr.jenis === 'masuk'
-      ? (jenisK === 'skuter' ? 'masuk_skuter' : (jenisK === 'motor' ? 'masuk_motor' : 'masuk_mobil'))
-      : (jenisK === 'skuter' ? 'keluar_skuter' : (jenisK === 'motor' ? 'keluar_motor' : 'keluar_mobil'));
+      ? (kd.poseMasuk || (jenisK === 'skuter' ? 'masuk_skuter' : (jenisK === 'motor' ? 'masuk_motor' : 'masuk_mobil')))
+      : (kd.poseKeluar || (jenisK === 'skuter' ? 'keluar_skuter' : (jenisK === 'motor' ? 'keluar_motor' : 'keluar_mobil')));
 
     tr.progres = Math.min(1, tr.progres + dt / tr.durasi);
     const p = tr.progres;
@@ -2018,7 +2018,7 @@ function buatControllerKarakter(opsi = {}) {
       mengemudi: true,
       jenis: jenisK,
       subJenis: kd.subJenis || null,
-      pose: jenisK === 'skuter' ? 'duduk_skuter' : (jenisK === 'motor' ? 'duduk_motor' : 'duduk'),
+      pose: kd.posePengemudi || (jenisK === 'skuter' ? 'duduk_skuter' : (jenisK === 'motor' ? 'duduk_motor' : 'duduk')),
       sudutMiring: kd.bodi && kd.bodi.rotation ? kd.bodi.rotation.z : 0,
       sudutWheelie: state.wheelie.sudut || 0,
       sedangWheelie: !!state.wheelie.aktif,

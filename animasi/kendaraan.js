@@ -207,6 +207,88 @@ tambahAnimasi('duduk_skuter', (s, t = 0) => {
   _genggamGrip(s);
 });
 
+
+// Pose khusus Motor Cub C70: hasil ukur GLB (jok z -0,725..-0,045, grip
+// (±0,27, 1,01, 0,19), step (±0,22, 0,25, -0,13) sebelum skala grup 1,22)
+// dan FK rig karakter skala 0,70 dengan akar di kursi z=-0,38. Pinggul
+// mundur ke tengah jok, telapak tepat di grip, sol sepatu rata di step.
+tambahAnimasi('duduk_cub', (s, t = 0) => {
+  const miring = Math.max(-0.24, Math.min(0.24, (typeof t === 'object' && t ? t.miring : t) || 0));
+  const wheelie = Math.max(0, Math.min(0.45, (typeof t === 'object' && t ? t.wheelie : 0) || 0));
+  const stir = Math.max(-0.55, Math.min(0.55, (typeof t === 'object' && t ? t.sudutStir : 0) || 0));
+  s.pinggul.position.y = 0.38 - wheelie * 0.03;
+  s.pinggul.rotation.set(0, 0, miring * 0.42);
+  s.badan.rotation.set(0.42 + wheelie * 0.30, -stir * 0.05, miring * 0.22);
+  s.kepala.rotation.set(-0.30 - wheelie * 0.20, stir * 0.10, -miring * 0.22);
+  // Kaki mengangkang wajar melewati bodi, lutut menekuk, sol rata di step.
+  s.kakiKiri.paha.rotation.set(-0.54 - wheelie * 0.06, 0, 0.28);
+  s.kakiKiri.lutut.rotation.x = 0.44;
+  s.kakiKanan.paha.rotation.set(-0.54 - wheelie * 0.06, 0, -0.28);
+  s.kakiKanan.lutut.rotation.x = 0.44;
+  // Lengan menjulur ke grip; yaw bahu mengikuti belokan stang agar
+  // telapak tetap menempel grip saat kemudi berputar.
+  // Faktor mengikuti grip yang berputar pada sumbu rake kemudi:
+  // jarak telapak-grip ±0,05 m pada belok 0,3 rad (FK terverifikasi).
+  s.lenganKiri.bahu.rotation.set(-1.42 - wheelie * 0.10 + stir * 0.95, -stir * 0.42, 0.11);
+  s.lenganKiri.siku.rotation.x = -0.46 - wheelie * 0.08 - stir * 1.0;
+  s.lenganKanan.bahu.rotation.set(-1.42 - wheelie * 0.10 - stir * 0.95, -stir * 0.42, -0.11);
+  s.lenganKanan.siku.rotation.x = -0.46 - wheelie * 0.08 + stir * 1.0;
+  _genggamGrip(s);
+});
+
+tambahAnimasi('masuk_cub', (s, t = 0) => {
+  const p = Math.max(0, Math.min(1, t));
+  if (p < 0.45) {
+    const f = p / 0.45;
+    s.pinggul.position.y = 1.0 - f * 0.14;
+    s.badan.rotation.set(f * 0.14, -f * 0.18, 0);
+    s.lenganKiri.bahu.rotation.set(-f * 0.95, 0, 0.06);
+    s.lenganKanan.bahu.rotation.set(-f * 0.95, 0, -0.06);
+    s.kakiKanan.paha.rotation.set(-f * 0.72, 0, -f * 0.20);
+    s.kakiKanan.lutut.rotation.x = f * 0.80;
+  } else {
+    const f = (p - 0.45) / 0.55;
+    const sm = f * f * (3 - 2 * f);
+    s.pinggul.position.y = 0.86 - sm * 0.48;
+    s.badan.rotation.set(0.14 + sm * 0.28, -0.18 * (1 - sm), 0);
+    s.kepala.rotation.x = -sm * 0.30;
+    s.lenganKiri.bahu.rotation.set(-0.95 - sm * 0.47, 0, 0.06 + sm * 0.05);
+    s.lenganKiri.siku.rotation.x = -sm * 0.46;
+    s.lenganKanan.bahu.rotation.set(-0.95 - sm * 0.47, 0, -0.06 - sm * 0.05);
+    s.lenganKanan.siku.rotation.x = -sm * 0.46;
+    s.kakiKiri.paha.rotation.set(-sm * 0.54, 0, sm * 0.28);
+    s.kakiKiri.lutut.rotation.x = sm * 0.44;
+    s.kakiKanan.paha.rotation.set(-0.72 + sm * 0.18, 0, -0.20 - sm * 0.08);
+    s.kakiKanan.lutut.rotation.x = 0.80 - sm * 0.36;
+  }
+});
+
+tambahAnimasi('keluar_cub', (s, t = 0) => {
+  const p = Math.max(0, Math.min(1, t));
+  if (p < 0.55) {
+    const f = p / 0.55;
+    s.pinggul.position.y = 0.38 + f * 0.48;
+    s.badan.rotation.set(0.42 - f * 0.28, f * 0.18, 0);
+    s.kepala.rotation.x = -0.30 * (1 - f);
+    s.kakiKiri.paha.rotation.set(-0.54 + f * 0.40, 0, 0.28 * (1 - f));
+    s.kakiKiri.lutut.rotation.x = 0.44 * (1 - f * 0.6);
+    s.kakiKanan.paha.rotation.set(-0.54 - f * 0.18, 0, -0.28 + f * 0.08);
+    s.kakiKanan.lutut.rotation.x = 0.44 + f * 0.36;
+    s.lenganKiri.bahu.rotation.set(-1.42 + f * 0.60, 0, 0.11);
+    s.lenganKanan.bahu.rotation.set(-1.42 + f * 0.60, 0, -0.11);
+  } else {
+    const f = (p - 0.55) / 0.45;
+    s.pinggul.position.y = 0.86 + f * 0.14;
+    s.badan.rotation.set(0.14 * (1 - f), 0.18 * (1 - f), 0);
+    s.kakiKiri.paha.rotation.set(-0.14 * (1 - f), 0, 0);
+    s.kakiKiri.lutut.rotation.x = 0.18 * (1 - f);
+    s.kakiKanan.paha.rotation.set(-0.72 * (1 - f), 0, -0.20 * (1 - f));
+    s.kakiKanan.lutut.rotation.x = 0.80 * (1 - f);
+    s.lenganKiri.bahu.rotation.set(-0.82 * (1 - f), 0, 0.06);
+    s.lenganKanan.bahu.rotation.set(-0.82 * (1 - f), 0, -0.06);
+  }
+});
+
 tambahAnimasi('masuk_skuter', (s, t = 0) => {
   const p = Math.max(0, Math.min(1, t));
   if (p < 0.45) {

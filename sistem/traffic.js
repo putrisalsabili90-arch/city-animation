@@ -310,14 +310,14 @@ function _tempatkanPengemudiDiKendaraan(entri, waktu, dt) {
     pengemudi.rotation.x = 0;
     pengemudi.rotation.z = 0;
   }
-  const animPose = jenis === 'motor'
+  const animPose = kd.posePengemudi || (jenis === 'motor'
     ? 'duduk_motor'
-    : (jenis === 'skuter' ? 'duduk_skuter' : 'duduk');
+    : (jenis === 'skuter' ? 'duduk_skuter' : 'duduk'));
   if (!pengemudi.userData) pengemudi.userData = {};
   pengemudi.userData.animasiAktifTraffic = animPose;
   if (typeof animasikan === 'function') {
     const paramPose = (jenis === 'motor' || jenis === 'skuter')
-      ? { miring: -(kd.sudutStir || 0) * 0.42, wheelie: kd.sudutWheelie || 0 }
+      ? { miring: -(kd.sudutStir || 0) * 0.42, wheelie: kd.sudutWheelie || 0, sudutStir: kd.sudutStir || 0 }
       : waktu;
     animasikan(pengemudi, animPose, paramPose, dt);
   }
@@ -1045,7 +1045,7 @@ function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
 
       if (e.status === 'naik_motor_kembali' && p) {
         e.timerNaikKembali = (e.timerNaikKembali || 0) + langkah;
-        const animNaik = e.jenis === 'skuter' ? 'masuk_skuter' : 'masuk_motor';
+        const animNaik = (kd && kd.poseMasuk) || (e.jenis === 'skuter' ? 'masuk_skuter' : 'masuk_motor');
         const pr = Math.min(1, e.timerNaikKembali / 0.75);
         const hadapM = Math.atan2(m.position.x - p.position.x, m.position.z - p.position.z);
         if (p.rotation) p.rotation.y = hadapM;

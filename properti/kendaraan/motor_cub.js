@@ -464,14 +464,33 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
     tabung(bodi, 0.010, 0.010, 0.20, 6, trimAbu, sx * 0.09, 0.13, -0.18).rotation.x = 0.5;
   }
 
-  // 7. Rakitan kemudi: fork bercover warna bodi, spakbor depan melengkung, roda depan.
+  // 7. Rakitan kemudi satu kesatuan pada sumbu rake fork yang benar:
+  // sumbu miring 0,508 rad dari vertikal melewati leher frame
+  // (0, 0,86, 0,30) dan as roda depan (0, 0,30, 0,612). Hierarki:
+  // bodi -> miringKemudi (tilt rake) -> porosKemudi (putar Y = sudutStir)
+  // -> lurusKemudi (counter-tilt) -> wadahDepan + kepala kemudi.
+  // Stang, batok, lampu, fork, spakbor, dan roda depan berputar bersama
+  // mengelilingi sumbu itu dan tetap menyatu dengan frame saat belok
+  // penuh; sebelumnya poros vertikal di as roda membuat stang+lampu
+  // terlepas dari frame. Di bawah bodi agar ikut roll/pitch frame.
+  const RAKE_KEMUDI = 0.508;
+  const miringKemudi = new THREE.Group();
+  miringKemudi.position.set(0, 0.86, 0.30);
+  miringKemudi.rotation.x = -RAKE_KEMUDI;
+  bodi.add(miringKemudi);
   const porosKemudi = new THREE.Group();
-  porosKemudi.position.set(0, -radiusRoda, zDepan - zBelakang);
-  porosWheelie.add(porosKemudi);
+  miringKemudi.add(porosKemudi);
+  const lurusKemudi = new THREE.Group();
+  lurusKemudi.rotation.x = RAKE_KEMUDI;
+  porosKemudi.add(lurusKemudi);
+  // Tabung leher frame (bagian frame, tidak ikut berputar) segaris sumbu
+  // kemudi: poros kemudi berputar di dalamnya tanpa celah.
+  const tabungLeher = tabung(bodi, 0.048, 0.048, 0.36, 12, cat, 0, 0.86, 0.30);
+  tabungLeher.rotation.x = -RAKE_KEMUDI;
 
   const wadahDepan = new THREE.Group();
-  wadahDepan.position.set(0, radiusRoda, 0);
-  porosKemudi.add(wadahDepan);
+  wadahDepan.position.set(0, radiusRoda - 0.86, zDepan - 0.30);
+  lurusKemudi.add(wadahDepan);
   const rodaDepan = buatRodaCub(wadahDepan, 0.10);
   for (const sx of [-1, 1]) {
     // Cover fork atas berwarna bodi + tabung fork bawah chrome menuju as roda.
@@ -487,8 +506,13 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
   spakborDepan.scale.set(1, 1, 2.1);
 
   // 8. Kepala kemudi: batok berwarna, headlamp bulat chrome, speedometer, stang, spion bulat.
+  // Kepala kemudi: grup offset ke titik leher, forkAtasGrup di dalamnya
+  // tetap berposisi nol agar gerakan suspensi fork tidak menghapus offset.
+  const kepalaKemudiGrup = new THREE.Group();
+  kepalaKemudiGrup.position.set(0, -0.86, zDepan - 0.30);
+  lurusKemudi.add(kepalaKemudiGrup);
   const forkAtasGrup = new THREE.Group();
-  porosKemudi.add(forkAtasGrup);
+  kepalaKemudiGrup.add(forkAtasGrup);
   // Batok kepala kemudi benar-benar membulat (bola lonjong), bukan panel
   // ekstrusi persegi: siluet bulat dari depan, samping, dan atas.
   const batokBulat = benda(forkAtasGrup, new THREE.SphereGeometry(0.125, 24, 18), bahan(cat), 0, 0.97, -0.205);
@@ -562,7 +586,7 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
       forkAtas: forkAtasGrup,
       lenganAyun,
       pegasBelakang,
-      rake: 0.36
+      rake: RAKE_KEMUDI
     },
     rodaSemua: [
       { belok: null, spin: rodaDepan, depan: true },
@@ -580,12 +604,17 @@ tambahProperti('motorCub', (g, opsi, { THREE, benda, bahan, kotak, tabung, keruc
       { x: 0, z: zBelakang * SKALA_CUB, lebar: 0.11 * SKALA_CUB },
       { x: 0, z: zDepan * SKALA_CUB, lebar: 0.10 * SKALA_CUB }
     ],
-    // Selaras pose 'duduk_skuter': pengendara di jok depan, tangan di grip (±0,29, 1,02, 0,26),
-    // kaki di dek samping leg shield; pembonceng di jok belakang.
-    kursiSupir: { x: 0, y: 0.56 * SKALA_CUB, z: -0.07 * SKALA_CUB },
-    kursiPenumpang: { x: 0, y: 0.58 * SKALA_CUB, z: -0.52 * SKALA_CUB },
-    titikMasuk: { x: 0.85 * SKALA_CUB, y: 0, z: -0.12 * SKALA_CUB },
-    skalaSupir: 0.64, // pengendara sedikit diperkecil khusus Cub
+    // Pose khusus 'duduk_cub': akar pengendara mundur ke z=-0,38 (pinggul
+    // di tengah jok GLB z -0,885..-0,055 sesudah skala), telapak tepat di
+    // grip (±0,329, 1,232, 0,232), sol sepatu rata di step
+    // (±0,268, 0,305, -0,162). Pembonceng ikut mundur di jok belakang.
+    posePengemudi: 'duduk_cub',
+    poseMasuk: 'masuk_cub',
+    poseKeluar: 'keluar_cub',
+    kursiSupir: { x: 0, y: 0.56 * SKALA_CUB, z: -0.38 },
+    kursiPenumpang: { x: 0, y: 0.58 * SKALA_CUB, z: -0.58 * SKALA_CUB },
+    titikMasuk: { x: 0.85 * SKALA_CUB, y: 0, z: -0.25 * SKALA_CUB },
+    skalaSupir: 0.70, // skala yang dipakai perhitungan FK pose Cub
     panjang: 1.88 * SKALA_CUB,
     lebar: 0.71 * SKALA_CUB,
     tinggi: 1.19 * SKALA_CUB,

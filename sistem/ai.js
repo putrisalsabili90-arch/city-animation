@@ -2301,7 +2301,7 @@ function _perbaruiPolisiDanPenjahatAI(dt, opsi = {}) {
         u.faseJah = 'patroli';
       } else {
         const kdC = (vc.userData && vc.userData.kendaraan) || {};
-        const animMasuk = kdC.jenis === 'skuter' ? 'masuk_skuter' : (kdC.jenis === 'motor' ? 'masuk_motor' : 'masuk_mobil');
+        const animMasuk = kdC.poseMasuk || (kdC.jenis === 'skuter' ? 'masuk_skuter' : (kdC.jenis === 'motor' ? 'masuk_motor' : 'masuk_mobil'));
         const prB = Math.min(1, u.waktuFaseJah / 1.15);
         const hadapV = Math.atan2(vc.position.x - posJah.x, vc.position.z - posJah.z);
         _aturAktorPosisiAI(jah, posJah.x, posJah.y, posJah.z, hadapV);
@@ -2332,7 +2332,7 @@ function _perbaruiPolisiDanPenjahatAI(dt, opsi = {}) {
           u.lokasiKejadian = { x: vc.position.x, z: vc.position.z };
           u.faseJah = 'kabur_curian';
           u.waktuFaseJah = 0;
-          const animK = kdC.jenis === 'skuter' ? 'duduk_skuter' : (kdC.jenis === 'motor' ? 'duduk_motor' : 'duduk');
+          const animK = kdC.posePengemudi || (kdC.jenis === 'skuter' ? 'duduk_skuter' : (kdC.jenis === 'motor' ? 'duduk_motor' : 'duduk'));
           _tempatkanDiKendaraanAI(jah, vc, animK, (kdC.jenis === 'motor' || kdC.jenis === 'skuter') ? { miring: 0, wheelie: 0 } : waktu, dt);
           const tRefuge = { x: 118.5, z: 135.0 };
           u.ruteCurian = [];
@@ -2367,7 +2367,7 @@ function _perbaruiPolisiDanPenjahatAI(dt, opsi = {}) {
         u.idxRuteJah = 0;
       } else {
         const kdC = (vc.userData && vc.userData.kendaraan) || {};
-        const animKendara = kdC.jenis === 'skuter' ? 'duduk_skuter' : (kdC.jenis === 'motor' ? 'duduk_motor' : 'duduk');
+        const animKendara = kdC.posePengemudi || (kdC.jenis === 'skuter' ? 'duduk_skuter' : (kdC.jenis === 'motor' ? 'duduk_motor' : 'duduk'));
         const kecCurian = (kdC.jenis === 'motor' || kdC.jenis === 'skuter') ? 12.5 : 14.0;
         const ptC = (u.ruteCurian && u.ruteCurian.length) ? u.ruteCurian[Math.min(u.idxCurian, u.ruteCurian.length - 1)] : { x: 118.5, z: 137.85 };
         const dxC = ptC.x - vc.position.x, dzC = ptC.z - vc.position.z;
@@ -4953,7 +4953,7 @@ function _perbaruiHansipAI(dt, opsi = {}) {
         u.waktuFase = 0;
       } else {
         const kdC = (vc.userData && vc.userData.kendaraan) || {};
-        const animMasuk = kdC.jenis === 'skuter' ? 'masuk_skuter' : (kdC.jenis === 'motor' ? 'masuk_motor' : 'masuk_mobil');
+        const animMasuk = kdC.poseMasuk || (kdC.jenis === 'skuter' ? 'masuk_skuter' : (kdC.jenis === 'motor' ? 'masuk_motor' : 'masuk_mobil'));
         const pr = Math.min(1, u.waktuFase / 0.90);
         const hadapV = Math.atan2(vc.position.x - posH.x, vc.position.z - posH.z);
         _aturAktorPosisiAI(hsp, posH.x, posH.y, posH.z, hadapV);
@@ -4985,7 +4985,7 @@ function _perbaruiHansipAI(dt, opsi = {}) {
       } else {
         const kdC = (vc.userData && vc.userData.kendaraan) || {};
         const asal = vc.userData.posisiAsalCurian;
-        const animKendara = kdC.jenis === 'skuter' ? 'duduk_skuter' : (kdC.jenis === 'motor' ? 'duduk_motor' : 'duduk');
+        const animKendara = kdC.posePengemudi || (kdC.jenis === 'skuter' ? 'duduk_skuter' : (kdC.jenis === 'motor' ? 'duduk_motor' : 'duduk'));
         const kecPulang = (kdC.jenis === 'motor' || kdC.jenis === 'skuter') ? 14.0 : 16.0;
         const pt = u.jalurKendaraan[Math.min(u.idxKendaraan, u.jalurKendaraan.length - 1)] || asal;
         const dx = pt.x - vc.position.x, dz = pt.z - vc.position.z;
@@ -5033,7 +5033,7 @@ function _perbaruiHansipAI(dt, opsi = {}) {
         const pTurun = _duniaDariLokalMobilPolisi(vc, kdC.titikMasuk ? kdC.titikMasuk.x : 1.35, 0, 0, 0);
         const ny = typeof opsi.pijakanDasar === 'function' ? (opsi.pijakanDasar(pTurun.x, pTurun.z) ?? 0.1) : 0.1;
         _aturAktorPosisiAI(hsp, pTurun.x, ny, pTurun.z, pTurun.rotY);
-        const animKeluar = kdC.jenis === 'skuter' ? 'keluar_skuter' : (kdC.jenis === 'motor' ? 'keluar_motor' : 'keluar_mobil');
+        const animKeluar = kdC.poseKeluar || (kdC.jenis === 'skuter' ? 'keluar_skuter' : (kdC.jenis === 'motor' ? 'keluar_motor' : 'keluar_mobil'));
         if (typeof animasikan === 'function') animasikan(hsp, animKeluar, Math.min(1, u.waktuFase / 0.80), dt);
         if (u.waktuFase >= 0.80) {
           vc.userData.sedangHilangCurian = false;

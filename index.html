@@ -730,7 +730,7 @@
 <script src="animasi/lambai.js"></script>
 <script src="animasi/lompat.js"></script>
 <script src="animasi/berenang.js"></script>
-<script src="animasi/kendaraan.js?v=20270101f"></script>
+<script src="animasi/kendaraan.js?v=20270101m"></script>
 <script src="animasi/jongkok.js"></script>
 <script src="animasi/tiarap.js"></script>
 <script src="animasi/duduk.js"></script>
@@ -981,7 +981,7 @@
 <script src="properti/kendaraan/motor_hansip.js"></script>
 <script src="properti/kendaraan/skuter_matic.js"></script>
 <script src="sistem/glb_loader.js?v=20270101i"></script>
-<script src="properti/kendaraan/motor_cub.js?v=20270101k"></script>
+<script src="properti/kendaraan/motor_cub.js?v=20270101m"></script>
 <script src="properti/kendaraan/pesawat_terbang.js?v=20270101c"></script>
 <script src="properti/kendaraan/helikopter.js"></script>
 <script src="properti/kendaraan/roket.js"></script>
@@ -1158,7 +1158,7 @@
 <script src="sistem/skenario/siklus_waktu_langit.js"></script>
 <script src="sistem/skenario/pengelolaan_sampah.js"></script>
 <script src="sistem/skenario/pedagang_keliling.js"></script>
-<script src="sistem/ai.js"></script>
+<script src="sistem/ai.js?v=20270101l"></script>
 <script src="sistem/polisi_lalulintas.js"></script>
 <script src="sistem/status.js"></script>
 <script src="sistem/ai_autofix.js"></script>
@@ -1166,7 +1166,7 @@
 <script src="sistem/barbershop.js"></script>
 <script src="sistem/medis.js"></script>
 <script src="sistem/pertarungan.js?v=20270101d"></script>
-<script src="sistem/traffic.js?v=20270101c"></script>
+<script src="sistem/traffic.js?v=20270101l"></script>
 <script src="sistem/pantai.js"></script>
 <script src="sistem/aturan_ikan.js"></script>
 <script src="sistem/phisics_ikan.js"></script>
@@ -1243,7 +1243,7 @@
 <script src="sistem/kontrol_pesawat.js?v=20270101d"></script>
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
-<script src="sistem/controller.js?v=20270101f"></script>
+<script src="sistem/controller.js?v=20270101l"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
@@ -1783,6 +1783,79 @@
     kamera.updateProjectionMatrix();
     // Transisi kembali ke Ikuti selesai: lepas override (snap Ikuti ambil alih).
     if (modeKameraRoket === 0 && _povPos.distanceTo(tujuanPos) < 0.35) _povAktif = false;
+  }
+
+  // Kamera depan Motor Cub: mode 'depan' (POV Depan) saat mengendarai Cub
+  // diikat rigid ke kendaraan tiap frame (posisi dihitung dari posisi dan
+  // arah Cub frame yang sama), jadi tidak ada lag redaman yang membuat
+  // kamera tertinggal lalu ditembus motor saat melaju. Framing membingkai
+  // pengendara + motor utuh dari depan agak samping. Kendali WASD tetap
+  // relatif kendaraan, tidak terbalik oleh kamera.
+  let _kameraDepanCubAktif = false;
+  function cubDikendarai() {
+    try {
+      const m = controller && (controller.state.sedangMengemudi || controller.state.transisiMobil)
+        ? controller.state.mobilAktif : null;
+      const kd = m && m.userData && m.userData.kendaraan;
+      return kd && kd.subJenis === 'cub' && m.position ? m : null;
+    } catch (e) { return null; }
+  }
+  function terapkanKameraDepanCub() {
+    const cub = cubDikendarai();
+    if (!cub || pengontrolKamera.state.mode !== 'depan') {
+      _kameraDepanCubAktif = false;
+      return;
+    }
+    const ry = (cub.rotation && cub.rotation.y) || 0;
+    const sin = Math.sin(ry), cos = Math.cos(ry);
+    // Titik lokal kendaraan -> dunia (konvensi sama kursiSupir).
+    const keDunia = (lx, ly, lz) => new THREE.Vector3(
+      cub.position.x + lx * cos + lz * sin,
+      cub.position.y + ly,
+      cub.position.z - lx * sin + lz * cos);
+    const fokus = keDunia(0, 1.12, -0.12);
+    let offset = { x: 0.38, y: 1.62, z: 5.35 };
+    let posisi = keDunia(offset.x, offset.y, offset.z);
+    // Halangan bangunan di depan: pendekkan jarak, tetapi jangan pernah
+    // lebih dekat dari z lokal 3,1 agar kamera tidak menembus motor.
+    if (typeof potongHalangan === 'function' && typeof RINTANGAN !== 'undefined' && RINTANGAN) {
+      const tAman = potongHalangan(fokus.x, fokus.z, posisi.x, posisi.z, RINTANGAN, 0.6);
+      if (tAman < 1) {
+        const tMin = (3.1 - (-0.12)) / (offset.z - (-0.12));
+        const t = Math.max(tAman, tMin);
+        offset = {
+          x: 0 + offset.x * t,
+          y: 1.12 + (offset.y - 1.12) * t,
+          z: -0.12 + (offset.z - (-0.12)) * t
+        };
+        posisi = keDunia(offset.x, offset.y, offset.z);
+      }
+    }
+    // Jaga kamera di atas tanah di titiknya.
+    if (typeof tinggiPeta === 'function') {
+      const hTanah = tinggiPeta(posisi.x, posisi.z);
+      if (Number.isFinite(hTanah)) posisi.y = Math.max(posisi.y, hTanah + 1.0);
+    }
+    kamera.position.copy(posisi);
+    kamera.lookAt(fokus);
+    kamera.fov = 46;
+    kamera.near = 0.1;
+    kamera.updateProjectionMatrix();
+    // Sinkronkan state pengontrol kamera agar keluar dari mode depan
+    // tidak melompat ke sudut/jarak lama.
+    const st = pengontrolKamera.state;
+    if (st) {
+      st.sudut = ry;
+      st.targetSudut = ry;
+      st.jarak = 5.4;
+      st.targetJarak = 5.4;
+      st.tinggi = 0.09;
+      st.targetTinggi = 0.09;
+      if (st.posisi) { st.posisi.x = posisi.x; st.posisi.y = posisi.y; st.posisi.z = posisi.z; }
+      if (st.fokus) { st.fokus.x = fokus.x; st.fokus.y = fokus.y; st.fokus.z = fokus.z; }
+      st.siap = true;
+    }
+    _kameraDepanCubAktif = true;
   }
   const _warnaLangitRoket = new THREE.Color(0x8ecdf5);
   const _warnaHitamAngkasa = new THREE.Color(0x010208);
@@ -2474,6 +2547,23 @@
     sinkronMenuKamera();
   }
   pilihKamera.onchange = () => setModeKamera(pilihKamera.value, { diPeta });
+  // [C] saat mengendarai Motor Cub: siklus kamera Ikuti Belakang ->
+  // POV Depan (melihat pengendara dari depan saat melaju) -> Tampak
+  // Samping -> Ikuti. Mode juga tetap bisa dipilih dari menu POV.
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || (e.code !== 'KeyC' && (e.key || '').toLowerCase() !== 'c')) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName || '')) return;
+    if (!cubDikendarai()) return;
+    const urutan = ['ikuti', 'depan', 'samping'];
+    const kini = urutan.indexOf(pengontrolKamera.state.mode);
+    const berikut = urutan[(kini + 1) % urutan.length];
+    setModeKamera(berikut, {
+      diPeta: true,
+      jarak: berikut === 'depan' ? 5.4 : (berikut === 'samping' ? 7.2 : 7.5),
+      tinggi: berikut === 'depan' ? 0.09 : 0.12
+    });
+  });
+
   pilihShot.onchange = () => {
     const kShot = pengelolaFokusKarakter.state.targetTerakhirAsli || orang;
     pengelolaFokusKarakter.aturShotPOV(pilihShot.value, { pengontrolKamera, karakterFokus: kShot });
@@ -3427,7 +3517,7 @@
   const tombolResetAnimasiGerakan = document.getElementById('tombolResetAnimasiGerakan');
 
   const ANIMASI_PROGRES_01 = new Set([
-    'masuk_mobil', 'keluar_mobil', 'masuk_motor', 'keluar_motor', 'masuk_skuter', 'keluar_skuter',
+    'masuk_mobil', 'keluar_mobil', 'masuk_motor', 'keluar_motor', 'masuk_skuter', 'keluar_skuter', 'masuk_cub', 'keluar_cub',
     'duduk_santai_masuk', 'duduk_santai_keluar', 'duduk_pos_masuk', 'duduk_pos_keluar',
     'duduk_cukur_masuk', 'duduk_cukur_keluar', 'duduk_tunggu_masuk', 'duduk_tunggu_keluar',
     'pukul_kanan', 'pukul_kiri', 'tendang', 'injak', 'tendang_bawah', 'kena_pukul',
@@ -4310,7 +4400,7 @@
         } else {
           if (!hMobil.transisi) {
             const paramPose = (hMobil.jenis === 'motor' || hMobil.jenis === 'skuter')
-              ? { miring: hMobil.sudutMiring || 0, wheelie: hMobil.sudutWheelie || 0 }
+              ? { miring: hMobil.sudutMiring || 0, wheelie: hMobil.sudutWheelie || 0, sudutStir: hMobil.sudutStir || 0 }
               : waktu;
             animasikan(orang, hMobil.pose || 'duduk', paramPose);
           }
@@ -4366,7 +4456,7 @@
               ? [`PESAWAT ${kmh} km/j`, hMobil.pesan || '', '[W/S] throttle', '[A/D] roll/steering', '[Panah Atas/Bawah] pitch', `[F] flaps ${hMobil.flaps || 0}`, `[G] gear ${hMobil.gearTurun ? 'turun' : 'naik'}`, '[SPACE] rem/reverse', '[R] reset', '[E] keluar saat berhenti'].filter(Boolean).join(' • ')
               : adalahHeli
               ? `HELI ${kmh} km/j • [W] rotor & lepas landas/maju • [S] turun/mundur • [A/D] arah • [SPACE] naik • [SHIFT] turun • [E] keluar di darat`
-              : `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
+              : `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu}${hMobil.subJenis === 'cub' ? ` • [C] Kamera: ${{ ikuti: 'Ikuti Belakang', depan: 'POV Depan', samping: 'Tampak Samping' }[pengontrolKamera.state.mode] || pengontrolKamera.state.mode}` : ''} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
           }
           infoLampuDrive = {
             kendaraan: controller.state.mobilAktif,
@@ -4906,6 +4996,7 @@
         fokusDefault: fokusStudio
       });
       terapkanKameraPovRoket(dt, waktu);
+      terapkanKameraDepanCub();
       if (diPeta && kamera.position.y < MUKA_AIR) {
         if (scene.background && typeof scene.background.setHex === 'function') scene.background.setHex(0x165369);
         if (scene.fog && scene.fog.color && typeof scene.fog.color.setHex === 'function') scene.fog.color.setHex(0x1b6d85);
