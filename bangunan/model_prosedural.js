@@ -1,5 +1,10 @@
 // Lapisan arsitektur parametrik yang dipasang pada semua bangunan berstruktur.
 // Detail mengikuti ukuran unit masing-masing; area alam dan ruang terbuka dilewati.
+// Catatan: ukuran unit banyak bangunan adalah kapling/halaman (mis. rumah
+// 15,6x18,4 padahal badan rumah 14,4x10,4), jadi lapisan ini TIDAK boleh
+// memasang lis atap/pilaster/tiang rooftop mengikuti w/d/h unit — rangka
+// seperti itu melayang di luar badan bangunan. Hanya plint tanah (selalu
+// menapak) dan jendela fasad unit ruangan berdinding yang dipasang.
 const JENIS_AREA_TERBUKA = new Set([
   'lapangan', 'taman', 'pemakaman', 'sawah_sayur', 'kebun_jagung',
   'pantai', 'danau_pemancingan', 'hutan_keramat', 'helipadBandara'
@@ -45,25 +50,17 @@ function pasangModelProseduralBangunan(THREE, induk, unit, alat) {
   box(w + 0.12, 0.20, 0.16, warnaBingkai, 0, plintY, -d / 2 - 0.025);
   for (const sx of [-1, 1]) box(0.16, 0.20, d + 0.12, warnaBingkai, sx * (w / 2 + 0.025), plintY, 0);
 
-  const yLis = h + 0.04;
-  box(w + 0.36, 0.18, 0.22, warnaLis, 0, yLis, d / 2 + 0.035);
-  box(w + 0.36, 0.18, 0.22, warnaLis, 0, yLis, -d / 2 - 0.035);
-  for (const sx of [-1, 1]) box(0.22, 0.18, d + 0.36, warnaLis, sx * (w / 2 + 0.035), yLis, 0);
-
-  const jumlahPilar = Math.max(2, Math.min(6, Math.floor(w / 5.4)));
-  for (let i = 0; i <= jumlahPilar; i++) {
-    const x = -w / 2 + (w * i) / jumlahPilar;
-    if (Math.abs(x) < Math.min(2.0, Number(unit.lebarPintu || 3.2) * 0.48)) continue;
-    box(0.13, Math.max(2.4, h - 0.34), 0.12, warnaLis, x, Math.max(1.35, h / 2), d / 2 + 0.075);
-  }
-
-  // Jendela modular dibuat dari kusen, kaca, dan mullion. Pintu tengah dibiarkan lega.
+  // Jendela modular hanya untuk unit ruangan berdinding (tambahRuangan,
+  // ditandai lebarPintu): fasad depannya benar-benar di z = d/2. Unit kapling
+  // lain (rumah, bengkel terbuka, menara, TPA, dst.) fasadnya tidak di tepi
+  // unit, jendela di sana akan melayang di halaman/bukaan.
+  const unitRuangan = Number(unit.lebarPintu) > 0;
   const lebarPintu = Math.max(1.8, Number(unit.lebarPintu) || 3.2);
   const batas = Math.max(2.7, lebarPintu / 2 + 0.65);
   const jarak = w > 20 ? 4.2 : 3.1;
   const yBaris = h >= 8.5 ? [3.2, 6.4] : [Math.max(1.95, Math.min(h - 1.25, h * 0.58))];
   let jendelaDibuat = 0;
-  for (let x = -w / 2 + 1.85; x <= w / 2 - 1.85 && jendelaDibuat < 12; x += jarak) {
+  for (let x = -w / 2 + 1.85; unitRuangan && x <= w / 2 - 1.85 && jendelaDibuat < 12; x += jarak) {
     if (Math.abs(x) < batas) continue;
     for (const y of yBaris) {
       if (y > h - 0.65) continue;
@@ -76,19 +73,9 @@ function pasangModelProseduralBangunan(THREE, induk, unit, alat) {
     }
   }
 
-  // Ventilasi dan unit rooftop berbeda menurut archetype, dibuat deterministik per jenis.
-  if (industri) {
-    const unitAtap = Math.max(1, Math.min(3, 1 + (seed % 3)));
-    for (let i = 0; i < unitAtap; i++) {
-      const x = (i - (unitAtap - 1) / 2) * 2.1;
-      box(1.25, 0.42, 1.05, warnaBingkai, x, h + 0.34, -d * 0.18);
-      box(0.92, 0.10, 0.74, warnaLis, x, h + 0.60, -d * 0.18);
-    }
-  } else if (w >= 9 && h >= 5.2) {
-    for (let i = -1; i <= 1; i++) {
-      box(0.18, 0.58, 0.18, warnaBingkai, i * Math.min(2.1, w * 0.16), h + 0.40, -d * 0.24);
-    }
-  }
+  // Tiang ventilasi/unit rooftop di h+... juga dicabut: atap bangunan
+  // (pelana, kubah, kanopi) tidak rata di tinggi dinding unit, jadi tiang
+  // dan unit itu melayang/menembus atap.
 
   // Batch warna agar setiap bangunan hanya menambah beberapa draw call.
   const geoUnit = _ambilGeoBangunanProsedural(THREE);
