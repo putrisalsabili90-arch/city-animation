@@ -115,6 +115,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
     ak.userData.nama = `Tim SAR ${i + 1}`;
     ak.userData.namaTokoh = 'Tim SAR';
     ak.userData.gerakTugas = 'briefing_sar';
+    ak.userData.roleSar = ['Pilot', 'Operator Hoist', 'Penyelamat Udara', 'Paramedis Udara'][i];
     lengkapiPersonel(ak, i === 3);
     grupDunia.add(ak);
     if (typeof daftarAktor === 'function') daftarAktor(ak);
@@ -395,12 +396,20 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
     THREE, grupDunia, personel, korban, anjing, kakiAnjing, perahu, posPerahuAwal, visualJalur,
     tandu, posTanduAwal, mobilSar, heliSar, posMobilAwal, posHeliAwal, trailerSar, posTrailerAwal, rodaTrailerSar, cincinRiak,
     pelampung, tali, kerucutSenter, lampuSenter, taliLatihan, hud, ekorAnjing: ekor, kepalaAnjing, telingaAnjing, lututAnjing,
-    posSiaga, petugasMedisRS, misi: null, jeda: 18, indeksJadwal: 0, totalMisi: 0, waktu: 0, varianTenggelamBerikut: 'trailer'
+    posSiaga, petugasMedisRS, misi: null, jeda: 6, indeksJadwal: 0, totalMisi: 0, waktu: 0, varianTenggelamBerikut: 'trailer'
   };
   return _sar;
 }
 
-const SAR_JADWAL = ['patroli', 'tenggelam', 'latihan_tali', 'orang_hilang', 'evakuasi_udara', 'evakuasi_kecelakaan'];
+// Helikopter tidak menganggur: tugas udara rutin disisipkan di antara misi besar.
+const SAR_JADWAL = ['patroli_udara', 'patroli', 'latihan_hoist', 'tenggelam', 'pantau_lalu_lintas',
+  'latihan_tali', 'antar_peralatan', 'orang_hilang', 'patroli_udara', 'evakuasi_udara',
+  'latihan_hoist', 'evakuasi_kecelakaan', 'pencarian_udara', 'evakuasi_medis_udara', 'siram_api', 'angkut_logistik_gunung'];
+const SAR_TUGAS_UDARA_RUTIN = ['patroli_udara', 'latihan_hoist', 'pantau_lalu_lintas', 'antar_peralatan',
+  'evakuasi_medis_udara', 'pencarian_udara', 'siram_api', 'angkut_logistik_gunung'];
+// Role khusus kru helikopter SAR (personel 0..3 + mekanik darat di posko)
+const SAR_ROLE_HELI = ['Pilot', 'Operator Hoist', 'Penyelamat Udara (Rescue Swimmer)', 'Paramedis Udara'];
+const SAR_ROLE_MEKANIK = 'Mekanik Darat';
 const SAR_JUDUL = {
   siaga: '🛟 Tim SAR siaga — briefing & cek peralatan di posko',
   patroli: '🛟 Tim SAR patroli keliling posko & helipad',
@@ -408,7 +417,15 @@ const SAR_JUDUL = {
   latihan_tali: '🧗 Tim SAR latihan tali & rappelling di menara pantau',
   orang_hilang: '🆘 LAPORAN: pendaki hilang di Gunung — tim pencari berangkat!',
   evakuasi_kecelakaan: '🆘 LAPORAN: korban kecelakaan — Tim SAR evakuasi dengan tandu!',
-  evakuasi_udara: '🚁 LAPORAN: korban di gunung — Helikopter SAR evakuasi hoist!'
+  evakuasi_udara: '🚁 LAPORAN: korban di gunung — Helikopter SAR evakuasi hoist!',
+  patroli_udara: '🚁 Helikopter SAR patroli udara danau–gunung–kota (searchlight)',
+  latihan_hoist: '🚁 Helikopter SAR latihan hoist di atas helipad posko',
+  pantau_lalu_lintas: '🚁 Helikopter SAR pemantauan lalu lintas kota & pasar',
+  antar_peralatan: '🚁 Helikopter SAR antar peralatan ke Rumah Sakit & bandara',
+  evakuasi_medis_udara: '🚑 Evakuasi medis udara antar-RS — Paramedis Udara mendampingi pasien',
+  pencarian_udara: '🔦 Pencarian udara orang hilang — searchlight menyisir danau & gunung',
+  siram_api: '🔥 Helikopter SAR siram titik api lereng gunung dengan bucket',
+  angkut_logistik_gunung: '📦 Angkut logistik SAR ke pos gunung — Operator Hoist menurunkan muatan'
 };
 
 function _sarHud(teks) { if (_sar && _sar.hud) _sar.hud.textContent = teks; }
@@ -461,7 +478,7 @@ function _sarMulaiMisi(jenis) {
 function _sarSelesaiMisi(teks) {
   _sar.totalMisi++;
   _sar.misi = null;
-  _sar.jeda = 26;
+  _sar.jeda = 8; // jeda singkat: isi bahan bakar/perawatan, lalu tugas berikutnya
   _sar.korban.visible = false;
   for (const ak of (_sar.petugasMedisRS || [])) ak.visible = false;
   if (_sar.visualJalur) _sar.visualJalur.grup.visible = false;
@@ -538,7 +555,7 @@ function _sarAnjingIkut(tx, tz, kecepatan, dt, waktu) {
 // tertinggal di pagar posko. Dipanggil sekali per frame dari perbaruiTimSar.
 function _sarAnjingIkutTim(dt, waktu) {
   const misi = _sar.misi;
-  if (misi && (misi.antarRS === 'heli' || misi.jenis === 'evakuasi_udara' ||
+  if (misi && (misi.antarRS === 'heli' || misi.jenis === 'evakuasi_udara' || SAR_TUGAS_UDARA_RUTIN.includes(misi.jenis) ||
       (misi.jenis === 'tenggelam' && misi.varian === 'helikopter'))) {
     // Penyelamatan langsung helikopter: anjing siaga di apron posko
     _sarAnjingIkut(SAR_APRON.x + 5.2, SAR_APRON.z, 4.6, dt, waktu);
@@ -625,7 +642,7 @@ function _sarEfekKendaraan(dt, waktu) {
     if (kdP.perbaruiWake) kdP.perbaruiWake(dt, kec);
   }
   const kdH = _sar.heliSar && _sar.heliSar.userData.kendaraan;
-  const heliAktif = _sar.misi && (_sar.misi.jenis === 'evakuasi_udara' || _sar.misi.antarRS === 'heli' ||
+  const heliAktif = _sar.misi && (_sar.misi.jenis === 'evakuasi_udara' || _sar.misi.antarRS === 'heli' || SAR_TUGAS_UDARA_RUTIN.includes(_sar.misi.jenis) ||
     (_sar.misi.jenis === 'tenggelam' && _sar.misi.varian === 'helikopter'));
   if (kdH && heliAktif) {
     kdH.kecepatanRotor = Math.min(30, (kdH.kecepatanRotor || 0) + dt * 14);
@@ -1472,6 +1489,117 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
         if (kdH.aturSearchlight) kdH.aturSearchlight(false);
         _sarMulaiAntarRS(misi, 'heli', '✅ Evakuasi udara & antar RS selesai — siaga kembali');
       }
+    }
+  }
+
+
+  else if (SAR_TUGAS_UDARA_RUTIN.includes(misi.jenis)) {
+    // ---- Tugas udara rutin: helikopter tidak menganggur di antara misi besar ----
+    const heli = _sar.heliSar, kdH = heli.userData.kendaraan || {};
+    const LEG = {
+      patroli_udara: [
+        ['helipad_posko', 'hover_danau', '🔦 Patroli udara: menyisir permukaan Danau dengan searchlight'],
+        ['hover_danau', 'hover_gunung', '🔦 Patroli udara: memeriksa lereng Gunung'],
+        ['hover_gunung', 'koridor_kota', '🔦 Patroli udara: melintas di atas Kota'],
+        ['koridor_kota', 'helipad_posko', '🚁 Patroli udara selesai — kembali ke helipad posko']
+      ],
+      pantau_lalu_lintas: [
+        ['helipad_posko', 'hover_pasar', '🚦 Pemantauan lalu lintas: hover di atas Pasar'],
+        ['hover_pasar', 'koridor_kota', '🚦 Pemantauan lalu lintas: Jl. Raya Utama & tengah kota'],
+        ['koridor_kota', 'helipad_posko', '🚁 Pemantauan lalu lintas selesai — kembali ke posko']
+      ],
+      antar_peralatan: [
+        ['helipad_posko', 'helipad_rs', '📦 Antar peralatan medis ke helipad Rumah Sakit'],
+        ['helipad_rs', 'koridor_bandara', '📦 Antar peralatan SAR ke Bandara'],
+        ['koridor_bandara', 'helipad_posko', '🚁 Antar peralatan selesai — kembali ke posko']
+      ],
+      latihan_hoist: [
+        ['helipad_posko', 'koridor_rs', '🪢 Operator Hoist: latihan hoist di atas apron, Pilot hover stabil'],
+        ['koridor_rs', 'helipad_posko', '🚁 Latihan hoist selesai — kembali ke helipad']
+      ],
+      evakuasi_medis_udara: [
+        ['helipad_posko', 'helipad_rs', '🚑 Pilot & Paramedis Udara menjemput pasien di helipad RS'],
+        ['helipad_rs', 'koridor_bandara', '🚑 Pasien diterbangkan, Paramedis Udara memantau kondisi'],
+        ['koridor_bandara', 'helipad_posko', '🚁 Evakuasi medis udara selesai — kembali ke posko']
+      ],
+      pencarian_udara: [
+        ['helipad_posko', 'hover_danau', '🔦 Pencarian udara: Penyelamat Udara menyisir Danau dengan searchlight'],
+        ['hover_danau', 'hover_gunung', '🔦 Pencarian udara: menyisir lereng Gunung, Operator Hoist siaga'],
+        ['hover_gunung', 'helipad_posko', '🚁 Pencarian udara selesai, area dinyatakan bersih — kembali']
+      ],
+      siram_api: [
+        ['helipad_posko', 'hover_danau', '🪣 Pilot mengambil air bucket di Danau'],
+        ['hover_danau', 'hover_gunung', '🔥 Bucket penuh — menuju titik api lereng Gunung'],
+        ['hover_gunung', 'helipad_posko', '🚁 Titik api padam — kembali ke posko']
+      ],
+      angkut_logistik_gunung: [
+        ['helipad_posko', 'hover_gunung', '📦 Angkut logistik ke pos Gunung, Operator Hoist siaga'],
+        ['hover_gunung', 'helipad_posko', '🚁 Logistik terkirim — kembali ke posko']
+      ]
+    }[misi.jenis];
+    if (misi.fase === 'berangkat') {
+      if (_sarFormasi(heli.position.x + 3, heli.position.z, 6.5, dt, 'lari', waktu)) {
+        if (kdH.aturSearchlight) kdH.aturSearchlight(true);
+        if (kdH.aturPintuGeser) kdH.aturPintuGeser(1);
+        misi.langkah = 0;
+        _sarFase(misi, 'terbang', LEG[0][2] + ' • Kru: ' + SAR_ROLE_HELI.join(', ') + '; ' + SAR_ROLE_MEKANIK + ' siaga di helipad');
+      }
+    } else if (misi.fase === 'terbang') {
+      const leg = LEG[Math.min(misi.langkah, LEG.length - 1)];
+      if (_sarTerbangRute(misi, leg[0], leg[1], 34, dt, waktu)) {
+        misi.langkah++;
+        misi.ruteSelesai = {};
+        if ((misi.jenis === 'latihan_hoist' && misi.langkah === 1) ||
+            (misi.jenis === 'siram_api' && misi.langkah <= 2)) {
+          _sarFase(misi, 'hoist_latihan', misi.jenis === 'siram_api'
+            ? (misi.langkah === 1 ? '🪣 Bucket diturunkan mengambil air Danau' : '💧 Operator Hoist melepas air bucket ke titik api')
+            : '🪢 Latihan hoist: tandu basket diturunkan & diangkat');
+        } else if ((misi.jenis === 'antar_peralatan' && misi.langkah <= 2) ||
+            (misi.jenis === 'evakuasi_medis_udara' && misi.langkah <= 2) ||
+            (misi.jenis === 'angkut_logistik_gunung' && misi.langkah === 1)) {
+          _sarFase(misi, 'bongkar', misi.jenis === 'angkut_logistik_gunung'
+            ? '📦 Operator Hoist menurunkan logistik di pos Gunung'
+            : misi.jenis === 'evakuasi_medis_udara'
+              ? (misi.langkah === 1 ? '🚑 Pasien dinaikkan, Paramedis Udara mendampingi' : '🚑 Pasien diserahterimakan untuk rujukan')
+              : (misi.langkah === 1 ? '📦 Menurunkan peralatan medis di helipad RS' : '📦 Menurunkan peralatan SAR di Bandara'));
+        } else if (misi.langkah >= LEG.length) {
+          _sarFase(misi, 'mendarat', '🚁 Helikopter SAR mendarat di helipad posko');
+        } else {
+          _sarHud(LEG[misi.langkah][2]);
+        }
+      }
+    } else if (misi.fase === 'hoist_latihan') {
+      // Hover: tandu basket hoist turun lalu naik lagi, penyelamat mengawasi
+      const yHoist = misi.jenis === 'siram_api' ? (misi.langkah === 1 ? 10 : 32) : 16;
+      heli.position.y += (yHoist - heli.position.y) * Math.min(1, dt * 0.6);
+      _sarPersonelDiHeli(waktu, false);
+      const p = t < 6 ? Math.min(1, t / 6) : Math.max(0, 1 - (t - 6) / 6);
+      if (kdH.aturHoist) kdH.aturHoist(p);
+      _sarAnim(P[1], 'angkat_korban_air', waktu);
+      if (t >= 12) { if (kdH.aturHoist) kdH.aturHoist(0); _sarFase(misi, 'terbang', LEG[1][2]); }
+    } else if (misi.fase === 'bongkar') {
+      const yBongkar = misi.jenis === 'angkut_logistik_gunung' ? 28 : (misi.langkah === 1 ? 2.2 : 3.2);
+      heli.position.y += (yBongkar - heli.position.y) * Math.min(1, dt * 0.7);
+      _sarPersonelDiHeli(waktu, false);
+      _sarAnim(P[2], 'angkat_pasien', Math.min(1, t / 4));
+      _sarAnim(P[3], 'lapor_radio_ht', waktu);
+      if (t > 6) _sarFase(misi, 'terbang', LEG[Math.min(misi.langkah, LEG.length - 1)][2]);
+    } else if (misi.fase === 'mendarat') {
+      heli.position.y += (_sar.posHeliAwal.y - heli.position.y) * Math.min(1, dt * 0.8);
+      heli.position.x += (_sar.posHeliAwal.x - heli.position.x) * Math.min(1, dt * 0.8);
+      heli.position.z += (_sar.posHeliAwal.z - heli.position.z) * Math.min(1, dt * 0.8);
+      _sarPersonelDiHeli(waktu, false);
+      if (Math.abs(heli.position.y - _sar.posHeliAwal.y) < 0.18) {
+        heli.rotation.y = _sar.posHeliAwal.ry;
+        if (kdH.aturSearchlight) kdH.aturSearchlight(false);
+        _sarFase(misi, 'isi_bahan_bakar', '⛽ Isi bahan bakar & perawatan singkat helikopter SAR');
+      }
+    } else if (misi.fase === 'isi_bahan_bakar') {
+      // Parkir hanya sebentar: kru cek rotor/mesin, lalu siap tugas berikutnya
+      _sarFormasi(heli.position.x + 3.4, heli.position.z + 1, 4.4, dt, 'jalan', waktu);
+      _sarAnim(P[1], 'briefing_sar', waktu);
+      _sarAnim(P[2], 'pantau_sar', waktu + 1);
+      if (t > 7) _sarSelesaiMisi('✅ Tugas udara rutin selesai — helikopter siap tugas berikutnya');
     }
   }
 

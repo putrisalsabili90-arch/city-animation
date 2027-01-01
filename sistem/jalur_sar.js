@@ -83,7 +83,10 @@ const SAR_SIMUL_UDARA = {
   koridor_barat: { x: -150, z: -130, y: 30, nama: 'Koridor Udara Barat' },
   hover_gunung:  { x: -246, z: -244, y: 34, nama: 'Hover Gunung' },
   koridor_danau: { x: -160, z: 60,  y: 28, nama: 'Koridor Udara Danau' },
-  hover_danau:   { x: -238, z: 174, y: 14, nama: 'Hover Danau' }
+  hover_danau:   { x: -238, z: 174, y: 14, nama: 'Hover Danau' },
+  koridor_kota:  { x: 20,   z: -40, y: 30, nama: 'Koridor Udara Kota' },
+  hover_pasar:   { x: 105,  z: -70, y: 26, nama: 'Hover Pasar (pantau lalu lintas)' },
+  koridor_bandara:{ x: 270, z: -215, y: 28, nama: 'Koridor Udara Bandara' }
 };
 const SAR_SISI_UDARA = [
   ['helipad_posko', 'koridor_timur'], ['koridor_timur', 'koridor_rs'],
@@ -91,7 +94,10 @@ const SAR_SISI_UDARA = [
   ['koridor_timur', 'koridor_utara'], ['koridor_utara', 'koridor_barat'],
   ['koridor_barat', 'hover_gunung'], ['koridor_barat', 'koridor_danau'],
   ['koridor_danau', 'hover_danau'], ['koridor_utara', 'koridor_danau'],
-  ['helipad_rs', 'koridor_utara']
+  ['helipad_rs', 'koridor_utara'], ['koridor_utara', 'koridor_kota'],
+  ['koridor_kota', 'hover_pasar'], ['hover_pasar', 'koridor_rs'],
+  ['koridor_kota', 'koridor_danau'], ['koridor_timur', 'koridor_bandara'],
+  ['koridor_bandara', 'helipad_posko']
 ];
 
 const SAR_SIMUL_AIR = {
