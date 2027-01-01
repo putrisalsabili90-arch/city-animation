@@ -11,10 +11,23 @@ const ATURAN_KOLISI = {
   tinggiKarakter: typeof ATURAN_PROPORSI !== 'undefined' ? ATURAN_PROPORSI.tinggiMeshDasar : 2.64,
   toleransiNaik: 0.06,     // toleransi sangat kecil agar sisi samping objek tidak ditembus saat lompat
   toleransiNaikLantai: 0.28, // trotoar, pondasi, jalan aspal (0.20-0.26m) & tangga rendah tetap nyaman dinaiki
+  toleransiNaikDariAir: 1.65, // karakter yang berenang dapat naik ke tepi pantai/bibir lantai rendah tanpa stuck
   toleransiPijak: 0.14,    // jarak snap mendarat di atas permukaan objek
   tinggiDefault2D: 20,     // tinggi asumsi untuk RINTANGAN 2D yang belum punya kotak 3D khusus
-  batasPeta: 388           // batas tepi dunia peta besar agar karakter tidak keluar peta
+  batasPeta: 388,          // batas barat/utara/selatan Pulau Utama
+  batasPetaTimur: 642      // batas timur mencakup Jembatan Laut TPA & Pulau TPA Sampah
 };
+
+function _jepitBatasKepulauan(nx, nz, margin = 0) {
+  const minB = -ATURAN_KOLISI.batasPeta + margin;
+  const maxZ = ATURAN_KOLISI.batasPeta - margin;
+  const diKoridorTpa = nz >= 42 && nz <= 176;
+  const maxX = (diKoridorTpa ? ATURAN_KOLISI.batasPetaTimur : ATURAN_KOLISI.batasPeta) - margin;
+  return [
+    Math.max(minB, Math.min(maxX, nx)),
+    Math.max(minB, Math.min(maxZ, nz))
+  ];
+}
 
 const BAGIAN_HUMANOID_DEFAULT = {
   pinggul: { w: 0.50, h: 0.24, d: 0.32 },
@@ -462,13 +475,17 @@ function tumpangKotakXZ(a, b) {
 }
 
 // Cek apakah salah satu bagian tubuh humanoid (kaki, tangan, badan, kepala) terhalang secara horizontal
-function terhalangHorizontalHumanoid(bagian, kotak) {
+function terhalangHorizontalHumanoid(bagian, kotak, opsi = null) {
+  const renang = Boolean(opsi && opsi.sedangBerenang);
+  const batasNaikAir = (opsi && Number.isFinite(opsi.mukaAir) ? opsi.mukaAir : (typeof MUKA_AIR === 'number' ? MUKA_AIR : -1.2)) + 1.85;
   for (let p = 0; p < bagian.length; p++) {
     const bp = bagian[p];
     const isKaki = bp.kelompok === 'kaki';
     for (let i = 0; i < kotak.length; i++) {
       const b = kotak[i];
       if (b.kategori === 'jalan') continue;
+      // Saat berenang, jangan jadikan tepi samping lantai rendah (mis. bibir pasir pantai) sebagai dinding tak terlihat!
+      if (renang && b.kategori === 'lantai' && b.yMax <= batasNaikAir) continue;
       const tolNaik = isKaki && b.kategori === 'lantai' ? ATURAN_KOLISI.toleransiNaikLantai : ATURAN_KOLISI.toleransiNaik;
       const yBawah = bp.yMin + (isKaki ? tolNaik : 0.02);
       const yAtas = bp.yMax - 0.02;
@@ -520,17 +537,22 @@ function dorongKeluarKolisi3D(x, yKaki, z, skalaOrR, tinggiOrKotak, kotakOrRot, 
 }
 
 // Cari pijakan tertinggi di bawah kedua sepatu humanoid (tanah/jalan + trotoar + atas meja/objek)
-function hitungLantaiHumanoid(x, yKaki, z, skala, rotY, sendi, pijakanDasar, kotak, punyaRansel = true) {
+function hitungLantaiHumanoid(x, yKaki, z, skala, rotY, sendi, pijakanDasar, kotak, punyaRansel = true, opsi = null) {
   const dasar = typeof pijakanDasar === 'function' ? pijakanDasar(x, z) : 0;
   if (dasar === null || dasar === undefined) return null;
   let terbaik = dasar;
+  const renang = Boolean(opsi && opsi.sedangBerenang);
+  const batasNaikAir = (opsi && Number.isFinite(opsi.mukaAir) ? opsi.mukaAir : (typeof MUKA_AIR === 'number' ? MUKA_AIR : -1.2)) + 1.85;
   const bagian = hitungKotakHumanoid(x, yKaki, z, skala, rotY, sendi, punyaRansel);
   const kaki = bagian.filter(bp => bp.nama === 'sepatuKiri' || bp.nama === 'sepatuKanan');
   for (let i = 0; i < kotak.length; i++) {
     const b = kotak[i];
     if (b.kategori === 'karakter' || b.kemiringan) continue;
     const isLantai = b.kategori === 'lantai' || b.kategori === 'jalan';
-    const tolPijak = isLantai ? ATURAN_KOLISI.toleransiNaikLantai : ATURAN_KOLISI.toleransiPijak;
+    const bisaNaikAir = renang && b.kategori === 'lantai' && b.yMax <= batasNaikAir;
+    const tolPijak = bisaNaikAir
+      ? ATURAN_KOLISI.toleransiNaikDariAir
+      : (isLantai ? ATURAN_KOLISI.toleransiNaikLantai : ATURAN_KOLISI.toleransiPijak);
     if (yKaki + tolPijak < b.yMax) continue;
     for (let k = 0; k < kaki.length; k++) {
       const kf = { x: kaki[k].x, z: kaki[k].z, w: kaki[k].w * 0.85, d: kaki[k].d * 0.85 };
@@ -573,8 +595,7 @@ function gerakDenganKolisi3D({ x, y, z, nx, nz, skala = 1, pijakanDasar, konteks
     : ATURAN_KOLISI.tinggiKarakter * skalaEfektif;
 
   if (konteks.batasPeta !== false && !konteks.abaikan2D) {
-    nx = Math.max(-ATURAN_KOLISI.batasPeta, Math.min(ATURAN_KOLISI.batasPeta, nx));
-    nz = Math.max(-ATURAN_KOLISI.batasPeta, Math.min(ATURAN_KOLISI.batasPeta, nz));
+    [nx, nz] = _jepitBatasKepulauan(nx, nz, 0);
   }
 
   const cekDasarFisik = (tx, tz) => {
@@ -613,12 +634,17 @@ function gerakDenganKolisi3D({ x, y, z, nx, nz, skala = 1, pijakanDasar, konteks
   let terbenturDinding = false;
 
   const bisaBerenang = !!(konteks && konteks.bisaBerenang);
-  const dasarAir = (typeof MUKA_AIR !== 'undefined' ? MUKA_AIR : -0.6) - 1.4;
+  const mukaAirAktif = (konteks && Number.isFinite(konteks.mukaAir))
+    ? konteks.mukaAir
+    : (typeof MUKA_AIR === 'number' ? MUKA_AIR : -1.2);
+  const sedangBerenangAktif = Boolean((konteks && konteks.sedangBerenang) || (bisaBerenang && y <= mukaAirAktif - 0.12));
+  const opsiRenang = { sedangBerenang: sedangBerenangAktif, mukaAir: mukaAirAktif };
+  const dasarAir = mukaAirAktif - 1.4;
   const cekPosisi = (tx, tz) => {
     const dasar = cekDasarFisik(tx, tz);
     if ((dasar === null || dasar === undefined) && !bisaBerenang) return false;
     const bag = hitungKotakHumanoid(tx, y, tz, skalaEfektif, rotY, sendi, punyaRansel);
-    return !terhalangHorizontalHumanoid(bag, kotak);
+    return !terhalangHorizontalHumanoid(bag, kotak, opsiRenang);
   };
 
   if (!cekPosisi(fx, fz)) {
@@ -640,7 +666,7 @@ function gerakDenganKolisi3D({ x, y, z, nx, nz, skala = 1, pijakanDasar, konteks
       const d = cekDasarFisik(tx, tz);
       return (d === null || d === undefined) ? (bisaBerenang ? dasarAir : null) : d;
     },
-    kotak, punyaRansel
+    kotak, punyaRansel, opsiRenang
   );
   const atapY = hitungAtapHumanoid(fx, y, fz, skalaEfektif, rotY, sendi, kotak, punyaRansel);
 
@@ -711,8 +737,7 @@ function _adalahBoxDinamis(b) {
 // Selesaikan satu langkah gerak 3D kendaraan dengan OBB 2D, dorong & geser kendaraan/objek dinamis tanpa stuck, anti-tembus tebing, keselarasan 4 roda, & fisika masuk air
 function gerakMobilDenganKolisi3D({ x, y, z, nx, nz, rotY = 0, lebar = 1.96, panjang = 4.30, tinggi = 1.54, lebarSumbu, panjangSumbu, kecepatan = 0, massa, pijakanDasar, konteks = {} }) {
   if (konteks.batasPeta !== false && !konteks.abaikan2D) {
-    nx = Math.max(-ATURAN_KOLISI.batasPeta + 2, Math.min(ATURAN_KOLISI.batasPeta - 2, nx));
-    nz = Math.max(-ATURAN_KOLISI.batasPeta + 2, Math.min(ATURAN_KOLISI.batasPeta - 2, nz));
+    [nx, nz] = _jepitBatasKepulauan(nx, nz, 2);
   }
 
   const bacaMedan4Roda = (tx, tz, ryMedan = rotY, opts = {}) => {

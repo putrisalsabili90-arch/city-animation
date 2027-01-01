@@ -52,16 +52,29 @@ tambahBangunan({
       const xd = s * (b.w / 2 - t / 2);
       kotak(g, t, tinggi, b.d, krem, xd, tinggi / 2, 0);
       kotak(g, t + 0.08, 0.9, b.d + 0.08, hijau, xd, 0.52, 0);
+      kotak(g, t + 0.14, 0.14, b.d + 0.14, emas, xd, 1.00, 0); // lis emas atas dado
+      // Pilaster kolom sudut & pembatas jendela samping
+      for (const pz of [-b.d / 2 + 0.18, -2.1, 2.1, b.d / 2 - 0.18]) {
+        kotak(g, 0.62, tinggi + 0.15, 0.44, putih, xd, tinggi / 2, pz);
+        kotak(g, 0.70, 0.24, 0.52, emas, xd, tinggi - 0.2, pz);
+      }
       for (const jz of [-4.2, 0, 4.2]) {
         kotakKaca(g, 0.16, 3.2, 2.6, warna.kaca, 0.42, xd, 3.6, jz);
+        kotak(g, 0.26, 0.18, 2.9, putih, xd, 1.98, jz); // ambang bawah jendela
         kotak(g, 0.24, 0.18, 2.8, emas, xd, 5.25, jz);
+        // Lengkung kubah Islami (arch) di atas setiap jendela samping
+        const lengkS = benda(g, new THREE.CylinderGeometry(1.32, 1.32, 0.22, 14, 1, false, 0, Math.PI), bahan(hijau), xd, 5.25, jz);
+        if (lengkS && lengkS.rotation) lengkS.rotation.set(0, Math.PI / 2, Math.PI / 2);
       }
       // Segmen fasad depan kiri & kanan pintu utama
       const xc = s * (lp / 2 + segDepan / 2);
       const zd = b.d / 2 - t / 2;
       kotak(g, segDepan, tinggi, t, krem, xc, tinggi / 2, zd);
       kotak(g, segDepan + 0.06, 0.9, t + 0.06, hijau, xc, 0.52, zd);
+      kotak(g, segDepan + 0.12, 0.14, t + 0.12, emas, xc, 1.00, zd);
       kotakKaca(g, Math.max(2.2, segDepan - 2.6), 3.0, 0.16, warna.kaca, 0.42, xc, 3.6, zd);
+      kotak(g, Math.max(2.4, segDepan - 2.3), 0.18, 0.28, putih, xc, 2.08, zd);
+      kotak(g, Math.max(2.4, segDepan - 2.3), 0.18, 0.28, emas, xc, 5.15, zd);
     }
 
     // Ambang atas pintu gerbang utama, pintu kayu ukir ganda fungsional, & serambi depan berpilar
@@ -121,10 +134,19 @@ tambahBangunan({
       }
     }
 
-    // 4. Menara Adzan bertingkat di sudut timur laut (+12.2, -6.2) lengkap balkon & toa pengeras suara
+    // 4. Menara Adzan bertingkat berpilaster & sabuk emas di sudut timur laut (+12.2, -6.2)
     const mx = 12.2, mz = -6.2;
     kotak(g, 3.2, 11.5, 3.2, krem, mx, 5.75, mz);
     kotak(g, 3.3, 1.2, 3.3, hijau, mx, 0.65, mz);
+    for (const my of [4.2, 7.6, 10.6]) {
+      kotak(g, 3.44, 0.24, 3.44, hijau, mx, my, mz);
+      kotak(g, 3.50, 0.08, 3.50, emas, mx, my + 0.15, mz);
+    }
+    for (const cx of [-1.52, 1.52]) {
+      for (const cz of [-1.52, 1.52]) {
+        kotak(g, 0.34, 11.5, 0.34, putih, mx + cx, 5.75, mz + cz); // pilaster sudut menara
+      }
+    }
     kotak(g, 4.1, 0.45, 4.1, hijauTua, mx, 11.6, mz);
     kotak(g, 4.1, 0.75, 4.1, emas, mx, 12.1, mz); // pagar balkon menara
     silinder(g, 1.35, 3.4, putih, mx, 13.7, mz, 12);

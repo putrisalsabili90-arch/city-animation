@@ -29,6 +29,8 @@ const ATURAN_CONTROLLER = {
 };
 
 function buatControllerKarakter(opsi = {}) {
+  const kontrolTerbangHelikopter = typeof window !== 'undefined' && typeof window.buatKontrolTerbangHelikopter === 'function'
+    ? window.buatKontrolTerbangHelikopter() : null;
   const A = ATURAN_CONTROLLER;
   const tombol = new Set();
   const state = {
@@ -78,7 +80,10 @@ function buatControllerKarakter(opsi = {}) {
   }
 
   function padaKeyDown(e) {
-    if (adalahInputForm(e.target)) return;
+    const kdAktif = state.mobilAktif && state.mobilAktif.userData && state.mobilAktif.userData.kendaraan;
+    const sedangPilotHeli = !!(kdAktif && kdAktif.jenis === 'helikopter' && (state.sedangMengemudi || state.transisiMobil));
+    // Form focus must not swallow WASD after the player has boarded a helicopter.
+    if (adalahInputForm(e.target) && !sedangPilotHeli) return;
     const kode = e.code || '';
     const k = (e.key || '').toLowerCase();
 
@@ -91,6 +96,10 @@ function buatControllerKarakter(opsi = {}) {
     if (kode === 'KeyA' || kode === 'ArrowLeft' || k === 'a') tombol.add('a');
     if (kode === 'KeyD' || kode === 'ArrowRight' || k === 'd') tombol.add('d');
     if (kode === 'ShiftLeft' || kode === 'ShiftRight' || k === 'shift') tombol.add('shift');
+    if ((kode === 'KeyW' || kode === 'ArrowUp' || k === 'w') && state.mobilAktif) {
+      const kdHeli = state.mobilAktif.userData && state.mobilAktif.userData.kendaraan;
+      if (kdHeli && kdHeli.jenis === 'helikopter') kdHeli.permintaanLepasLandas = true;
+    }
 
     if ((kode === 'KeyE' || k === 'e') && !e.repeat) {
       if (typeof opsi.padaTriggerInteraksi === 'function') opsi.padaTriggerInteraksi();
@@ -627,6 +636,7 @@ function buatControllerKarakter(opsi = {}) {
         pijakanDasar: pDasar,
         konteks: {
           ...konteks,
+          sedangBerenang: Boolean(state.berenang),
           rotY: (karakter.rotation && karakter.rotation.y) || 0,
           sendi: karakter.userData && karakter.userData.sendi,
           punyaRansel: karakter.userData ? karakter.userData.punyaRansel !== false : true
@@ -677,9 +687,10 @@ function buatControllerKarakter(opsi = {}) {
           if (state.kecepatanY > 0) state.kecepatanY = 0;
         }
         // Menapak mulus menuruni lereng bukit/rumput agar tidak memicu pose lompat (A-pose) saat berjalan turun
+        const keluarAirKeDarat = state.berenang && res3D.lantaiY > yBaru;
         const turunLereng = diTanahSebelum && state.kecepatanY <= 0 &&
           yBaru > res3D.lantaiY && (yBaru - res3D.lantaiY) <= 0.45 * skalaKar;
-        if (yBaru <= res3D.lantaiY || turunLereng) {
+        if (yBaru <= res3D.lantaiY || turunLereng || keluarAirKeDarat) {
           yBaru = res3D.lantaiY;
           state.kecepatanY = 0;
           state.diTanah = true;
@@ -1034,6 +1045,16 @@ function buatControllerKarakter(opsi = {}) {
     const mobil = tr.mobil;
     const kd = (mobil.userData && mobil.userData.kendaraan) || {};
     const jenisK = tr.jenisKendaraan || kd.jenis || 'mobil';
+    if (jenisK === 'helikopter') {
+      // Start the rotor as soon as W is pressed, even while the boarding animation finishes.
+      const mintaRotor = !!kd.permintaanLepasLandas || tombol.has('w');
+      const targetRotor = mintaRotor ? 27 : 0;
+      const langkahRotor = Math.max(0.001, Math.min(0.05, Number(dt) || 1 / 60));
+      kd.kecepatanRotor = (kd.kecepatanRotor || 0) + (targetRotor - (kd.kecepatanRotor || 0)) * Math.min(1, langkahRotor * (mintaRotor ? 3.8 : 1.8));
+      if (kd.rotorMain) kd.rotorMain.rotation.y += langkahRotor * kd.kecepatanRotor;
+      if (kd.rotorTail) kd.rotorTail.rotation.z += langkahRotor * kd.kecepatanRotor * 1.28;
+      kd.mesinAktif = mintaRotor;
+    }
     const adalahRoda2 = jenisK === 'motor' || jenisK === 'skuter';
     const kursi = kd.kursiSupir || { x: adalahRoda2 ? 0 : -0.38, y: jenisK === 'skuter' ? 0.45 : (adalahRoda2 ? 0.49 : 0.26), z: adalahRoda2 ? -0.22 : -0.02 };
     const wpKursi = _posLokalMobil(mobil, kursi.x, kursi.y, kursi.z);
@@ -1115,6 +1136,9 @@ function buatControllerKarakter(opsi = {}) {
         animasi: namaAnim,
         progresAnimasi: p,
         kecepatan: 0,
+        rotor: Math.round(Math.min(100, ((kd.kecepatanRotor || 0) / 30) * 100)),
+        mesinAktif: !!kd.mesinAktif,
+        ketinggian: Math.max(0, (mobil.position && mobil.position.y) || 0),
         turbo: false,
         sudutStir: 0,
         terbentur: false,
@@ -1187,6 +1211,9 @@ function buatControllerKarakter(opsi = {}) {
       animasi: namaAnim,
       progresAnimasi: p,
       kecepatan: 0,
+      rotor: Math.round(Math.min(100, ((kd.kecepatanRotor || 0) / 30) * 100)),
+      mesinAktif: !!kd.mesinAktif,
+      ketinggian: Math.max(0, (mobil.position && mobil.position.y) || 0),
       turbo: false,
       sudutStir: 0,
       terbentur: false,
@@ -1451,6 +1478,61 @@ function buatControllerKarakter(opsi = {}) {
     };
   }
 
+  function perbaruiHelikopter(dt, karakter, konteks = {}) {
+    const heli = state.mobilAktif;
+    const kd = heli && heli.userData && heli.userData.kendaraan;
+    if (!heli || !kd || !heli.position) return { mengemudi: false };
+    const { maju, samping } = arahInput();
+    // Heli lives inside the airport pad group, so its local x/z are not map coordinates.
+    // Sample the world terrain, then convert that floor height back to the heli's local space.
+    let xDunia = heli.position.x;
+    let zDunia = heli.position.z;
+    let dasarLokal = 0;
+    if (heli.parent && typeof heli.parent.worldToLocal === 'function' && typeof heli.getWorldPosition === 'function' && typeof window !== 'undefined' && window.THREE) {
+      heli.parent.updateWorldMatrix(true, false);
+      const posisiDunia = heli.getWorldPosition(new window.THREE.Vector3());
+      xDunia = posisiDunia.x;
+      zDunia = posisiDunia.z;
+    }
+    const dasar = typeof konteks.pijakanDasar === 'function'
+      ? konteks.pijakanDasar(xDunia, zDunia) : 0;
+    if (Number.isFinite(dasar)) {
+      if (heli.parent && typeof heli.parent.worldToLocal === 'function' && typeof window !== 'undefined' && window.THREE) {
+        const posisiLantaiLokal = heli.parent.worldToLocal(new window.THREE.Vector3(xDunia, dasar, zDunia));
+        dasarLokal = posisiLantaiLokal.y;
+      } else {
+        dasarLokal = dasar;
+      }
+    }
+    const hasilTerbang = kontrolTerbangHelikopter
+      ? kontrolTerbangHelikopter.perbarui(heli, {
+          maju,
+          samping,
+          lepasLandas: tombol.has('w') || (state.analog.aktif && maju > 0.65),
+          mundur: tombol.has('s') || (state.analog.aktif && maju < -0.45),
+          naik: tombol.has('space'),
+          turun: tombol.has('shift')
+        }, dt, dasarLokal)
+      : { aktif: false, ketinggian: Math.max(0, heli.position.y - dasarLokal), kecepatan: 0, rotor: 0, mesinAktif: false };
+    state.kelajuanMobil = kd.kecepatanMaju || 0;
+    state.aktifInput = Math.abs(maju) > 0 || Math.abs(samping) > 0 || tombol.has('space') || tombol.has('shift');
+    if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(heli);
+    sinkronKarakterDiMobil(heli, karakter);
+    return {
+      mengemudi: true,
+      jenis: 'helikopter',
+      pose: 'duduk',
+      kecepatan: hasilTerbang.kecepatan || 0,
+      ketinggian: hasilTerbang.ketinggian || 0,
+      rotor: hasilTerbang.rotor || 0,
+      mesinAktif: !!hasilTerbang.mesinAktif,
+      naik: hasilTerbang.naik,
+      turun: hasilTerbang.turun,
+      diTanah: !!hasilTerbang.diTanah,
+      gerakKamera: Math.abs(hasilTerbang.kecepatan || 0) > 1 ? 'jalan' : 'diam'
+    };
+  }
+
   function perbaruiMobil(dt, karakter, konteks = {}) {
     if (state.jatuhMotor) return perbaruiJatuhMotor(dt, karakter, konteks);
     if (state.transisiMobil) return perbaruiTransisiMobil(dt, karakter);
@@ -1458,6 +1540,7 @@ function buatControllerKarakter(opsi = {}) {
     if (!state.sedangMengemudi || !mobil || !mobil.position) return { mengemudi: false };
     const kd = (mobil.userData && mobil.userData.kendaraan) || {};
     const jenisK = kd.jenis || 'mobil';
+    if (jenisK === 'helikopter') return perbaruiHelikopter(dt, karakter, konteks);
     const adalahRoda2 = jenisK === 'motor' || jenisK === 'skuter';
     const { maju, samping } = arahInput();
     const turbo = tombol.has('space') && (maju >= 0 || state.kelajuanMobil > 1);

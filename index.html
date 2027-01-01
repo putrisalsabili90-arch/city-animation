@@ -1,6 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Proyek Animasi 3D</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23172327'/%3E%3Cpath d='M16 5l9 5v12l-9 5-9-5V10z' fill='%234ea88a'/%3E%3C/svg%3E">
 <style>
   :root {
     color-scheme: dark;
@@ -92,6 +93,15 @@
     backdrop-filter: blur(6px); white-space: nowrap; pointer-events: none;
   }
   #petunjukMobil[hidden] { display: none; }
+  #hudHelikopter {
+    position: absolute; top: 12px; right: 12px; z-index: 13; min-width: 170px; max-width: 235px;
+    padding: 9px 11px; border: 1px solid rgba(75, 222, 177, 0.72); border-radius: 12px;
+    color: #effff8; background: rgba(8, 24, 28, 0.88); box-shadow: 0 6px 20px rgba(0,0,0,.28);
+    font: 700 11px/1.45 system-ui, sans-serif; pointer-events: none; backdrop-filter: blur(7px);
+  }
+  #hudHelikopter[hidden] { display: none; }
+  #hudHelikopter .judulHudHeli { color: #7df3c2; letter-spacing: .08em; font-size: 10px; }
+  #hudHelikopter .isiHudHeli { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
   #lapisanStatus3D {
     position: absolute; inset: 0; z-index: 10; pointer-events: none; overflow: hidden;
   }
@@ -223,7 +233,14 @@
       <button id="tombolLihatPeta" type="button" class="tombolAksen">Lihat Peta (Dari Atas)</button>
       <div id="wadahLokasi" hidden></div>
     </details>
-    <details class="bagian" id="panelKarakterRole">
+    <details class="bagian" id="panelWardrobe">
+ <summary class="judulBagian">Wardrobe</summary>
+ <label for="kategoriWardrobe">Kategori</label>
+ <select id="kategoriWardrobe" style="width:100%;padding:8px;margin:6px 0"></select>
+ <div id="kartuWardrobe" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"></div>
+ <div class="statusKecil">Setiap kategori dapat dilepas dengan None.</div>
+ </details>
+ <details class="bagian" id="panelKarakterRole">
       <summary id="judulBagianKarakter" class="judulBagian">Karakter</summary>
       <div id="filterTipeKarakter" class="filterTipe"></div>
       <div id="infoRoleKarakter" class="statusKecil">Role: Warga Sipil Aktif Kota • Lokasi: Kota &amp; Perumahan</div>
@@ -244,7 +261,7 @@
       <div id="grupJalanEtalase" class="grid2"></div>
     </details>
     <details class="bagian" id="panelGerakanCuaca">
-      <summary class="judulBagian">Gerakan &amp; Cuaca</summary>
+      <summary class="judulBagian">Gerakan &amp; Waktu</summary>
       <div id="grupGerak" class="barisTombol"></div>
       <div class="statusKecil">Pencahayaan / Waktu (7 Fase + Siklus 24 Jam)</div>
       <div id="statusWaktuLangit" class="statusKecil">12:15 WIB • Siang • Matahari 78° • 42 Awan</div>
@@ -252,7 +269,12 @@
       <div class="barisTombol">
         <button id="tombolAutoWaktu" type="button" aria-pressed="false">Auto Siklus 24 Jam: OFF</button>
       </div>
-      <div style="font-size:11px;color:var(--redup);">Keyboard: <b>WASD</b> gerak/kemudi • <b>Q</b> jalan • <b>R</b> lari • <b>Z</b> duduk • <b>J</b> jongkok • <b>T</b> tiarap • <b>X</b> pukul/tendang/injak • <b>E</b> mobil/cukur • <b>L</b> lampu • <b>Space</b> lompat/turbo</div>
+      <div style="font-size:11px;color:var(--redup);">Keyboard: <b>WASD</b> gerak/kemudi • Helikopter: <b>W</b> rotor &amp; lepas landas, <b>S</b> turun/mundur, <b>A/D</b> arah, <b>Space</b> naik, <b>Shift</b> turun • <b>Q</b> jalan • <b>R</b> lari • <b>Z</b> duduk • <b>J</b> jongkok • <b>T</b> tiarap • <b>X</b> pukul/tendang/injak • <b>E</b> naik/turun/cukur • <b>L</b> lampu • <b>Space</b> lompat/turbo</div>
+    </details>
+    <details class="bagian" id="panelCuacaMusim" open>
+      <summary class="judulBagian">Cuaca, Musim &amp; Lingkungan</summary>
+      <div id="statusCuacaMusim" class="statusKecil">Cuaca: Cerah • Sumbatan Sungai: 0% • Banjir: 0.00m</div>
+      <div id="grupCuacaMusim" class="barisTombol"></div>
     </details>
     <details class="bagian" id="panelAnimasiGerakan">
       <summary id="judulAnimasiGerakan" class="judulBagian">Animasi Gerakan</summary>
@@ -437,6 +459,21 @@
       <div id="infoPerformaWebGL" style="font-size:10px;font-family:monospace;padding:5px 7px;border-radius:6px;background:var(--tombol);border:1px solid var(--tepis);color:#bae6fd;line-height:1.45;">FPS: -- • Draw Calls: -- • Tris: --</div>
       <div style="font-size:10.5px;color:var(--redup);line-height:1.4;">Hijau: Karakter • Merah: Bangunan • Kuning: Objek • Toska: Alam • Biru: Pintu • Ungu: Ruangan • Oranye: Jalan • Sian: Lantai/Pondasi</div>
     </details>
+    <details class="bagian" id="panelDSLRCinematic">
+      <summary class="judulBagian">DSLR Cinematography &amp; 3D PBR/HDR</summary>
+      <div id="infoOptikDSLR" style="font-size:10.5px;font-family:monospace;padding:5px 7px;border-radius:6px;background:var(--tombol);border:1px solid var(--tepis);color:#fde68a;line-height:1.4;">DSLR Ready • ACES • PBR Prosedural</div>
+      <div class="grid2">
+        <button id="btnTogglePostFX" type="button" aria-pressed="true" title="HDR environment lighting, ACES tone mapping, and restrained bloom">HDR Lighting: ON</button>
+        <button id="btnToggleToneMap" type="button" aria-pressed="false">Tone: ACES</button>
+      </div>
+      <div class="grid2">
+        <button id="btnToggleRuleOfThirds" type="button" aria-pressed="false">Rule of Thirds: OFF</button>
+        <button id="btnTogglePlanarAir" type="button" aria-pressed="false">Refleksi Air: Auto</button>
+      </div>
+      <select id="pilihColorGrading" aria-label="Preset Color Grading DSLR"></select>
+      <button id="btnSalinPromptDSLR" type="button" class="tombolAksen">Salin Prompt DSLR Adegan Ini</button>
+      <div id="previewPromptDSLR" style="font-size:9.5px;font-family:monospace;padding:5px 7px;border-radius:6px;background:rgba(12,20,24,0.85);border:1px solid var(--tepis);color:#cbd5e1;max-height:84px;overflow-y:auto;line-height:1.35;">Klik tombol di atas untuk menyusun prompt 7-blok DSLR dari kamera &amp; waktu aktif.</div>
+    </details>
   </aside>
   <main id="areaPreview">
     <div id="barAtasPreview">
@@ -456,6 +493,11 @@
       <div id="panggung">
         <div id="info">Memuat 3D...</div>
         <div id="lapisanStatus3D" hidden aria-hidden="true"></div>
+        <div id="hudHelikopter" hidden aria-live="polite">
+          <div class="judulHudHeli">MODE TERBANG HELIKOPTER</div>
+          <div class="isiHudHeli"><span id="statusMesinHeli">MESIN MATI</span><span id="statusRotorHeli">ROTOR 0%</span></div>
+          <div class="isiHudHeli"><span>KETINGGIAN</span><span id="statusAltHeli">0.0 m</span></div>
+        </div>
         <div id="petunjukMobil" hidden></div>
         <button id="tombolBukaRambutFloat" type="button" hidden>Gaya Rambut</button>
         <div id="menuGayaRambut" role="dialog" aria-label="Menu Gaya Rambut" hidden>
@@ -499,10 +541,16 @@
     <button id="tombolKeluarBersih" type="button" hidden>Keluar (Esc)</button>
   </main>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/RGBELoader.js"></script>
+<script src="assets/hdri/kloppenheim_05_puresky_2k.js"></script>
+<script src="karakter/model_neon_2027.js"></script>
+<script src="karakter/aturan_warna_neon.js"></script>
+<script src="karakter/wardrobe.js"></script>
 <script src="karakter/karakter.js"></script>
 <script src="karakter/tokoh.js"></script>
 <script src="karakter/pemuda.js"></script>
+
 <script src="karakter/pemudi.js"></script>
 <script src="karakter/pendaki.js"></script>
 <script src="karakter/pemetik_teh.js"></script>
@@ -584,6 +632,13 @@
 <script src="karakter/receptionist.js"></script>
 <script src="karakter/karakter_boss_raden.js"></script>
 <script src="karakter/bodyguard.js"></script>
+<script src="karakter/penyapu_jalan.js"></script>
+<script src="karakter/penarik_sampah.js"></script>
+<script src="karakter/pengelola_sampah.js"></script>
+<script src="karakter/tukang_bakso.js"></script>
+<script src="karakter/tukang_mie_ayam.js"></script>
+<script src="karakter/tukang_cuanki.js"></script>
+<script src="karakter/tukang_es_krim.js"></script>
 <script src="karakter/pantai/pengunjung_pantai_berjemur_budi.js"></script>
 <script src="karakter/pantai/pengunjung_pantai_berjemur_sinta.js"></script>
 <script src="karakter/pantai/pengunjung_pantai_berjemur_dika.js"></script>
@@ -629,6 +684,7 @@
 <script src="karakter/hantu/kuyang.js"></script>
 <script src="karakter/hantu/tengkorak.js"></script>
 <script src="karakter/hantu/hantu_suster_ngesot.js"></script>
+<script src="karakter/neon_hoodie.js"></script>
 <script src="gaya_rambut/gaya_rambut.js"></script>
 <script src="gaya_rambut/botak.js"></script>
 <script src="gaya_rambut/semula.js"></script>
@@ -684,6 +740,19 @@
 <script src="animasi/aktivitas/lindungi_hujan.js"></script>
 <script src="animasi/aktivitas/menulis_papan.js"></script>
 <script src="animasi/aktivitas/menyapu_makam.js"></script>
+<script src="animasi/aktivitas/menyapu_jalan.js"></script>
+<script src="animasi/aktivitas/dorong_gerobak_sampah.js"></script>
+<script src="animasi/aktivitas/buang_sampah_benar.js"></script>
+<script src="animasi/aktivitas/buang_sampah_sembarangan.js"></script>
+<script src="animasi/aktivitas/kelola_sampah_tpst.js"></script>
+<script src="animasi/aktivitas/dorong_gerobak_bakso.js"></script>
+<script src="animasi/aktivitas/racik_bakso.js"></script>
+<script src="animasi/aktivitas/dorong_gerobak_mie_ayam.js"></script>
+<script src="animasi/aktivitas/racik_mie_ayam.js"></script>
+<script src="animasi/aktivitas/pikul_cuanki_jalan.js"></script>
+<script src="animasi/aktivitas/layani_cuanki.js"></script>
+<script src="animasi/aktivitas/dorong_gerobak_es_krim.js"></script>
+<script src="animasi/aktivitas/sajikan_es_krim.js"></script>
 <script src="animasi/aktivitas/ngobrol_santai.js"></script>
 <script src="animasi/aktivitas/olahraga_jogging.js"></script>
 <script src="animasi/aktivitas/pilih_barang_rak.js"></script>
@@ -776,6 +845,7 @@
 <script src="dunia/jalan/raya_timur.js"></script>
 <script src="dunia/jalan/raya_bandara.js"></script>
 <script src="dunia/jalan/raya_selatan.js"></script>
+<script src="dunia/jalan/raya_jembatan_tpa.js"></script>
 <script src="dunia/jalan/setapak_pos_ronda.js"></script>
 <script src="dunia/jalan/setapak_air_terjun.js"></script>
 <script src="dunia/jalan/setapak_kebun_teh.js"></script>
@@ -795,14 +865,23 @@
 <script src="sistem/physics.js"></script>
 <script src="sistem/lod.js"></script>
 <script src="sistem/render_optimasi.js"></script>
+<script src="sistem/material_pbr.js"></script>
+<script src="sistem/water_shader.js"></script>
+<script src="sistem/volumetric_fog.js"></script>
+<script src="sistem/aturan_warna_ekosistem.js"></script>
+<script src="sistem/post_processing.js"></script>
+<script src="sistem/dslr_cinematography.js"></script>
 <script src="sistem/waktu.js"></script>
 <script src="sistem/cuaca.js"></script>
+<script src="sistem/vfx/vfx_cuaca_global.js"></script>
+<script src="sistem/sampah.js"></script>
 <script src="dunia/matahari.js"></script>
 <script src="dunia/bulan.js"></script>
 <script src="dunia/awan.js"></script>
 <script src="sistem/lighting.js"></script>
 <script src="sistem/particle.js"></script>
 <script src="dunia/terrain.js"></script>
+<script src="dunia/selokan.js"></script>
 <script src="dunia/peta.js"></script>
 <script src="dunia/daun.js"></script>
 <script src="properti/properti.js"></script>
@@ -869,6 +948,7 @@
 <script src="properti/kendaraan/motor_hansip.js"></script>
 <script src="properti/kendaraan/skuter_matic.js"></script>
 <script src="properti/kendaraan/pesawat_terbang.js"></script>
+<script src="properti/kendaraan/helikopter.js"></script>
 <script src="properti/fasilitas/rambu_parkir.js"></script>
 <script src="properti/fasilitas/halaman_parkir.js"></script>
 <script src="properti/fasilitas/parkiran_barbershop.js"></script>
@@ -941,6 +1021,7 @@
 <script src="properti/fasilitas/perancah_bangunan.js"></script>
 <script src="properti/fasilitas/rambu_paku_bahaya.js"></script>
 <script src="properti/kendaraan/mobil_jenazah.js"></script>
+<script src="properti/kendaraan/truk_sampah.js"></script>
 <script src="properti/peralatan/bendera_kuning_tangan.js"></script>
 <script src="properti/peralatan/payung_hitam.js"></script>
 <script src="properti/peralatan/ember_gayung_jenazah.js"></script>
@@ -965,6 +1046,7 @@
 <script src="properti/fasilitas/taburan_bunga_makam.js"></script>
 <script src="properti/peralatan/meja_gambar_proyek.js"></script>
 <script src="properti/fasilitas/tumpukan_semen_bata.js"></script>
+<script src="properti/fasilitas/air_mancur_plaza.js"></script>
 <script src="properti/peralatan/buku_spidol.js"></script>
 <script src="properti/peralatan/cangkul.js"></script>
 <script src="properti/peralatan/clipboard_medis.js"></script>
@@ -976,6 +1058,12 @@
 <script src="properti/peralatan/palu_tambal.js"></script>
 <script src="properti/peralatan/radio_ht.js"></script>
 <script src="properti/peralatan/sapu_lidi.js"></script>
+<script src="properti/peralatan/sapu_jalan.js"></script>
+<script src="properti/peralatan/gerobak_sampah.js"></script>
+<script src="properti/peralatan/gerobak_bakso.js"></script>
+<script src="properti/peralatan/gerobak_mie_ayam.js"></script>
+<script src="properti/peralatan/pikulan_cuanki.js"></script>
+<script src="properti/peralatan/gerobak_es_krim.js"></script>
 <script src="properti/peralatan/scanner_kasir.js"></script>
 <script src="properti/peralatan/tas_belanja.js"></script>
 <script src="properti/peralatan/teropong.js"></script>
@@ -994,6 +1082,7 @@
 <script src="properti/alam/daun_eceng_gondok.js"></script>
 <script src="properti/alam/daun_teratai.js"></script>
 <script src="properti/alam/rumput_pinggir_danau.js"></script>
+<script src="properti/alam/tumpukan_sampah.js"></script>
 <script src="properti/ikan/ikan.js"></script>
 <script src="properti/ikan/ikan_nila.js"></script>
 <script src="properti/ikan/ikan_bawal.js"></script>
@@ -1031,6 +1120,8 @@
 <script src="sistem/skenario/evakuasi_kebakaran.js"></script>
 <script src="sistem/skenario/pemakaman_lengkap.js"></script>
 <script src="sistem/skenario/siklus_waktu_langit.js"></script>
+<script src="sistem/skenario/pengelolaan_sampah.js"></script>
+<script src="sistem/skenario/pedagang_keliling.js"></script>
 <script src="sistem/ai.js"></script>
 <script src="sistem/polisi_lalulintas.js"></script>
 <script src="sistem/status.js"></script>
@@ -1067,9 +1158,12 @@
 <script src="sistem/kebakaran.js"></script>
 <script src="sistem/outfit_duka.js"></script>
 <script src="sistem/pemakaman.js"></script>
+<script src="sistem/pengelolaan_sampah.js"></script>
+<script src="sistem/pedagang_keliling.js"></script>
 <script src="sistem/katalog_proyek.js"></script>
 <script src="kamera/kamera_ruangan.js"></script>
 <script src="bangunan/bangunan.js"></script>
+<script src="bangunan/model_prosedural.js"></script>
 <script src="bangunan/pusat_kota.js"></script>
 <script src="bangunan/perumahan.js"></script>
 <script src="bangunan/warung.js"></script>
@@ -1099,23 +1193,31 @@
 <script src="bangunan/danau_pemancingan.js"></script>
 <script src="bangunan/hutan_keramat.js"></script>
 <script src="bangunan/bandara.js"></script>
+<script src="bangunan/tpa_sampah.js"></script>
+<script src="bangunan/pabrik_daur_ulang.js"></script>
+<script src="bangunan/insinerator_sampah.js"></script>
 <script src="dunia/alam.js"></script>
 <script src="kamera/kamera.js"></script>
 <script src="kamera/kamera_focus_on_selected_character.js"></script>
 <script src="dunia/jalur.js"></script>
 <script src="sistem/vfx.js"></script>
+<script src="sistem/kontrol_terbang_helikopter.js"></script>
 <script src="sistem/controller.js"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
   const info = document.getElementById('info');
-  if (!window.THREE || !window.buatKarakter || typeof DAFTAR_TOKOH === 'undefined' || !DAFTAR_TOKOH.length || !window.animasikan || !window.buatStateFaceRig || !window.perbaruiFaceRig || typeof DAFTAR_EKSPRESI_WAJAH === 'undefined' || !window.buatDunia || !window.buatJaringanJalan || typeof ATURAN_PROPORSI === 'undefined' || typeof ATURAN_PHYSICS === 'undefined' || !window.evaluasiPermukaanFisik || !window.skalaProporsionalPeta || !window.buatPengelolaLOD || !window.buatSistemWaktu || !window.buatSistemCuaca || !window.buatSistemLighting || !window.buatPeta || !window.buatDaun || !window.buatProperti || !window.buatBangunan || !window.buatAlam || !window.buatPengontrolKamera || !window.buatPengelolaFokusKarakterKamera || !window.buatMenuFokusKarakterUI || !window.buatPengarahPerjalanan || !window.gerakDenganKolisi3D || !window.buatPreviewKolisi || !window.ruanganAktif || !window.buatControllerKarakter) {
+  if (!window.THREE || !window.buatKarakter || typeof DAFTAR_TOKOH === 'undefined' || !DAFTAR_TOKOH.length || !window.animasikan || !window.buatStateFaceRig || !window.perbaruiFaceRig || typeof DAFTAR_EKSPRESI_WAJAH === 'undefined' || !window.buatDunia || !window.buatJaringanJalan || typeof ATURAN_PROPORSI === 'undefined' || typeof ATURAN_PHYSICS === 'undefined' || !window.evaluasiPermukaanFisik || !window.skalaProporsionalPeta || !window.buatPengelolaLOD || !window.buatSistemWaktu || !window.buatSistemCuaca || !window.buatSistemLighting || !window.buatPeta || !window.buatDaun || !window.buatProperti || !window.buatBangunan || !window.buatAlam || !window.buatPengontrolKamera || !window.buatPengelolaFokusKarakterKamera || !window.buatMenuFokusKarakterUI || !window.buatPengarahPerjalanan || !window.gerakDenganKolisi3D || !window.buatPreviewKolisi || !window.ruanganAktif || !window.buatKontrolTerbangHelikopter || !window.buatControllerKarakter) {
     info.textContent = 'Gagal memuat. Periksa internet dan pastikan semua file inti, karakter/, face_rig/, dan bangunan/ ada.'; return;
   }
   const panggung = document.getElementById('panggung');
   const wadahPanggung = document.getElementById('wadahPanggung');
   const statusPreview = document.getElementById('statusPreview');
   const petunjukMobil = document.getElementById('petunjukMobil');
+  const hudHelikopter = document.getElementById('hudHelikopter');
+  const statusMesinHeli = document.getElementById('statusMesinHeli');
+  const statusRotorHeli = document.getElementById('statusRotorHeli');
+  const statusAltHeli = document.getElementById('statusAltHeli');
   const menuGayaRambut = document.getElementById('menuGayaRambut');
   const tombolTutupRambutFloat = document.getElementById('tombolTutupRambutFloat');
   const tombolBukaRambutFloat = document.getElementById('tombolBukaRambutFloat');
@@ -1139,6 +1241,11 @@
   }
   catch (e) { info.textContent = 'Perangkat atau browser ini tidak mendukung WebGL.'; return; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, _adalahPerangkatHP ? 1 : 2));
+  if ('outputColorSpace' in renderer && THREE.SRGBColorSpace !== undefined) {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+  } else if ('outputEncoding' in renderer && THREE.sRGBEncoding !== undefined) {
+    renderer.outputEncoding = THREE.sRGBEncoding;
+  }
   renderer.shadowMap.enabled = !_adalahPerangkatHP;
   panggung.prepend(renderer.domElement);
 
@@ -1150,6 +1257,14 @@
   let statusFokusTeksAktif = 'Default';
   let karakterAktifTerakhir = null;
   const sistemLighting = buatSistemLighting(THREE, scene, renderer);
+  const postProcessingHDR = typeof buatPostProcessingHDR === 'function'
+    ? buatPostProcessingHDR(THREE, renderer)
+    : null;
+  const overlayRuleOfThirds = typeof buatOverlayRuleOfThirds === 'function'
+    ? buatOverlayRuleOfThirds(document, panggung)
+    : null;
+  let planarReflectionAir = null;
+  let modePlanarAir = 'auto'; // 'auto' | 'on' | 'off'
   const pengelolaOptimasiRender = typeof buatPengelolaOptimasiRender === 'function'
     ? buatPengelolaOptimasiRender(renderer, sistemLighting, { adalahHP: _adalahPerangkatHP })
     : null;
@@ -1244,7 +1359,7 @@
     }
   });
 
-  let aktif = null, namaAdegan = 'Pemuda', modeRasio = 'portrait', sedangProperti = false, namaPropertiAktif = 'komputer';
+  let aktif = null, namaAdegan = 'Neon Hoodie', modeRasio = 'portrait', sedangProperti = false, namaPropertiAktif = 'komputer';
   let namaBangunanAktif = (typeof DAFTAR_BANGUNAN !== 'undefined' && DAFTAR_BANGUNAN[0]) ? DAFTAR_BANGUNAN[0].nama : 'Supermarket';
   let idJalanAktif = (typeof DAFTAR_JALAN !== 'undefined' && DAFTAR_JALAN[0]) ? DAFTAR_JALAN[0].id : 'raya_utama';
   let fokusStudio = { x: 0, y: 1.1, z: 0 };
@@ -1258,7 +1373,15 @@
   sceneThumb.add(dirThumb);
   const camThumb = new THREE.PerspectiveCamera(32, 1, 0.04, 500);
 
-  function buatThumbnail3D(obj) {
+  let rendererThumbnail = null;
+  function ambilRendererThumbnail(){
+    if(!rendererThumbnail){
+      rendererThumbnail=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+      rendererThumbnail.setPixelRatio(1);
+    }
+    return rendererThumbnail;
+  }
+  function buatThumbnail3D(obj, ukuranThumb=80) {
     const wadah = new THREE.Group();
     wadah.add(obj);
     sceneThumb.add(wadah);
@@ -1272,10 +1395,11 @@
     const dist = (maxDim * 0.5) / Math.tan(16 * Math.PI / 180) * 1.48;
     camThumb.position.set(dist * 0.62, dist * 0.36, dist * 0.78);
     camThumb.lookAt(0, 0, 0);
-    renderer.setPixelRatio(1);
-    renderer.setSize(80, 80, false);
-    renderer.render(sceneThumb, camThumb);
-    const url = renderer.domElement.toDataURL('image/png');
+    // Thumbnail tidak mengubah ukuran atau DPR kanvas game.
+    const thumb=ambilRendererThumbnail();
+    thumb.setSize(ukuranThumb, ukuranThumb, false);
+    thumb.render(sceneThumb, camThumb);
+    const url = thumb.domElement.toDataURL('image/png');
     sceneThumb.remove(wadah);
     return url;
   }
@@ -1679,7 +1803,7 @@
   }
 
   // Mode kebun teh & peta besar
-  let dunia = null, diDunia = false, pemain = null, indeksTokoh = 0, posisiZ = -20, arah = 1, cuaca = 'cerah';
+  let dunia = null, diDunia = false, pemain = null, indeksTokoh = Math.max(0, DAFTAR_TOKOH.findIndex(t => t.modelNeon)), posisiZ = -20, arah = 1, cuaca = 'cerah';
   let peta = null, diPeta = false, orang = null, efekKendaraan = null;
   const pilihLokasi = document.createElement('select');
   pilihLokasi.setAttribute('aria-label', 'Pergi ke lokasi');
@@ -1810,7 +1934,8 @@
   sinkronMenuFokusKarakter();
 
   function aturLangit() {
-    sistemLighting.perbarui({ diPeta, diDunia, hujan: cuaca === 'hujan', fokus: diPeta && orang ? orang.position : (diDunia && pemain ? pemain.position : { x: 0, y: 0, z: 0 }) });
+    const isHujanAktif = (typeof ATURAN_CUACA !== 'undefined' && ATURAN_CUACA[cuaca]) ? Boolean(ATURAN_CUACA[cuaca].hujan) : (cuaca === 'hujan');
+    sistemLighting.perbarui({ diPeta, diDunia, hujan: isHujanAktif, cuaca, kilat: globalThis.__kilatPetirAktif || 0, fokus: diPeta && orang ? orang.position : (diDunia && pemain ? pemain.position : { x: 0, y: 0, z: 0 }) });
     if (pengelolaOptimasiRender) pengelolaOptimasiRender.tandaiBayanganKotor();
   }
 
@@ -1860,11 +1985,33 @@
     diPeta = false; scene.remove(peta.grup); wadahLokasi.hidden = true; lantai.visible = true;
     matahari.position.set(2, 4, 3); aturLangit();
   }
+  function beriIsiLembutKarakter(karakter) {
+    if (!karakter || karakter.userData.isiLembutTerpasang) return karakter;
+    // Naikkan bayangan melalui emissive material khusus aktor ini. Hindari
+    // lampu scene agar karakter lain di sekitarnya tidak ikut tersorot.
+    const salinan = new Map();
+    karakter.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      const ubah = (mat) => {
+        if (!mat || !mat.isMeshToonMaterial || !mat.color || !mat.emissive) return mat;
+        if (salinan.has(mat)) return salinan.get(mat);
+        const lokal = mat.clone();
+        lokal.emissive.copy(lokal.color).multiplyScalar(0.16);
+        lokal.emissiveIntensity = 0.42;
+        lokal.needsUpdate = true;
+        salinan.set(mat, lokal);
+        return lokal;
+      };
+      obj.material = Array.isArray(obj.material) ? obj.material.map(ubah) : ubah(obj.material);
+    });
+    karakter.userData.isiLembutTerpasang = true;
+    return karakter;
+  }
   function gantiPemain() {
     const pos = pemain ? pemain.position.clone() : null;
     const rotY = pemain ? pemain.rotation.y : 0;
     if (pemain) dunia.grup.remove(pemain);
-    pemain = buatKarakter(THREE, DAFTAR_TOKOH[indeksTokoh]);
+    pemain = beriIsiLembutKarakter(buatKarakter(THREE, pakaiWardrobe(DAFTAR_TOKOH[indeksTokoh])));
     if (pos) { pemain.position.copy(pos); pemain.rotation.y = rotY; }
     dunia.grup.add(pemain);
   }
@@ -1875,7 +2022,7 @@
     const rotY = orang ? orang.rotation.y : 0;
     if (orang) peta.grup.remove(orang);
     const tokohPeta = DAFTAR_TOKOH[indeksTokoh];
-    orang = buatKarakter(THREE, { ...tokohPeta, lambai: false });
+    orang = beriIsiLembutKarakter(buatKarakter(THREE, { ...pakaiWardrobe(tokohPeta), lambai: false }));
     orang.scale.setScalar(skalaProporsionalPeta(tokohPeta.tinggi || 1));
     if (pos) { orang.position.copy(pos); orang.rotation.y = rotY; }
     else orang.position.set(0, pijakan(0, -5), -5);
@@ -1922,7 +2069,7 @@
     const t = DAFTAR_TOKOH[indeksTokoh];
     lantai.scale.set(1, 1, 1);
     namaAdegan = t.nama;
-    tampilkan([buatKarakter(THREE, t)]);
+    tampilkan([buatKarakter(THREE, pakaiWardrobe(t))]);
     setModeKamera(pengontrolKamera.state.mode === 'atas' ? 'orbit' : pengontrolKamera.state.mode,
       { diPeta: false, jarak: 6.5, tinggi: 0.1, instan: true });
   });
@@ -1934,6 +2081,12 @@
     if (aktif) { scene.remove(aktif); aktif = null; }
     if (!peta) {
       peta = buatPeta(THREE);
+      if (typeof tingkatkanMaterialPBRDunia === 'function' && !_adalahPerangkatHP) {
+        tingkatkanMaterialPBRDunia(THREE, peta.grup, { preset: ATURAN_LOD.presetAktif });
+      }
+      if (typeof buatPengelolaPlanarReflection === 'function' && peta.meshAir) {
+        planarReflectionAir = buatPengelolaPlanarReflection(THREE, peta.meshAir, MUKA_AIR);
+      }
       if (pengelolaOptimasiRender && typeof pengelolaOptimasiRender.bekukanAdegan === 'function') {
         pengelolaOptimasiRender.bekukanAdegan(peta.grup);
       }
@@ -1961,7 +2114,7 @@
     }
     namaAdegan = 'Peta besar';
     if (pilihLokasi) pilihLokasi.value = '';
-    setModeKamera('atas', { diPeta: true, jarak: 1320, tinggi: 1.08, sudut: Math.PI, instan: true });
+    setModeKamera('atas', { diPeta: true, jarak: 1480, tinggi: 1.06, sudut: Math.PI, instan: true });
     if (tombolLihatPetaAtas) tombolLihatPetaAtas.setAttribute('aria-pressed', 'true');
     perbaruiUiKolisi();
   }
@@ -2466,7 +2619,7 @@
         setDuniaAktif(tombolEtalase);
         lantai.scale.set(1, 1, 1);
         namaAdegan = t.nama;
-        tampilkan([buatKarakter(THREE, t)]);
+        tampilkan([buatKarakter(THREE, pakaiWardrobe(t))]);
         setModeKamera(pengontrolKamera.state.mode === 'atas' ? 'orbit' : pengontrolKamera.state.mode,
           { diPeta: false, jarak: 6.5, tinggi: 0.1, instan: true });
       }
@@ -2804,6 +2957,16 @@
     padaTriggerInteraksi() {
       if (!diPeta || !orang || controller.state.transisiMobil || controller.state.jatuhMotor) return;
       if (controller.state.sedangMengemudi) {
+        const kendaraanAktif = controller.state.mobilAktif;
+        const kdAktif = kendaraanAktif && kendaraanAktif.userData && kendaraanAktif.userData.kendaraan;
+        if (kdAktif && kdAktif.jenis === 'helikopter') {
+          const tanahHeli = tinggiTanahNyataPeta(kendaraanAktif.position.x, kendaraanAktif.position.z);
+          if (kendaraanAktif.position.y > (Number.isFinite(tanahHeli) ? tanahHeli : 0) + 0.8) {
+            petunjukMobil.hidden = false;
+            petunjukMobil.textContent = 'Turunkan helikopter ke landasan dahulu • [SHIFT] turun';
+            return;
+          }
+        }
         controller.keluarMobil(orang, { pijakanDasar: tinggiTanahNyataPeta, aktor: AKTOR_BANGUNAN });
         if (pengontrolKamera.state.mode === 'ikuti' || pengontrolKamera.state.jarak > 9) {
           setModeKamera('orbit', { diPeta: true, jarak: 9, tinggi: 0.25 });
@@ -2888,18 +3051,58 @@
       };
     }
   }
-  const tombolCuaca = document.createElement('button');
-  tombolCuaca.type = 'button';
-  tombolCuaca.textContent = 'Hujan';
-  tombolCuaca.setAttribute('aria-pressed', false);
-  tombolCuaca.onclick = () => {
-    cuaca = cuaca === 'cerah' ? 'hujan' : 'cerah';
-    tombolCuaca.setAttribute('aria-pressed', cuaca === 'hujan');
-    sistemLighting.aturCuaca(cuaca);
-    if (diDunia) dunia.setCuaca(cuaca);
-    if (diPeta) peta.setCuaca(cuaca);
-    if (diDunia || diPeta) aturLangit();
+  // Panel Terpisah: Cuaca, Musim & Lingkungan (10 mode lengkap!)
+  const grupCuacaMusim = document.getElementById('grupCuacaMusim');
+  const statusCuacaMusimEl = document.getElementById('statusCuacaMusim');
+  const tombolCuacaList = [];
+  const DAFTAR_MODE_CUACA_UI = [
+    ['cerah', 'Cerah'],
+    ['hujan', 'Hujan'],
+    ['berkabut', 'Berkabut'],
+    ['badai', 'Badai'],
+    ['topan', 'Angin Topan'],
+    ['banjir', 'Banjir'],
+    ['pelangi', 'Pelangi'],
+    ['sampah', 'Sampah'],
+    ['salju', 'Salju'],
+    ['gugur', 'Musim Gugur']
+  ];
+  const sinkronUiCuacaMusim = () => {
+    for (const [id, btn] of tombolCuacaList) {
+      const aktifC = id === 'sampah'
+        ? Boolean(typeof STATE_SAMPAH !== 'undefined' && STATE_SAMPAH.aktifVisual)
+        : (cuaca === id);
+      btn.setAttribute('aria-pressed', aktifC);
+    }
+    if (statusCuacaMusimEl) {
+      const namaC = (typeof ATURAN_CUACA !== 'undefined' && ATURAN_CUACA[cuaca]) ? ATURAN_CUACA[cuaca].nama : cuaca;
+      const rs = (typeof ambilRingkasanSampah === 'function') ? ambilRingkasanSampah() : { sumbatanPersen: 0, tinggiBanjir: 0 };
+      statusCuacaMusimEl.textContent = `Cuaca: ${namaC} • Sumbatan Sungai: ${rs.sumbatanPersen}% • Banjir: ${rs.tinggiBanjir.toFixed(2)}m`;
+    }
   };
+  if (grupCuacaMusim) {
+    for (const [id, label] of DAFTAR_MODE_CUACA_UI) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.onclick = () => {
+        if (id === 'sampah') {
+          if (typeof toggleModeSampah === 'function') toggleModeSampah();
+        } else {
+          cuaca = id;
+          if (typeof sistemLighting !== 'undefined' && typeof sistemLighting.aturCuaca === 'function') sistemLighting.aturCuaca(cuaca);
+          if (diDunia && dunia) dunia.setCuaca(cuaca);
+          if (diPeta && peta) peta.setCuaca(cuaca);
+          if (diDunia || diPeta) aturLangit();
+        }
+        sinkronUiCuacaMusim();
+      };
+      grupCuacaMusim.append(b);
+      tombolCuacaList.push([id, b]);
+    }
+    sinkronUiCuacaMusim();
+  }
+  const tombolCuaca = { setAttribute() {} }; // stub aman bila direferensikan di tempat lain
   const tombolPintuMobil = document.createElement('button');
   tombolPintuMobil.type = 'button';
   tombolPintuMobil.textContent = 'Pintu Mobil';
@@ -2936,7 +3139,7 @@
       else targetApiObj.siramAir(1.0);
     }
   };
-  grupGerak.append(tombolCuaca, tombolPintuMobil, tombolSiramAir);
+  grupGerak.append(tombolPintuMobil, tombolSiramAir);
   const grupCahayaWaktu = document.getElementById('grupCahayaWaktu');
   const statusWaktuLangitEl = document.getElementById('statusWaktuLangit');
   const tombolAutoWaktuEl = document.getElementById('tombolAutoWaktu');
@@ -3208,7 +3411,49 @@
   if (aksiCukurFloat) aksiCukurFloat.onclick = () => jalankanAksiGayaRambut(modelRambutDipilih);
   bangunMenuRambutFloat();
 
-  tombolTokoh[0].click();                                            // mulai dari tokoh pertama
+  const panelWardrobe=document.getElementById('panelWardrobe');
+  const kategoriWardrobe=document.getElementById('kategoriWardrobe');
+  const kartuWardrobe=document.getElementById('kartuWardrobe');
+  for(const [id,label] of Object.entries(LABEL_WARDROBE))
+    kategoriWardrobe.add(new Option(label,id));
+  let versiKartu=0;
+  function terapkanWardrobe(){
+    const nomor=DAFTAR_TOKOH.findIndex(t=>t.modelNeon);
+    if(nomor<0)return;
+    if(indeksTokoh!==nomor){tombolTokoh[nomor]?.click();return;}
+    if(diPeta){gantiOrangPeta();perbaruiStatusPreview();perbaruiUiKolisi();}
+    else if(diDunia){gantiPemain();perbaruiStatusPreview();perbaruiUiKolisi();}
+    else tombolTokoh[nomor]?.click();
+  }
+  function muatKategoriWardrobe(){
+    const versi=++versiKartu, kategori=kategoriWardrobe.value;
+    kartuWardrobe.replaceChildren();
+    const t=DAFTAR_TOKOH.find(x=>x.modelNeon);
+    if(!t)return;
+    const nama=['None',...KOLEKSI_WARDROBE[kategori]];
+    const antrian=[];
+    nama.forEach((label,k)=>{
+      const id=k-1,b=document.createElement('button'),img=document.createElement('img');
+      b.type='button';b.dataset.id=id;
+      b.style.cssText='display:flex;flex-direction:column;align-items:center;min-width:0;padding:5px;border:2px solid #526272;border-radius:10px;background:#182b38;color:#eef6ff;cursor:pointer';
+      img.alt=label;img.style.cssText='width:100%;aspect-ratio:1;object-fit:contain';
+      const teks=document.createElement('span');teks.textContent=label;
+      const tandai=()=>{for(const el of kartuWardrobe.children)el.style.borderColor=Number(el.dataset.id)===pilihanWardrobe[kategori]?'#b6ff39':'#526272';};
+      b.onclick=()=>{pilihanWardrobe=pilihanWardrobeBaru(kategori,id);tandai();terapkanWardrobe();};
+      b.append(img,teks);kartuWardrobe.append(b);tandai();
+      antrian.push(()=>{img.src=buatThumbnail3D(buatKarakter(THREE,{
+        ...pakaiWardrobe(t,pilihanWardrobeBaru(kategori,id)),lambai:false}),160);});
+    });
+    function lanjut(){
+      if(versi!==versiKartu||!panelWardrobe.open)return;
+      const fn=antrian.shift();if(fn)fn();
+      if(antrian.length)requestAnimationFrame(lanjut);
+    }
+    requestAnimationFrame(lanjut);
+  }
+  kategoriWardrobe.onchange=muatKategoriWardrobe;
+  panelWardrobe.addEventListener('toggle',()=>{if(panelWardrobe.open)muatKategoriWardrobe();else versiKartu++;});
+  tombolTokoh[indeksTokoh]?.click();                                            // mulai dari karakter utama terpilih
   const jari = new Map();
   let jarakCubit = 0;
   const el = renderer.domElement;
@@ -3277,6 +3522,7 @@
     let karakterAktif = null;
     let gerakKamera = gerak;
     let kameraSudahDiatur = false;
+    if (hudHelikopter) hudHelikopter.hidden = true;
     perbaruiStateFaceRig(stateFaceRig, dt);
     perbaruiStateFaceRig(stateFaceRigNpc, dt);
     if (diDunia) {
@@ -3319,6 +3565,7 @@
       if (typeof perbaruiUiWaktuLangit === 'function') perbaruiUiWaktuLangit();
       dunia.perbarui(dt, { x: pemain.position.x, y: pemain.position.y + 1.2, z: pemain.position.z });
     } else if (diPeta) {
+      if (hudHelikopter) hudHelikopter.hidden = true;
       const daftarK = typeof DAFTAR_KENDARAAN !== 'undefined' ? DAFTAR_KENDARAAN : [];
       let statusDiAir = false;
       let skalaRiakAir = 1.0;
@@ -3425,10 +3672,17 @@
           if (hMobil.guncangan > 0.05) pengontrolKamera.guncang(hMobil.guncangan, 0.28);
           const kmh = Math.round(Math.abs(hMobil.kecepatan || 0) * 3.6);
           const adalahRoda2 = hMobil.jenis === 'motor' || hMobil.jenis === 'skuter';
-          const labelKendaraan = hMobil.jenis === 'skuter' ? 'skuter matic' : (adalahRoda2 ? 'sepeda motor' : 'mobil');
+            const adalahHeli = hMobil.jenis === 'helikopter';
+            const labelKendaraan = adalahHeli ? 'helikopter' : (hMobil.jenis === 'skuter' ? 'skuter matic' : (adalahRoda2 ? 'sepeda motor' : 'mobil'));
+          if (hudHelikopter && adalahHeli) {
+            hudHelikopter.hidden = false;
+            statusMesinHeli.textContent = hMobil.mesinAktif ? 'MESIN MENYALA' : 'MESIN MATI';
+            statusRotorHeli.textContent = `ROTOR ${Math.round(hMobil.rotor || 0)}%`;
+            statusAltHeli.textContent = `${Math.max(0, hMobil.ketinggian || 0).toFixed(1)} m`;
+          }
           petunjukMobil.hidden = false;
-          if (hMobil.transisi === 'masuk') petunjukMobil.textContent = adalahRoda2 ? `Menaiki ${labelKendaraan}...` : 'Membuka pintu & masuk ke mobil...';
-          else if (hMobil.transisi === 'keluar') petunjukMobil.textContent = adalahRoda2 ? `Turun dari ${labelKendaraan}...` : 'Membuka pintu & keluar dari mobil...';
+          if (hMobil.transisi === 'masuk') petunjukMobil.textContent = adalahHeli ? 'Naik ke helikopter... tekan [W] untuk menyalakan rotor dan lepas landas.' : (adalahRoda2 ? `Menaiki ${labelKendaraan}...` : 'Membuka pintu & masuk ke mobil...');
+          else if (hMobil.transisi === 'keluar') petunjukMobil.textContent = adalahHeli ? 'Turun dari helikopter...' : (adalahRoda2 ? `Turun dari ${labelKendaraan}...` : 'Membuka pintu & keluar dari mobil...');
           else {
             const infoAir = hMobil.mengapung ? 'Di Air (Mengapung) • ' : (hMobil.diAir ? 'Air Dangkal • ' : '');
             const infoLampu = hMobil.lampuAktif === false ? 'Lampu Mati' : 'Lampu Nyala';
@@ -3437,7 +3691,9 @@
               ? `STANDING ${sudutW}°! • `
               : (hMobil.turbo ? 'TURBO! • ' : '');
             const labelSpace = adalahRoda2 ? 'SPACE Standing/Turbo' : 'SPACE Turbo';
-            petunjukMobil.textContent = `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
+            petunjukMobil.textContent = adalahHeli
+              ? `HELI ${kmh} km/j • [W] rotor & lepas landas/maju • [S] turun/mundur • [A/D] arah • [SPACE] naik • [SHIFT] turun • [E] keluar di darat`
+              : `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
           }
           infoLampuDrive = {
             kendaraan: controller.state.mobilAktif,
@@ -3639,9 +3895,11 @@
           const jenisDekat = kdDekat && kdDekat.jenis;
           const punyaPintuDekat = !!(kdDekat && kdDekat.pintu);
           petunjukMobil.hidden = false;
-          petunjukMobil.textContent = jenisDekat === 'skuter'
-            ? 'Tekan [E] untuk menaiki skuter matic'
-            : (jenisDekat === 'motor' ? 'Tekan [E] untuk menaiki motor' : 'Tekan [E] untuk membuka pintu & masuk mobil');
+          petunjukMobil.textContent = jenisDekat === 'helikopter'
+          ? 'Tekan [E] naik helikopter • [W] rotor & lepas landas • [S] turun • [A/D] arah'
+            : (jenisDekat === 'skuter'
+              ? 'Tekan [E] untuk menaiki skuter matic'
+              : (jenisDekat === 'motor' ? 'Tekan [E] untuk menaiki motor' : 'Tekan [E] untuk membuka pintu & masuk mobil'));
           tombolPintuMobil.hidden = !punyaPintuDekat;
           if (punyaPintuDekat) {
             const pTerbuka = !!((kdDekat.pintu.kanan.target || 0) > 0.5);
@@ -3770,20 +4028,26 @@
         });
       }
       const lebar = Math.min(48, Math.max(10, pengontrolKamera.state.jarak * 0.035)); // papan nama ikut jarak kamera
-      sistemLighting.perbarui({
+      const isHujanPeta = (typeof ATURAN_CUACA !== 'undefined' && ATURAN_CUACA[cuaca]) ? Boolean(ATURAN_CUACA[cuaca].hujan) : (cuaca === 'hujan');
+      const hasilCahayaPeta = sistemLighting.perbarui({
         dt,
         diPeta: true,
-        hujan: cuaca === 'hujan',
+        hujan: isHujanPeta,
+        cuaca,
+        kilat: globalThis.__kilatPetirAktif || 0,
         overviewPeta: pengontrolKamera.state.jarak > 280,
         fokus: controller.state.sedangMengemudi && controller.state.mobilAktif ? controller.state.mobilAktif.position : orang.position,
         ...infoLampuDrive
       });
+      if (typeof sinkronUiCuacaMusim === 'function') sinkronUiCuacaMusim();
       if (typeof perbaruiUiWaktuLangit === 'function') perbaruiUiWaktuLangit();
       peta.perbarui(dt, orang.position, kamera.position, {
         pemain: orang,
         posisiKamera: kamera.position,
         karakterFokus: fokusAktifKar,
         overviewPeta: pengontrolKamera.state.jarak > 280,
+        infoLangit: hasilCahayaPeta && hasilCahayaPeta.langit,
+        paletLangit: hasilCahayaPeta && hasilCahayaPeta.preset,
         waktuHari: waktuHariKini,
         cuaca,
         kendaraanAktif: controller.state.sedangMengemudi ? controller.state.mobilAktif : null,
@@ -3958,7 +4222,22 @@
         aktor: diPeta && typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : null
       });
     }
-    renderer.render(scene, kamera);
+    if (diPeta && planarReflectionAir && planarReflectionAir.aktif) {
+      const izinkanPlanar = modePlanarAir === 'on'
+        ? true
+        : (modePlanarAir === 'off' ? false : (ATURAN_LOD.presetAktif === 'ultra' || ATURAN_LOD.presetAktif === 'tinggi'));
+      planarReflectionAir.perbarui(renderer, scene, kamera, izinkanPlanar && !_adalahPerangkatHP);
+    }
+    const waktuHariRender = (sistemLighting && typeof sistemLighting.ambilWaktu === 'function') ? sistemLighting.ambilWaktu() : 'siang';
+    if (postProcessingHDR) {
+      postProcessingHDR.render(scene, kamera, {
+        waktu,
+        waktuHari: waktuHariRender,
+        bypass: _adalahPerangkatHP && ATURAN_LOD.presetAktif === 'performa'
+      });
+    } else {
+      renderer.render(scene, kamera);
+    }
     if (typeof STATUS_SISTEM !== 'undefined' && typeof perbaruiOverlayStatus3D === 'function' && lapisanStatus3D) {
       if (STATUS_SISTEM.aktif) {
         try {
@@ -4087,6 +4366,103 @@
   }
   terapkanPengaturanRendererLOD();
 
+  // Panel Kontrol DSLR Cinematography & 3D PBR/HDR (ACES/AgX, Color Grading, Rule of Thirds, Prompt Generator)
+  const infoOptikDSLR = document.getElementById('infoOptikDSLR');
+  const btnTogglePostFX = document.getElementById('btnTogglePostFX');
+  const btnToggleToneMap = document.getElementById('btnToggleToneMap');
+  const btnToggleRuleOfThirds = document.getElementById('btnToggleRuleOfThirds');
+  const btnTogglePlanarAir = document.getElementById('btnTogglePlanarAir');
+  const pilihColorGrading = document.getElementById('pilihColorGrading');
+  const btnSalinPromptDSLR = document.getElementById('btnSalinPromptDSLR');
+  const previewPromptDSLR = document.getElementById('previewPromptDSLR');
+
+  if (pilihColorGrading && typeof PRESET_COLOR_GRADING !== 'undefined') {
+    Object.values(PRESET_COLOR_GRADING).forEach(gr => {
+      pilihColorGrading.add(new Option(`Grade: ${gr.label}`, gr.id));
+    });
+    pilihColorGrading.onchange = () => {
+      if (postProcessingHDR) postProcessingHDR.aturPresetGrading(pilihColorGrading.value);
+      _perbaruiInfoOptikDSLR();
+    };
+  }
+  function _perbaruiInfoOptikDSLR() {
+    if (!infoOptikDSLR) return;
+    const stP = postProcessingHDR ? postProcessingHDR.ambilStatus() : { toneMapper: 'aces', presetGrading: 'natural', aktif: false };
+    const idL = (pilihLensa && pilihLensa.value) || 'auto';
+    const lInfo = typeof ambilInfoLensaDSLR === 'function' ? ambilInfoLensaDSLR(idL) : { mm: 35, aperture: 'f/2.8' };
+    const wh = (sistemLighting && typeof sistemLighting.ambilWaktu === 'function') ? sistemLighting.ambilWaktu() : 'siang';
+    const exp = (typeof ATURAN_EXPOSURE_DSLR !== 'undefined' && ATURAN_EXPOSURE_DSLR[wh]) || { iso: 100 };
+    infoOptikDSLR.textContent = `${lInfo.mm}mm ${lInfo.aperture} • 24fps (1/50s) • ISO ${exp.iso} • ${stP.toneMapper.toUpperCase()} • ${stP.aktif ? 'HDR ON' : 'HDR OFF'}`;
+  }
+  if (btnTogglePostFX && postProcessingHDR) {
+    // Ponsel memakai satu pass grading ringan pada preset Performa.
+    // Jangan matikan grading global di sini: ia juga menyelaraskan warna
+    // kendaraan, bangunan, jalan, vegetasi, dan langit bersama karakter.
+    btnTogglePostFX.textContent = postProcessingHDR.ambilStatus().aktif ? 'HDR Lighting: ON' : 'HDR Lighting: OFF';
+    btnTogglePostFX.setAttribute('aria-pressed', String(postProcessingHDR.ambilStatus().aktif));
+    btnTogglePostFX.onclick = () => {
+      const st = postProcessingHDR.ambilStatus();
+      const baru = postProcessingHDR.aturAktif(!st.aktif);
+      btnTogglePostFX.textContent = baru ? 'HDR Lighting: ON' : 'HDR Lighting: OFF';
+      btnTogglePostFX.setAttribute('aria-pressed', String(baru));
+      _perbaruiInfoOptikDSLR();
+    };
+  }
+  if (btnToggleToneMap && postProcessingHDR) {
+    btnToggleToneMap.onclick = () => {
+      const st = postProcessingHDR.ambilStatus();
+      const baru = postProcessingHDR.aturToneMapper(st.toneMapper === 'aces' ? 'agx' : 'aces');
+      btnToggleToneMap.textContent = `Tone: ${baru.toUpperCase()}`;
+      btnToggleToneMap.setAttribute('aria-pressed', String(baru === 'agx'));
+      if (renderer && !st.aktif && baru === 'aces' && THREE.ACESFilmicToneMapping !== undefined) {
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      } else if (renderer && st.aktif && THREE.NoToneMapping !== undefined) {
+        renderer.toneMapping = THREE.NoToneMapping;
+      }
+      _perbaruiInfoOptikDSLR();
+    };
+  }
+  if (btnToggleRuleOfThirds && overlayRuleOfThirds) {
+    btnToggleRuleOfThirds.onclick = () => {
+      const baru = overlayRuleOfThirds.aturTampil(!overlayRuleOfThirds.apakahTampil());
+      btnToggleRuleOfThirds.textContent = baru ? 'Rule of Thirds: ON' : 'Rule of Thirds: OFF';
+      btnToggleRuleOfThirds.setAttribute('aria-pressed', String(baru));
+    };
+  }
+  if (btnTogglePlanarAir) {
+    btnTogglePlanarAir.onclick = () => {
+      modePlanarAir = modePlanarAir === 'auto' ? 'on' : (modePlanarAir === 'on' ? 'off' : 'auto');
+      btnTogglePlanarAir.textContent = `Refleksi Air: ${modePlanarAir === 'auto' ? 'Auto' : modePlanarAir.toUpperCase()}`;
+      btnTogglePlanarAir.setAttribute('aria-pressed', String(modePlanarAir === 'on'));
+    };
+  }
+  if (btnSalinPromptDSLR && typeof buatPromptDSLRSaatIni === 'function') {
+    btnSalinPromptDSLR.onclick = async () => {
+      const stP = postProcessingHDR ? postProcessingHDR.ambilStatus() : { toneMapper: 'aces', presetGrading: 'natural' };
+      const hs = buatPromptDSLRSaatIni({
+        lensa: (pilihLensa && pilihLensa.value) || 'lensa35',
+        waktuHari: (sistemLighting && typeof sistemLighting.ambilWaktu === 'function') ? sistemLighting.ambilWaktu() : 'siang',
+        cuaca,
+        rasio: modeRasio,
+        lokasi: namaAdegan || 'Indonesian town',
+        subjek: (DAFTAR_TOKOH[indeksTokoh] || {}).nama || 'main character',
+        modeKamera: pengontrolKamera.state.mode,
+        presetGrading: stP.presetGrading,
+        toneMapper: stP.toneMapper
+      });
+      if (previewPromptDSLR) previewPromptDSLR.textContent = hs.prompt;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(hs.prompt);
+          btnSalinPromptDSLR.textContent = 'Tersalin! (' + hs.lensa.mm + 'mm)';
+          setTimeout(() => { btnSalinPromptDSLR.textContent = 'Salin Prompt DSLR Adegan Ini'; }, 1800);
+        }
+      } catch (_) {}
+      _perbaruiInfoOptikDSLR();
+    };
+  }
+  _perbaruiInfoOptikDSLR();
+
   // Panel Skenario & Role Dunia
   const judulSkenarioDunia = document.getElementById('judulSkenarioDunia');
   const statusSkenarioDunia = document.getElementById('statusSkenarioDunia');
@@ -4189,8 +4565,11 @@
     const fps = Math.round(ATURAN_LOD.fpsRata || 60);
     const pr = typeof ambilPresetLOD === 'function' ? ambilPresetLOD() : { label: 'Seimbang' };
     const rInfo = renderer && renderer.info ? renderer.info : null;
-    const dc = rInfo && rInfo.render ? rInfo.render.calls : 0;
-    const tris = rInfo && rInfo.render ? rInfo.render.triangles : 0;
+    const infoUtama = (postProcessingHDR && typeof postProcessingHDR.ambilInfoRender === 'function')
+      ? postProcessingHDR.ambilInfoRender()
+      : null;
+    const dc = (infoUtama && infoUtama.calls > 0) ? infoUtama.calls : (rInfo && rInfo.render ? rInfo.render.calls : 0);
+    const tris = (infoUtama && infoUtama.triangles > 0) ? infoUtama.triangles : (rInfo && rInfo.render ? rInfo.render.triangles : 0);
     const geos = rInfo && rInfo.memory ? rInfo.memory.geometries : 0;
     const lSt = (diPeta && peta && peta.lod) ? peta.lod.statistik() : null;
     const aSt = typeof ambilStatistikLODAktor === 'function' ? ambilStatistikLODAktor() : null;

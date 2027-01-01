@@ -58,6 +58,9 @@ tambahBangunan({
     tambahUnit('apronBandara', 298, -246, 28, 28, { tembus: true });
     tambahKolisi3D(298, 0.08, -246, 22.0, 6.8, 20.0, { kategori: 'objek' });
 
+    // 4b. Helipad operasional di apron sisi barat, dekat terminal.
+    tambahUnit('helipadBandara', 256, -246, 16, 16, { tembus: true });
+
     // 5. Tiang penanda arah & papan totem RYULAB AIRPORT di (270, -244) beserta kolisi 3D
     tambahUnit('totemBandara', 270, -244, 1.2, 1.2, { tembus: true });
     tambahKolisi3D(270, 0, -244, 0.56, 6.5, 0.56, { kategori: 'objek' });
@@ -206,7 +209,7 @@ tambahBangunan({
       for (const sx of [-3.2, 3.2]) for (const sz of [-3.2, 3.2]) kotak(g, 0.28, 2.9, 0.28, 0x0f172a, sx, 16.9, sz);
       kotak(g, 7.4, 0.55, 7.4, merah, 0, 18.6, 0);
       // Radar & antena ATC
-      silinder(g, 0.18, 0.22, 3.6, 0xcbd5e1, 0, 20.6, 0, 8);
+      silinder(g, 0.20, 3.6, 0xcbd5e1, 0, 20.6, 0, 8);
       kotak(g, 2.8, 0.45, 0.35, putih, 0, 21.8, 0);
       tulisan(g, 'ATC TOWER', 4.6, '#1e3a5f', 0, 15.2, 3.52);
     },
@@ -237,9 +240,22 @@ tambahBangunan({
       }
     },
 
+    helipadBandara(g, b, { THREE, modeEtalase, silinder, kotak }) {
+      silinder(g, 7.6, 0.18, 0x29445a, 0, 0.09, 0, 40);
+      silinder(g, 7.15, 0.05, 0x53a9c6, 0, 0.205, 0, 40);
+      for (const side of [-1, 1]) {
+        kotak(g, 0.24, 0.035, 3.2, 0xf4f8fb, side * 0.62, 0.25, 0);
+        kotak(g, 1.45, 0.035, 0.24, 0xf4f8fb, side * 1.22, 0.25, 0);
+      }
+      if (typeof buatProperti === 'function') {
+        // Skid duduk tepat di atas dek helipad; rotor punya ruang bebas.
+        buatProperti('helikopter', THREE, g, { x: 0, y: 0.03, z: 0, warna: 0x20b857, tanpaLOD: modeEtalase });
+      }
+    },
+
     totemBandara(g, b, { silinder, kotak, tulisan }) {
       kotak(g, 0.72, 0.35, 0.72, 0x334155, 0, 0.175, 0);
-      silinder(g, 0.18, 0.22, 6.2, 0x475569, 0, 3.25, 0, 8);
+      silinder(g, 0.20, 6.2, 0x475569, 0, 3.25, 0, 8);
       kotak(g, 4.4, 1.15, 0.22, 0x1e3a5f, 0, 5.4, 0);
       kotak(g, 4.5, 0.16, 0.26, 0xdc2626, 0, 6.02, 0);
       tulisan(g, 'TERMINAL  •  APRON', 4.1, '#1e3a5f', 0, 5.4, 0.14);

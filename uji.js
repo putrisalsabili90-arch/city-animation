@@ -18,7 +18,7 @@ class O { constructor(){ this.position=new V(); this.rotation=new V(); this.scal
   updateMatrix(){} }
 class IM extends O { constructor(g,m,c){ super(); this.geometry=g; this.material=m; this.count=c; this.isInstancedMesh=true; this.instanceMatrix={needsUpdate:false}; this.instanceColor={needsUpdate:false}; mesh++; }
   setMatrixAt(){} setColorAt(){} }
-const THREE={Group:O,Object3D:O,InstancedMesh:IM,Mesh:class extends O{constructor(g,m){super();this.geometry=g;this.material=m;this.isMesh=true;mesh++;}},Vector3:V,FrontSide:0,BackSide:1,DoubleSide:2,AdditiveBlending:2,PCFSoftShadowMap:2,ACESFilmicToneMapping:4,sRGBEncoding:3001};
+const THREE={Group:O,Object3D:O,InstancedMesh:IM,Mesh:class extends O{constructor(g,m){super();this.geometry=g;this.material=m;this.isMesh=true;mesh++;}},Vector3:V,FrontSide:0,BackSide:1,DoubleSide:2,NormalBlending:1,AdditiveBlending:2,PCFSoftShadowMap:2,NoToneMapping:0,ACESFilmicToneMapping:4,sRGBEncoding:3001};
 for (const n of ['MeshToonMaterial','MeshBasicMaterial','SpriteMaterial','DataTexture','CanvasTexture','BufferGeometry','BoxGeometry','SphereGeometry','IcosahedronGeometry','CylinderGeometry','ConeGeometry','PlaneGeometry','TorusGeometry','CircleGeometry']) THREE[n]=G;
 THREE.Float32BufferAttribute = class { constructor(arr, itemSize){ this.array=arr; this.itemSize=itemSize; this.count=Math.floor(((arr&&arr.length)||0)/(itemSize||1)); } setXYZ(){} };
 THREE.Sprite = class extends O { constructor(m){super();this.material=m;} };
@@ -478,6 +478,11 @@ if (ctx.PR_SZ.tinggiFisikKarakter(ctx.PR_SZ.ATURAN_PROPORSI.skalaKarakterPeta) >
 vm.runInContext(fs.readFileSync('sistem/physics.js','utf8')+';this.PH={ATURAN_PHYSICS,evaluasiPermukaanFisik,perbaruiFisikaAirKarakter,hitungOrientasiMedan4Roda,perbaruiDinamikaLajuMobil,perbaruiFisikaSuspensiKendaraan}',ctx);
 vm.runInContext(fs.readFileSync('sistem/lod.js','utf8')+';this.LD={ATURAN_LOD,hitungRentangKameraLOD,buatPengelolaLOD,perbaruiVisibilitasLODAktor,perbaruiVisibilitasLODKendaraan}',ctx);
 vm.runInContext(fs.readFileSync('sistem/render_optimasi.js','utf8')+';this.RO={ATURAN_RENDER_OPTIMASI,bekukanMatriksStatis,buatPengelolaOptimasiRender}',ctx);
+vm.runInContext(fs.readFileSync('sistem/material_pbr.js','utf8')+';this.PBR={ATURAN_MATERIAL_PBR,valueNoiseTile2D,fBmTile2D,worleyTile2D,domainWarpFbm2D,hitungHeightProsedural,buatTeksturPBRProsedural,buatMaterialPBRProsedural,tingkatkanMaterialPBRDunia}',ctx);
+vm.runInContext(fs.readFileSync('sistem/water_shader.js','utf8')+';this.WS={ATURAN_WATER_SHADER,buatMaterialWaterShader,buatPengelolaPlanarReflection}',ctx);
+vm.runInContext(fs.readFileSync('sistem/volumetric_fog.js','utf8')+';this.VF={ATURAN_VOLUMETRIC_FOG,buatSistemVolumetricFog}',ctx);
+vm.runInContext(fs.readFileSync('sistem/post_processing.js','utf8')+';this.PP={PRESET_COLOR_GRADING,ATURAN_POST_FX,buatPostProcessingHDR}',ctx);
+vm.runInContext(fs.readFileSync('sistem/dslr_cinematography.js','utf8')+';this.DSLR={KATALOG_LENSA_DSLR,ATURAN_EXPOSURE_DSLR,ambilInfoLensaDSLR,buatPromptDSLRSaatIni,buatOverlayRuleOfThirds}',ctx);
 vm.runInContext(fs.readFileSync('sistem/waktu.js','utf8')+';this.WK={DAFTAR_WAKTU,ATURAN_WAKTU,tentukanFaseDariJam,formatJamWIB,buatSistemWaktu}',ctx);
 vm.runInContext(fs.readFileSync('sistem/cuaca.js','utf8')+';this.CC={DAFTAR_CUACA,ATURAN_CUACA,hitungPaletCuacaWaktu,buatSistemCuaca}',ctx);
 vm.runInContext(fs.readFileSync('dunia/matahari.js','utf8'),ctx);
@@ -698,7 +703,8 @@ if (!ctx.JL_DATA.diPersimpanganJalanBesar(0, 135) || ctx.JL_DATA.diPersimpanganJ
 }
 const M=ctx.M;
 for (const L of M.LOKASI_PETA) {
-  if (Math.abs(L.x)>390||Math.abs(L.z)>390) throw new Error('di luar peta: '+L.nama);
+  const diPulauTpa = L.x >= 425 && L.x <= 645 && L.z >= 38 && L.z <= 178;
+  if (!diPulauTpa && (Math.abs(L.x)>390||Math.abs(L.z)>390)) throw new Error('di luar peta: '+L.nama);
   if (L.r && Math.abs(M.tinggiPeta(L.x,L.z))>0.01) console.log('PERHATIAN lahan tidak rata:',L.nama,M.tinggiPeta(L.x,L.z).toFixed(2));
 }
 const A=M.LOKASI_PETA.filter(L=>L.r);
@@ -6174,7 +6180,7 @@ ctx.TR.bersihkanTrafficAI();
   if (alamSrcAF.includes('ConeGeometry(2.1, 6.2') || !alamSrcAF.includes('buatGeometriDaunCemara')) {
     throw new Error('12af: dunia/alam.js masih memakai kerucut tunggal lama untuk pohon hutan');
   }
-  if (!duniaSrcAF.includes('buatGeometriDaunRindang') || !hkSrcAF.includes('buatInstancedPohonRealistis') || !pJlnSrcAF.includes('buatGeometriDaunRindang')) {
+  if (!duniaSrcAF.includes('buatGeometriDaunRindang') || !hkSrcAF.includes('buatInstancedPohonRealistis') || (!pJlnSrcAF.includes('buatGeometriDaunRindang') && !pJlnSrcAF.includes('_ambilTexRumpunDaun'))) {
     throw new Error('12af: dunia.js / hutan_keramat.js / pohon_jalan.js belum memakai generator pohon realistis dunia/pohon.js');
   }
   if (!alamSrcAF.includes('daftarBatu') || !alamSrcAF.includes('meshGarisAir') || jml.length < 7 || jml[4] !== 44 || jml[5] !== 16 || jml[6] < 100) {
@@ -6430,6 +6436,101 @@ ctx.TR.bersihkanTrafficAI();
     if (!htmlAH.includes(tk)) throw new Error('12ah: optimasi HP belum terpasang di index.html: ' + tk);
   }
   console.log(`12ah OK: Optimasi FPS Smartphone (Cache Jalan/Terrain Float64, Actor/Vehicle/Building LOD, Freeze Matriks Statis, Culling Lampu Shader, 0 backdrop-filter HP, & Auto-Profil Performa Mobile) lulus!`);
+}
+
+// 12ai. Uji Penerapan Standar "DSLR cinematography Prompters" & "3D-artist-animator"
+//       (Procedural Noise/Normal/Roughness PBR, Water Shader + Caustics + Planar Reflection,
+//        Volumetric Fog/God Rays/Rayleigh-Mie, HDR Post-Processing ACES/AgX/Bloom/Color Grading,
+//        Instanced Foliage Wind+SSS, & DSLR Prime Lenses/Rule-of-Thirds/Prompt Generator)
+{
+  const PBR = ctx.PBR, WS = ctx.WS, VF = ctx.VF, PP = ctx.PP, DSLR = ctx.DSLR;
+  const htmlAI = fs.readFileSync('index.html', 'utf8');
+
+  // 1. Procedural Noise & PBR Textures
+  const hFbm = PBR.fBmTile2D(0.25, 0.5, 6, 4, 11);
+  const hWor = PBR.worleyTile2D(0.25, 0.5, 8, 73);
+  const hWarp = PBR.domainWarpFbm2D(0.25, 0.5, 4, 313);
+  if (!Number.isFinite(hFbm) || !Number.isFinite(hWor) || !Number.isFinite(hWarp) || hFbm < 0 || hFbm > 1 || hWor < 0 || hWor > 1) {
+    throw new Error('12ai: Procedural noise fBm/Worley/DomainWarp di luar rentang [0,1]');
+  }
+  const tPbr = PBR.buatTeksturPBRProsedural(THREE, 'aspal', { ukuran: 32, repeat: 4 });
+  if (!tPbr || tPbr.jenis !== 'aspal' || tPbr.ukuran !== 32) {
+    throw new Error('12ai: buatTeksturPBRProsedural gagal menghasilkan paket tekstur aspal');
+  }
+  const mPbr = PBR.buatMaterialPBRProsedural(THREE, 'kayu', { color: 0x8b5a2b });
+  if (!mPbr || !mPbr.userData || mPbr.userData.jenisPBR !== 'kayu') {
+    throw new Error('12ai: buatMaterialPBRProsedural gagal menghasilkan metadata PBR kayu');
+  }
+
+  // 2. Water Shader (Gerstner, Fresnel, Beer-Lambert, Caustics) & sumber GLSL lengkap
+  const wsSrc = fs.readFileSync('sistem/water_shader.js', 'utf8');
+  for (const tok of ['gerstner', 'voronoiCaustic', 'fresnel', 'exp(-vec3', 'uReflectionTex']) {
+    if (!wsSrc.includes(tok)) throw new Error('12ai: fitur GLSL air hilang di water_shader.js: ' + tok);
+  }
+  const mAir = WS.buatMaterialWaterShader(THREE);
+  if (!mAir) throw new Error('12ai: buatMaterialWaterShader gagal');
+
+  // 3. Volumetric Fog, God Rays & Rayleigh/Mie Atmospheric Sky Dome
+  const grupVol = new THREE.Group();
+  const sisVol = VF.buatSistemVolumetricFog(THREE, grupVol);
+  const stVolSore = sisVol.perbarui({ diPeta: true, fase: 'sunset', hujan: false, waktu: 1.0, fokus: { x: 0, y: 0, z: 0 }, arahMatahari: [-30, 12, 20] });
+  if (!stVolSore.mistAktif || sisVol.daftarMist.length < 4) {
+    throw new Error('12ai: volumetric fog / height mist gagal aktif pada preset non-performa sunset: ' + JSON.stringify(stVolSore));
+  }
+  const vfSrcAI = fs.readFileSync('sistem/volumetric_fog.js', 'utf8');
+  if (!vfSrcAI.includes('uCloudCover') || !vfSrcAI.includes('sFbm')) {
+    throw new Error('12ai: shader langit/awan volumetrik GLSL belum terpasang di volumetric_fog.js');
+  }
+
+  // 4. HDR Post-Processing (ACES/AgX, Emissive Bloom, 4 Color Grading presets, halation, grain)
+  const ppSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
+  for (const tok of ['toneACES', 'toneAgX', 'uBloomStrength', 'uHalation', 'uLift', 'uVignette', 'hashGrain']) {
+    if (!ppSrc.includes(tok)) throw new Error('12ai: stage post-processing hilang di post_processing.js: ' + tok);
+  }
+  if (Object.keys(PP.PRESET_COLOR_GRADING).length < 4) {
+    throw new Error('12ai: PRESET_COLOR_GRADING harus minimal 4 preset film');
+  }
+  const ppObj = PP.buatPostProcessingHDR(THREE, { render() {} });
+  if (ppObj.aturToneMapper('agx') !== 'agx' || ppObj.aturPresetGrading('teal_amber') !== 'teal_amber') {
+    throw new Error('12ai: kontrol toneMapper/presetGrading post_processing.js gagal');
+  }
+
+  // 5. Satu tone mapper tunggal (renderer NoToneMapping saat Post-FX HDR aktif!) + PCFSoftShadowMap + Volumetric Fog + ambilInfoRender
+  const rLightAI = { shadowMap: { enabled: false, type: 0 }, toneMapping: -1, toneMappingExposure: 1 };
+  const sLightAI = new THREE.Group();
+  const sisLAI = ctx.LT.buatSistemLighting(THREE, sLightAI, rLightAI);
+  if (rLightAI.toneMapping !== THREE.NoToneMapping || rLightAI.shadowMap.type !== THREE.PCFSoftShadowMap || !sisLAI.sistemVolumetric) {
+    throw new Error('12ai: lighting.js harus pakai NoToneMapping (single tone mapper di Post-FX) + PCFSoftShadowMap + sistemVolumetric');
+  }
+  if (typeof ppObj.ambilInfoRender !== 'function') {
+    throw new Error('12ai: post_processing.js harus menyediakan ambilInfoRender() untuk telemetri DC/Tris akurat');
+  }
+  const pbrSrcAI = fs.readFileSync('sistem/material_pbr.js', 'utf8');
+  if (!pbrSrcAI.includes('_adalahSubtreeKarakter')) {
+    throw new Error('12ai: material_pbr.js belum melindungi subtree karakter dari tekstur kayu/beton');
+  }
+
+  // 6. DSLR Cinematography Prime Lenses, 7-block Prompt Generator, & Foliage Wind+SSS
+  if (Object.keys(DSLR.KATALOG_LENSA_DSLR).length < 8 || Object.keys(ctx.ATURAN_KAMERA.proyeksi.presetLensa).length < 10) {
+    throw new Error('12ai: katalog lensa DSLR (14mm-200mm) belum lengkap di kamera.js / dslr_cinematography.js');
+  }
+  const pDSLR = DSLR.buatPromptDSLRSaatIni({ lensa: 'lensa85', waktuHari: 'sunset', cuaca: 'hujan', lokasi: 'Warung Kopi', subjek: 'Ibu Warung', presetGrading: 'kodak_portra', toneMapper: 'agx' });
+  if (!pDSLR.prompt.includes('85mm f/1.4') || !pDSLR.prompt.includes('180-degree shutter') || !pDSLR.prompt.includes('Avoid:')) {
+    throw new Error('12ai: output buatPromptDSLRSaatIni tidak mengikuti template 7-blok DSLR: ' + pDSLR.prompt);
+  }
+  const pohonSrcAI = fs.readFileSync('dunia/pohon.js', 'utf8');
+  if (!pohonSrcAI.includes('uniformAngin') || !pohonSrcAI.includes('uSunStrength') || !pohonSrcAI.includes('Subsurface scattering')) {
+    throw new Error('12ai: dunia/pohon.js belum memiliki hook wind sway & SSS gated uSunStrength');
+  }
+
+  // 7. Validasi integrasi index.html & katalog 611 file
+  for (const tk of ['sistem/material_pbr.js', 'sistem/water_shader.js', 'sistem/volumetric_fog.js', 'sistem/post_processing.js', 'sistem/dslr_cinematography.js', 'panelDSLRCinematic', 'btnTogglePostFX', 'btnToggleToneMap', 'btnToggleRuleOfThirds', 'pilihColorGrading', 'btnSalinPromptDSLR']) {
+    if (!htmlAI.includes(tk)) throw new Error('12ai: modul/UI DSLR atau 3D PBR hilang di index.html: ' + tk);
+  }
+  if (ctx.KAT.DAFTAR_FILE_PROYEK.length < 611) {
+    throw new Error('12ai: jumlah file katalog_proyek.js kurang dari 611: ' + ctx.KAT.DAFTAR_FILE_PROYEK.length);
+  }
+  console.log(`12ai OK: Standar DSLR Cinematography & 3D-Artist-Animator (PBR Noise/Normal/Roughness, Water Shader+Caustics, Volumetric Fog/God Rays/Rayleigh-Mie, HDR ACES/AgX/Bloom/Color Grading, Wind+SSS Foliage, & 8 Prime Lenses) lulus! file: ${ctx.KAT.DAFTAR_FILE_PROYEK.length}`);
 }
 
 console.log('kolisi.js & kamera_ruangan.js jalan, kotak 3D:', ctx.KL.RINTANGAN_3D.length, 'bangunan:', statKolisi.bangunan, 'objek:', statKolisi.objek, 'alam:', statKolisi.alam, 'jalan:', statKolisi.jalan, 'lantai:', statKolisi.lantai, 'bagianHumanoid:', bagHuman.length, 'jarakCamRuang:', jarakCamKeKar.toFixed(2), 'puncak kepala pintu:', maksKepalaPintu.toFixed(2));

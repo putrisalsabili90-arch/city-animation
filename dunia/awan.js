@@ -14,8 +14,9 @@ const ATURAN_AWAN = {
   kecepatanAnginHujan: 6.8,
   arahAngin: { x: 0.92, z: 0.39 },
   ketinggian: {
-    cumulusMin: 62,
-    cumulusMaks: 86,
+    // Lapisan cumulus dinaikkan agar masuk ke bidang langit pada kamera peta.
+    cumulusMin: 94,
+    cumulusMaks: 126,
     cirrusMin: 102,
     cirrusMaks: 124
   },
@@ -39,8 +40,8 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
 
   const modeDunia = Boolean(opsi.modeDunia);
   const rentang = opsi.rentang || (modeDunia ? ATURAN_AWAN.rentangDunia : ATURAN_AWAN.rentangPeta);
-  const jumlahCumulus = opsi.jumlahCumulus || (modeDunia ? 14 : 30);
-  const jumlahCirrus = opsi.jumlahCirrus || (modeDunia ? 6 : 12);
+  const jumlahCumulus = opsi.jumlahCumulus || (modeDunia ? 14 : 42);
+  const jumlahCirrus = opsi.jumlahCirrus || (modeDunia ? 6 : 16);
 
   let benih = modeDunia ? 41927 : 83291;
   const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
@@ -76,7 +77,7 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
       klaster.rotation.y = rotY;
     }
 
-    const ukuran = (8.0 + acak() * 9.5) * skalaDasar;
+      const ukuran = (10.5 + acak() * 12.0) * skalaDasar;
     const jmlPuff = 5 + (i % 3);
     const anakAtas = [];
     const anakBawah = [];
@@ -206,6 +207,10 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
     const tampil = opsiU.tampil !== false;
     grup.visible = tampil;
     if (!tampil) return ringkasan;
+    // Jaga lapisan awan tetap tersebar di sekitar area yang sedang dilihat.
+    if (opsiU.fokus && Number.isFinite(opsiU.fokus.x) && Number.isFinite(opsiU.fokus.z)) {
+      grup.position.set(opsiU.fokus.x, 0, opsiU.fokus.z);
+    }
 
     const gelap = fase === 'malam' || fase === 'dini_hari';
     const palFase = ATURAN_AWAN.warnaPerFase[fase] || ATURAN_AWAN.warnaPerFase.siang;

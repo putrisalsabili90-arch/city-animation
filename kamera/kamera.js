@@ -25,10 +25,17 @@ const ATURAN_KAMERA = {
       ikan: 48
     },
     presetLensa: {
-      auto: { nama: 'Otomatis', fov: null },
-      lebar: { nama: 'Lebar (58°)', fov: 58 },
-      normal: { nama: 'Normal (35°)', fov: 35 },
-      tele: { nama: 'Tele (24°)', fov: 24 }
+      auto:     { nama: 'Otomatis',          fov: null },
+      lebar:    { nama: 'Lebar (58° / 24mm)',fov: 58 },
+      normal:   { nama: 'Normal (35° / 50mm)',fov: 35 },
+      tele:     { nama: 'Tele (24° / 85mm)', fov: 24 },
+      lensa14:  { nama: 'DSLR 14mm Ultra-Wide (76°)', fov: 76 },
+      lensa24:  { nama: 'DSLR 24mm Wide (58°)',       fov: 58 },
+      lensa35:  { nama: 'DSLR 35mm Cinema (42°)',     fov: 42 },
+      lensa50:  { nama: 'DSLR 50mm Standard (35°)',   fov: 35 },
+      lensa85:  { nama: 'DSLR 85mm Portrait (24°)',   fov: 24 },
+      lensa100: { nama: 'DSLR 100mm Macro (19°)',     fov: 19 },
+      lensa200: { nama: 'DSLR 200mm Telephoto (12°)', fov: 12 }
     },
     tambahanFovLari: 4,     // pelebaran FOV halus saat karakter berlari
     nearDasar: 1,
@@ -74,7 +81,7 @@ const ATURAN_KAMERA = {
       jarakMaksPeta: 2200,
       tinggiMin: -0.05,
       tinggiMax: 0.95,
-      tinggiDefault: 0.25,
+      tinggiDefault: 0.15,
       offsetArahKarakter: Math.PI,
       kemudiKarakter: true
     },

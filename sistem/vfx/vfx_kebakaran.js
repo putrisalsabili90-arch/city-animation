@@ -64,35 +64,21 @@ function _ambilSetTeksturKebakaran(THREE) {
     }
   });
 
-  // 2. Tekstur gumpalan asap hitam pekat bergumpal (multi-lobus lembut khas kepulan asap kebakaran berat)
+  // 2. Tekstur gumpalan asap tebal lembut (Gaussian + turbulensi halus, bebas pola bintik bunga!)
   const texAsapPekat = _buatTeksturKanvasVfx(THREE, 128, (data, N) => {
-    const lobus = [
-      { cx: 0.00, cy: 0.02, rx: 0.48, ry: 0.44, w: 1.00 },
-      { cx: -0.24, cy: 0.12, rx: 0.36, ry: 0.34, w: 0.85 },
-      { cx: 0.25, cy: 0.08, rx: 0.37, ry: 0.33, w: 0.85 },
-      { cx: -0.14, cy: -0.22, rx: 0.35, ry: 0.34, w: 0.82 },
-      { cx: 0.18, cy: -0.20, rx: 0.34, ry: 0.32, w: 0.78 },
-      { cx: 0.02, cy: 0.24, rx: 0.38, ry: 0.28, w: 0.76 }
-    ];
     for (let y = 0; y < N; y++) {
       const ny = (y / (N - 1)) * 2 - 1;
       for (let x = 0; x < N; x++) {
         const nx = (x / (N - 1)) * 2 - 1;
-        let dMax = 0;
-        for (let k = 0; k < lobus.length; k++) {
-          const lb = lobus[k];
-          const r = Math.hypot((nx - lb.cx) / lb.rx, (ny - lb.cy) / lb.ry);
-          if (r < 1) {
-            const val = Math.pow(1 - r * r, 1.55) * lb.w;
-            if (val > dMax) dMax = val;
-          }
-        }
-        // Tekstur turbulensi halus di dalam gumpalan asap agar tampak 3D bergumpal
-        const turb = 0.86 + 0.14 * Math.sin(nx * 7.5 + ny * 5.2) * Math.cos(nx * 4.1 - ny * 6.8);
-        const alpha = Math.max(0, Math.min(1, dMax * turb * 1.18));
-        // Shading volume halus (bagian atas agak sedikit lebih terang abu-arang, dasar gelap jelaga pekat)
-        const shade = Math.round(212 + (-ny * 26) + (dMax * 18));
-        const cVal = Math.max(150, Math.min(255, shade));
+        const r = Math.hypot(nx * 0.96, ny * 1.02);
+        const f1 = Math.sin(nx * 4.2 + ny * 3.1) * Math.cos(ny * 3.8 - nx * 2.4);
+        const f2 = Math.sin(nx * 8.5 - ny * 6.3) * 0.45;
+        const warpR = r + (f1 * 0.14 + f2 * 0.08) * Math.min(1, r * 1.4);
+        const base = warpR >= 1.0 ? 0.0 : Math.pow(1.0 - warpR * warpR, 1.85);
+        // Inti lembut & pinggir memudar sangat halus sehingga tumpukan partikel menyatu jadi kepulan awan asap nyata
+        const alpha = Math.max(0, Math.min(1, base * 0.92));
+        const shade = Math.round(178 + (-ny * 32) + f1 * 18);
+        const cVal = Math.max(120, Math.min(238, shade));
         const idx = (y * N + x) * 4;
         data[idx] = cVal;
         data[idx + 1] = cVal;
@@ -409,7 +395,7 @@ function buatVfxKebakaran(THREE, induk, opsi = {}) {
         transparent: true,
         opacity,
         depthWrite: false,
-        blending: additive && THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+        blending: additive && THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
       });
       materialDibuat.push(mat);
       m = new THREE.Sprite(mat);
@@ -461,8 +447,8 @@ function buatVfxKebakaran(THREE, induk, opsi = {}) {
       umur: 0,
       maksUmur: 4.5 + (i % 5) * 0.7,
       vx: 0, vy: 0, vz: 0,
-      ukAwal: 1.5,
-      ukAkhir: 6.4,
+      ukAwal: 2.8,
+      ukAkhir: 9.8,
       fase: acak() * Math.PI * 2
     });
   }

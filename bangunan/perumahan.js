@@ -352,20 +352,24 @@ tambahBangunan({
     g.add(kolamG);
     tandaiLOD(kolamG, 130);
 
-    // Pohon hias & semak bunga taman depan
+    // Pohon hias bercabang realistis & semak bunga taman depan (gantikan kerucut kaku!)
     const pohonDepan = new THREE.Group();
     pohonDepan.position.set(1.80, 0, 7.20);
-    kotak(pohonDepan, 0.92, 0.36, 0.92, 0x9a3412, 0, 0.18, 0);
-    silinder(pohonDepan, 0.12, 1.10, 0x5c4033, 0, 0.85, 0);
-    kerucut(pohonDepan, 0.62, 1.05, 0x15803d, 0, 1.62, 0, 10);
-    kerucut(pohonDepan, 0.46, 0.85, 0x22c55e, 0, 2.08, 0, 10);
+    if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.pohonJalan) {
+      buatProperti('pohonJalan', THREE, pohonDepan, { x: 0, y: 0, z: 0, skalaTinggi: 0.68, putarY: 0.4, tanpaLOD: modeEtalase });
+    } else {
+      kotak(pohonDepan, 0.92, 0.36, 0.92, 0x9a3412, 0, 0.18, 0);
+      silinder(pohonDepan, 0.12, 1.10, 0x5c4033, 0, 0.85, 0);
+      kerucut(pohonDepan, 0.62, 1.05, 0x15803d, 0, 1.62, 0, 10);
+    }
     g.add(pohonDepan);
-    for (const [bx, bz, wr] of [[-6.4, 7.6, 0xf43f5e], [-6.6, 6.4, 0xfacc15], [2.4, 6.2, 0xfb7185]]) {
-      kotak(g, 0.65, 0.38, 0.65, 0x16a34a, bx, 0.24, bz);
-      kotak(g, 0.25, 0.14, 0.25, wr, bx, 0.46, bz);
+    for (const [bx, bz] of [[-6.4, 7.6], [-6.6, 6.4], [2.4, 6.2]]) {
+      if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.bungaLiar) {
+        buatProperti('bungaLiar', THREE, g, { x: bx, y: 0.08, z: bz, tanpaLOD: modeEtalase });
+      }
     }
 
-    // Halaman belakang: bangku kayu taman, keran air taman, & pohon sudut belakang
+    // Halaman belakang: bangku kayu taman, keran air taman, & pohon sudut belakang realistis
     const bangkuBel = new THREE.Group();
     bangkuBel.position.set(-4.20, 0, -7.20);
     kotak(bangkuBel, 1.75, 0.10, 0.56, kayu, 0, 0.44, 0);
@@ -374,8 +378,12 @@ tambahBangunan({
     g.add(bangkuBel);
     tandaiLOD(bangkuBel, 130);
     for (const [bx, bz] of [[-6.4, -7.8], [5.8, -7.8]]) {
-      silinder(g, 0.10, 1.05, 0x5c4033, bx, 0.52, bz);
-      kerucut(g, 0.58, 1.15, 0x15803d, bx, 1.45, bz, 10);
+      if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.pohonJalan) {
+        buatProperti('pohonJalan', THREE, g, { x: bx, y: 0, z: bz, skalaTinggi: 0.62, putarY: bx * 0.5, tanpaLOD: modeEtalase });
+      } else {
+        silinder(g, 0.10, 1.05, 0x5c4033, bx, 0.52, bz);
+        kerucut(g, 0.58, 1.15, 0x15803d, bx, 1.45, bz, 10);
+      }
     }
     kotak(g, 0.12, 0.75, 0.12, 0x475569, 0.8, 0.40, -5.28); // keran taman belakang
 

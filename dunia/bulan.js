@@ -150,7 +150,7 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
       opacity: 0.56,
       depthWrite: false,
       fog: false,
-      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     haloBulan = new THREE.Sprite(matHalo);
     haloBulan.scale.set(rPiringan * 5.2, rPiringan * 5.2, 1);

@@ -75,8 +75,14 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
     for (const s of [-1, 1]) {
       benda(new THREE.BoxGeometry(pjg - 0.4, 0.10, 1.15), trotoarMat, jh.x, 0.64, jh.z + s * (jh.setengahLebar - 0.85));
       benda(new THREE.BoxGeometry(pjg, 1.0, 0.32), mH, jh.x, 1.1, jh.z + s * (jh.setengahLebar - 0.15));
-      for (const tx of [-9, 0, 9]) {
-        benda(new THREE.BoxGeometry(1.4, 4.5, 1.0), beton, jh.x + tx, -2.1, jh.z + s * (jh.setengahLebar - 1.2));
+      const daftarTiang = [];
+      if (jh.setengahPanjang <= 22) {
+        daftarTiang.push(-9, 0, 9);
+      } else {
+        for (let tx = -jh.setengahPanjang + 12; tx <= jh.setengahPanjang - 12; tx += 18) daftarTiang.push(tx);
+      }
+      for (const tx of daftarTiang) {
+        benda(new THREE.BoxGeometry(1.4, 5.2, 1.0), beton, jh.x + tx, -2.4, jh.z + s * (jh.setengahLebar - 1.2));
       }
       if (catatKolisi) {
         catatKolisi(jh.x, 0.35, jh.z + s * (jh.setengahLebar - 0.15), pjg, 1.35, 0.44, { kategori: 'bangunan' });

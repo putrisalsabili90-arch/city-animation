@@ -30,9 +30,9 @@ tambahBangunan({
       // Dapur saji & showcase minuman di dalam warung
       [x - 1.80, z - 2.80, 3.60, 0.85, 1.05],
       [x + 3.00, z - 2.80, 1.40, 0.85, 1.95],
-      // 2 Set meja & bangku kayu teras nongkrong kiri & kanan (koridor tengah z=-31.8 tetap terbuka)
-      [x - 2.60, z + 3.20, 2.20, 1.40, 0.80],
-      [x + 2.60, z + 3.20, 2.20, 1.40, 0.80]
+      // 2 Meja kayu teras nongkrong (kolisi HANYA pada meja agar NPC bisa duduk pas di bangku tanpa terdorong keluar!)
+      [x - 2.60, z + 3.20, 1.98, 0.78, 0.80],
+      [x + 2.60, z + 3.20, 1.98, 0.78, 0.80]
     ];
     for (const [cx, cz, cw, cd, ch] of struktur) {
       rintangan.push([cx, cz, cw, cd, meta]);
@@ -50,16 +50,48 @@ tambahBangunan({
     const besi = 0x1e293b;
     const krom = 0xd4d8de;
 
-    // 1. Lantai keramik terakota warung & pelataran paving teras depan
-    kotak(g, 11.2, 0.10, 8.8, 0xcbd5e1, 0, 0.05, 0.3);
+    // 1. Lantai keramik terakota warung, pelataran paving teras depan, & kanstin bingkai tepi
+    kotak(g, 11.2, 0.10, 8.8, 0x9ca3af, 0, 0.05, 0.3);
+    kotak(g, 11.4, 0.14, 0.22, 0x64748b, 0, 0.07, 4.74);
+    for (const sx of [-5.66, 5.66]) kotak(g, 0.22, 0.14, 8.92, 0x64748b, sx, 0.07, 0.3);
     kotak(g, 9.6, 0.02, 4.5, 0xf1f5f9, 0, 0.105, -1.5);
 
-    // 2. Dinding kedai belakang, kiri, kanan (+ Pintu Samping Dapur Warung Fungsional)
-    kotak(g, 9.60, h, 0.28, toska, 0, h / 2, -3.76);
-    kotak(g, 0.28, h, 4.20, toska, -4.66, h / 2, -1.50);
-    kotak(g, 0.28, h, 1.38, toska, 4.66, h / 2, -2.90);
-    kotak(g, 0.28, h, 1.38, toska, 4.66, h / 2, -0.10);
-    kotak(g, 0.28, h - 2.40, 1.40, toska, 4.66, 2.40 + (h - 2.40) / 2, -1.50);
+    // 2. Dinding kedai belakang, kiri, kanan (plester krem + dado kayu bawah + jendela krepyak samping & prop nyata!)
+    const dindingAtas = 0xefe6d5; // plester hangat agar tidak kotak hijau polos
+    kotak(g, 9.60, h, 0.28, dindingAtas, 0, h / 2, -3.76);
+    kotak(g, 0.28, h, 4.20, dindingAtas, -4.66, h / 2, -1.50);
+    // Dado hijau toska & lis kayu hangat mengelilingi dinding luar
+    kotak(g, 9.68, 1.12, 0.32, toska, 0, 0.62, -3.76);
+    kotak(g, 0.32, 1.12, 4.28, toska, -4.66, 0.62, -1.50);
+    kotak(g, 9.76, 0.12, 0.38, 0x5c341d, 0, 1.18, -3.76);
+    kotak(g, 0.38, 0.12, 4.34, 0x5c341d, -4.66, 1.18, -1.50);
+    // Sabuk atas dinding & ventilasi jalusi kayu
+    kotak(g, 9.72, 0.18, 0.34, 0x5c341d, 0, h - 0.12, -3.76);
+    kotak(g, 0.34, 0.18, 4.30, 0x5c341d, -4.66, h - 0.12, -1.50);
+    // Dinding kiri (-X): Jendela krepyak kayu berbingkai, daun jendela terbuka, kanopi mini genteng, & papan menu hitam
+    kotak(g, 0.34, 1.32, 1.84, 0x5c341d, -4.68, 2.04, -1.50);
+    kotakKaca(g, 0.08, 1.08, 1.56, kaca, 0.45, -4.68, 2.04, -1.50);
+    for (const ky of [1.72, 1.94, 2.16, 2.38]) kotak(g, 0.14, 0.05, 1.56, 0x6b3f22, -4.74, ky, -1.50); // kisi jalusi
+    const tutupSamping = kotak(g, 0.72, 0.06, 1.96, atapMerah, -5.06, 2.86, -1.50); // kanopi mini samping
+    if (tutupSamping && tutupSamping.rotation) tutupSamping.rotation.z = 0.28;
+    for (const sz of [-2.36, -0.64]) kotak(g, 0.08, 0.42, 0.08, 0x5c341d, -4.92, 2.66, sz);
+    // Rak kayu mini bawah jendela samping + 2 tabung gas LPG 3kg hijau & krat botol minuman
+    kotak(g, 0.42, 0.07, 1.86, kayu, -4.94, 1.36, -1.50);
+    for (const gz of [-3.05, -2.55]) {
+      silinder(g, 0.17, 0.42, 0x22c55e, -5.06, 0.32, gz, 12);
+      silinder(g, 0.10, 0.08, 0x15803d, -5.06, 0.56, gz, 10);
+    }
+    kotak(g, 0.48, 0.36, 0.62, 0xb91c1c, -5.08, 0.28, -0.35); // krat botol merah
+    kotak(g, 0.48, 0.36, 0.62, 0x1d4ed8, -5.08, 0.64, -0.35); // krat botol biru
+
+    // Dinding kanan (+X) + Pintu dapur + kanopi mini pintu
+    kotak(g, 0.28, h, 1.38, dindingAtas, 4.66, h / 2, -2.90);
+    kotak(g, 0.28, h, 1.38, dindingAtas, 4.66, h / 2, -0.10);
+    kotak(g, 0.32, 1.12, 1.42, toska, 4.66, 0.62, -2.90);
+    kotak(g, 0.32, 1.12, 1.42, toska, 4.66, 0.62, -0.10);
+    kotak(g, 0.28, h - 2.40, 1.40, dindingAtas, 4.66, 2.40 + (h - 2.40) / 2, -1.50);
+    const topiPintu = kotak(g, 0.85, 0.08, 1.92, atapMerah, 5.10, 2.66, -1.50);
+    if (topiPintu && topiPintu.rotation) topiPintu.rotation.z = -0.25;
 
     const engPintu = new THREE.Group();
     engPintu.position.set(4.66, 0, -2.20);
@@ -87,27 +119,40 @@ tambahBangunan({
     const daunJendelaAtas = kotak(g, 7.60, 0.08, 1.15, kayu, 0, 2.52, 1.25);
     if (daunJendelaAtas && daunJendelaAtas.rotation) daunJendelaAtas.rotation.x = -0.35;
 
-    // Etalase kaca makanan/gorengan di sisi kiri meja bar
-    kotakKaca(g, 1.90, 0.68, 0.58, kaca, 0.36, -2.80, 1.42, 0.75);
-    kotak(g, 1.94, 0.05, 0.62, krom, -2.80, 1.76, 0.75);
+    // Etalase kaca makanan/gorengan berbingkai krom + sajian gorengan membulat rapi
+    kotakKaca(g, 1.92, 0.70, 0.60, kaca, 0.34, -2.80, 1.43, 0.75);
+    kotak(g, 1.98, 0.05, 0.66, krom, -2.80, 1.78, 0.75);
+    kotak(g, 1.98, 0.04, 0.64, krom, -2.80, 1.09, 0.75);
+    for (const fx of [-3.74, -1.86]) kotak(g, 0.05, 0.70, 0.60, krom, fx, 1.43, 0.75);
     for (let gIdx = 0; gIdx < 4; gIdx++) {
-      kotak(g, 0.28, 0.14, 0.26, gIdx % 2 === 0 ? 0xf59e0b : 0xb45309, -3.35 + gIdx * 0.36, 1.22, 0.75);
+      const gx = -3.38 + gIdx * 0.38;
+      silinder(g, 0.16, 0.03, 0xf8fafc, gx, 1.13, 0.75, 10); // piring keramik bundar
+      const gg = silinder(g, 0.12, 0.10, gIdx % 2 === 0 ? 0xf59e0b : 0xb45309, gx, 1.19, 0.75, 10);
+      if (gg.scale) gg.scale.set(1.0, 0.85, 0.9);
+      const gg2 = silinder(g, 0.08, 0.08, 0xfbbf24, gx + 0.03, 1.26, 0.74, 8);
+      if (gg2.scale) gg2.scale.set(1.1, 0.7, 0.9);
     }
 
-    // 4 Toples Kaca Kerupuk & Cemilan bertutup warna-warni di atas bar
+    // 4 Toples Kaca Silinder Bulat Kerupuk & Cemilan bertutup kubah warna-warni
     [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15].forEach((wt, n) => {
       const tx = -1.10 + n * 0.72;
-      kotakKaca(g, 0.36, 0.46, 0.36, 0xe0f2fe, 0.48, tx, 1.32, 0.75);
-      kotak(g, 0.30, 0.28, 0.30, 0xfef08a, tx, 1.24, 0.75); // isi kerupuk/biskuit
-      kotak(g, 0.38, 0.07, 0.38, wt, tx, 1.56, 0.75);      // tutup toples
+      const toples = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.44, 14), typeof THREE.MeshStandardMaterial === 'function' ? new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.44, roughness: 0.08, metalness: 0.15 }) : new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.44 }));
+      toples.position.set(tx, 1.31, 0.75);
+      g.add(toples);
+      silinder(g, 0.16, 0.28, 0xfde68a, tx, 1.24, 0.75, 12); // isi kerupuk bundar
+      silinder(g, 0.20, 0.06, wt, tx, 1.54, 0.75, 14);       // tutup bundar
+      silinder(g, 0.06, 0.05, wt, tx, 1.59, 0.75, 10);       // pegangan tutup atas
     });
 
-    // Rentengan Sachet Kopi & Teh Instan Gantung di bawah kanopi jendela
-    const paletSachet = [0x991b1b, 0xfacc15, 0x15803d, 0x1d4ed8, 0x7c2d12, 0xea580c];
+    // Rentengan Sachet Kopi & Teh Instan Gantung tipis di rel kawat
+    kotak(g, 5.1, 0.03, 0.03, krom, 0.18, 2.38, 1.05);
+    const paletSachet = [0x991b1b, 0xeab308, 0x15803d, 0x1d4ed8, 0x7c2d12, 0xea580c];
     for (let s = 0; s < 10; s++) {
       const sx = -2.0 + s * 0.48;
       for (let baris = 0; baris < 3; baris++) {
-        kotak(g, 0.18, 0.20, 0.04, paletSachet[(s + baris) % paletSachet.length], sx, 2.28 - baris * 0.22, 1.05);
+        const sc = kotak(g, 0.17, 0.20, 0.018, paletSachet[(s + baris) % paletSachet.length], sx, 2.26 - baris * 0.22, 1.05);
+        if (sc && sc.rotation) sc.rotation.y = ((s % 3) - 1) * 0.12;
+        kotak(g, 0.17, 0.035, 0.022, 0xf8fafc, sx, 2.33 - baris * 0.22, 1.05); // segel atas putih
       }
     }
 
@@ -122,17 +167,85 @@ tambahBangunan({
     kotakKaca(g, 1.10, 1.32, 0.06, kaca, 0.46, 3.00, 1.15, -2.40);
     tulisan(g, 'KOPI • TEH • MIE • GORENGAN', 4.6, '#1e293b', -1.2, 2.40, -3.56);
 
-    // 5. Atap Miring Teras Kayu, 2 Lampu Gantung Hangat, & Papan Nama WARUNG KOPI
-    const atapUtama = kotak(g, 10.4, 0.22, 5.2, atapMerah, 0, h + 0.16, -1.4);
-    if (atapUtama && atapUtama.rotation) atapUtama.rotation.x = 0.08;
-    const kanopiDepan = kotak(g, 11.0, 0.16, 3.8, atapMerah, 0, 3.05, 2.75);
-    if (kanopiDepan && kanopiDepan.rotation) kanopiDepan.rotation.x = 0.16;
-    for (const px of [-4.6, 4.6]) silinder(g, 0.11, 2.85, kayu, px, 1.48, 4.30, 8);
-    for (const lx of [-2.6, 2.6]) {
-      silinder(g, 0.03, 0.42, besi, lx, 2.72, 2.50, 6);
-      silinder(g, 0.18, 0.16, 0xfef08a, lx, 2.48, 2.50, 10);
+    // 5. Atap Pelana GENTENG SUSUN TERRACOTTA realistis + Nok Bubungan + Usuk Kayu + Kanopi Berjenjang!
+    const paletGenteng = [0xb44c2e, 0xa34025, 0xc15838, 0x9b3a20];
+    const buatBidangGenteng = (induk, lebar, tinggiMiring, kemiringanX, zOffset, yOffset, jmlBaris, jmlKolom) => {
+      const bidang = new THREE.Group();
+      bidang.position.set(0, yOffset, zOffset);
+      if (bidang.rotation) bidang.rotation.x = kemiringanX;
+      // Reng/papan alas atap kayu gelap
+      kotak(bidang, lebar + 0.1, 0.09, tinggiMiring + 0.1, 0x4b2a16, 0, -0.05, 0);
+      // Ujung usuk kayu menonjol di bawah cucuran
+      for (let ux = -lebar * 0.48; ux <= lebar * 0.48; ux += 1.05) {
+        kotak(bidang, 0.08, 0.11, tinggiMiring + 0.34, 0x6b3f22, ux, -0.09, 0);
+      }
+      // Susunan baris genteng tanah liat tumpang-tindih (stepped overlapping rows!)
+      const dBaris = tinggiMiring / jmlBaris;
+      const wKol = lebar / jmlKolom;
+      for (let r = 0; r < jmlBaris; r++) {
+        const zr = -tinggiMiring * 0.5 + (r + 0.5) * dBaris;
+        const wrnB = paletGenteng[r % paletGenteng.length];
+        // Pita dasar baris genteng bertumpuk
+        const baris = kotak(bidang, lebar + 0.06, 0.065, dBaris + 0.12, wrnB, 0, 0.03 + (jmlBaris - r) * 0.008, zr);
+        if (baris && baris.rotation) baris.rotation.x = -0.09; // efek tumpang-tindih genteng!
+        // Gelombang alur genteng vertikal tiap kolom (silinder setengah bulat memanjang!)
+        for (let c = 0; c <= jmlKolom; c++) {
+          if (c % 2 === 1 && jmlKolom > 12) continue; // hemat draw call namun alur genteng tetap sangat jelas!
+          const xc = -lebar * 0.5 + c * wKol;
+          const alur = silinder(bidang, 0.068, dBaris + 0.10, paletGenteng[(r + c) % paletGenteng.length], xc, 0.068 + (jmlBaris - r) * 0.008, zr, 6);
+          if (alur && alur.rotation) alur.rotation.x = Math.PI / 2 - 0.09;
+        }
+      }
+      induk.add(bidang);
+    };
+
+    // Atap pelana utama (puncak y = h + 1.95 di z = -1.50, lereng depan & belakang!)
+    const puncakY = h + 1.72;
+    const puncakZ = -1.50;
+    const sudutPelana = 0.42;
+    buatBidangGenteng(g, 11.2, 3.65, sudutPelana, puncakZ + 1.62, puncakY - 0.72, 6, 16);
+    buatBidangGenteng(g, 11.2, 3.65, -sudutPelana, puncakZ - 1.62, puncakY - 0.72, 6, 16);
+    // Bubungan / Nok genteng setengah lingkaran sepanjang puncak atap + 2 topi ujung nok
+    const nok = silinder(g, 0.19, 11.35, 0x7c2d12, 0, puncakY + 0.08, puncakZ, 8);
+    if (nok && nok.rotation) nok.rotation.z = Math.PI / 2;
+    for (const nx of [-5.66, 5.66]) kotak(g, 0.22, 0.34, 0.34, 0xf5e6d3, nx, puncakY + 0.10, puncakZ);
+    // Segitiga gevel papan kayu kiri & kanan menutup rongga pelana
+    if (typeof THREE.Shape === 'function' && typeof THREE.ExtrudeGeometry === 'function') {
+      const shG = new THREE.Shape();
+      shG.moveTo(-3.25, 0); shG.lineTo(3.25, 0); shG.lineTo(0, 1.72); shG.closePath();
+      const geoG = new THREE.ExtrudeGeometry(shG, { depth: 0.24, bevelEnabled: false });
+      geoG.translate(0, 0, -0.12);
+      geoG.rotateY(Math.PI / 2);
+      const matGevel = new THREE.MeshLambertMaterial({ color: 0x6b3f22 });
+      for (const gx of [-4.68, 4.68]) {
+        const mg = new THREE.Mesh(geoG, matGevel);
+        mg.position.set(gx, h - 0.05, puncakZ);
+        g.add(mg);
+      }
     }
-    tulisan(g, 'WARUNG KOPI', 7.2, '#8a2f24', 0, 3.92, 1.35);
+
+    // Kanopi teras depan ber-genteng susun 4 baris + tiang kayu ber-umpak batu & siku penyangga (skor)
+    buatBidangGenteng(g, 11.2, 3.85, 0.22, 2.86, 3.02, 5, 16);
+    for (const px of [-4.6, 0, 4.6]) {
+      if (px === 0) continue; // koridor tengah terbuka
+      kotak(g, 0.38, 0.28, 0.38, 0x64748b, px, 0.19, 4.30); // umpak batu kali/beton
+      silinder(g, 0.12, 2.52, kayu, px, 1.52, 4.30, 10);
+      // Braket siku penyangga kayu miring (skor) ke balok kanopi
+      const skor = kotak(g, 0.09, 0.72, 0.09, 0x5c341d, px, 2.46, 3.98);
+      if (skor && skor.rotation) skor.rotation.x = 0.78;
+    }
+    kotak(g, 11.30, 0.16, 0.14, 0x4b2a16, 0, 2.66, 4.72); // lis fascia depan kanopi
+    for (const lx of [-2.6, 2.6]) {
+      silinder(g, 0.03, 0.42, besi, lx, 2.68, 2.50, 6);
+      silinder(g, 0.18, 0.16, 0xfef08a, lx, 2.44, 2.50, 10);
+    }
+    // Lis pilaster sudut kayu kokoh
+    for (const sx of [-4.68, 4.68]) {
+      kotak(g, 0.34, h + 0.1, 0.36, kayu, sx, h / 2, -3.76);
+      kotak(g, 0.34, h + 0.1, 0.36, kayu, sx, h / 2, 0.75);
+    }
+    kotak(g, 7.56, 1.48, 0.14, 0x5c341d, 0, 4.10, 1.32);  // bingkai kayu papan nama
+    tulisan(g, 'WARUNG KOPI', 7.2, '#8a2f24', 0, 4.10, 1.42);
 
     // 6. 2 Set Meja & Bangku Kayu Nongkrong di Teras Depan + Cangkir Kopi di Atas Meja
     for (const mx of [-2.60, 2.60]) {

@@ -684,6 +684,90 @@ const DAFTAR_ROLE = {
       'Memimpin iring-iringan pengantaran keranda jenazah menuju area Pemakaman lalu kembali siaga ke RS.'
     ]
   },
+  penyapu_jalan: {
+    idRole: 'penyapu_jalan',
+    namaRole: 'Petugas Penyapu Pinggir Jalan',
+    tokoh: ['Penyapu Jalan'],
+    lokasiTugas: 'Warung, Pasar & Pusat kota',
+    jamAktif: 'pagi_siang_sore',
+    prioritas: 'sedang',
+    tugasUtama: [
+      'Menyapu sampah berserakan di pinggir jalan dan dekat selokan menggunakan sapuJalan.',
+      'Menjaga aliran selokan tetap bersih untuk mencegah banjir saat hujan turun.'
+    ]
+  },
+  penarik_sampah: {
+    idRole: 'penarik_sampah',
+    namaRole: 'Pekerja Penarik Sampah',
+    tokoh: ['Penarik Sampah'],
+    lokasiTugas: 'Jalur Pasar - TPA Sampah',
+    jamAktif: 'pagi_siang_sore',
+    prioritas: 'sedang',
+    tugasUtama: [
+      'Mendorong gerobakSampah mengumpulkan kantong sampah dari titik pengumpulan warga.',
+      'Mengantarkan muatan sampah ke TPA Sampah Terpadu agar diangkut trukSampah.'
+    ]
+  },
+  pengelola_sampah: {
+    idRole: 'pengelola_sampah',
+    namaRole: 'Pekerja Pengelola Sampah TPST',
+    tokoh: ['Pengelola Sampah'],
+    lokasiTugas: 'TPA Sampah, Pabrik Daur Ulang & Insinerator Sampah',
+    jamAktif: 'pagi_siang_sore',
+    prioritas: 'sedang',
+    tugasUtama: [
+      'Memilah sampah organik dan plastik di TPA Sampah dan Pabrik Daur Ulang.',
+      'Mengoperasikan mesin pembakar di Insinerator Sampah serta mengurangi sumbatan kota.'
+    ]
+  },
+  tukang_bakso: {
+    idRole: 'tukang_bakso',
+    namaRole: 'Tukang Bakso Keliling',
+    tokoh: ['Tukang Bakso'],
+    lokasiTugas: 'Keliling Seluruh Peta',
+    jamAktif: 'pagi_siang_sore_malam',
+    prioritas: 'sedang',
+    tugasUtama: [
+      'Mendorong gerobakBakso berkeliling secara acak melewati jalan raya dan jalur setapak di seluruh pulau.',
+      'Mengetuk mangkok saat berjalan & berhenti meracik kuah bakso hangat untuk pembeli.'
+    ]
+  },
+  tukang_mie_ayam: {
+    idRole: 'tukang_mie_ayam',
+    namaRole: 'Tukang Mie Ayam Keliling',
+    tokoh: ['Tukang Mie Ayam'],
+    lokasiTugas: 'Keliling Seluruh Peta',
+    jamAktif: 'pagi_siang_sore_malam',
+    prioritas: 'sedang',
+    tugasUtama: [
+      'Mendorong gerobakMieAyam berkeliling secara acak ke seluruh area kota, perumahan, dan wisata.',
+      'Berhenti berkala mengocok saringan mie rebus dan meracik mie ayam pangsit.'
+    ]
+  },
+  tukang_cuanki: {
+    idRole: 'tukang_cuanki',
+    namaRole: 'Tukang Cuanki Pikul Keliling',
+    tokoh: ['Tukang Cuanki'],
+    lokasiTugas: 'Keliling Seluruh Peta',
+    jamAktif: 'pagi_siang_sore_malam',
+    prioritas: 'sedang',
+    tugasUtama: [
+      'Berjalan kaki memikul tanggungan/pikulanCuanki melintasi seluruh jalan dan gang setapak secara acak.',
+      'Berhenti menawarkan dan menyendok cuanki, tahu, serta siomay hangat bagi warga.'
+    ]
+  },
+  tukang_es_krim: {
+    idRole: 'tukang_es_krim',
+    namaRole: 'Tukang Es Krim Keliling',
+    tokoh: ['Tukang Es Krim'],
+    lokasiTugas: 'Keliling Seluruh Peta',
+    jamAktif: 'pagi_siang_sore_malam',
+    prioritas: 'sedang',
+    tugasUtama: [
+      'Mendorong gerobakEsKrim berpayung pastel berkeliling acak ke sekolah, taman, pantai, dan seluruh kota.',
+      'Membunyikan lonceng es krim saat berjalan & berhenti menyajikan cone es krim untuk pembeli.'
+    ]
+  },
   warga_kota: {
     idRole: 'warga_kota',
     namaRole: 'Warga Sipil Aktif Kota',

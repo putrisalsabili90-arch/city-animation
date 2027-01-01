@@ -7,6 +7,7 @@ const RINTANGAN = [];
 const RINTANGAN_PINTU = [];
 const DAFTAR_PINTU = [];
 const AKTOR_BANGUNAN = [];
+const DAFTAR_TERNAK = [];
 const DAFTAR_KENDARAAN = [];
 const RENCANA = [];
 const PEMBUAT_BANGUNAN = {};
@@ -268,6 +269,52 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
     const dtAlam = modeHematBgn ? ((perbaruiBangunan._tick % 3 === 0) ? Math.min(0.1, dt * 3) : 0) : dt;
     if (dtAlam > 0) perbaruiAktorAlam(dtAlam, waktu, opsiSensor || {});
   }
+  // Animasi hidup hewan ternak (bernapas, merumput/angguk kepala, kibas ekor, kedip telinga!)
+  if (DAFTAR_TERNAK.length) {
+    for (let it = 0; it < DAFTAR_TERNAK.length; it++) {
+      const trn = DAFTAR_TERNAK[it];
+      const an = trn && trn.userData && trn.userData.animTernak;
+      if (!an) continue;
+      if (posisiKarakter && trn.parent && trn.parent.position) {
+        const dxT = (trn.parent.position.x + (trn.position ? trn.position.x : 0)) - posisiKarakter.x;
+        const dzT = (trn.parent.position.z + (trn.position ? trn.position.z : 0)) - posisiKarakter.z;
+        if (dxT * dxT + dzT * dzT > 160 * 160) continue;
+      }
+      const f = an.fase || 0;
+      // 1. Napas halus pada badan (scale Y & rise)
+      const nafas = Math.sin(waktu * 1.9 + f);
+      if (an.badanGrup && an.badanGrup.scale) {
+        an.badanGrup.scale.y = 1.0 + nafas * 0.024;
+        if (an.baseBadanY !== undefined) an.badanGrup.position.y = an.baseBadanY + nafas * 0.008;
+      }
+      // 2. Kepala mengangguk merumput / menoleh kiri-kanan organik
+      if (an.kepalaGrup && an.kepalaGrup.rotation) {
+        const siklusRumput = Math.max(0, Math.sin(waktu * 0.42 + f * 1.3));
+        const tunduk = an.jenis === 'sapi' ? 0.36 : 0.42;
+        an.kepalaGrup.rotation.x = siklusRumput * tunduk + Math.sin(waktu * 3.1 + f) * (siklusRumput > 0.3 ? 0.06 : 0.02);
+        an.kepalaGrup.rotation.y = Math.sin(waktu * 0.72 + f * 0.9) * (siklusRumput > 0.4 ? 0.08 : 0.26);
+      }
+      // 3. Kibas ekor berirama mengusir lalat
+      if (an.ekorGrup && an.ekorGrup.rotation) {
+        const lajuEkor = an.jenis === 'kambing' ? 4.4 : 2.8;
+        an.ekorGrup.rotation.z = Math.sin(waktu * lajuEkor + f) * (an.jenis === 'kambing' ? 0.28 : 0.24);
+        an.ekorGrup.rotation.x = Math.sin(waktu * (lajuEkor * 0.5) + f) * 0.08;
+      }
+      // 4. Telinga lentik berkedut halus (kambing)
+      if (Array.isArray(an.telingaArr)) {
+        for (let ie = 0; ie < an.telingaArr.length; ie++) {
+          const tel = an.telingaArr[ie];
+          if (tel && tel.rotation) tel.rotation.z = (ie === 0 ? -1 : 1) * (0.04 + Math.max(0, Math.sin(waktu * 2.7 + f * 2 + ie)) * 0.14);
+        }
+      }
+      // 5. Sedikit pergeseran kaki santai
+      if (Array.isArray(an.kakiArr) && an.kakiArr.length === 4) {
+        const goyang = Math.sin(waktu * 1.05 + f * 0.7) * 0.05;
+        an.kakiArr[0].rotation.x = goyang;
+        an.kakiArr[3].rotation.x = -goyang * 0.6;
+      }
+    }
+  }
   if (typeof perbaruiVisibilitasLODKendaraan === 'function' && opsiSensor && Array.isArray(opsiSensor.daftarKendaraan) && opsiSensor.posisiKamera) {
     perbaruiVisibilitasLODKendaraan(opsiSensor.daftarKendaraan, opsiSensor.posisiKamera, {
       kendaraanWajib: opsiSensor.kendaraanAktif || opsiSensor.kendaraanPemain || null,
@@ -283,6 +330,9 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
   if (typeof perbaruiEvakuasiKebakaran === 'function') perbaruiEvakuasiKebakaran(dt, waktu);
   if (typeof perbaruiTukangBangunan === 'function') perbaruiTukangBangunan(dt, waktu, opsiSensor || {});
   if (typeof perbaruiSistemPemakaman === 'function') perbaruiSistemPemakaman(dt, waktu);
+  if (typeof perbaruiPengelolaanSampah === 'function') perbaruiPengelolaanSampah(dt, waktu);
+  if (typeof perbaruiPedagangKeliling === 'function') perbaruiPedagangKeliling(dt, waktu);
+  if (typeof perbaruiAirMancurPlaza === 'function') perbaruiAirMancurPlaza(waktu);
   if (typeof animasikan === 'function') {
     const barberSibuk = typeof ambilStasiunBarberSibuk === 'function'
       ? ambilStasiunBarberSibuk()
@@ -344,6 +394,8 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
       if (typeof apakahAktorTukangBangunan === 'function' && apakahAktorTukangBangunan(aktor)) continue;
       if (typeof apakahAktorEvakuasiApi === 'function' && apakahAktorEvakuasiApi(aktor)) continue;
       if (typeof apakahAktorPemakaman === 'function' && apakahAktorPemakaman(aktor)) continue;
+      if (aktor.userData.peranKebersihan) continue;
+      if (aktor.userData.peranPedagangKeliling) continue;
       if (aktor.userData.dikelolaAlam) continue;
 
       let bolehAnim = true;
@@ -426,10 +478,19 @@ function buatAlatBangunan(THREE, opsi = {}) {
 
   const warna = { kaca: 0x86c2d6, gelap: 0x33383f, kayu: 0x8a5a37, putih: 0xf2efe6, merah: 0xc0392b, biru: 0x2f6fb3 };
 
-  // Atap pelana: dua bidang miring
+  // Atap pelana: dua bidang miring + lis fascia & bubungan atap (bebas tepi kotak mentah!)
   function atap(i, w, d, y, wAtap) {
-    for (const s of [-1, 1]) kotak(i, w + 0.8, 0.2, d * 0.62, wAtap, 0, y + d * 0.13, s * d * 0.26).rotation.x = s * 0.48;
+    for (const s of [-1, 1]) {
+      const bid = kotak(i, w + 0.9, 0.20, d * 0.64, wAtap, 0, y + d * 0.13, s * d * 0.26);
+      bid.rotation.x = s * 0.48;
+      // Lis fascia gelap tipis di ujung tritisan atap
+      const lis = kotak(i, w + 0.96, 0.22, 0.12, warna.gelap, 0, y - d * 0.015, s * d * 0.56);
+      if (!modeEtalase) lis.userData.jarakLOD = 210;
+    }
     kotak(i, w - 0.1, d * 0.14, d * 0.55, warna.putih, 0, y + d * 0.07, 0);
+    // Nok / bubungan puncak atap
+    const nok = kotak(i, w + 0.98, 0.18, 0.26, warna.gelap, 0, y + d * 0.29, 0);
+    if (!modeEtalase) nok.userData.jarakLOD = 220;
   }
 
   const tabung = (i, a, b, t, w, x, y, z, segmen = 8) =>
@@ -441,11 +502,19 @@ function buatAlatBangunan(THREE, opsi = {}) {
   const kerucut = (i, r, t, w, x, y, z, segmen = 14) =>
     benda(i, new THREE.ConeGeometry(r, t, segmen), w, x, y, z);
 
-  // Deret jendela di sisi depan (dengan LOD detail arsitektur)
+  // Deret jendela di sisi depan berbingkai 3D, ambang bawah (sill), & palang mullion silang
   const jendela = (g, w, d, y, jarak) => {
     for (let x = -w / 2 + jarak / 2 + 0.4; x < w / 2 - 1; x += jarak) {
-      const o = kotak(g, 1.6, 1.4, 0.15, warna.kaca, x, y, d / 2 + 0.05);
-      if (!modeEtalase) o.userData.jarakLOD = 210;
+      const zJ = d / 2 + 0.04;
+      const o = kotak(g, 1.56, 1.36, 0.10, warna.kaca, x, y, zJ);
+      if (o.material && o.material.userData) o.material.userData.jenisPBR = 'kaca';
+      const sill = kotak(g, 1.82, 0.12, 0.28, warna.putih, x, y - 0.72, zJ + 0.06);
+      const top = kotak(g, 1.78, 0.11, 0.22, warna.gelap, x, y + 0.71, zJ + 0.04);
+      const mv = kotak(g, 0.07, 1.36, 0.14, warna.gelap, x, y, zJ + 0.03);
+      const mh = kotak(g, 1.56, 0.07, 0.14, warna.gelap, x, y, zJ + 0.03);
+      if (!modeEtalase) {
+        for (const p of [o, sill, top, mv, mh]) p.userData.jarakLOD = 210;
+      }
     }
   };
 
@@ -493,7 +562,12 @@ function buatAlatBangunan(THREE, opsi = {}) {
   }
 
   function kotakKaca(i, w, h, d, wKaca, opacity, x, y, z) {
-    const o = new THREE.Mesh(geoKotak, bahanKaca(wKaca, opacity));
+    const mk = bahanKaca(wKaca, opacity);
+    if (mk && typeof mk === 'object') {
+      mk.userData = mk.userData || {};
+      mk.userData.jenisPBR = 'kaca';
+    }
+    const o = new THREE.Mesh(geoKotak, mk);
     o.scale.set(w, h, d);
     o.position.set(x, y, z);
     i.add(o);
@@ -635,6 +709,7 @@ function buatBangunan(THREE, grup) {
   DAFTAR_PINTU.length = 0;
   RINTANGAN_PINTU.length = 0;
   AKTOR_BANGUNAN.length = 0;
+  DAFTAR_TERNAK.length = 0;
   DAFTAR_KENDARAAN.length = 0;
   if (typeof bersihkanBarbershop === 'function') bersihkanBarbershop();
   if (typeof bersihkanPertarungan === 'function') bersihkanPertarungan();
@@ -651,6 +726,8 @@ function buatBangunan(THREE, grup) {
   if (typeof bersihkanBengkelMotor === 'function') bersihkanBengkelMotor();
   if (typeof bersihkanTambalBan === 'function') bersihkanTambalBan();
   if (typeof bersihkanTukangParkir === 'function') bersihkanTukangParkir();
+  if (typeof bersihkanPedagangKeliling === 'function') bersihkanPedagangKeliling();
+  if (typeof bersihkanAirMancurPlaza === 'function') bersihkanAirMancurPlaza();
   if (typeof bersihkanKebakaran === 'function') bersihkanKebakaran();
   if (typeof bersihkanEvakuasiKebakaran === 'function') bersihkanEvakuasiKebakaran();
   if (typeof bersihkanTukangBangunan === 'function') bersihkanTukangBangunan();
@@ -663,6 +740,9 @@ function buatBangunan(THREE, grup) {
     const g = new THREE.Group();
     g.position.set(b.x, 0, b.z);
     PEMBUAT_BANGUNAN[b.jenis](g, b, alat);
+    if (typeof pasangModelProseduralBangunan === 'function') {
+      pasangModelProseduralBangunan(THREE, g, b, alat);
+    }
     grup.add(g);
     if (b._namaBangunan) {
       g.userData.namaBangunan = b._namaBangunan;
@@ -690,6 +770,9 @@ function buatBangunan(THREE, grup) {
   const daftarGeser = [];
   const kumpulMobil = (node) => {
     if (!node) return;
+    if (node.userData && node.userData.animTernak) {
+      DAFTAR_TERNAK.push(node);
+    }
     if (node.userData && node.userData.kendaraan && !node.userData.kendaraan.tidakKendarai) {
       daftarMobil.push(node);
       return;
@@ -707,6 +790,8 @@ function buatBangunan(THREE, grup) {
   for (const o of daftarGeser) daftarkanObjekDinamisPeta(o, grup);
   if (typeof daftarkanSemuaPalangSensor === 'function') daftarkanSemuaPalangSensor(grup);
   if (typeof inisialisasiTukangParkir === 'function') inisialisasiTukangParkir(THREE, grup, alat.daftarAktor);
+  if (typeof inisialisasiPengelolaanSampah === 'function') inisialisasiPengelolaanSampah(THREE, grup, alat.daftarAktor);
+  if (typeof inisialisasiPedagangKeliling === 'function') inisialisasiPedagangKeliling(THREE, grup, alat.daftarAktor);
   if (typeof inisialisasiWargaKotaAI === 'function') inisialisasiWargaKotaAI(THREE, grup, alat.daftarAktor);
 }
 

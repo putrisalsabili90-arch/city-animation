@@ -51,7 +51,8 @@ function cariJalanDiTitik(x, z) {
 const X_JEMBATAN = [0, 200];
 // Jembatan horizontal melintasi anak sungai (mis. penghubung jalan utama dekat Pos Ronda menuju Pemakaman)
 const JEMBATAN_HORISONTAL = [
-  { id: 'jembatan_pemakaman', nama: 'Jembatan Pemakaman', x: -172, z: -26, setengahPanjang: 18, setengahLebar: 5.4, jenis: 'beton' }
+  { id: 'jembatan_pemakaman', nama: 'Jembatan Pemakaman', x: -172, z: -26, setengahPanjang: 18, setengahLebar: 5.4, jenis: 'beton' },
+  { id: 'jembatan_tpa', nama: 'Jembatan Laut TPA', x: 408, z: 135, setengahPanjang: 68, setengahLebar: 5.4, jenis: 'beton' }
 ];
 
 function jarakRuas(x, z, a, b) {
@@ -95,8 +96,9 @@ function tinggiPendekatanJembatan(x, z) {
   return null;
 }
 
-// Tinggi tepat pada segitiga jaring PlaneGeometry(800, 800, 200, 200)
+// Tinggi tepat pada segitiga jaring PlaneGeometry(800, 800, 200, 200) atau Pulau TPA di timur
 function tinggiJaringTanah(x, z, fungsiTinggi) {
+  if (x >= 425) return fungsiTinggi(x, z);
   const cx = Math.min(399.9, Math.max(-400, x));
   const cz = Math.min(399.9, Math.max(-400, z));
   const i = Math.floor((cx + 400) / 4), j = Math.floor((cz + 400) / 4);
@@ -378,6 +380,21 @@ function buatPlangDanPenandaJalan(THREE, grup, { tinggiTanah, bahan }) {
     return [bestDx / l, bestDz / l];
   };
 
+  // Cegah plang nama jalan berdiri di badan aspal jalan lain mana pun
+  const diBadanJalanLain = (qx, qz, idKecuali) => {
+    for (const dLain of DAFTAR_JALAN) {
+      if (dLain.id === idKecuali || !Array.isArray(dLain.titik)) continue;
+      const wLain = (JENIS_JALAN[dLain.jenis] || JENIS_JALAN.raya).lebar;
+      const batas = wLain * 0.5 + 1.85;
+      for (let i = 1; i < dLain.titik.length; i++) {
+        if (typeof jarakRuas === 'function' && jarakRuas(qx, qz, dLain.titik[i - 1], dLain.titik[i]) < batas) return true;
+      }
+    }
+    return false;
+  };
+  const titikPlangTerlarang = (qx, qz, idKecuali) =>
+    tinggiTanah(qx, qz) < -0.5 || diPersimpanganJalanBesar(qx, qz) || diJembatan(qx, qz) || diBadanJalanLain(qx, qz, idKecuali);
+
   for (const def of DAFTAR_JALAN) {
     const cfg = JENIS_JALAN[def.jenis] || JENIS_JALAN.raya;
     const daftarPos = Array.isArray(def.plang) && def.plang.length ? def.plang : [def.titik[0]];
@@ -389,10 +406,18 @@ function buatPlangDanPenandaJalan(THREE, grup, { tinggiTanah, bahan }) {
       const geser = cfg.lebar * 0.5 + bahu + 0.35;
       let px = ax + nx * geser;
       let pz = az + nz * geser;
-      // Coba sisi seberang jika sisi pertama jatuh ke air atau mengenai persimpangan/bangunan
-      if (tinggiTanah(px, pz) < -0.5 || diPersimpanganJalanBesar(px, pz) || diJembatan(px, pz)) {
+      // Coba sisi seberang jika sisi pertama jatuh ke air, jembatan, persimpangan, atau badan jalan lain
+      if (titikPlangTerlarang(px, pz, def.id)) {
         px = ax - nx * geser;
         pz = az - nz * geser;
+      }
+      if (titikPlangTerlarang(px, pz, def.id)) {
+        // Coba geser mundur lebih jauh ke luar bahu jalan sebelum dilewati
+        const px2 = ax + nx * (geser + 3.2), pz2 = az + nz * (geser + 3.2);
+        const px3 = ax - nx * (geser + 3.2), pz3 = az - nz * (geser + 3.2);
+        if (!titikPlangTerlarang(px2, pz2, def.id)) { px = px2; pz = pz2; }
+        else if (!titikPlangTerlarang(px3, pz3, def.id)) { px = px3; pz = pz3; }
+        else continue;
       }
       const yT = tinggiTanah(px, pz);
       if (yT < -0.5 || diJembatan(px, pz)) continue;

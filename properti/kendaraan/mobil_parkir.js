@@ -455,8 +455,9 @@ function putarRodaMobil(mobil, jarakTempuh = 0, sudutStir = 0, opsi = {}) {
   kd.turbo = !!opsi.turbo;
   if (Number.isFinite(opsi.kecepatan)) kd.kecepatan = opsi.kecepatan;
 
-  for (let i = 0; i < kd.rodaSemua.length; i++) {
-    const rd = kd.rodaSemua[i];
+  const rodaSemua = Array.isArray(kd.rodaSemua) ? kd.rodaSemua : [];
+  for (let i = 0; i < rodaSemua.length; i++) {
+    const rd = rodaSemua[i];
     if (rd.spin && rd.spin.rotation) rd.spin.rotation.x = rd.depan ? kd.putaranRodaDepan : kd.putaranRoda;
     if (rd.depan && rd.belok && rd.belok.rotation) rd.belok.rotation.y = sudutStir;
   }

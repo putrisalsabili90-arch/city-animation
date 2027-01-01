@@ -113,8 +113,11 @@ const ZONA_BANGUNAN_AI = {
     depanLuar: [{ x: -50.0, z: -22.0 }],
     titikJalan: { x: -50.0, z: -14.1 },
     titikAktivitas: [
-      { x: -50.0, z: -29.8, rotY: Math.PI, animasi: 'duduk_ngopi', kegiatan: 'Singgah minum kopi di Warung Kopi' },
-      { x: -48.6, z: -29.6, rotY: Math.PI * 0.88, animasi: 'ngobrol_santai', kegiatan: 'Mengobrol santai di teras Warung Kopi' }
+      { x: -52.60, z: -31.22, rotY: Math.PI, animasi: 'duduk_ngopi', kegiatan: 'Singgah duduk minum kopi di bangku depan kiri Warung Kopi' },
+      { x: -47.40, z: -31.22, rotY: Math.PI, animasi: 'duduk_ngopi', kegiatan: 'Singgah duduk minum kopi di bangku depan kanan Warung Kopi' },
+      { x: -52.60, z: -32.38, rotY: 0, animasi: 'duduk_ngopi', kegiatan: 'Singgah duduk minum kopi di bangku dalam kiri Warung Kopi' },
+      { x: -47.40, z: -32.38, rotY: 0, animasi: 'duduk_ngopi', kegiatan: 'Singgah duduk minum kopi di bangku dalam kanan Warung Kopi' },
+      { x: -49.80, z: -29.20, rotY: Math.PI, animasi: 'ngobrol_santai', kegiatan: 'Mengobrol santai di teras Warung Kopi' }
     ]
   },
   pusatKota: {
@@ -1376,7 +1379,8 @@ function perbaruiSemuaAI(dt = 0.016, opsi = {}) {
             gerakTujuan = keg.includes('kasir') ? 'bayar_kasir' : 'pilih_barang_rak';
             if (typeof aturTasBelanjaNPC === 'function') aturTasBelanjaNPC(kar, npc._THREE, true);
           } else if (tuj === 'warung' || keg.includes('warung')) {
-            gerakTujuan = (i + npc.indeksAktivitas) % 2 === 0 ? 'duduk_ngopi' : 'ngobrol_santai';
+            // Hanya duduk_ngopi bila titik waypoint memang berada tepat di bangku kayu Warung!
+            gerakTujuan = (wp && wp.animasi === 'duduk_ngopi') ? 'duduk_ngopi' : 'ngobrol_santai';
           } else if (tuj === 'barbershop' || keg.includes('barbershop')) {
             gerakTujuan = (i % 2 === 0) ? 'smartphone' : 'ngobrol_santai';
           } else if (tuj === 'pusatKota') {
@@ -1397,7 +1401,19 @@ function perbaruiSemuaAI(dt = 0.016, opsi = {}) {
           npc.sedangBeraktivitas = true;
           npc.animasiTujuan = gerakTujuan;
           kar.userData._gerakAktif = gerakTujuan;
+          if (tuj === 'warung' && gerakTujuan === 'duduk_ngopi' && wp) {
+            // Pastikan posisi NPC terkunci tepat di atas bangku kayu Warung & menghadap meja!
+            kar.position.x = wp.x;
+            kar.position.z = wp.z;
+            if (typeof wp.rotY === 'number' && kar.rotation) kar.rotation.y = wp.rotY;
+            if (kar.userData && kar.userData.sendi && kar.userData.sendi.pinggul) {
+              kar.userData.sendi.pinggul.position.y = 0.56;
+            }
+          }
           if (typeof animasikan === 'function') animasikan(kar, gerakTujuan, waktu, langkah);
+          if (tuj === 'warung' && gerakTujuan === 'duduk_ngopi' && kar.userData && kar.userData.sendi && kar.userData.sendi.pinggul) {
+            kar.userData.sendi.pinggul.position.y = 0.54; // duduk mantap menempel bangku y=0.48m!
+          }
         }
       }
     } else if (hsl.menungguPintu) {

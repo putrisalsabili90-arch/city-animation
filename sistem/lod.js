@@ -12,7 +12,7 @@ const PRESET_LOD = {
   ultra:    { id: 'ultra',    label: 'Ultra',    skalaJarak: 1.30, maxDpr: 2.0,  bayangan: true,  outlineMax: 85, animPenuh: 75, animSedang: 150, animJauh: 240, faceRigMax: 52 },
   tinggi:   { id: 'tinggi',   label: 'Tinggi',   skalaJarak: 1.00, maxDpr: 1.5,  bayangan: true,  outlineMax: 65, animPenuh: 62, animSedang: 132, animJauh: 210, faceRigMax: 44 },
   seimbang: { id: 'seimbang', label: 'Seimbang', skalaJarak: 0.85, maxDpr: 1.25, bayangan: true,  outlineMax: 52, animPenuh: 55, animSedang: 120, animJauh: 190, faceRigMax: 38 },
-  performa: { id: 'performa', label: 'Performa', skalaJarak: 0.50, maxDpr: 1.0,  bayangan: false, outlineMax: 22, animPenuh: 30, animSedang: 70,  animJauh: 115, faceRigMax: 18 }
+  performa: { id: 'performa', label: 'Performa', skalaJarak: 0.50, maxDpr: 1.0,  bayangan: true, outlineMax: 22, animPenuh: 30, animSedang: 70,  animJauh: 115, faceRigMax: 18 }
 };
 
 const ATURAN_LOD = {
@@ -37,7 +37,8 @@ const ATURAN_LOD = {
     // Peralatan Profesi baru (properti/peralatan/*.js)
     kunciPas: 48, paluTambal: 48, nozzleBbm: 52, teropong: 48, radioHt: 48, clipboardMedis: 48,
     bukuSpidol: 48, scannerKasir: 48, keranjangTeh: 68, tongkatPendaki: 60, cangkul: 62,
-    kardusLogistik: 65, nampanKopi: 50, tasBelanja: 50, sapuLidi: 58,
+    kardusLogistik: 65, nampanKopi: 50, tasBelanja: 50, sapuLidi: 58, sapuJalan: 58, gerobakSampah: 135,
+    gerobakBakso: 145, gerobakMieAyam: 145, pikulanCuanki: 120, gerobakEsKrim: 145,
     stikParkir: 52, ranjauPaku: 65, banDalamBocor: 52, alatPressTambal: 60,
     selangDamkar: 68, selangHisapAir: 95, paluTukang: 48, kuasCatRoll: 48,
     dongkrakMobil: 65, corongOli: 48,
@@ -52,7 +53,7 @@ const ATURAN_LOD = {
     cangkirKopi: 55, kemoceng: 52, rakSepatuMasjid: 95,
     // Kendaraan
     motorParkir: 155, skuterMatic: 155, motorHansip: 190, mobilParkir: 320, mobilAmbulan: 320,
-    mobilPolisi: 320, mobilPolisiLaluLintas: 320, mobilPemadam: 320, mobilMolen: 320, perahuSar: 240, pesawatTerbang: 320,
+    mobilPolisi: 320, mobilPolisiLaluLintas: 320, mobilPemadam: 320, mobilMolen: 320, trukSampah: 320, perahuSar: 240, pesawatTerbang: 320,
     // Fasilitas & Parkir (eksisting + baru)
     rambuParkir: 155, halamanParkir: 300, parkiranBarbershop: 260, plangJalan: 165,
     posterRambut: 90, hiasanDinding: 90, tumpukanRambut: 65, bankRambut: 120,
@@ -61,11 +62,12 @@ const ATURAN_LOD = {
     hidranAir: 130, batuNisan: 135, menaraPantauSar: 280, saungSawah: 210, gubukPanen: 210,
     bedugMasjid: 135, mimbarMasjid: 115, tempatWudhu: 165, sajadah: 105, kandangTernak: 240,
     menaraPenjagaPantai: 260, payungPantai: 185, papanSelancar: 125, joranPancing: 85,
+    airMancurPlaza: 240,
     tikarPayungMancing: 175, koja: 105,
     mesinKonveyor: 120, rakPalet: 125, siloIndustri: 260, rakSelangDamkar: 110, tabungApar: 75,
     lokerPetugas: 105, mejaKomando: 110, rakPeralatanSar: 105, kompresorAngin: 95,
     tribunPenonton: 220, papanSkor: 180, gawangBola: 195, gazeboTaman: 185, bangkuTaman: 125,
-    tempatSampah: 80, ayunanTaman: 155, perosotanTaman: 155, jungkatJungkit: 140, komidiPutar: 140,
+    tempatSampah: 80, tumpukanSampah: 110, ayunanTaman: 155, perosotanTaman: 155, jungkatJungkit: 140, komidiPutar: 140,
     mejaCheckin: 115, papanAntrianServis: 95, kerucutParkir: 85, puingKebakaran: 175,
     perancahBangunan: 200, rambuPakuBahaya: 105, mejaGambarProyek: 95, tumpukanSemenBata: 145,
     // Pemakaman & Duka Cita (23 properti baru)

@@ -5,6 +5,6 @@ daftarkanJalan({
   berkas: 'dunia/jalan/setapak_konstruksi.js',
   jenis: 'raya',
   titik: [[148, 135], [148, 131.5]],
-  plang: [[148, 133]]
+  plang: [[148, 126.5]]
 });
 

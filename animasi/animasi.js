@@ -34,6 +34,9 @@ function poseNetral(s) {
 function animasikan(karakter, gerak, t, dtHalus) {
   const s = karakter && karakter.userData && karakter.userData.sendi;
   if (!s) return;
+  if (typeof karakter.userData.perbaruiTaliNeon === 'function') {
+    karakter.userData.perbaruiTaliNeon(Number.isFinite(t) ? t : 0, gerak);
+  }
   if (gerak !== 'smartphone' && gerak !== 'menelepon' && karakter.userData) {
     if (karakter.userData.alatSmartphone) karakter.userData.alatSmartphone.visible = false;
     karakter.userData._sedangPakaiSmartphone = null;

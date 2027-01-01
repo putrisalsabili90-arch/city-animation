@@ -171,7 +171,7 @@ function buatSistemVFX(THREE, induk) {
       opacity: 0,
       depthWrite: false,
       side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(lebar, panjang), mat);
     if (m.rotation) m.rotation.order = 'YXZ';

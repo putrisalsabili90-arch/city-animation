@@ -1,7 +1,7 @@
 // ============================================================================
 // PENGELOLA OPTIMASI RENDER WEBGL & FPS ADAPTIF (sistem/render_optimasi.js)
-// - Mengatur resolusi Shadow Map adaptif per preset LOD (Seimbang 1024px,
-//   Tinggi/Ultra 2048px, Performa OFF) serta Shadow Map Frame-Cadence
+// - Mengatur resolusi Shadow Map adaptif per preset LOD (Performa 512px,
+//   Seimbang 1024px, Tinggi/Ultra 2048px) serta Shadow Map Frame-Cadence
 //   (`shadowMap.autoUpdate = false` pada preset hemat agar tidak me-render
 //   ulang seluruh shadow pass 60x/detik bila fokus tidak berpindah jauh).
 // - Culling `castShadow` aktor yang berada di luar frustum bayangan (> 28m)
@@ -28,7 +28,7 @@ const ATURAN_RENDER_OPTIMASI = {
     ultra: 48,
     tinggi: 38,
     seimbang: 28,
-    performa: 0
+    performa: 16
   },
   dprAdaptifAktif: true,
   dprMin: 0.78,
@@ -46,9 +46,11 @@ function _apakahSubtreeDinamis(node) {
   const ud = node.userData;
   if (!ud) return false;
   if (
-    ud.sendi || ud.wajah || ud.kendaraan || ud.apiUnggun || ud.apiBanaspati ||
+    ud.sendi || ud.wajah || ud.kendaraan || ud.damkar || ud.jenazah || ud.molen ||
+    ud.animTernak || ud.apiUnggun || ud.apiBanaspati ||
     ud.lampuLaluLintas || ud.palangSensor || ud.lift || ud.dapatDigeser ||
     ud.pintu || ud.daunKiri || ud.daunKanan || ud.adalahLangit || ud.tipeVfx ||
+    ud.adalahVfx || ud.abaikanHangus || ud.adalahPermukaanAir || ud.adalahBuihAir ||
     ud.ikan || ud.perahu || ud.papanSelancar || ud.bendera || ud.efekPartikel ||
     ud.dinamis === true
   ) return true;

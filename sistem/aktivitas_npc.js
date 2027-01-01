@@ -80,7 +80,8 @@ const PETA_ALAT_TANGAN_TOKOH = {
   'Supir Damkar': { prop: 'radioHt', target: 'kanan', pos: [0, -0.34, 0.06], rot: [0.25, 0, 0], skala: 0.98 },
   'Tukang Gali Kubur': { prop: 'sekopKubur', target: 'kanan', pos: [0, -0.34, 0.06], rot: [Math.PI * 0.72, 0, 0], skala: 1.0 },
   'Tukang Ukir Nisan': { prop: 'pahatNisan', target: 'kanan', pos: [0, -0.34, 0.06], rot: [Math.PI * 0.45, 0, 0], skala: 0.95 },
-  'Pak RT': { prop: 'clipboardMedis', target: 'kiri', pos: [0.02, -0.34, 0.08], rot: [-0.45, 0.15, 0], skala: 0.90 }
+  'Pak RT': { prop: 'clipboardMedis', target: 'kiri', pos: [0.02, -0.34, 0.08], rot: [-0.45, 0.15, 0], skala: 0.90 },
+  'Penyapu Jalan': { prop: 'sapuJalan', target: 'kanan', pos: [0, -0.32, 0.06], rot: [Math.PI * 0.85, 0, 0], skala: 1.0 }
 };
 
 function pasangAlatTanganAktor(aktor, THREE) {

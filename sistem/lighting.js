@@ -6,8 +6,8 @@
 // ============================================================================
 
 const ATURAN_CAHAYA = typeof ATURAN_WAKTU !== 'undefined' ? ATURAN_WAKTU : {
-  pagi: { id: 'pagi', nama: 'Pagi', langitBg: 0xbfe7ff, kabutWarna: 0xd2eeff, kabutKepadatan: 0.00095, hemiLangit: 0xf0f9ff, hemiTanah: 0x46783d, hemiKuat: 0.62, matahariWarna: 0xffe5b8, matahariKuat: 0.86, arahMatahari: [40, 22, 26], isiWarna: 0x93caf2, isiKuat: 0.18, kuatSpotKendaraan: 1.1, faktorBerkasKendaraan: 0.26 },
-  siang: { id: 'siang', nama: 'Siang', langitBg: 0x8ecdf5, kabutWarna: 0xb2e0fa, kabutKepadatan: 0.00065, hemiLangit: 0xf4fbff, hemiTanah: 0x44753c, hemiKuat: 0.64, matahariWarna: 0xfff9ee, matahariKuat: 0.84, arahMatahari: [22, 46, 28], isiWarna: 0x9bcff5, isiKuat: 0.16, kuatSpotKendaraan: 0.65, faktorBerkasKendaraan: 0.10 },
+  pagi: { id: 'pagi', nama: 'Pagi', langitBg: 0xbfe7ff, kabutWarna: 0xd2eeff, kabutKepadatan: 0.00095, hemiLangit: 0xf0f9ff, hemiTanah: 0x46783d, hemiKuat: 0.24, matahariWarna: 0xffe5b8, matahariKuat: 0.68, arahMatahari: [40, 22, 26], isiWarna: 0x93caf2, isiKuat: 0.07, kuatSpotKendaraan: 1.1, faktorBerkasKendaraan: 0.26 },
+  siang: { id: 'siang', nama: 'Siang', langitBg: 0x8ecdf5, kabutWarna: 0xb2e0fa, kabutKepadatan: 0.00065, hemiLangit: 0xf4fbff, hemiTanah: 0x44753c, hemiKuat: 0.24, matahariWarna: 0xfff9ee, matahariKuat: 0.68, arahMatahari: [22, 46, 28], isiWarna: 0x9bcff5, isiKuat: 0.06, kuatSpotKendaraan: 0.65, faktorBerkasKendaraan: 0.10 },
   sore: { id: 'sore', nama: 'Sore', langitBg: 0xf0ab70, kabutWarna: 0xf3bc88, kabutKepadatan: 0.00105, hemiLangit: 0xffe2be, hemiTanah: 0x3a5c36, hemiKuat: 0.56, matahariWarna: 0xffc278, matahariKuat: 0.92, arahMatahari: [-44, 14, 24], isiWarna: 0x7ca7e0, isiKuat: 0.24, kuatSpotKendaraan: 2.6, faktorBerkasKendaraan: 0.52 },
   malam: { id: 'malam', nama: 'Malam', langitBg: 0x162b4d, kabutWarna: 0x1b3359, kabutKepadatan: 0.0016, hemiLangit: 0x4d76b3, hemiTanah: 0x13242b, hemiKuat: 0.36, matahariWarna: 0xa5c8ff, matahariKuat: 0.42, arahMatahari: [-26, 38, -24], isiWarna: 0x2d4b7a, isiKuat: 0.14, kuatSpotKendaraan: 4.8, faktorBerkasKendaraan: 0.88 }
 };
@@ -142,7 +142,7 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
     opacity: op,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+    blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
   });
 
   // Lapis luar menyebar lembut + lapis inti lebih fokus, keduanya silinder terbuka (tanpa tutup lingkaran!)
@@ -166,7 +166,7 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
   if (tex.halo && typeof THREE.Sprite === 'function' && typeof THREE.SpriteMaterial === 'function') {
     matLensa = new THREE.SpriteMaterial({
       color: warna, map: tex.halo, transparent: true, opacity: opLensa, depthWrite: false,
-      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     pendarLensa = new THREE.Sprite(matLensa);
     pendarLensa.scale.set(rDekat * 4.4, rDekat * 4.4, 1);
@@ -205,7 +205,7 @@ function buatHaloRem(THREE, induk, opsi = {}) {
       transparent: true,
       opacity: op,
       depthWrite: false,
-      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     };
     if (tex.halo && typeof THREE.Sprite === 'function' && typeof THREE.SpriteMaterial === 'function') {
       const m = new THREE.Sprite(new THREE.SpriteMaterial(opsiMat));
@@ -252,7 +252,7 @@ function buatPendarTanahOtonom(THREE, induk, opsi = {}) {
     opacity: opasitas,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+    blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(lebar, panjang), mat);
   m.position.set(opsi.x || 0, opsi.y || 0.045, opsi.z || 0);
@@ -277,7 +277,7 @@ function buatSistemLighting(THREE, scene, renderer) {
 
   const presetAwal = _gabungPalet();
 
-  // Pertahankan pipeline gamma asli MeshLambertMaterial agar warna hijau, jalan, dan kulit tetap cerah & tidak memutih pucat
+  // Aktifkan PCFSoftShadowMap; toneMapping dikelola tunggal oleh postProcessingHDR (atau fallback ACESFilmic jika bypass)
   if (renderer) {
     if (renderer.shadowMap) {
       renderer.shadowMap.enabled = true;
@@ -286,6 +286,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (THREE.NoToneMapping !== undefined && 'toneMapping' in renderer) {
       renderer.toneMapping = THREE.NoToneMapping;
     }
+    if ('toneMappingExposure' in renderer) renderer.toneMappingExposure = 1.0;
   }
 
   const langit = new THREE.HemisphereLight(presetAwal.hemiLangit, presetAwal.hemiTanah, presetAwal.hemiKuat);
@@ -300,7 +301,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     }
     if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00045;
     if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.025;
-    if ('radius' in matahari.shadow) matahari.shadow.radius = 2.6;
+    if ('radius' in matahari.shadow) matahari.shadow.radius = 3.8;
     if (matahari.shadow.camera) {
       matahari.shadow.camera.near = 1;
       matahari.shadow.camera.far = 140;
@@ -345,6 +346,209 @@ function buatSistemLighting(THREE, scene, renderer) {
   const sistemBulan = typeof buatSistemBulan === 'function' ? buatSistemBulan(THREE, scene) : null;
   const sistemAwanPeta = typeof buatSistemAwan === 'function' ? buatSistemAwan(THREE, scene, { modeDunia: false }) : null;
   if (sistemAwanPeta && sistemAwanPeta.grup) sistemAwanPeta.grup.visible = false;
+  const sistemVolumetric = typeof buatSistemVolumetricFog === 'function' ? buatSistemVolumetricFog(THREE, scene) : null;
+  if (sistemVolumetric && sistemVolumetric.grup) sistemVolumetric.grup.visible = false;
+
+  // HDRI equirectangular dengan PMREM; panorama prosedural tetap menjadi fallback untuk cuaca/waktu lain.
+  let _pmremGen = null;
+  let _envRT = null;
+  let _envBgTexture = null;
+  let _hdrSkyTexture = null;
+  let _hdrDisplayTexture = null;
+  let _hdrEnvRT = null;
+  let _hdrMaterialStrengthSet = false;
+  let _kunciEnvTerakhir = '';
+  const _bisaPMREM = Boolean(
+    renderer &&
+    typeof document !== 'undefined' &&
+    typeof THREE.PMREMGenerator === 'function' &&
+    typeof THREE.CanvasTexture === 'function'
+  );
+  if (_bisaPMREM) {
+    try {
+      _pmremGen = new THREE.PMREMGenerator(renderer);
+      if (typeof _pmremGen.compileEquirectangularShader === 'function') _pmremGen.compileEquirectangularShader();
+    } catch (_) {
+      _pmremGen = null;
+    }
+  }
+  // HDRI di-embed sebagai skrip lokal agar tetap bisa dibaca saat index.html
+  // dibuka lewat file://, ketika permintaan XHR ke berkas lokal diblokir.
+  if (_bisaPMREM && typeof THREE.RGBELoader === 'function') {
+    try {
+      const payload = typeof globalThis !== 'undefined' ? globalThis.__KLOPPENHEIM_HDR_BASE64 : null;
+      if (!payload) throw new Error('Payload HDRI lokal tidak tersedia');
+      const encoded = atob(payload);
+      const bytes = new Uint8Array(encoded.length);
+      for (let i = 0; i < encoded.length; i++) bytes[i] = encoded.charCodeAt(i);
+      const buffer = bytes.buffer;
+      const parsed = new THREE.RGBELoader().parse(buffer);
+      if (!parsed || !parsed.data || !parsed.width || !parsed.height) throw new Error('Data HDRI tidak valid');
+      _hdrSkyTexture = new THREE.DataTexture(parsed.data, parsed.width, parsed.height, parsed.format, parsed.type);
+      _hdrSkyTexture.encoding = THREE.RGBEEncoding;
+      _hdrSkyTexture.mapping = THREE.EquirectangularReflectionMapping;
+      _hdrSkyTexture.minFilter = THREE.NearestFilter;
+      _hdrSkyTexture.magFilter = THREE.NearestFilter;
+      _hdrSkyTexture.generateMipmaps = false;
+      _hdrSkyTexture.flipY = true;
+      _hdrSkyTexture.needsUpdate = true;
+      _hdrEnvRT = _pmremGen.fromEquirectangular(_hdrSkyTexture);
+      // HDR mentah dipakai untuk pencahayaan/refleksi. Latar diberi langit biru
+      // siang yang cerah secara terpisah agar exposure HDRI tidak membuatnya kelabu.
+      const canvasSky = document.createElement('canvas');
+      canvasSky.width = parsed.width;
+      canvasSky.height = parsed.height;
+      const ctxSky = canvasSky.getContext('2d');
+      const imageSky = ctxSky.createImageData(parsed.width, parsed.height);
+      const sumber = parsed.data;
+      const target = imageSky.data;
+      const eksposurLatar = 1.05;
+      const saturasiLatar = 1.18;
+      const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for (let p = 0, q = 0; p < sumber.length; p += 4, q += 4) {
+        const y = Math.floor(q / 4 / parsed.width) / Math.max(1, parsed.height - 1);
+        const exp = sumber[p + 3];
+        const skala = exp > 0 ? Math.pow(2, exp - 128) / 255 * eksposurLatar : 0;
+        const rLin = sumber[p] * skala;
+        const gLin = sumber[p + 1] * skala;
+        const bLin = sumber[p + 2] * skala;
+        const lum = 0.2126 * rLin + 0.7152 * gLin + 0.0722 * bLin;
+        const mapped = [rLin, gLin, bLin].map((v) => {
+          const c = Math.max(0, lum + (v - lum) * saturasiLatar);
+          return Math.pow(c / (1 + c), 1 / 2.2);
+        });
+        // Buat bagian langit atas tetap biru terang; luminansi HDR hanya
+        // menentukan awan terang, bukan membuat seluruh langit jadi abu-abu gelap.
+        const bagianLangit = 1 - smooth(0.47, 0.55, y);
+        const lumDisplay = 0.2126 * mapped[0] + 0.7152 * mapped[1] + 0.0722 * mapped[2];
+        const awan = smooth(0.42, 0.76, lumDisplay);
+        const biru = [0.10 + awan * 0.82, 0.48 + awan * 0.40, 0.86 + awan * 0.12];
+        target[q] = Math.round(255 * (mapped[0] * (1 - bagianLangit) + biru[0] * bagianLangit));
+        target[q + 1] = Math.round(255 * (mapped[1] * (1 - bagianLangit) + biru[1] * bagianLangit));
+        target[q + 2] = Math.round(255 * (mapped[2] * (1 - bagianLangit) + biru[2] * bagianLangit));
+        target[q + 3] = 255;
+      }
+      ctxSky.putImageData(imageSky, 0, 0);
+      _hdrDisplayTexture = new THREE.CanvasTexture(canvasSky);
+      _hdrDisplayTexture.mapping = THREE.EquirectangularReflectionMapping;
+      _hdrDisplayTexture.encoding = THREE.sRGBEncoding;
+      _hdrDisplayTexture.minFilter = THREE.LinearFilter;
+      _hdrDisplayTexture.magFilter = THREE.LinearFilter;
+      _hdrDisplayTexture.generateMipmaps = false;
+      _hdrDisplayTexture.needsUpdate = true;
+    } catch (err) {
+      console.warn('HDRI lokal tidak dapat diproses; memakai langit cadangan.', err);
+    }
+  }
+  function _perbaruiIBL(fase, hujan, luar) {
+    if (!scene) return;
+    const pakaiHdriSiang = luar && !hujan && (fase === 'pagi' || fase === 'siang');
+    if (pakaiHdriSiang && _hdrSkyTexture && _hdrDisplayTexture && _hdrEnvRT) {
+      scene.background = _hdrDisplayTexture;
+      scene.environment = _hdrEnvRT.texture;
+      if (!_hdrMaterialStrengthSet && typeof scene.traverse === 'function') {
+        scene.traverse((obj) => {
+          const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+          for (const mat of mats) {
+            if ('envMapIntensity' in mat && mat.envMapIntensity !== 0.12) {
+              mat.envMapIntensity = 0.12;
+              mat.needsUpdate = true;
+            }
+          }
+        });
+        _hdrMaterialStrengthSet = true;
+      }
+      return;
+    }
+    const kunci = `${fase}|${hujan ? 1 : 0}|${luar ? 1 : 0}`;
+    if (kunci === _kunciEnvTerakhir) return;
+    _kunciEnvTerakhir = kunci;
+    try {
+      const hexToCss = (h) => '#' + (h >>> 0).toString(16).padStart(6, '0');
+      const envPal = (typeof ATURAN_VOLUMETRIC_FOG !== 'undefined' && ATURAN_VOLUMETRIC_FOG.warnaSkyPerFase && ATURAN_VOLUMETRIC_FOG.warnaSkyPerFase[fase])
+        ? ATURAN_VOLUMETRIC_FOG.warnaSkyPerFase[fase]
+        : { zenith: 0x1e6ec7, horizon: 0x9bd2f5, shaft: 0xfff3d4 };
+      const palWaktu = (typeof ATURAN_CAHAYA !== 'undefined' && ATURAN_CAHAYA[fase]) ? ATURAN_CAHAYA[fase] : ATURAN_CAHAYA.siang;
+      const cZen = luar ? (hujan ? 0x536273 : (palWaktu.langitBg || envPal.zenith)) : 0x2f3f48;
+      const cHor = luar ? (hujan ? 0x808e9e : envPal.horizon) : 0x627782;
+      const cGnd = luar ? (fase === 'malam' || fase === 'dini_hari' ? 0x0b121c : 0x354d2b) : 0x232b30;
+      const cSun = luar && !hujan ? envPal.shaft : 0xdde6ee;
+
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 256;
+      const g = cv.getContext('2d');
+      if (!g) return;
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, hexToCss(cZen));
+      grad.addColorStop(0.43, hexToCss(cHor));
+      grad.addColorStop(0.53, hexToCss(cGnd));
+      grad.addColorStop(1.0, hexToCss(cGnd));
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 512, 256);
+
+      // Cumulus yang jelas pada panorama equirectangular; tekstur ini juga menjadi sumber IBL.
+      // Seed tetap membuat panorama stabil saat fase/cuaca diperbarui.
+      const seedFase = ({ dini_hari: 11, sunrise: 23, pagi: 37, siang: 41, sore: 53, sunset: 67, malam: 79 })[fase] || 31;
+      let seedAwan = seedFase + (hujan ? 101 : 0) + (luar ? 7 : 0);
+      const acakAwan = () => ((seedAwan = (seedAwan * 16807) % 2147483647) - 1) / 2147483646;
+      const warnaAwan = (fase === 'malam' || fase === 'dini_hari') ? [174, 198, 232] : [255, 255, 255];
+      const jumlahGumpal = hujan ? 19 : 24;
+      for (let i = 0; i < jumlahGumpal; i++) {
+        const cx = acakAwan() * 512;
+        const cy = 68 + acakAwan() * 44;
+        const lebar = (26 + acakAwan() * 34) * (hujan ? 1.2 : 1);
+        const puffs = 4 + Math.floor(acakAwan() * 4);
+        for (let j = 0; j < puffs; j++) {
+          const x = cx + (j / Math.max(1, puffs - 1) - 0.5) * lebar * 1.22;
+          const y = cy - acakAwan() * lebar * 0.24;
+          const rx = lebar * (0.22 + acakAwan() * 0.15);
+          const ry = rx * (0.48 + acakAwan() * 0.2);
+          const a = hujan ? 0.40 : 0.68;
+          const puff = g.createRadialGradient(x, y, rx * 0.12, x, y, rx);
+          puff.addColorStop(0, `rgba(${warnaAwan[0]},${warnaAwan[1]},${warnaAwan[2]},${a})`);
+          puff.addColorStop(0.72, `rgba(${warnaAwan[0]},${warnaAwan[1]},${warnaAwan[2]},${a * 0.85})`);
+          puff.addColorStop(1, `rgba(${warnaAwan[0]},${warnaAwan[1]},${warnaAwan[2]},0)`);
+          g.save();
+          g.translate(x, y);
+          g.scale(1, ry / rx);
+          g.fillStyle = puff;
+          g.beginPath();
+          g.arc(0, 0, rx, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+      }
+
+      // Pendaran matahari & awan lembut pada reflection map kaca/logam/mobil
+      const sunY = fase === 'sunset' || fase === 'sunrise' ? 112 : (fase === 'malam' || fase === 'dini_hari' ? 62 : 48);
+      const rg = g.createRadialGradient(296, sunY, 3, 296, sunY, 68);
+      rg.addColorStop(0.0, hexToCss(cSun));
+      rg.addColorStop(0.4, hexToCss(cHor));
+      rg.addColorStop(1.0, 'rgba(255,255,255,0)');
+      g.fillStyle = rg;
+      g.fillRect(208, 0, 176, 192);
+
+      const eqTex = new THREE.CanvasTexture(cv);
+      if (THREE.EquirectangularReflectionMapping !== undefined) eqTex.mapping = THREE.EquirectangularReflectionMapping;
+      if (THREE.sRGBEncoding !== undefined && 'encoding' in eqTex) eqTex.encoding = THREE.sRGBEncoding;
+      eqTex.needsUpdate = true;
+
+      const lamaBg = _envBgTexture;
+      _envBgTexture = eqTex;
+      if (luar) scene.background = eqTex;
+      if (lamaBg && lamaBg !== eqTex && typeof lamaBg.dispose === 'function') lamaBg.dispose();
+
+      if (!_pmremGen) return;
+      const baruRT = _pmremGen.fromEquirectangular(eqTex);
+      if (_envRT && typeof _envRT.dispose === 'function') _envRT.dispose();
+      _envRT = baruRT;
+      scene.environment = _envRT.texture;
+    } catch (_) {
+      if (_pmremGen) scene.environment = null;
+    }
+  }
+  _perbaruiIBL('siang', false, true);
   let jamSimulasi = waktu ? waktu.ambilJam() : 12.25;
   let akWaktuLangit = 0;
   let akCekLampu = 99;
@@ -451,11 +655,14 @@ function buatSistemLighting(THREE, scene, renderer) {
 
     if (scene) {
       if (luar) {
-        if (scene.background && typeof scene.background.setHex === 'function') scene.background.setHex(p.langitBg);
+        if (_envBgTexture) scene.background = _envBgTexture;
+        else if (scene.background && typeof scene.background.setHex === 'function') scene.background.setHex(p.langitBg);
         else scene.background = new THREE.Color(p.langitBg);
         if (kabut) {
           _aturWarna(kabut, p.kabutWarna);
-          kabut.density = opsi.diPeta && opsi.overviewPeta ? 0.00028 : p.kabutKepadatan;
+          kabut.density = opsi.diPeta
+            ? (opsi.overviewPeta ? 0.00012 : Math.min(p.kabutKepadatan * 0.35, 0.00028))
+            : p.kabutKepadatan;
         }
         scene.fog = kabut;
       } else {
@@ -483,8 +690,15 @@ function buatSistemLighting(THREE, scene, renderer) {
     const stBulan = sistemBulan
       ? sistemBulan.perbarui(jamSimulasi, namaWaktu, { fokus, hujan: namaCuaca === 'hujan', jarak: jarakLangit * 0.96, waktuAnim: akWaktuLangit, tampil: luar })
       : null;
+    // Pertahankan awan volumetrik di latar dan tambahkan lapisan cumulus 3D.
+    // Shader saja tampak seperti gradien pada beberapa perangkat/driver WebGL.
     const stAwan = sistemAwanPeta
-      ? sistemAwanPeta.perbarui(dtLangit, akWaktuLangit, { fase: namaWaktu, hujan: namaCuaca === 'hujan', tampil: Boolean(opsi.diPeta) })
+      ? sistemAwanPeta.perbarui(dtLangit, akWaktuLangit, {
+        fase: namaWaktu,
+        hujan: namaCuaca === 'hujan',
+        tampil: Boolean(opsi.diPeta) && !(_hdrSkyTexture && _hdrEnvRT && namaCuaca !== 'hujan' && (namaWaktu === 'pagi' || namaWaktu === 'siang')),
+        fokus
+      })
       : null;
     infoLangitTerakhir = {
       jam: jamSimulasi,
@@ -501,11 +715,26 @@ function buatSistemLighting(THREE, scene, renderer) {
         : (stMatahari && stMatahari.terlihat && stMatahari.arahCahaya ? stMatahari.arahCahaya : p.arahMatahari))
       : [6, 10, 8];
     const [ax, ay, az] = arahLangitDinamis;
+    _perbaruiIBL(namaWaktu, namaCuaca === 'hujan', luar);
+    const idCuacaAktif = opsi.cuaca || namaCuaca || 'cerah';
+    const isHujanAktif = (typeof ATURAN_CUACA !== 'undefined' && ATURAN_CUACA[idCuacaAktif]) ? Boolean(ATURAN_CUACA[idCuacaAktif].hujan) : (idCuacaAktif === 'hujan');
+    const statusVolumetric = sistemVolumetric
+      ? sistemVolumetric.perbarui({ diPeta: opsi.diPeta, diDunia: opsi.diDunia, fase: namaWaktu, hujan: isHujanAktif, cuaca: idCuacaAktif, kilat: opsi.kilat || 0, waktu: akWaktuLangit, fokus, arahMatahari: arahLangitDinamis, paletLangit: p })
+      : null;
+    // Gunakan panorama equirectangular sebagai langit tampak di mode peta.
+    // Kubah shader sebelumnya menutup panorama dan menghasilkan gradien polos.
+    if (opsi.diPeta && sistemVolumetric && sistemVolumetric.meshAtmosfer) {
+      sistemVolumetric.meshAtmosfer.visible = false;
+    }
+    if (renderer && 'toneMappingExposure' in renderer) {
+      renderer.toneMappingExposure = namaWaktu === 'malam' || namaWaktu === 'dini_hari' ? 1.02 : 1.0;
+    }
     const jarakBayangan = opsi.diPeta ? 28 : (opsi.diDunia ? 18 : 6);
     _aturFrustumBayangan(jarakBayangan);
 
-    // Snap koordinat bayangan ke grid texel agar bayangan tanah tidak bergetar saat bergerak
-    const langkahGrid = (jarakBayangan * 2) / 2048;
+    // Snap koordinat bayangan ke grid texel aktual (1024/2048) agar bayangan tanah bebas shimmering
+    const ukShadow = (matahari.shadow && matahari.shadow.mapSize && matahari.shadow.mapSize.x) ? matahari.shadow.mapSize.x : 1024;
+    const langkahGrid = (jarakBayangan * 2) / ukShadow;
     const fx = Math.round((fokus.x || 0) / langkahGrid) * langkahGrid;
     const fz = Math.round((fokus.z || 0) / langkahGrid) * langkahGrid;
     const fy = fokus.y || 0;
@@ -659,6 +888,7 @@ function buatSistemLighting(THREE, scene, renderer) {
       cuaca: namaCuaca,
       preset: p,
       langit: infoLangitTerakhir,
+      volumetric: statusVolumetric,
       faktorBerkas: p.faktorBerkasKendaraan,
       lampuOtonomAktif: otonomAktif,
       jumlahJalanMenyala: lastJalanMenyala,
@@ -678,6 +908,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     sistemMatahari,
     sistemBulan,
     sistemAwan: sistemAwanPeta,
+    sistemVolumetric,
     aturWaktu,
     aturJam,
     aturSiklusOtomatis,

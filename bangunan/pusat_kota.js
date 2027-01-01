@@ -210,9 +210,13 @@ tambahBangunan({
       kotak(g, 0.74, 0.44, 1.36, marmer, 3.55, 0.36, 0.05);
       kotakKaca(g, 0.78, 0.05, 1.40, kacaLobi, 0.55, 3.55, 0.60, 0.05);
       for (const [px, pz] of [[-5.8, 4.4], [5.8, 4.4], [-5.8, -4.4], [5.8, -4.4]]) {
-        silinder(g, 0.32, 0.54, 0x334155, px, 0.41, pz, 10);
-        silinder(g, 0.08, 0.90, 0x5c4033, px, 1.05, pz, 8);
-        kerucut(g, 0.58, 1.25, 0x15803d, px, 1.80, pz, 10);
+        if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.potTanaman) {
+          buatProperti('potTanaman', THREE, g, { x: px, y: 0.14, z: pz, skala: 1.25, tanpaLOD: modeEtalase });
+        } else {
+          silinder(g, 0.32, 0.54, 0x334155, px, 0.41, pz, 10);
+          silinder(g, 0.08, 0.90, 0x5c4033, px, 1.05, pz, 8);
+          kerucut(g, 0.58, 1.25, 0x15803d, px, 1.80, pz, 10);
+        }
       }
 
       // =====================================================================
@@ -357,9 +361,13 @@ tambahBangunan({
         silinder(g, 0.11, 0.36, emasHex, 5.88, yBoss + 2.16, tz, 10); // piala/trofi korporat
       }
       for (const [px, pz] of [[-5.6, 4.5], [5.6, 4.5]]) {
-        silinder(g, 0.30, 0.50, 0x1e293b, px, yBoss + 0.25, pz, 10);
-        silinder(g, 0.08, 0.85, 0x5c4033, px, yBoss + 0.88, pz, 8);
-        kerucut(g, 0.55, 1.20, 0x15803d, px, yBoss + 1.60, pz, 10);
+        if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.potTanaman) {
+          buatProperti('potTanaman', THREE, g, { x: px, y: yBoss, z: pz, skala: 1.20, tanpaLOD: modeEtalase });
+        } else {
+          silinder(g, 0.30, 0.50, 0x1e293b, px, yBoss + 0.25, pz, 10);
+          silinder(g, 0.08, 0.85, 0x5c4033, px, yBoss + 0.88, pz, 8);
+          kerucut(g, 0.55, 1.20, 0x15803d, px, yBoss + 1.60, pz, 10);
+        }
       }
 
       // Mahkota atas di atas plafon Penthouse (y = 36.2 .. 38.0) & Sirip vertikal arsitektur 4 sisi menara
@@ -485,32 +493,59 @@ tambahBangunan({
       if (typeof buatProperti === 'function') {
         buatProperti('tabungApar', THREE, ig, { x: 4.1, y: 0.14, z: -3.9, tanpaLOD: modeEtalase });
       }
-      // Badan menara bertingkat curtain-wall & rooftop
-      kotak(g, w + 0.3, 0.25, d + 0.3, baja, 0, hl, 0);
-      kotak(g, w, t - hl, d, b.c || 0x64748b, 0, hl + (t - hl) / 2, 0);
+      // Badan menara bertingkat curtain-wall ber-mullion vertikal, sabuk spandrel, cornice atap, & penthouse
+      kotak(g, w + 0.42, 0.30, d + 0.42, baja, 0, hl, 0);
+      kotak(g, w, t - hl, d, b.c || 0x526278, 0, hl + (t - hl) / 2, 0);
       for (let y = 5.4; y < t - 1.0; y += 3.0) {
-        kotakKaca(g, w + 0.12, 1.75, d - 1.4, kaca, 0.50, 0, y, 0);
-        kotakKaca(g, w - 1.4, 1.75, d + 0.12, kaca, 0.50, 0, y, 0);
+        kotakKaca(g, w + 0.10, 1.72, d - 1.3, kaca, 0.54, 0, y, 0);
+        kotakKaca(g, w - 1.3, 1.72, d + 0.10, kaca, 0.54, 0, y, 0);
+        kotak(g, w + 0.24, 0.22, d + 0.24, 0x334155, 0, y - 0.96, 0); // sabuk spandrel antar lantai
+      }
+      // Mullion vertikal aluminium tipis memotong bidang kaca (bebas dinding polos!)
+      for (let mx = -w / 2 + 1.8; mx <= w / 2 - 1.7; mx += 2.2) {
+        kotak(g, 0.14, t - hl, 0.20, 0x94a3b8, mx, hl + (t - hl) / 2, d / 2 + 0.08);
+        kotak(g, 0.14, t - hl, 0.20, 0x94a3b8, mx, hl + (t - hl) / 2, -d / 2 - 0.08);
+      }
+      for (let mz = -d / 2 + 1.8; mz <= d / 2 - 1.7; mz += 2.2) {
+        kotak(g, 0.20, t - hl, 0.14, 0x94a3b8, w / 2 + 0.08, hl + (t - hl) / 2, mz);
+        kotak(g, 0.20, t - hl, 0.14, 0x94a3b8, -w / 2 - 0.08, hl + (t - hl) / 2, mz);
       }
       for (const sx of [-w / 2, w / 2]) for (const sz of [-d / 2, d / 2]) {
-        kotak(g, 0.55, t, 0.55, baja, sx, t / 2, sz);
+        kotak(g, 0.62, t + 0.2, 0.62, baja, sx, t / 2, sz);
       }
-      kotak(g, w + 0.5, 0.75, d + 0.5, baja, 0, t + 0.35, 0);
-      kotak(g, 2.8, 1.2, 2.2, 0x94a3b8, -1.6, t + 1.2, -1.2);
-      silinder(g, 0.10, 4.2, 0xd4d8de, 2.4, t + 2.6, 1.8, 8);
+      kotak(g, w + 0.68, 0.72, d + 0.68, baja, 0, t + 0.36, 0);
+      kotak(g, w + 0.90, 0.18, d + 0.90, 0xd4dbe4, 0, t + 0.78, 0); // parapet coping cornice
+      kotak(g, 3.2, 1.4, 2.6, 0x64748b, -1.6, t + 1.4, -1.2);
+      kotak(g, 3.4, 0.16, 2.8, 0xd4dbe4, -1.6, t + 2.15, -1.2);
+      silinder(g, 0.10, 4.4, 0xd4d8de, 2.4, t + 2.8, 1.8, 8);
+      kotak(g, 0.32, 0.32, 0.32, 0xef4444, 2.4, t + 5.1, 1.8);
     },
 
     plazaKota(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut }) {
       kotak(g, 46, 0.10, 34, 0xcbd5e1, 0, 0.05, -2.0);
       kotak(g, 18, 0.02, 16, 0x94a3b8, 0, 0.11, 0);
-      silinder(g, 2.30, 0.55, 0xe2e8f0, 0, 0.32, 0, 16);
-      kotakKaca(g, 3.6, 0.25, 3.6, 0x38bdf8, 0.68, 0, 0.45, 0);
-      silinder(g, 0.45, 1.25, 0xcbd5e1, 0, 0.75, 0, 12);
-      silinder(g, 1.15, 0.18, 0xe2e8f0, 0, 1.38, 0, 14);
+      // Air Mancur Plaza Bertingkat Marmer & Pancaran Air Beranimasi Real-Time (gantikan silinder + 4 kotak cyan!)
+      if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.airMancurPlaza) {
+        buatProperti('airMancurPlaza', THREE, g, { x: 0, y: 0.11, z: 0, skala: 1.0, tanpaLOD: true });
+      } else {
+        silinder(g, 2.30, 0.55, 0xe2e8f0, 0, 0.32, 0, 16);
+        silinder(g, 0.45, 1.25, 0xcbd5e1, 0, 0.75, 0, 12);
+        silinder(g, 1.15, 0.18, 0xe2e8f0, 0, 1.38, 0, 14);
+      }
+      // 4 Pohon Bercabang Realistis Berdaun Alpha-Cutout di planter batu plaza (gantikan bola bulat hijau!)
       for (const [px, pz] of [[-8.5, -5.5], [8.5, -5.5], [-8.5, 5.5], [8.5, 5.5]]) {
-        kotak(g, 1.4, 0.42, 1.4, 0x64748b, px, 0.24, pz);
-        silinder(g, 0.16, 1.6, 0x5c4033, px, 1.0, pz, 8);
-        kerucut(g, 1.05, 1.9, 0x15803d, px, 2.4, pz, 10);
+        kotak(g, 1.88, 0.34, 1.88, 0x64748b, px, 0.28, pz);
+        kotak(g, 2.04, 0.10, 2.04, 0xdbe2e8, px, 0.48, pz); // coping batu granit terang
+        kotak(g, 1.62, 0.06, 1.62, 0x4b3621, px, 0.47, pz); // tanah gembur
+        if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.pohonJalan) {
+          buatProperti('pohonJalan', THREE, g, { x: px, y: 0.36, z: pz, skalaTinggi: 1.05, putarY: px * 0.4 + pz * 0.3, tanpaLOD: modeEtalase });
+        } else {
+          silinder(g, 0.14, 1.85, 0x5c4033, px, 1.32, pz, 9);
+        }
+        // Rumpun bunga aksen di sudut planter
+        if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.bungaLiar) {
+          buatProperti('bungaLiar', THREE, g, { x: px + 0.56, y: 0.50, z: pz + 0.52, tanpaLOD: modeEtalase });
+        }
       }
       if (typeof buatProperti === 'function') {
         buatProperti('bangkuTaman', THREE, g, { x: -5.2, y: 0.11, z: 0, putarY: Math.PI / 2, tanpaLOD: modeEtalase });

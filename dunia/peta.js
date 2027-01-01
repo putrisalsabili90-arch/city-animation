@@ -29,8 +29,19 @@ const LOKASI_PETA = [
   ['Masjid', -112, -94, 20, 'P7'],
   ['Peternakan', -106, -52, 16, 'P7'],
   ['Pantai', -255, 295, 0, 'P7'],
-  ['Hutan Keramat', -295, -110, 0, 'P7']
+  ['Hutan Keramat', -295, -110, 0, 'P7'],
+  ['TPA Sampah', 536, 108, 20, 'P8'],
+  ['Pabrik Daur Ulang', 588, 108, 18, 'P8'],
+  ['Insinerator Sampah', 486, 108, 14, 'P8']
 ].map(([nama, x, z, r, tahap]) => ({ nama, x, z, r, tahap }));
+
+// Cek apakah koordinat berada di Pulau Utama, Jembatan Laut TPA, atau Pulau TPA Sampah
+function _dalamBatasPeta(x, z) {
+  if (Math.abs(x) <= 390 && Math.abs(z) <= 390) return true;
+  if (x >= 335 && x <= 480 && Math.abs(z - 135) <= 7.5) return true; // Jembatan Laut TPA
+  if (x >= 425 && x <= 645 && z >= 38 && z <= 178) return true;     // Pulau TPA Sampah
+  return false;
+}
 
 const halus = k => (typeof halusTerrain === 'function' ? halusTerrain(k) : (k = Math.min(1, Math.max(0, k)), k * k * (3 - 2 * k)));
 function tinggiPeta(x, z) {
@@ -51,7 +62,7 @@ function tinggiPeta(x, z) {
 }
 // Tinggi permukaan fisik nyata (cocok 1:1 dengan segitiga jaring tanah, jalan, jembatan, & dasar air)
 function tinggiTanahNyataPeta(x, z) {
-  if (Math.abs(x) > 390 || Math.abs(z) > 390) return null;
+  if (!_dalamBatasPeta(x, z)) return null;
   if (typeof diJembatan === 'function' && diJembatan(x, z)) return 0.6;
   const hJaring = typeof tinggiJaringTanah === 'function' ? tinggiJaringTanah(x, z, tinggiPeta) : tinggiPeta(x, z);
   if (typeof tinggiDiJalan === 'function') {
@@ -64,7 +75,7 @@ function tinggiTanahNyataPeta(x, z) {
 
 // Tinggi permukaan dasar daratan saja (tanah, jembatan, jalan, lahan; null di air dalam untuk rute/AI)
 function tinggiPermukaanPeta(x, z) {
-  if (Math.abs(x) > 390 || Math.abs(z) > 390) return null;
+  if (!_dalamBatasPeta(x, z)) return null;
   if (typeof diJembatan === 'function' && diJembatan(x, z)) return 0.6;
   const h = typeof tinggiJaringTanah === 'function' ? tinggiJaringTanah(x, z, tinggiPeta) : tinggiPeta(x, z);
   if (h < MUKA_AIR + 0.3) return null;
@@ -78,7 +89,7 @@ function tinggiPermukaanPeta(x, z) {
 
 // Tinggi pijakan; null = tidak bisa dilewati (terhalang rintangan, air, atau tepi peta)
 function pijakan(x, z) {
-  if (Math.abs(x) > 390 || Math.abs(z) > 390) return null;
+  if (!_dalamBatasPeta(x, z)) return null;
   if (typeof diJembatan === 'function' && diJembatan(x, z)) return 0.6;
   if (typeof RINTANGAN !== 'undefined' &&
       RINTANGAN.some(([rx, rz, w, d]) => Math.abs(x - rx) < w / 2 + 0.4 && Math.abs(z - rz) < d / 2 + 0.4)) return null;
@@ -94,8 +105,9 @@ function buatPeta(THREE) {
   function benda(geo, mat, x, y, z) {
     const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); grup.add(o); return o;
   }
+  let infoTerrainPeta = null;
   if (typeof buatJaringTerrainPeta === 'function') {
-    buatJaringTerrainPeta(THREE, grup, { fungsiTinggi: tinggiPeta, mukaAir: MUKA_AIR, kolam: KOLAM });
+    infoTerrainPeta = buatJaringTerrainPeta(THREE, grup, { fungsiTinggi: tinggiPeta, mukaAir: MUKA_AIR, kolam: KOLAM });
   } else {
     const tanah = new THREE.PlaneGeometry(800, 800, 200, 200);
     tanah.rotateX(-Math.PI / 2);
@@ -144,7 +156,8 @@ function buatPeta(THREE) {
       }
     }
     const berdiri = typeof TERBANGUN !== 'undefined' && TERBANGUN[L.nama];
-    if (L.nama !== 'Jembatan' && !berdiri) {
+    const tanpaTiang = L.nama === 'Jembatan' || L.nama === 'Gunung' || L.nama === 'Air terjun' || L.nama === 'Hutan Keramat' || L.nama === 'Pantai';
+    if (!tanpaTiang && !berdiri) {
       benda(new THREE.CylinderGeometry(0.2, 0.2, 9, 6), tiang, L.x, y + 4.5, L.z - 4);
       if (typeof tambahKolisi3D === 'function') tambahKolisi3D(L.x, y, L.z - 4, 0.65, 9.2, 0.65, { kategori: 'objek' });
     }
@@ -258,6 +271,18 @@ function buatPeta(THREE) {
       buatProperti('tanamanJalan', THREE, grup, { x: 8.35, y: Math.max(tinggiPeta(8.35, zA), 0), z: zA, putarY: Math.PI / 2, panjang: 1.6 });
       buatProperti('bungaLiar', THREE, grup, { x: xSisi - 0.85, y: yA, z: zA + 4.5, jumlah: 7 });
     }
+    // 9. Sebaran Tempat Sampah Pilah 2 Warna di seluruh lokasi publik kota
+    const lokasiTongSampah = [
+      [-43.2, -29.5], [32.5, -24.5], [47.5, -24.5], [76.5, -25.0],
+      [120.5, -23.5], [139.5, -23.5], [49.0, -82.0], [71.0, -82.0],
+      [48.5, -168.0], [137.0, -82.0], [-98.5, -126.0], [-103.5, -81.0],
+      [136.0, -169.0], [304.0, -23.5], [49.0, 108.0], [-232.0, 166.0]
+    ];
+    for (const [bx, bz] of lokasiTongSampah) {
+      const by = Math.max(tinggiPeta(bx, bz), 0);
+      if (by < MUKA_AIR + 0.4) continue;
+      buatProperti('tempatSampah', THREE, grup, { x: bx, y: by, z: bz });
+    }
   }
   // Hujan di sekitar tokoh
   const tetes = [];
@@ -270,7 +295,17 @@ function buatPeta(THREE) {
   const hujan = new THREE.LineSegments(geoHujan,
     new THREE.LineBasicMaterial({ color: 0xdbe8f5, transparent: true, opacity: 0.7 }));
   hujan.visible = false; hujan.frustumCulled = false; grup.add(hujan);
-  function setCuaca(nama) { hujan.visible = nama === 'hujan'; }
+  const vfxCuacaGlobal = (typeof buatVfxCuacaGlobal === 'function') ? buatVfxCuacaGlobal(THREE, grup) : null;
+  const selokanSampah = (typeof buatSelokanDanSampahSungai === 'function')
+    ? buatSelokanDanSampahSungai(THREE, grup, { tinggiTanah: tinggiPeta, fungsiSungaiZ: sungaiZ })
+    : null;
+  let namaCuacaPeta = 'cerah';
+  function setCuaca(nama) {
+    namaCuacaPeta = nama || 'cerah';
+    const pc = (typeof ATURAN_CUACA !== 'undefined' && ATURAN_CUACA[namaCuacaPeta]) ? ATURAN_CUACA[namaCuacaPeta] : null;
+    const isHujan = pc ? Boolean(pc.hujan) : (namaCuacaPeta === 'hujan');
+    hujan.visible = !vfxCuacaGlobal && isHujan;
+  }
   const alam = typeof buatAlam === 'function' ? buatAlam(THREE, grup) : null;
   if (typeof inisialisasiAktorAlam === 'function') {
     inisialisasiAktorAlam(THREE, grup, { tinggiTanah: tinggiTanahNyataPeta });
@@ -284,9 +319,105 @@ function buatPeta(THREE) {
   const lod = typeof buatPengelolaLOD === 'function' ? buatPengelolaLOD() : null;
   if (lod) lod.daftarkan(grup);
   let waktuPeta = 0;
+  const meshAirPeta = infoTerrainPeta && infoTerrainPeta.meshAir ? infoTerrainPeta.meshAir : null;
+  const uniformRumputPeta = infoTerrainPeta && infoTerrainPeta.uniformRumput ? infoTerrainPeta.uniformRumput : null;
+  const instRumputPeta = infoTerrainPeta && infoTerrainPeta.instRumput3D ? infoTerrainPeta.instRumput3D : null;
+  const daftarUniformAngin = [];
+  const daftarMatDaunPohon = [];
+  grup.traverse && grup.traverse((nd) => {
+    if (nd && nd.material && nd.material.userData && nd.material.userData.uniformAngin) {
+      daftarUniformAngin.push(nd.material.userData.uniformAngin);
+    }
+    if (nd && nd.userData && nd.userData.matDaunPohon) {
+      daftarMatDaunPohon.push(nd.userData.matDaunPohon);
+    }
+  });
   function perbarui(dt, pusat, posisiKamera, opsiSensor) {
     waktuPeta += dt;
-    if (alam) alam.perbarui(dt, { hujan: hujan.visible });
+    // Animasi gelombang Gerstner, Fresnel, Caustics, & kabut pada Water Shader
+    if (meshAirPeta && meshAirPeta.material && meshAirPeta.material.uniforms) {
+      const uA = meshAirPeta.material.uniforms;
+      uA.uTime.value = waktuPeta;
+      const presetLod = typeof ATURAN_LOD !== 'undefined' ? ATURAN_LOD.presetAktif : 'seimbang';
+      uA.uQuality.value = presetLod === 'performa' ? 0.0 : (presetLod === 'seimbang' ? 0.75 : 1.0);
+      uA.uWaveAmp.value = opsiSensor && opsiSensor.cuaca === 'hujan' ? 1.25 : 0.78;
+      const faseWAir = (opsiSensor && opsiSensor.waktuHari) || 'siang';
+      const malamAir = faseWAir === 'malam' || faseWAir === 'dini_hari';
+      const arahSumberAir = malamAir && opsiSensor && opsiSensor.infoLangit && opsiSensor.infoLangit.bulan && opsiSensor.infoLangit.bulan.arahCahaya
+        ? opsiSensor.infoLangit.bulan.arahCahaya
+        : (opsiSensor && opsiSensor.infoLangit && opsiSensor.infoLangit.matahari && opsiSensor.infoLangit.matahari.arahCahaya);
+      if (arahSumberAir) {
+        const ln = Math.hypot(arahSumberAir[0], arahSumberAir[1], arahSumberAir[2]) || 1;
+        if (uA.uSunDir && uA.uSunDir.value && typeof uA.uSunDir.value.set === 'function') {
+          uA.uSunDir.value.set(arahSumberAir[0] / ln, arahSumberAir[1] / ln, arahSumberAir[2] / ln);
+        }
+      }
+      if (opsiSensor && opsiSensor.paletLangit) {
+        const pl = opsiSensor.paletLangit;
+        const hexSkyAir = pl.langitBg !== undefined ? pl.langitBg : pl.hemiLangit;
+        if (uA.uSkyColor && uA.uSkyColor.value && typeof uA.uSkyColor.value.setHex === 'function' && hexSkyAir !== undefined) {
+          uA.uSkyColor.value.setHex(hexSkyAir);
+        }
+        if (uA.uSunColor && uA.uSunColor.value && typeof uA.uSunColor.value.setHex === 'function' && pl.matahariWarna !== undefined) {
+          uA.uSunColor.value.setHex(pl.matahariWarna);
+        }
+        if (uA.uFogColor && uA.uFogColor.value && typeof uA.uFogColor.value.setHex === 'function' && pl.kabutWarna !== undefined) {
+          uA.uFogColor.value.setHex(pl.kabutWarna);
+        }
+        if (uA.uFogDensity && pl.kabutKepadatan !== undefined) uA.uFogDensity.value = pl.kabutKepadatan;
+      }
+    }
+    // Animasi gelombang angin & pencahayaan waktu/musim pada rumpun rumput 3D!
+    const cuacaPeta = (opsiSensor && opsiSensor.cuaca) || namaCuacaPeta || 'cerah';
+    const presetCPeta = (typeof ATURAN_CUACA !== 'undefined' && ATURAN_CUACA[cuacaPeta]) ? ATURAN_CUACA[cuacaPeta] : null;
+    if (uniformRumputPeta) {
+      uniformRumputPeta.uTime.value = waktuPeta;
+      uniformRumputPeta.uWindAmp.value = presetCPeta ? Math.max(0.14, presetCPeta.kuatAngin * 0.9) : (cuacaPeta === 'hujan' ? 0.34 : 0.20);
+    }
+    if (instRumputPeta && instRumputPeta.material && instRumputPeta.material.color && typeof instRumputPeta.material.color.setHex === 'function') {
+      const fw = (opsiSensor && opsiSensor.waktuHari) || 'siang';
+      const tintHex = fw === 'malam' ? 0x223347 : (fw === 'dini_hari' ? 0x2b3e59 : (presetCPeta && presetCPeta.tintRumput && presetCPeta.tintRumput !== 0xffffff ? presetCPeta.tintRumput : (fw === 'sunset' ? 0xffb37d : (fw === 'sunrise' ? 0xffd0a6 : (fw === 'sore' ? 0xffe6ba : 0xffffff)))));
+      instRumputPeta.material.color.setHex(tintHex);
+    }
+    // Tinggi air sungai & danau naik dinamis (BANJIR) saat hujan + sampah menyumbat!
+    let naikYBanjir = 0;
+    if (meshAirPeta && meshAirPeta.position) {
+      const targetBanjir = (typeof hitungTinggiBanjirSaatIni === 'function') ? hitungTinggiBanjirSaatIni(cuacaPeta) : (presetCPeta ? (presetCPeta.banjirDasar || 0) : 0);
+      if (typeof STATE_SAMPAH !== 'undefined') STATE_SAMPAH.tinggiBanjirAktif += (targetBanjir - (STATE_SAMPAH.tinggiBanjirAktif || 0)) * Math.min(1, dt * 1.4);
+      naikYBanjir = (typeof STATE_SAMPAH !== 'undefined') ? STATE_SAMPAH.tinggiBanjirAktif : targetBanjir;
+      meshAirPeta.position.y = MUKA_AIR + naikYBanjir;
+    }
+    if (selokanSampah) selokanSampah.perbarui(waktuPeta, naikYBanjir);
+    // VFX Cuaca Global seluruh map 800x800m (hujan luas, badai, petir, topan, pelangi, salju, musim gugur)
+    if (vfxCuacaGlobal) {
+      const resVC = vfxCuacaGlobal.perbarui(dt, { cuaca: cuacaPeta, fokus: posisiKamera || pusat, waktu: waktuPeta });
+      if (typeof globalThis !== 'undefined') globalThis.__kilatPetirAktif = resVC ? resVC.flashAktif : 0;
+    }
+    // Animasi angin halus & kekuatan SSS matahari pada Instanced Foliage (0 saat malam agar tidak menyala!)
+    if (daftarUniformAngin.length) {
+      const kuatAngin = opsiSensor && opsiSensor.cuaca === 'hujan' ? 0.24 : 0.13;
+      const faseW = (opsiSensor && opsiSensor.waktuHari) || 'siang';
+      const sunY = (opsiSensor && opsiSensor.infoLangit && opsiSensor.infoLangit.matahari && opsiSensor.infoLangit.matahari.arahCahaya)
+        ? opsiSensor.infoLangit.matahari.arahCahaya[1]
+        : (faseW === 'malam' || faseW === 'dini_hari' ? -1 : 1);
+      const kuatSun = (faseW === 'malam' || faseW === 'dini_hari')
+        ? 0.0
+        : (opsiSensor && opsiSensor.cuaca === 'hujan' ? 0.22 : Math.max(0.0, Math.min(1.0, sunY > 0 ? 0.85 : 0.15)));
+      for (let i = 0; i < daftarUniformAngin.length; i++) {
+        daftarUniformAngin[i].uTime.value = waktuPeta;
+        daftarUniformAngin[i].uWindAmp.value = kuatAngin;
+        if (daftarUniformAngin[i].uSunStrength) daftarUniformAngin[i].uSunStrength.value = kuatSun;
+      }
+    }
+    if (daftarMatDaunPohon.length) {
+      const hexDaun = cuacaPeta === 'gugur' ? 0xf59e0b : (cuacaPeta === 'salju' ? 0xdbeafe : 0xffffff);
+      for (let i = 0; i < daftarMatDaunPohon.length; i++) {
+        if (daftarMatDaunPohon[i].color && typeof daftarMatDaunPohon[i].color.setHex === 'function') {
+          daftarMatDaunPohon[i].color.setHex(hexDaun);
+        }
+      }
+    }
+    if (alam) alam.perbarui(dt, { hujan: Boolean(presetCPeta ? presetCPeta.hujan : hujan.visible) });
     if (typeof perbaruiBangunan === 'function') perbaruiBangunan(dt, pusat, waktuPeta, opsiSensor);
     if (typeof perbaruiTrafficAI === 'function') perbaruiTrafficAI(dt, { waktu: waktuPeta, pusat });
     if (lod) lod.perbarui(posisiKamera || pusat, { dt, overviewPeta: Boolean(opsiSensor && opsiSensor.overviewPeta) });
@@ -300,5 +431,5 @@ function buatPeta(THREE) {
     }
     a.needsUpdate = true;
   }
-  return { grup, label, lod, penandaJalan, setCuaca, perbarui };
+  return { grup, label, lod, penandaJalan, meshAir: meshAirPeta, setCuaca, perbarui };
 }

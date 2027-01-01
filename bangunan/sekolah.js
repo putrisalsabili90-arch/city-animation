@@ -518,7 +518,7 @@ tambahBangunan({
       kotak(g, 0.08, 1.50, 3.60, 0x166534, 3.18, 2.05, 0);
     },
 
-    halamanSekolah(g, b, { THREE, kotak, silinder, kerucut, warna, daftarPintu }) {
+    halamanSekolah(g, b, { THREE, modeEtalase, kotak, silinder, kerucut, warna, daftarPintu }) {
       const ox = b.x; // 60
       const oz = b.z; // -175.8
       const rel = (wx, wz) => [wx - ox, wz - oz];
@@ -573,11 +573,18 @@ tambahBangunan({
         daunKanan: buatDaunGerbang(1)
       });
 
-      // Pohon peneduh taman depan halaman sekolah
+      // Pohon peneduh bercabang realistis berdaun alpha-cutout di halaman depan sekolah (gantikan kerucut kaku!)
       for (const tx of [48.5, 71.5]) {
         const [lx, lz] = rel(tx, -172.0);
-        silinder(g, 0.14, 1.40, 0x5c4033, lx, 0.70, lz);
-        kerucut(g, 0.85, 1.60, 0x15803d, lx, 2.00, lz, 10);
+        if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.pohonJalan) {
+          buatProperti('pohonJalan', THREE, g, { x: lx, y: 0.08, z: lz, skalaTinggi: 1.08, putarY: tx * 0.25, tanpaLOD: modeEtalase });
+        } else {
+          silinder(g, 0.14, 1.40, 0x5c4033, lx, 0.70, lz);
+          kerucut(g, 0.85, 1.60, 0x15803d, lx, 2.00, lz, 10);
+        }
+        if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.bungaLiar) {
+          buatProperti('bungaLiar', THREE, g, { x: lx + 0.85, y: 0.08, z: lz + 0.25, tanpaLOD: modeEtalase });
+        }
       }
     }
   }

@@ -103,6 +103,18 @@ function buatKarakter(THREE, opsi = {}) {
     }
     mat[k] = m;
   }
+  if (opsi.modelNeon) {
+    if (!cacheK.neonGradient) {
+      const ramp = new THREE.DataTexture(new Uint8Array([32, 78, 148, 210]), 4, 1, THREE.LuminanceFormat);
+      ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+      ramp.needsUpdate = true;
+      cacheK.neonGradient = ramp;
+    }
+    for (const k of Object.keys(mat)) {
+      mat[k] = mat[k].clone();
+      mat[k].gradientMap = cacheK.neonGradient;
+    }
+  }
   const tepi = cacheK.tepi;
   const daftarOutline = [];
   const meshPakaian = [];
@@ -167,6 +179,7 @@ function buatKarakter(THREE, opsi = {}) {
 
   const gendut = opsi.gayaBadan === 'gendut';
   const kekar = opsi.gayaBadan === 'kekar';
+  const neon={pakaian:[],dasar:[],pasang:{torso:[],bottom:[],shoes:[]}};
   const gayaPakaian = opsi.gayaPakaian || 'normal'; // 'normal' | 'celana_pendek' | 'bikini' | 'baju_renang'
   const pakaianPantai = gayaPakaian === 'celana_pendek' || gayaPakaian === 'bikini' || gayaPakaian === 'baju_renang';
   const tanpaAlasKaki = opsi.tanpaAlasKaki === true || pakaianPantai;
@@ -178,14 +191,16 @@ function buatKarakter(THREE, opsi = {}) {
   akar.userData._outlineTampil = true;
   const pinggul = sendi(akar, 0, 1.0, 0);
   const matPinggul = gayaPakaian === 'baju_renang' ? mat.jaket : mat.celana;
-  bagian(pinggul, bulat(gendut ? 0.62 : (kekar ? 0.53 : 0.48), gayaPakaian === 'bikini' ? 0.20 : 0.26, gendut ? 0.44 : (kekar ? 0.34 : 0.31), 0.2), matPinggul, 0, 0, 0);
+  if(!opsi.modelNeon) bagian(pinggul, bulat(gendut ? 0.62 : (kekar ? 0.53 : 0.48), gayaPakaian === 'bikini' ? 0.20 : 0.26, gendut ? 0.44 : (kekar ? 0.34 : 0.31), 0.2), matPinggul, 0, 0, 0);
   if (gayaPakaian === 'celana_pendek') {
     kotak(pinggul, 0.50, 0.045, 0.33, mat.garis, 0, 0.11, 0); // karet pinggang celana pendek pantai
   }
 
   // Badan, jaket / pakaian pantai, ransel
   const badan = sendi(pinggul, 0, 0.08, 0);
-  if (gayaPakaian === 'celana_pendek') {
+  if (opsi.modelNeon) {
+    // Tubuh dan hoodie dibangun terpisah di akhir pembuatan karakter.
+  } else if (gayaPakaian === 'celana_pendek') {
     // Bertelanjang dada (tanpa baju) hanya memakai celana pendek
     tabung(badan, 0.33, 0.28, 0.66, mat.kulit, 0, 0.35, 0).scale.z = 0.67;
   } else if (gayaPakaian === 'bikini') {
@@ -217,13 +232,13 @@ function buatKarakter(THREE, opsi = {}) {
   } else {
     tabung(badan, 0.34, 0.29, 0.66, mat.jaket, 0, 0.35, 0).scale.z = 0.68;
   }
-  if (!punya('kerudung') && !punya('celemek') && !punya('jasResmi') && !gendut && !pakaianPantai) {
+  if (!opsi.modelNeon && !punya('kerudung') && !punya('celemek') && !punya('jasResmi') && !gendut && !pakaianPantai) {
     kotak(badan, 0.03, 0.6, 0.025, mat.garis, 0, 0.36, 0.225);        // ritsleting
   }
-  if (!punya('kerudung') && !pakaianPantai) {
+  if (!opsi.modelNeon && !punya('kerudung') && !pakaianPantai) {
     tabung(badan, 0.15, 0.17, 0.09, punya('jasResmi') ? mat.aksen : mat.garis, 0, 0.71, 0);          // kerah
   }
-  if (opsi.ransel !== false) {
+  if (!opsi.modelNeon && opsi.ransel !== false) {
     kotak(badan, 0.48, 0.54, 0.26, mat.ransel, 0, 0.38, -0.32);
     kotak(badan, 0.34, 0.22, 0.12, mat.ransel, 0, 0.26, -0.46);
     for (const s of [-1, 1]) {
@@ -264,9 +279,14 @@ function buatKarakter(THREE, opsi = {}) {
 
     const iris = bola(irisGrup, 0.065, mat.mata, -s * 0.005, -0.005, 0.045);
     iris.scale.set(1, 1.15, 0.5);
-    const kilauBesar = bola(irisGrup, 0.022, mat.putih, 0.025, 0.03, 0.072);
+    if (opsi.modelNeon) {
+      const pupil = bagian(irisGrup, polos(new THREE.SphereGeometry(0.034, 24, 16)),
+        new THREE.MeshBasicMaterial({color:0x160b20}), -s*0.005, -0.003, 0.078);
+      pupil.scale.set(.82, 1.18, .25);
+    }
+    const kilauBesar = bola(irisGrup, 0.022, mat.putih, 0.025, 0.03, opsi.modelNeon ? 0.091 : 0.072);
     kilauBesar.scale.set(1, 1, 0.42);
-    const kilauKecil = bola(irisGrup, 0.01, mat.putih, -0.022, -0.035, 0.075);
+    const kilauKecil = bola(irisGrup, 0.01, mat.putih, -0.022, -0.035, opsi.modelNeon ? 0.092 : 0.075);
     kilauKecil.scale.set(1, 1, 0.42);
 
     // Simbol mata silang (X_X) untuk ekspresi tewas, tersembunyi secara default
@@ -479,6 +499,33 @@ function buatKarakter(THREE, opsi = {}) {
 
   // Tangan: bahu -> siku. Kaki: paha -> lutut.
   function lengan(s) {
+    if(opsi.modelNeon){
+      const bahu=sendi(badan,s*.4,.6,0),siku=sendi(bahu,0,-.34,0);
+      const kaus=opsi.potongan==='kaus';
+      const kain=anggotaNeon2027(THREE,bahu,siku,.34,.27,kaus?mat.kulit:mat.jaket,kaus?.092:.105,kaus?.068:.075);
+      const kulit=anggotaNeon2027(THREE,bahu,siku,.34,.27,mat.kulit,.092,.068);
+      // Kubah bahu menutup ujung mesh lengan saat badan dasar terlihat.
+      bola(kulit,.125,mat.kulit,0,0,0);
+      neon.pakaian.push(kain);neon.dasar.push(kulit);
+      neon.pasang.torso.push([kain,kulit]);
+      if(kaus){
+        bola(kain,.112,mat.jaket,0,0,0);
+        tabung(kain,.112,.105,.17,mat.jaket,0,-.08,0);
+        tabung(kain,.108,.108,.024,mat.garis,0,-.16,0);
+      } else {
+        bola(kain,.106,mat.jaket,0,0,0);
+        if(opsi.potongan==='jaket'){
+          const manset=sendi(siku,0,-.245,0);
+          tabung(manset,.079,.079,.05,mat.garis,0,0,0);
+          neon.pakaian.push(manset);
+        }
+      }
+      const telapak=new THREE.Group();siku.add(telapak);telapak.position.y=-.35;
+      bola(telapak,.09,mat.kulit,0,0,0).scale.set(.9,1.2,.65);
+      for(let i=0;i<4;i++)bola(telapak,.025,mat.kulit,(i-1.5)*.037,-.09,0).scale.y=1.7;
+      bola(telapak,.034,mat.kulit,-s*.075,-.035,.018).scale.y=1.4;
+      return {bahu,siku};
+    }
     const bahu = sendi(badan, s * (kekar ? 0.48 : 0.4), kekar ? 0.62 : 0.6, 0);
     bahu.rotation.z = s * (kekar ? 0.06 : 0.04);
     const matLengan = pakaianPantai ? mat.kulit : mat.jaket;
@@ -497,6 +544,22 @@ function buatKarakter(THREE, opsi = {}) {
   const daftarSepatu = [];
   const daftarTelapak = [];
   function kaki(s) {
+    if(opsi.modelNeon){
+      const paha=sendi(pinggul,s*.14,-.05,0),lutut=sendi(paha,0,-.44,0);
+      const jenis=opsi.wardrobe?.bottom;
+      const lebar=jenis===6?.15:jenis===7?.10:.125;
+      const ujung=jenis===6?.14:jenis===7?.07:jenis===9?.075:.085;
+      const kain=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.celana,lebar,ujung);
+      const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.kulit,.115,.082);
+      neon.pakaian.push(kain);neon.dasar.push(kulit);
+      neon.pasang.bottom.push([kain,kulit]);
+      const sepatu=kotak(lutut,.21,.15,.34,mat.sepatu,0,-.445,.06);
+      const telapak=kotak(lutut,.18,.11,.30,mat.kulit,0,-.455,.05);
+      neon.pakaian.push(sepatu);neon.dasar.push(telapak);
+      neon.pasang.shoes.push([sepatu,telapak]);
+      daftarSepatu.push(sepatu);daftarTelapak.push(telapak);
+      return {paha,lutut};
+    }
     const paha = sendi(pinggul, s * 0.14, -0.05, 0);
     if (gayaPakaian === 'celana_pendek') {
       // Celana pendek menutupi separuh paha atas, sisanya paha & kaki telanjang
@@ -526,6 +589,8 @@ function buatKarakter(THREE, opsi = {}) {
     return { paha, lutut };
   }
 
+  akar.userData.adalahKarakter = true;
+  akar.userData.abaikanPBR = true;
   akar.userData.sendi = { pinggul, badan, leher, kepala,
     lenganKiri: lengan(1), lenganKanan: lengan(-1), kakiKiri: kaki(1), kakiKanan: kaki(-1) };
 
@@ -1111,6 +1176,18 @@ function buatKarakter(THREE, opsi = {}) {
     kotak(dudukan, 0.42, 0.14, 0.12, mat.topi, 0, 0.36, 0.04);
     kotak(dudukan, 0.09, 0.03, 0.02, mat.merah, 0, 0.36, 0.11);
     kotak(dudukan, 0.03, 0.09, 0.02, mat.merah, 0, 0.36, 0.11);
+  }
+  if(opsi.modelNeon){
+    bentukNeon2027({THREE,badan,kepala,mat,bagian,kotak,bola,polos,akar,potongan:opsi.potongan});
+    const tubuh=akar.userData.neon2027;
+    akar.userData.tampilkanBadanDasar=(aktif)=>{
+      for(const o of [...neon.pakaian,...tubuh.pakaian])o.visible=!aktif;
+      for(const o of neon.dasar)o.visible=!!aktif;
+    };
+    akar.userData.tampilkanBadanDasar(false);
+    if(typeof pasangWardrobeLengkap==='function')
+      pasangWardrobeLengkap({THREE,akar,badan,kepala,mat,bagian,bola,kotak,tabung,polos,neon,
+        pilihan:opsi.wardrobe || {}});
   }
   if (opsi.gayaHantu) akar.userData.gayaHantu = opsi.gayaHantu;
 

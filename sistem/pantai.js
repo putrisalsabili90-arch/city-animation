@@ -106,15 +106,15 @@ function perbaruiSistemPantai(dt, waktu = 0) {
   for (let i = 0; i < SISTEM_PANTAI.buihList.length; i++) {
     const b = SISTEM_PANTAI.buihList[i];
     if (!b || !b.mesh || !b.mesh.position) continue;
-    const siklus = (t * 0.28 + b.fase) % 1; // 0 = datang dari laut, 1 = pecah & surut di pasir
+    const siklus = (t * 0.26 + b.fase) % 1; // 0 = datang dari laut, 1 = pecah & surut di pasir
     const maju = Math.sin(siklus * Math.PI); // melengkung halus maju lalu surut
     b.mesh.position.z = b.zAwal - maju * b.jarakSapu;
-    b.mesh.position.y = b.yDasar + Math.sin(siklus * Math.PI) * 0.14;
+    b.mesh.position.y = b.yDasar + maju * 0.04;
     if (b.mesh.scale) {
-      b.mesh.scale.z = 0.7 + maju * 0.85;
+      b.mesh.scale.z = 0.72 + maju * 0.65;
     }
     if (b.mesh.material && typeof b.mesh.material.opacity === 'number') {
-      b.mesh.material.opacity = Math.max(0.08, Math.min(0.82, Math.sin(siklus * Math.PI) * 0.78));
+      b.mesh.material.opacity = Math.max(0.0, Math.min(0.76, Math.sin(siklus * Math.PI) * 0.74));
     }
   }
 
@@ -209,6 +209,9 @@ function perbaruiSistemPantai(dt, waktu = 0) {
         arah = 0;
       }
       aktor.position.x = px;
+      if (typeof tinggiJaringTanah === 'function' && typeof tinggiPeta === 'function') {
+        aktor.position.y = tinggiJaringTanah(px, aktor.position.z, tinggiPeta) + 0.035;
+      }
       if (aktor.rotation) aktor.rotation.y = arah;
       if (adaAnimasi) animasikan(aktor, sedangJalan ? 'jalan' : 'jaga_pantai', t + fase);
     }

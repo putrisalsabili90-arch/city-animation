@@ -140,9 +140,13 @@ tambahBangunan({
       // Tanda Palang Merah besar pada dinding fasad kiri & kanan
       kotak(g, 1.8, 0.56, 0.14, warna.merah, s * 11.4, 3.0, b.d / 2 + 0.08);
       kotak(g, 0.56, 1.8, 0.14, warna.merah, s * 11.4, 3.0, b.d / 2 + 0.08);
-      // Jendela lantai atas estetis
+      // Jendela lantai atas berbingkai 3D, ambang sill bawah, & mullion silang
       for (const jx of [s * 5.2, s * 9.8, s * 13.0]) {
-        kotak(g, 1.8, 1.3, 0.14, warna.kaca, jx, 6.2, b.d / 2 + 0.06);
+        kotak(g, 1.82, 1.32, 0.10, warna.kaca, jx, 6.2, b.d / 2 + 0.05);
+        kotak(g, 2.02, 0.12, 0.24, toskaRS, jx, 5.52, b.d / 2 + 0.10);
+        kotak(g, 2.00, 0.11, 0.20, toskaRS, jx, 6.88, b.d / 2 + 0.09);
+        kotak(g, 0.08, 1.32, 0.16, toskaRS, jx, 6.2, b.d / 2 + 0.08);
+        kotak(g, 1.82, 0.08, 0.16, toskaRS, jx, 6.2, b.d / 2 + 0.08);
       }
     }
 
@@ -325,10 +329,20 @@ tambahBangunan({
     kotak(g, 3.00, jh, 0.28, 0xe2e8f0, jx - 2.70, jh / 2, 5.86);
     kotak(g, 3.00, jh, 0.28, 0xe2e8f0, jx + 2.70, jh / 2, 5.86);
     kotak(g, 2.40, jh - 2.75, 0.28, 0xe2e8f0, jx, 2.75 + (jh - 2.75) / 2, 5.86);
-    kotak(g, 8.8, 0.36, 12.4, 0x334155, jx, jh + 0.16, 0);
-    kotak(g, 8.84, 0.18, 12.44, 0x15803d, jx, jh - 0.02, 0);
+    kotak(g, 8.95, 0.36, 12.55, 0x334155, jx, jh + 0.16, 0);
+    kotak(g, 9.15, 0.16, 12.75, 0xe2e8f0, jx, jh + 0.40, 0); // coping cornice terang atas
+    kotak(g, 8.90, 0.18, 12.50, 0x15803d, jx, jh - 0.02, 0);
+    // Pilaster sudut, plint pondasi, & kanopi pintu Ruang Jenazah
+    kotak(g, 8.56, 0.42, 12.16, 0x64748b, jx, 0.21, 0);
+    for (const sx of [-4.12, 4.12]) {
+      for (const sz of [-5.88, 0, 5.88]) {
+        kotak(g, 0.32, jh + 0.1, 0.32, 0x94a3b8, jx + sx, jh / 2, sz);
+      }
+    }
+    kotak(g, 3.8, 0.18, 1.65, 0x14532d, jx, 3.05, 6.68);
+    for (const cx of [-1.65, 1.65]) silinder(g, 0.10, 2.95, 0xcbd5e1, jx + cx, 1.52, 7.36, 10);
     kotakKaca(g, 2.6, 0.08, 0.28, 0xe0f2fe, 0.92, jx, jh - 0.16, 0);
-    tulisan(g, 'RUANG JENAZAH', 5.6, '#14532d', jx, jh + 0.72, 6.26);
+    tulisan(g, 'RUANG JENAZAH', 5.6, '#14532d', jx, jh + 0.88, 6.28);
 
     const wrapPintuJen = new THREE.Group();
     wrapPintuJen.position.set(jx, 0, 5.86);

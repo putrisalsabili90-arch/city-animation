@@ -36,7 +36,7 @@ const KATEGORI_KATALOG_PROYEK = [
   {
     "id": "sistem",
     "label": "Sistem & Skenario",
-    "jumlah": 72,
+    "jumlah": 77,
     "baru": 37,
     "upgrade": 12
   },
@@ -2578,6 +2578,11 @@ const DAFTAR_FILE_PROYEK = [
     "status": "stabil"
   },
   {
+    "path": "sistem/dslr_cinematography.js",
+    "kategori": "sistem",
+    "status": "stabil"
+  },
+  {
     "path": "sistem/evakuasi_kebakaran.js",
     "kategori": "sistem",
     "status": "baru"
@@ -2628,6 +2633,11 @@ const DAFTAR_FILE_PROYEK = [
     "status": "upgrade"
   },
   {
+    "path": "sistem/material_pbr.js",
+    "kategori": "sistem",
+    "status": "stabil"
+  },
+  {
     "path": "sistem/medis.js",
     "kategori": "sistem",
     "status": "upgrade"
@@ -2674,6 +2684,11 @@ const DAFTAR_FILE_PROYEK = [
   },
   {
     "path": "sistem/polisi_lalulintas.js",
+    "kategori": "sistem",
+    "status": "stabil"
+  },
+  {
+    "path": "sistem/post_processing.js",
     "kategori": "sistem",
     "status": "stabil"
   },
@@ -2873,7 +2888,17 @@ const DAFTAR_FILE_PROYEK = [
     "status": "stabil"
   },
   {
+    "path": "sistem/volumetric_fog.js",
+    "kategori": "sistem",
+    "status": "stabil"
+  },
+  {
     "path": "sistem/waktu.js",
+    "kategori": "sistem",
+    "status": "stabil"
+  },
+  {
+    "path": "sistem/water_shader.js",
     "kategori": "sistem",
     "status": "stabil"
   },

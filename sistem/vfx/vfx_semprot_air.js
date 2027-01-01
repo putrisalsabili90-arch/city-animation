@@ -7,34 +7,45 @@
 
 function buatSemprotanAir(THREE, induk, opsi = {}) {
   const grup = new THREE.Group();
-  grup.userData = { adalahVfx: true, abaikanHangus: true };
+  grup.userData = { adalahVfx: true, tipeVfx: 'semprot_air', dinamis: true, abaikanHangus: true };
   if (induk && typeof induk.add === 'function') induk.add(grup);
 
-  const jumlahSegmen = opsi.jumlahSegmen || 14;
-  const lebar = opsi.lebar || 0.13;
-  const jumlahUap = opsi.jumlahUap || 10;
-  const jumlahCipratan = opsi.jumlahCipratan || 10;
+  const jumlahSegmen = opsi.jumlahSegmen || 16;
+  const lebar = Math.max(0.11, opsi.lebar || 0.13);
+  const jumlahUap = opsi.jumlahUap || 14;
+  const jumlahCipratan = opsi.jumlahCipratan || 14;
 
-  const geoSeg = new THREE.CylinderGeometry(lebar * 0.72, lebar * 1.05, 1.0, 6);
+  // Lapisan ganda bertekanan tinggi realistis: selubung biru-jernih transparan + inti buih putih tajam
+  const geoSeg = new THREE.CylinderGeometry(lebar * 0.72, lebar * 1.05, 1.0, 8);
+  const geoInti = new THREE.CylinderGeometry(lebar * 0.36, lebar * 0.56, 1.0, 6);
   const matAir = new THREE.MeshBasicMaterial({
-    color: opsi.warna || 0xbae6fd,
+    color: opsi.warna || 0x7dd3fc,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.56,
     depthWrite: false
   });
   const matInti = new THREE.MeshBasicMaterial({
-    color: 0xe0f2fe,
+    color: 0xf0f9ff,
     transparent: true,
     opacity: 0.88,
     depthWrite: false
   });
 
   const segmen = [];
+  const segmenInti = [];
   for (let i = 0; i < jumlahSegmen; i++) {
-    const m = new THREE.Mesh(geoSeg, i % 2 === 0 ? matAir : matInti);
+    const m = new THREE.Mesh(geoSeg, matAir);
     m.visible = false;
+    m.frustumCulled = false;
+    m.renderOrder = 14;
     grup.add(m);
     segmen.push(m);
+    const mi = new THREE.Mesh(geoInti, matInti);
+    mi.visible = false;
+    mi.frustumCulled = false;
+    mi.renderOrder = 15;
+    grup.add(mi);
+    segmenInti.push(mi);
   }
 
   // Kerucut semburan di ujung nozel / titik hentaman
@@ -107,9 +118,10 @@ function buatSemprotanAir(THREE, induk, opsi = {}) {
         const t1 = (i + 1) / jumlahSegmen;
         titikBusur(vA, asal.x, asal.y, asal.z, target.x, target.y, target.z, t0, lengkung, waktu);
         titikBusur(vB, asal.x, asal.y, asal.z, target.x, target.y, target.z, t1, lengkung, waktu);
-        const pulsa = 0.82 + 0.30 * Math.sin((t0 - faseAlir) * Math.PI * 6);
-        const mekar = 0.65 + t1 * 1.35; // makin melebar di ujung semburan
+        const pulsa = 0.88 + 0.22 * Math.sin((t0 - faseAlir) * Math.PI * 6);
+        const mekar = 0.55 + t1 * 0.98; // semburan membesar proporsional di titik hantaman
         orientasikanSegmen(segmen[i], vA, vB, mekar * pulsa);
+        orientasikanSegmen(segmenInti[i], vA, vB, mekar * (0.95 + 0.25 * Math.cos((t0 - faseAlir) * Math.PI * 8)));
       }
 
       // Cipratan air di titik hentaman
@@ -149,7 +161,7 @@ function buatSemprotanAir(THREE, induk, opsi = {}) {
         }
       }
     } else {
-      for (let i = 0; i < jumlahSegmen; i++) segmen[i].visible = false;
+      for (let i = 0; i < jumlahSegmen; i++) { segmen[i].visible = false; segmenInti[i].visible = false; }
     }
 
     for (const c of poolCipratan) {
@@ -182,6 +194,7 @@ function buatSemprotanAir(THREE, induk, opsi = {}) {
 
   const sembunyikan = () => {
     for (const s of segmen) s.visible = false;
+    for (const s of segmenInti) s.visible = false;
     for (const c of poolCipratan) { c.aktif = false; c.mesh.visible = false; }
     for (const u of poolUap) { u.aktif = false; u.mesh.visible = false; }
     grup.visible = false;
@@ -190,6 +203,7 @@ function buatSemprotanAir(THREE, induk, opsi = {}) {
   const hapus = () => {
     if (grup.parent && typeof grup.parent.remove === 'function') grup.parent.remove(grup);
     if (typeof geoSeg.dispose === 'function') geoSeg.dispose();
+    if (typeof geoInti.dispose === 'function') geoInti.dispose();
     if (typeof geoBola.dispose === 'function') geoBola.dispose();
     if (typeof matAir.dispose === 'function') matAir.dispose();
     if (typeof matInti.dispose === 'function') matInti.dispose();
@@ -201,7 +215,7 @@ function buatSemprotanAir(THREE, induk, opsi = {}) {
 // Efek sedot air dari sungai / danau ke tangki truk pemadam
 function buatEfekSedotAir(THREE, induk) {
   const grup = new THREE.Group();
-  grup.userData = { adalahVfx: true, abaikanHangus: true };
+  grup.userData = { adalahVfx: true, tipeVfx: 'sedot_air', dinamis: true, abaikanHangus: true };
   if (induk && typeof induk.add === 'function') induk.add(grup);
 
   // Selang hisap besar bersegmen dari permukaan air -> pompa truk

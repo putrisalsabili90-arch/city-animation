@@ -470,8 +470,44 @@ function buatInstancedPohonRealistis(THREE, induk, daftar, opsi = {}) {
     ? buatGeometriDaunRindang(THREE, opsi.daun)
     : buatGeometriDaunCemara(THREE, opsi.daun);
 
-  const matBatang = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
-  const matDaun = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  const pakaiPbrPohon = typeof buatMaterialPBRProsedural === 'function' && typeof THREE.MeshStandardMaterial === 'function';
+  const matBatang = pakaiPbrPohon
+    ? buatMaterialPBRProsedural(THREE, 'kulit', { color: 0xffffff, vertexColors: true, repeat: 2, pakaiDetailMap: false })
+    : new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  const matDaun = pakaiPbrPohon
+    ? buatMaterialPBRProsedural(THREE, 'daun', { color: 0xffffff, vertexColors: true, repeat: 2, pakaiDetailMap: false })
+    : new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+
+  // Vertex wind sway & Subsurface Scattering (SSS) backlit foliage translucency gated by kekuatan matahari (0 saat malam!)
+  const uniformAngin = { uTime: { value: 0 }, uWindAmp: { value: 0.14 }, uSunStrength: { value: 1.0 } };
+  if (typeof matDaun === 'object' && matDaun && typeof matDaun.onBeforeCompile === 'function') {
+    try {
+      matDaun.userData = matDaun.userData || {};
+      matDaun.userData.uniformAngin = uniformAngin;
+      matDaun.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = uniformAngin.uTime;
+        shader.uniforms.uWindAmp = uniformAngin.uWindAmp;
+        shader.uniforms.uSunStrength = uniformAngin.uSunStrength;
+        shader.vertexShader = 'uniform float uTime;\nuniform float uWindAmp;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float tinggiFaktor = smoothstep(1.2, 6.0, position.y);
+          float fase = uTime * 1.65 + position.x * 0.55 + position.z * 0.45;
+          #ifdef USE_INSTANCING
+            fase += instanceMatrix[3][0] * 0.19 + instanceMatrix[3][2] * 0.17;
+          #endif
+          transformed.x += sin(fase) * uWindAmp * tinggiFaktor;
+          transformed.z += cos(fase * 0.82) * uWindAmp * 0.65 * tinggiFaktor;`
+        );
+        shader.fragmentShader = 'uniform float uSunStrength;\n' + shader.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          `// Subsurface scattering tipis hanya saat ada sinar matahari/senja (tidak menyala saat malam!)
+          gl_FragColor.rgb += vec3(0.032, 0.062, 0.015) * clamp(vColor.g, 0.0, 1.0) * clamp(uSunStrength, 0.0, 1.0);
+          #include <dithering_fragment>`
+        );
+      };
+    } catch (_) {}
+  }
   const paletVar = (ATURAN_POHON[jenis] && ATURAN_POHON[jenis].paletVariasi) || [0xffffff];
 
   const mBatang = new THREE.InstancedMesh(geoBatang, matBatang, daftar.length);

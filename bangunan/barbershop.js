@@ -202,11 +202,26 @@ tambahBangunan({
       lampu: lampuSensor
     });
 
-    // Atap, kanopi pintu, & papan nama BARBERSHOP
-    kotak(g, b.w + 0.4, 1.15, b.d + 0.4, 0x1b2636, 0, tinggi + 0.38, 0);
-    kotak(g, b.w + 0.2, 0.22, b.d + 0.2, kayuHangat, 0, tinggi - 0.10, 0);
-    kotak(g, 6.2, 0.22, 1.8, 0x1b2636, 0, 5.05, b.d / 2 + 0.85);
-    tulisan(g, 'BARBERSHOP', 10.5, '#131d29', 0, tinggi + 0.42, b.d / 2 + 0.24);
+    // Atap bertingkat dengan lis parapet arsitektural, pilaster sudut vertikal, pondasi plint, kanopi, & papan nama
+    kotak(g, b.w + 0.52, 0.96, b.d + 0.52, 0x2f3e52, 0, tinggi + 0.34, 0);
+    kotak(g, b.w + 0.72, 0.16, b.d + 0.72, 0xd4dbe4, 0, tinggi + 0.88, 0); // coping cornice atas terang
+    kotak(g, b.w + 0.34, 0.20, b.d + 0.34, kayuHangat, 0, tinggi - 0.10, 0);
+    kotak(g, b.w + 0.22, 0.42, b.d + 0.22, 0x4b5563, 0, 0.21, 0); // plint pondasi bawah
+    // Pilaster vertikal & sirip aksen dinding samping/belakang agar tidak tampak kotak polos
+    for (const sx of [-1, 1]) {
+      for (const sz of [-b.d / 2 + 0.18, -b.d / 6, b.d / 6, b.d / 2 - 0.18]) {
+        kotak(g, 0.22, tinggi + 0.1, 0.28, 0x475569, sx * (b.w / 2 + 0.06), tinggi / 2, sz);
+      }
+      // Kisi-kisi / louver jendela samping arsitektural
+      kotak(g, 0.12, 1.35, 3.8, 0x64748b, sx * (b.w / 2 + 0.06), 3.6, -0.5);
+      kotak(g, 0.16, 1.15, 3.4, warna.kaca, sx * (b.w / 2 + 0.08), 3.6, -0.5);
+    }
+    for (const fx of [-b.w / 2 + 0.18, -3.2, 3.2, b.w / 2 - 0.18]) {
+      kotak(g, 0.28, tinggi + 0.1, 0.20, 0x475569, fx, tinggi / 2, -b.d / 2 - 0.05);
+    }
+    kotak(g, 6.4, 0.22, 1.95, 0x2f3e52, 0, 5.05, b.d / 2 + 0.88);
+    kotak(g, 6.58, 0.08, 2.08, 0xd4dbe4, 0, 5.18, b.d / 2 + 0.90);
+    tulisan(g, 'BARBERSHOP', 10.5, '#131d29', 0, tinggi + 0.38, b.d / 2 + 0.32);
 
     // 4. Dua Barber Pole klasik silinder kaca spiral merah-putih-biru dari file properti barber_pole.js
     const tiangBarberList = [];

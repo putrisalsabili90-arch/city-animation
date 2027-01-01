@@ -1233,7 +1233,7 @@ function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
     }
 
     if (typeof putarRodaMobil === 'function') {
-      putarRodaMobil(m, langkah, e.geserSamping * 0.25, {
+      putarRodaMobil(m, langkahJarak, e.geserSamping * 0.25, {
         kecepatan: Math.abs(e.kecepatanKini),
         aktif: Math.abs(e.kecepatanKini) > 0.3,
         lampuAktif: opsi.malam || false

@@ -58,7 +58,7 @@ function buatSistemPartikelApi(THREE, induk, opsi = {}) {
         transparent: true,
         opacity: 0.85,
         depthWrite: false,
-        blending: additive && THREE.AdditiveBlending ? THREE.AdditiveBlending : undefined
+        blending: additive && THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
       });
       mesh = new THREE.Sprite(mat);
     } else {

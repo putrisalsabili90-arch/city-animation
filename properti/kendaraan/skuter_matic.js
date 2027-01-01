@@ -30,11 +30,19 @@ function _ambilGeometriSkuter(THREE) {
     return g;
   };
 
-  // Tameng depan melengkung aerodinamis (moncong lancip melandai, bukan balok kotak)
-  res.tameng = buatEkstrusi([
-    [0.32, 0.28], [0.54, 0.32], [0.76, 0.44], [0.87, 0.58],
-    [0.82, 0.74], [0.68, 0.89], [0.52, 0.96], [0.40, 0.90], [0.35, 0.58]
-  ], 0.26, 0.036, 0.030);
+  // Tameng depan melengkung aerodinamis halus (kurva Bezier/segmen rapat, bukan balok kaku)
+  const shT = new THREE.Shape();
+  shT.moveTo(0.32, 0.28);
+  shT.quadraticCurveTo(0.62, 0.30, 0.80, 0.44);
+  shT.quadraticCurveTo(0.92, 0.58, 0.84, 0.76);
+  shT.quadraticCurveTo(0.72, 0.94, 0.50, 0.97);
+  shT.quadraticCurveTo(0.38, 0.93, 0.36, 0.60);
+  shT.closePath();
+  const gT = new THREE.ExtrudeGeometry(shT, { depth: 0.28, bevelEnabled: true, bevelThickness: 0.048, bevelSize: 0.036, bevelSegments: 4 });
+  if (typeof gT.translate === 'function') gT.translate(0, 0, -0.14);
+  if (typeof gT.computeVertexNormals === 'function') gT.computeVertexNormals();
+  if (typeof gT.rotateY === 'function') gT.rotateY(-Math.PI / 2);
+  res.tameng = gT;
 
   // Bodi belakang melengkung ramping di bawah jok (y <= 0.72 agar kaki/paha pengendara tidak tenggelam)
   res.bodi = buatEkstrusi([
@@ -66,6 +74,7 @@ tambahProperti('skuterMatic', (g, opsi, { THREE, benda, bahan, kotak, tabung, ke
   const emasFork = 0xd9a62e;
   const jokWarna = 0x22262d;
   const geo = _ambilGeometriSkuter(THREE);
+  g.userData.tipe = 'kendaraan';
 
   const radiusRoda = 0.27;
   const zPorosBelakang = -0.68;
@@ -132,9 +141,12 @@ tambahProperti('skuterMatic', (g, opsi, { THREE, benda, bahan, kotak, tabung, ke
   // Dek dalam hitam pengemudi, dasi aksen depan, lampu utama LED proyektor + sorot jalan + windshield
   kotak(bodi, 0.28, 0.46, 0.07, gelap, 0, 0.64, 0.40).rotation.x = -0.22;
   kotak(bodi, 0.14, 0.20, 0.05, aksen, 0, 0.76, 0.75).rotation.x = -0.34;
+  // Lampu utama LED proyektor membulat berbingkai krom + alis DRL
   const matLampuDepan = new THREE.MeshLambertMaterial({ color: 0xf8fafc, emissive: 0x3b4858 });
-  const lampuDepan = benda(bodi, new THREE.BoxGeometry(0.22, 0.085, 0.045), matLampuDepan, 0, 0.64, 0.87);
-  kotak(bodi, 0.26, 0.020, 0.045, 0xe0f2fe, 0, 0.70, 0.84, { emissive: 0x60a5fa }); // alis DRL
+  kotak(bodi, 0.26, 0.098, 0.040, logam, 0, 0.64, 0.86);
+  const lampuDepan = benda(bodi, new THREE.CylinderGeometry(0.048, 0.048, 0.052, 12), matLampuDepan, 0, 0.64, 0.88);
+  if (lampuDepan.rotation) lampuDepan.rotation.x = Math.PI / 2;
+  kotak(bodi, 0.28, 0.022, 0.042, 0xe0f2fe, 0, 0.71, 0.85, { emissive: 0x60a5fa }); // alis DRL
   for (const sx of [-1, 1]) {
     kotak(bodi, 0.045, 0.030, 0.035, 0xf59e0b, sx * 0.135, 0.64, 0.84, { emissive: 0xb45309 });
   }

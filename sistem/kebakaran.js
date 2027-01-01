@@ -502,9 +502,9 @@ function daftarkanMarkasDamkar(konfig = {}) {
     }
     if (typeof buatSemprotanAir === 'function') {
       _stateApi.vfxSemprot = [
-        buatSemprotanAir(_stateApi.THREE, _stateApi.grupDunia, { lebar: 0.11, warna: 0xbae6fd }),
-        buatSemprotanAir(_stateApi.THREE, _stateApi.grupDunia, { lebar: 0.11, warna: 0xbae6fd }),
-        buatSemprotanAir(_stateApi.THREE, _stateApi.grupDunia, { lebar: 0.19, warna: 0x7dd3fc })
+        buatSemprotanAir(_stateApi.THREE, _stateApi.grupDunia, { lebar: 0.13, warna: 0x38bdf8 }),
+        buatSemprotanAir(_stateApi.THREE, _stateApi.grupDunia, { lebar: 0.13, warna: 0x38bdf8 }),
+        buatSemprotanAir(_stateApi.THREE, _stateApi.grupDunia, { lebar: 0.18, warna: 0x38bdf8 })
       ];
     }
   }
@@ -861,9 +861,10 @@ function perbaruiSistemKebakaran(dt, waktu = 0, opsi = {}) {
         const siap = _gerakAwakDamkar(pm, tp.x, tp.z, rot, 'semprot_api_damkar', step, waktu + idx * 0.7);
         if (_stateApi.vfxSemprot[idx]) {
           const sapuX = Math.sin(waktu * 2.1 + idx * 2.2) * (kasus.radius * 0.36);
+          const rotPm = (pm.rotation && typeof pm.rotation.y === 'number') ? pm.rotation.y : rot;
           _stateApi.vfxSemprot[idx].perbarui(
             step, waktu,
-            { x: pm.position.x, y: (pm.position.y || 0.2) + 1.05, z: pm.position.z - 0.35 },
+            { x: pm.position.x + Math.sin(rotPm) * 0.65, y: (pm.position.y || 0.2) + 1.12, z: pm.position.z + Math.cos(rotPm) * 0.65 },
             { x: kasus.x + sapuX, y: kasus.y + 1.8 + Math.cos(waktu * 1.9 + idx) * 0.8, z: kasus.z },
             siap && _stateApi.tangkiAir > 0,
             kasus.intensitasApi > 5

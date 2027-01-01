@@ -126,7 +126,7 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       opacity: 0.72,
       depthWrite: false,
       fog: false,
-      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : undefined
+      blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     halo = new THREE.Sprite(matHalo);
     halo.scale.set(rPiringan * 6.8, rPiringan * 6.8, 1);
