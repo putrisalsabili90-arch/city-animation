@@ -93,15 +93,17 @@
     backdrop-filter: blur(6px); white-space: nowrap; pointer-events: none;
   }
   #petunjukMobil[hidden] { display: none; }
-  #hudHelikopter {
+  #hudHelikopter, #hudRoket {
     position: absolute; top: 12px; right: 12px; z-index: 13; min-width: 170px; max-width: 235px;
     padding: 9px 11px; border: 1px solid rgba(75, 222, 177, 0.72); border-radius: 12px;
     color: #effff8; background: rgba(8, 24, 28, 0.88); box-shadow: 0 6px 20px rgba(0,0,0,.28);
     font: 700 11px/1.45 system-ui, sans-serif; pointer-events: none; backdrop-filter: blur(7px);
   }
-  #hudHelikopter[hidden] { display: none; }
-  #hudHelikopter .judulHudHeli { color: #7df3c2; letter-spacing: .08em; font-size: 10px; }
-  #hudHelikopter .isiHudHeli { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  #hudHelikopter[hidden], #hudRoket[hidden] { display: none; }
+  #hudHelikopter .judulHudHeli, #hudRoket .judulHudRoket { color: #7df3c2; letter-spacing: .08em; font-size: 10px; }
+  #hudRoket .judulHudRoket { color: #ffb37d; }
+  #hudRoket { border-color: rgba(255,160,90,.75); }
+  #hudHelikopter .isiHudHeli, #hudRoket .isiHudRoket { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
   #lapisanStatus3D {
     position: absolute; inset: 0; z-index: 10; pointer-events: none; overflow: hidden;
   }
@@ -269,7 +271,7 @@
       <div class="barisTombol">
         <button id="tombolAutoWaktu" type="button" aria-pressed="false">Auto Siklus 24 Jam: OFF</button>
       </div>
-      <div style="font-size:11px;color:var(--redup);">Keyboard: <b>WASD</b> gerak/kemudi • Helikopter: <b>W</b> rotor &amp; lepas landas, <b>S</b> turun/mundur, <b>A/D</b> arah, <b>Space</b> naik, <b>Shift</b> turun • <b>Q</b> jalan • <b>R</b> lari • <b>Z</b> duduk • <b>J</b> jongkok • <b>T</b> tiarap • <b>X</b> pukul/tendang/injak • <b>E</b> naik/turun/cukur • <b>L</b> lampu • <b>Space</b> lompat/turbo</div>
+      <div style="font-size:11px;color:var(--redup);">Keyboard: <b>WASD</b> gerak/kemudi • Helikopter: <b>W</b> rotor &amp; lepas landas, <b>S</b> turun/mundur, <b>A/D</b> arah, <b>Space</b> naik, <b>Shift</b> turun • Roket: <b>Space</b> luncur/thrust, <b>W/S</b> throttle, <b>A/D</b> + <b>Panah</b> miring, <b>Shift</b> parasut, <b>R</b> reset • <b>Q</b> jalan • <b>R</b> lari • <b>Z</b> duduk • <b>J</b> jongkok • <b>T</b> tiarap • <b>X</b> pukul/tendang/injak • <b>E</b> naik/turun/cukur • <b>L</b> lampu • <b>Space</b> lompat/turbo</div>
     </details>
     <details class="bagian" id="panelCuacaMusim" open>
       <summary class="judulBagian">Cuaca, Musim &amp; Lingkungan</summary>
@@ -497,6 +499,13 @@
           <div class="judulHudHeli">MODE TERBANG HELIKOPTER</div>
           <div class="isiHudHeli"><span id="statusMesinHeli">MESIN MATI</span><span id="statusRotorHeli">ROTOR 0%</span></div>
           <div class="isiHudHeli"><span>KETINGGIAN</span><span id="statusAltHeli">0.0 m</span></div>
+        </div>
+        <div id="hudRoket" hidden aria-live="polite">
+          <div class="judulHudRoket" id="judulHudRoket">MODE ROKET</div>
+          <div class="isiHudRoket"><span id="statusFaseRoket">LANDASAN</span><span id="statusAltRoket">0 m</span></div>
+          <div class="isiHudRoket"><span>KECEPATAN</span><span id="statusKecRoket">0 m/s</span></div>
+          <div class="isiHudRoket"><span>BAHAN BAKAR</span><span id="statusBbmRoket">100%</span></div>
+          <div class="isiHudRoket"><span>THROTTLE</span><span id="statusThrottleRoket">0%</span></div>
         </div>
         <div id="petunjukMobil" hidden></div>
         <button id="tombolBukaRambutFloat" type="button" hidden>Gaya Rambut</button>
@@ -949,6 +958,7 @@
 <script src="properti/kendaraan/skuter_matic.js"></script>
 <script src="properti/kendaraan/pesawat_terbang.js"></script>
 <script src="properti/kendaraan/helikopter.js"></script>
+<script src="properti/kendaraan/roket.js"></script>
 <script src="properti/fasilitas/rambu_parkir.js"></script>
 <script src="properti/fasilitas/halaman_parkir.js"></script>
 <script src="properti/fasilitas/parkiran_barbershop.js"></script>
@@ -1202,12 +1212,13 @@
 <script src="dunia/jalur.js"></script>
 <script src="sistem/vfx.js"></script>
 <script src="sistem/kontrol_terbang_helikopter.js"></script>
+<script src="sistem/kontrol_roket.js"></script>
 <script src="sistem/controller.js"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
   const info = document.getElementById('info');
-  if (!window.THREE || !window.buatKarakter || typeof DAFTAR_TOKOH === 'undefined' || !DAFTAR_TOKOH.length || !window.animasikan || !window.buatStateFaceRig || !window.perbaruiFaceRig || typeof DAFTAR_EKSPRESI_WAJAH === 'undefined' || !window.buatDunia || !window.buatJaringanJalan || typeof ATURAN_PROPORSI === 'undefined' || typeof ATURAN_PHYSICS === 'undefined' || !window.evaluasiPermukaanFisik || !window.skalaProporsionalPeta || !window.buatPengelolaLOD || !window.buatSistemWaktu || !window.buatSistemCuaca || !window.buatSistemLighting || !window.buatPeta || !window.buatDaun || !window.buatProperti || !window.buatBangunan || !window.buatAlam || !window.buatPengontrolKamera || !window.buatPengelolaFokusKarakterKamera || !window.buatMenuFokusKarakterUI || !window.buatPengarahPerjalanan || !window.gerakDenganKolisi3D || !window.buatPreviewKolisi || !window.ruanganAktif || !window.buatKontrolTerbangHelikopter || !window.buatControllerKarakter) {
+  if (!window.THREE || !window.buatKarakter || typeof DAFTAR_TOKOH === 'undefined' || !DAFTAR_TOKOH.length || !window.animasikan || !window.buatStateFaceRig || !window.perbaruiFaceRig || typeof DAFTAR_EKSPRESI_WAJAH === 'undefined' || !window.buatDunia || !window.buatJaringanJalan || typeof ATURAN_PROPORSI === 'undefined' || typeof ATURAN_PHYSICS === 'undefined' || !window.evaluasiPermukaanFisik || !window.skalaProporsionalPeta || !window.buatPengelolaLOD || !window.buatSistemWaktu || !window.buatSistemCuaca || !window.buatSistemLighting || !window.buatPeta || !window.buatDaun || !window.buatProperti || !window.buatBangunan || !window.buatAlam || !window.buatPengontrolKamera || !window.buatPengelolaFokusKarakterKamera || !window.buatMenuFokusKarakterUI || !window.buatPengarahPerjalanan || !window.gerakDenganKolisi3D || !window.buatPreviewKolisi || !window.ruanganAktif || !window.buatKontrolTerbangHelikopter || !window.buatKontrolRoket || !window.buatControllerKarakter) {
     info.textContent = 'Gagal memuat. Periksa internet dan pastikan semua file inti, karakter/, face_rig/, dan bangunan/ ada.'; return;
   }
   const panggung = document.getElementById('panggung');
@@ -1218,6 +1229,13 @@
   const statusMesinHeli = document.getElementById('statusMesinHeli');
   const statusRotorHeli = document.getElementById('statusRotorHeli');
   const statusAltHeli = document.getElementById('statusAltHeli');
+  const hudRoket = document.getElementById('hudRoket');
+  const judulHudRoket = document.getElementById('judulHudRoket');
+  const statusFaseRoket = document.getElementById('statusFaseRoket');
+  const statusAltRoket = document.getElementById('statusAltRoket');
+  const statusKecRoket = document.getElementById('statusKecRoket');
+  const statusBbmRoket = document.getElementById('statusBbmRoket');
+  const statusThrottleRoket = document.getElementById('statusThrottleRoket');
   const menuGayaRambut = document.getElementById('menuGayaRambut');
   const tombolTutupRambutFloat = document.getElementById('tombolTutupRambutFloat');
   const tombolBukaRambutFloat = document.getElementById('tombolBukaRambutFloat');
@@ -1272,6 +1290,57 @@
   const lantai = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.08, 40),
     new THREE.MeshStandardMaterial({ color: 0x4f7a52 }));
   lantai.position.y = -0.05; lantai.receiveShadow = true; scene.add(lantai);
+
+  // Bintang luar angkasa: bola titik mengelilingi kamera, muncul saat roket tinggi.
+  const _geoBintang = new THREE.BufferGeometry();
+  {
+    const posBintang = [];
+    for (let i = 0; i < 1100; i++) {
+      const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2;
+      const rxy = Math.sqrt(Math.max(0, 1 - u * u)), R = 1700;
+      posBintang.push(R * rxy * Math.cos(th), R * u, R * rxy * Math.sin(th));
+    }
+    _geoBintang.setAttribute('position', new THREE.Float32BufferAttribute(posBintang, 3));
+  }
+  const bintangLuarAngkasa = new THREE.Points(_geoBintang, new THREE.PointsMaterial({
+    color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0,
+    depthWrite: false, fog: false
+  }));
+  bintangLuarAngkasa.visible = false;
+  bintangLuarAngkasa.frustumCulled = false;
+  scene.add(bintangLuarAngkasa);
+  const _warnaLangitRoket = new THREE.Color(0x8ecdf5);
+  const _warnaHitamAngkasa = new THREE.Color(0x010208);
+  // Gelapkan langit + tipiskan kabut + tampilkan bintang mengikuti ketinggian roket.
+  // Dipanggil sesudah sistemLighting.perbarui tiap frame; saat faktor 0 tidak menyentuh
+  // apa pun sehingga lighting memulihkan langit/kabut normal frame berikutnya.
+  function terapkanLuarAngkasa() {
+    let alt = 0;
+    try {
+      const mAktif = controller && (controller.state.sedangMengemudi || controller.state.transisiMobil)
+        ? controller.state.mobilAktif : null;
+      const kdAktif = mAktif && mAktif.userData && mAktif.userData.kendaraan;
+      if (kdAktif && kdAktif.jenis === 'roket' && mAktif.position) alt = Math.max(0, mAktif.position.y);
+    } catch (e) { alt = 0; }
+    const t = Math.min(1, Math.max(0, (alt - 120) / (650 - 120)));
+    const faktor = t * t * (3 - 2 * t);
+    if (faktor <= 0.001) { bintangLuarAngkasa.visible = false; return; }
+    bintangLuarAngkasa.visible = true;
+    bintangLuarAngkasa.position.copy(kamera.position);
+    bintangLuarAngkasa.material.opacity = faktor;
+    if (scene.background && scene.background.isColor) {
+      scene.background.copy(_warnaLangitRoket).lerp(_warnaHitamAngkasa, faktor);
+    } else {
+      // Latar tekstur langit diganti warna polos selama di ketinggian; sistemLighting
+      // memasang kembali teksturnya saat faktor kembali 0.
+      scene.background = _warnaLangitRoket.clone().lerp(_warnaHitamAngkasa, faktor);
+    }
+    if (scene.fog) {
+      if (typeof scene.fog.density === 'number') scene.fog.density *= (1 - faktor * 0.94);
+      if (scene.fog.color && typeof scene.fog.color.lerp === 'function') scene.fog.color.lerp(_warnaHitamAngkasa, faktor);
+    }
+    if (langit) langit.intensity *= (1 - faktor * 0.5);
+  }
 
   const grupDunia = document.getElementById('grupDunia');
   const grupKarakter = document.getElementById('grupKarakter');
@@ -1968,6 +2037,23 @@
       perbaruiUiKolisi();
       return;
     }
+    if (nama === 'roket') {
+      // Spawn point dekat roket di landasan luncur bandara (312,-212).
+      namaAdegan = 'Landasan Luncur Roket';
+      const rx = 312, rz = -212, x = 315.3, z = -208.7;
+      let y = pijakan(x, z);
+      if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
+      if (y === null || y === undefined || !Number.isFinite(y)) y = 0.2;
+      orang.position.set(x, y, z);
+      orang.rotation.y = Math.atan2(rx - x, rz - z); // menghadap roket
+      setModeKamera('orbit', {
+        diPeta: true, jarak: 24, tinggi: 0.30,
+        sudut: Math.atan2(x - rx, z - rz), instan: true // kamera belakang pemain, roket utuh
+      });
+      pilihGerak('diam');
+      perbaruiUiKolisi();
+      return;
+    }
     const L = LOKASI_PETA[nama];
     namaAdegan = L.nama;
     let x = L.x, z = L.z + (L.nama === 'Jembatan' ? 0 : TERBANGUN[L.nama] && L.r ? L.r * 0.8 : 4);
@@ -2114,6 +2200,7 @@
       pilihLokasi.add(new Option('Lihat seluruh peta', ''));
       LOKASI_PETA.forEach((L, i) => pilihLokasi.add(new Option(L.nama, i)));
       pilihLokasi.add(new Option('Helikopter (Helipad)', 'helikopter'));
+      pilihLokasi.add(new Option('Roket (Landasan Luncur)', 'roket'));
       pilihLokasi.onchange = () => keLokasi(pilihLokasi.value);
     }
     gantiOrangPeta();
@@ -2986,9 +3073,18 @@
             return;
           }
         }
+        if (kdAktif && kdAktif.jenis === 'roket') {
+          const tanahRoket = tinggiTanahNyataPeta(kendaraanAktif.position.x, kendaraanAktif.position.z);
+          if (kendaraanAktif.position.y > (Number.isFinite(tanahRoket) ? tanahRoket : 0) + 0.8) {
+            petunjukMobil.hidden = false;
+            petunjukMobil.textContent = 'Tidak bisa keluar di udara! Turunkan roket dahulu • [SHIFT] parasut';
+            return;
+          }
+        }
+        const adalahRoketKeluar = kdAktif && kdAktif.jenis === 'roket';
         controller.keluarMobil(orang, { pijakanDasar: tinggiTanahNyataPeta, aktor: AKTOR_BANGUNAN });
         if (pengontrolKamera.state.mode === 'ikuti' || pengontrolKamera.state.jarak > 9) {
-          setModeKamera('orbit', { diPeta: true, jarak: 9, tinggi: 0.25 });
+          setModeKamera('orbit', { diPeta: true, jarak: adalahRoketKeluar ? 22 : 9, tinggi: 0.25 });
         }
         perbaruiStatusPreview();
         perbaruiUiKolisi();
@@ -3018,7 +3114,8 @@
         if (pengarahPerjalanan.sedangBerjalan()) pengarahPerjalanan.hentikan();
         controller.masukMobil(dekat, orang);
         if (pengontrolKamera.state.mode !== 'pov1') {
-          setModeKamera('ikuti', { diPeta: true, jarak: 10.2, tinggi: 0.24 });
+          const kdDekatNaik = dekat.userData && dekat.userData.kendaraan;
+          setModeKamera('ikuti', { diPeta: true, jarak: kdDekatNaik && kdDekatNaik.jenis === 'roket' ? 24 : 10.2, tinggi: 0.24 });
         }
         perbaruiStatusPreview();
         perbaruiUiKolisi();
@@ -3534,10 +3631,11 @@
 
   // Akses cepat: ?spawn=helikopter langsung masuk Peta besar di helipad.
   try {
-    if (new URLSearchParams(window.location.search).get('spawn') === 'helikopter') {
+    const _spawnAwal = new URLSearchParams(window.location.search).get('spawn');
+    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket') {
       if (!diPeta) tombolPeta.click();
-      pilihLokasi.value = 'helikopter';
-      keLokasi('helikopter');
+      pilihLokasi.value = _spawnAwal;
+      keLokasi(_spawnAwal);
     }
   } catch (e) { /* parameter URL tidak valid: perilaku awal tidak berubah */ }
 
@@ -3551,6 +3649,7 @@
     let gerakKamera = gerak;
     let kameraSudahDiatur = false;
     if (hudHelikopter) hudHelikopter.hidden = true;
+    if (hudRoket) hudRoket.hidden = true;
     perbaruiStateFaceRig(stateFaceRig, dt);
     perbaruiStateFaceRig(stateFaceRigNpc, dt);
     if (diDunia) {
@@ -3594,6 +3693,7 @@
       dunia.perbarui(dt, { x: pemain.position.x, y: pemain.position.y + 1.2, z: pemain.position.z });
     } else if (diPeta) {
       if (hudHelikopter) hudHelikopter.hidden = true;
+    if (hudRoket) hudRoket.hidden = true;
       const daftarK = typeof DAFTAR_KENDARAAN !== 'undefined' ? DAFTAR_KENDARAAN : [];
       let statusDiAir = false;
       let skalaRiakAir = 1.0;
@@ -3701,16 +3801,26 @@
           const kmh = Math.round(Math.abs(hMobil.kecepatan || 0) * 3.6);
           const adalahRoda2 = hMobil.jenis === 'motor' || hMobil.jenis === 'skuter';
             const adalahHeli = hMobil.jenis === 'helikopter';
-            const labelKendaraan = adalahHeli ? 'helikopter' : (hMobil.jenis === 'skuter' ? 'skuter matic' : (adalahRoda2 ? 'sepeda motor' : 'mobil'));
+            const adalahRoket = hMobil.jenis === 'roket';
+            const labelKendaraan = adalahRoket ? 'roket' : (adalahHeli ? 'helikopter' : (hMobil.jenis === 'skuter' ? 'skuter matic' : (adalahRoda2 ? 'sepeda motor' : 'mobil')));
           if (hudHelikopter && adalahHeli) {
             hudHelikopter.hidden = false;
             statusMesinHeli.textContent = hMobil.mesinAktif ? 'MESIN MENYALA' : 'MESIN MATI';
             statusRotorHeli.textContent = `ROTOR ${Math.round(hMobil.rotor || 0)}%`;
             statusAltHeli.textContent = `${Math.max(0, hMobil.ketinggian || 0).toFixed(1)} m`;
           }
+          if (hudRoket && adalahRoket) {
+            hudRoket.hidden = false;
+            judulHudRoket.textContent = hMobil.diLuarAngkasa ? 'MODE ROKET • LUAR ANGKASA' : 'MODE ROKET';
+            statusFaseRoket.textContent = String(hMobil.fase || 'landasan').toUpperCase();
+            statusAltRoket.textContent = `${Math.round(Math.max(0, hMobil.ketinggian || 0))} m`;
+            statusKecRoket.textContent = `${Math.round(hMobil.kecepatan || 0)} m/s`;
+            statusBbmRoket.textContent = `${Math.round(Math.max(0, hMobil.bahanBakar ?? 100))}%`;
+            statusThrottleRoket.textContent = `${Math.round(hMobil.throttle || 0)}%`;
+          }
           petunjukMobil.hidden = false;
-          if (hMobil.transisi === 'masuk') petunjukMobil.textContent = adalahHeli ? 'Naik ke helikopter... tekan [W] untuk menyalakan rotor dan lepas landas.' : (adalahRoda2 ? `Menaiki ${labelKendaraan}...` : 'Membuka pintu & masuk ke mobil...');
-          else if (hMobil.transisi === 'keluar') petunjukMobil.textContent = adalahHeli ? 'Turun dari helikopter...' : (adalahRoda2 ? `Turun dari ${labelKendaraan}...` : 'Membuka pintu & keluar dari mobil...');
+          if (hMobil.transisi === 'masuk') petunjukMobil.textContent = adalahRoket ? 'Naik gantry ke kapsul roket... tekan [SPACE] untuk meluncur.' : (adalahHeli ? 'Naik ke helikopter... tekan [W] untuk menyalakan rotor dan lepas landas.' : (adalahRoda2 ? `Menaiki ${labelKendaraan}...` : 'Membuka pintu & masuk ke mobil...'));
+          else if (hMobil.transisi === 'keluar') petunjukMobil.textContent = adalahRoket ? 'Turun dari roket...' : (adalahHeli ? 'Turun dari helikopter...' : (adalahRoda2 ? `Turun dari ${labelKendaraan}...` : 'Membuka pintu & keluar dari mobil...'));
           else {
             const infoAir = hMobil.mengapung ? 'Di Air (Mengapung) • ' : (hMobil.diAir ? 'Air Dangkal • ' : '');
             const infoLampu = hMobil.lampuAktif === false ? 'Lampu Mati' : 'Lampu Nyala';
@@ -3719,7 +3829,9 @@
               ? `STANDING ${sudutW}°! • `
               : (hMobil.turbo ? 'TURBO! • ' : '');
             const labelSpace = adalahRoda2 ? 'SPACE Standing/Turbo' : 'SPACE Turbo';
-            petunjukMobil.textContent = adalahHeli
+            petunjukMobil.textContent = adalahRoket
+              ? `ROKET ${Math.round(hMobil.ketinggian || 0)} m • ${hMobil.pesan || ''} • [SPACE] luncur/thrust • [W/S] throttle • [A/D]+[Panah] miring • [SHIFT] parasut • [R] reset • [E] keluar di darat`
+              : adalahHeli
               ? `HELI ${kmh} km/j • [W] rotor & lepas landas/maju • [S] turun/mundur • [A/D] arah • [SPACE] naik • [SHIFT] turun • [E] keluar di darat`
               : `${labelTurbo}${infoAir}${kmh} km/j • WASD Kemudi • ${labelSpace} • [L] ${infoLampu} • [E] ${adalahRoda2 ? 'Turun' : 'Keluar'}`;
           }
@@ -3923,11 +4035,13 @@
           const jenisDekat = kdDekat && kdDekat.jenis;
           const punyaPintuDekat = !!(kdDekat && kdDekat.pintu);
           petunjukMobil.hidden = false;
-          petunjukMobil.textContent = jenisDekat === 'helikopter'
+          petunjukMobil.textContent = jenisDekat === 'roket'
+          ? 'Tekan [E] naik roket • [SPACE] luncur ke luar angkasa'
+            : (jenisDekat === 'helikopter'
           ? 'Tekan [E] naik helikopter • [W] rotor & lepas landas • [S] turun • [A/D] arah'
             : (jenisDekat === 'skuter'
               ? 'Tekan [E] untuk menaiki skuter matic'
-              : (jenisDekat === 'motor' ? 'Tekan [E] untuk menaiki motor' : 'Tekan [E] untuk membuka pintu & masuk mobil'));
+              : (jenisDekat === 'motor' ? 'Tekan [E] untuk menaiki motor' : 'Tekan [E] untuk membuka pintu & masuk mobil')));
           tombolPintuMobil.hidden = !punyaPintuDekat;
           if (punyaPintuDekat) {
             const pTerbuka = !!((kdDekat.pintu.kanan.target || 0) > 0.5);
@@ -4256,6 +4370,7 @@
         : (modePlanarAir === 'off' ? false : (ATURAN_LOD.presetAktif === 'ultra' || ATURAN_LOD.presetAktif === 'tinggi'));
       planarReflectionAir.perbarui(renderer, scene, kamera, izinkanPlanar && !_adalahPerangkatHP);
     }
+    terapkanLuarAngkasa();
     const waktuHariRender = (sistemLighting && typeof sistemLighting.ambilWaktu === 'function') ? sistemLighting.ambilWaktu() : 'siang';
     if (postProcessingHDR) {
       postProcessingHDR.render(scene, kamera, {

@@ -61,6 +61,21 @@ tambahBangunan({
     // 4b. Helipad operasional di apron sisi barat, dekat terminal.
     tambahUnit('helipadBandara', 256, -246, 16, 16, { tembus: true });
 
+    // 4c. Landasan luncur roket di tenggara bandara (312, -212), 26x26m.
+    // Cek tabrakan: apron x284-312/z-260..-232 (pad z-225..-199, celah 7m),
+    // terminal x222-250, ATC x260-268, runway z-286..-270, totem (270,-244),
+    // Jl. Raya Bandara x172-186 — semua bebas, tidak perlu geser.
+    tambahUnit('landasanRoket', 312, -212, 26, 26, { tembus: true });
+    // Kolisi hanya gantry + tangki (pad/roket/spawn tenggara tetap bebas).
+    rintangan.push([307.5, -212, 2.6, 2.6, meta]);        // menara gantry
+    rintangan.push([321, -220.8, 4.4, 4.4, meta]);        // tangki bola
+    rintangan.push([316.8, -221.3, 5.4, 2.4, meta]);      // tangki horizontal
+    rintangan.push([312, -224.4, 24, 0.3, meta]);         // pagar utara
+    rintangan.push([299.6, -212, 0.3, 24, meta]);         // pagar barat
+    tambahKolisi3D(307.5, 0.08, -212, 2.6, 15.2, 2.6, { kategori: 'bangunan' });
+    tambahKolisi3D(321, 0.08, -220.8, 4.4, 5.2, 4.4, { kategori: 'objek' });
+    tambahKolisi3D(316.8, 0.08, -221.3, 5.4, 2.6, 2.4, { kategori: 'objek' });
+
     // 5. Tiang penanda arah & papan totem RYULAB AIRPORT di (270, -244) beserta kolisi 3D
     tambahUnit('totemBandara', 270, -244, 1.2, 1.2, { tembus: true });
     tambahKolisi3D(270, 0, -244, 0.56, 6.5, 0.56, { kategori: 'objek' });
@@ -251,6 +266,172 @@ tambahBangunan({
         // Roda duduk tepat di atas dek helipad; rotor punya ruang bebas.
         // Merah seperti referensi AW139 user, stripe putih ada di modelnya.
         buatProperti('helikopter', THREE, g, { x: 0, y: 0.03, z: 0, warna: 0xc81e1e, tanpaLOD: modeEtalase });
+      }
+    },
+
+    landasanRoket(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, benda }) {
+      const beton = 0x9aa3ab, betonGelap = 0x6b7280, baja = 0x475569;
+      const merah = 0xc81e1e, putih = 0xf8fafc, kuning = 0xfacc15, gelap = 0x1e293b;
+      // Balok antar dua titik (truss gantry, lengan, pipa miring).
+      const balokAntar = (ax, ay, az, bx, by, bz, tebal, warna) => {
+        const a = new THREE.Vector3(ax, ay, az), c = new THREE.Vector3(bx, by, bz);
+        const arah = new THREE.Vector3().subVectors(c, a);
+        const mesh = kotak(g, tebal, arah.length(), tebal, warna,
+          (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), arah.normalize());
+        return mesh;
+      };
+
+      // Pelat beton pad 26x26 + sambungan dilatasi + lingkaran luncur terangkat
+      // (permukaan atas y=0,16; kaki roket spawn y=0,03+0,13 duduk tepat di sini).
+      kotak(g, 26, 0.12, 26, beton, 0, 0.06, 0);
+      for (const p of [-8.7, 0, 8.7]) {
+        kotak(g, 25.6, 0.02, 0.12, betonGelap, 0, 0.125, p);
+        kotak(g, 0.12, 0.02, 25.6, betonGelap, p, 0.125, 0);
+      }
+      silinder(g, 5.2, 0.16, 0xb6bec7, 0, 0.08, 0, 44);
+      const cincinMarka = (rDalam, rLuar, warna) => {
+        const ring = benda(g, new THREE.RingGeometry(rDalam, rLuar, 48), warna, 0, 0.168, 0);
+        ring.rotation.x = -Math.PI / 2;
+        return ring;
+      };
+      cincinMarka(4.82, 5.08, putih);
+      cincinMarka(2.72, 2.92, merah);
+      kotak(g, 9.4, 0.02, 0.30, putih, 0, 0.165, 0);
+      kotak(g, 0.30, 0.02, 9.4, putih, 0, 0.165, 0);
+      // Garis hazard kuning-hitam mengelilingi lingkaran pad.
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI * 2) / 16;
+        const strip = kotak(g, 1.05, 0.025, 0.42, i % 2 ? gelap : kuning,
+          Math.sin(a) * 5.75, 0.135, Math.cos(a) * 5.75);
+        strip.rotation.y = a;
+      }
+      // Parit/dudukan tahan api di bawah roket: cakram gelap + ring mount +
+      // 4 tiang hold-down diagonal (bebas dari kaki mata angin & badan roket).
+      silinder(g, 1.72, 0.03, 0x27272a, 0, 0.165, 0, 36);
+      const ringMount = benda(g, new THREE.TorusGeometry(1.38, 0.09, 10, 36), baja, 0, 0.24, 0);
+      ringMount.rotation.x = Math.PI / 2;
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 4 + (i * Math.PI) / 2;
+        kotak(g, 0.20, 0.42, 0.20, merah, Math.sin(a) * 1.48, 0.34, Math.cos(a) * 1.48);
+      }
+      // Tulisan cat di beton sisi selatan pad, terbaca dari arah spawn.
+      const catPad = tulisan(g, 'LANDASAN LUNCUR', 7.2, '#1e3a5f', 0, 0.14, 8.9);
+      catPad.rotation.x = -Math.PI / 2;
+
+      // ---- Menara gantry truss di barat roket (x lokal -4,5), tinggi ±15 ----
+      const gx0 = -5.6, gx1 = -3.4, gz = 1.1, gTinggi = 15;
+      for (const px of [gx0, gx1]) for (const pz of [-gz, gz]) {
+        kotak(g, 0.24, gTinggi, 0.24, baja, px, gTinggi / 2, pz);
+        kotak(g, 0.62, 0.30, 0.62, betonGelap, px, 0.15, pz);
+      }
+      for (let tingkat = 0; tingkat <= 6; tingkat++) {
+        const y = 0.4 + tingkat * 2.43;
+        for (const px of [gx0, gx1]) kotak(g, 0.16, 0.16, gz * 2, baja, px, y, 0);
+        for (const pz of [-gz, gz]) kotak(g, gx1 - gx0, 0.16, 0.16, baja, (gx0 + gx1) / 2, y, pz);
+        if (tingkat < 6) {
+          const yAtas = 0.4 + (tingkat + 1) * 2.43;
+          const flip = tingkat % 2 ? 1 : -1;
+          // Diagonal di muka selatan/utara + muka barat.
+          for (const pz of [-gz, gz]) {
+            balokAntar(gx0, y, pz, gx1, yAtas, pz, 0.11, flip > 0 ? baja : merah);
+          }
+          balokAntar(gx0, y, -gz * flip, gx0, yAtas, gz * flip, 0.11, baja);
+        }
+      }
+      kotak(g, 2.7, 0.28, 2.7, gelap, -4.5, gTinggi + 0.14, 0); // dek puncak
+      silinder(g, 0.05, 2.2, baja, -4.5, gTinggi + 1.3, 0, 6);  // tiang penangkal petir
+      benda(g, new THREE.SphereGeometry(0.13, 10, 8), merah, -4.5, gTinggi + 2.45, 0);
+      // Lengan crane puncak berhenti di x=-1,9 (bebas jalur naik roket).
+      kotak(g, 3.4, 0.22, 0.22, merah, -3.6, gTinggi - 0.35, 0);
+      balokAntar(-5.4, gTinggi + 0.1, 0, -2.0, gTinggi - 0.3, 0, 0.07, baja);
+      silinder(g, 0.025, 1.6, gelap, -2.05, gTinggi - 1.25, 0, 5);
+      kotak(g, 0.30, 0.34, 0.30, kuning, -2.05, gTinggi - 2.2, 0);
+      // Kabin lift kecil di muka selatan gantry + rel & kabelnya.
+      kotak(g, 1.5, 2.3, 0.95, putih, -4.5, 9.2, gz + 0.55);
+      kotakKaca(g, 1.24, 1.15, 0.08, 0x38bdf8, 0.5, -4.5, 9.55, gz + 1.05);
+      kotak(g, 1.62, 0.16, 1.07, merah, -4.5, 10.42, gz + 0.55);
+      for (const px of [-5.15, -3.85]) kotak(g, 0.10, gTinggi, 0.10, gelap, px, gTinggi / 2, gz + 0.18);
+      silinder(g, 0.03, gTinggi - 10.5, gelap, -4.5, (gTinggi + 10.5) / 2, gz + 0.55, 5);
+
+      // Lengan umbilical horizontal di 2 ketinggian port roket (y 6,2 & 13,45):
+      // ujung menyentuh port barat badan (x=-1,16), roket naik bebas vertikal.
+      for (const y of [6.2, 13.45]) {
+        for (const pz of [-0.30, 0.30]) kotak(g, 2.30, 0.14, 0.14, baja, -2.32, y, pz);
+        for (const px of [-3.25, -2.55, -1.85]) kotak(g, 0.12, 0.12, 0.72, baja, px, y, 0);
+        kotak(g, 0.12, 0.52, 0.78, merah, -1.22, y, 0); // pelat ujung menyentuh port
+        balokAntar(-3.45, y + 2.3, 0, -1.95, y + 0.08, 0, 0.07, baja); // kabel penopang
+        silinder(g, 0.09, 2.1, putih, -2.35, y - 0.34, 0, 10).rotation.z = Math.PI / 2; // pipa umbilical
+      }
+
+      // ---- Tangki bahan bakar di sudut timur laut pad ----
+      // Bola putih di penyangga (9,-8,8).
+      const bolaTangki = benda(g, new THREE.SphereGeometry(2.05, 26, 18), putih, 9, 3.05, -8.8);
+      bolaTangki.scale.y = 0.96;
+      const pitaTangki = benda(g, new THREE.TorusGeometry(2.06, 0.07, 8, 36), merah, 9, 3.05, -8.8);
+      pitaTangki.rotation.x = Math.PI / 2;
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 4 + (i * Math.PI) / 2;
+        balokAntar(9 + Math.sin(a) * 1.85, 0.1, -8.8 + Math.cos(a) * 1.85,
+          9 + Math.sin(a) * 1.35, 2.05, -8.8 + Math.cos(a) * 1.35, 0.18, baja);
+      }
+      silinder(g, 0.16, 0.8, baja, 9, 5.25, -8.8, 10);
+      // Silinder horizontal (4,8,-9,3) di atas dua dudukan beton.
+      const tangkiH = silinder(g, 1.05, 4.9, putih, 4.8, 1.45, -9.3, 24);
+      tangkiH.rotation.z = Math.PI / 2;
+      for (const px of [3.1, 6.5]) {
+        kotak(g, 0.55, 0.85, 1.7, betonGelap, px, 0.43, -9.3);
+        const cincinTangki = benda(g, new THREE.TorusGeometry(1.06, 0.05, 8, 28), merah, px, 1.45, -9.3);
+        cincinTangki.rotation.y = Math.PI / 2;
+      }
+      // Pipa darat dari tangki menuju gantry (tidak melintasi tengah pad/spawn).
+      silinder(g, 0.13, 9.5, baja, -0.2, 0.30, -9.3, 10).rotation.z = Math.PI / 2;
+      silinder(g, 0.13, 8.2, baja, -4.9, 0.30, -5.2, 10).rotation.x = Math.PI / 2;
+      for (const px of [-4.2, -1.4, 1.4]) kotak(g, 0.34, 0.30, 0.34, betonGelap, px, 0.15, -9.3);
+
+      // Lampu pad kecil mengelilingi lingkaran + 2 tiang floodlight sudut utara.
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI * 2) / 8 + Math.PI / 8;
+        const lx = Math.sin(a) * 6.55, lz = Math.cos(a) * 6.55;
+        kotak(g, 0.14, 0.42, 0.14, gelap, lx, 0.21, lz);
+        kotak(g, 0.30, 0.18, 0.30, 0xfef08a, lx, 0.50, lz);
+      }
+      for (const [px, pz] of [[-11, -11], [11.5, -11]]) {
+        silinder(g, 0.11, 6.4, baja, px, 3.2, pz, 8);
+        const kepala = kotak(g, 1.15, 0.42, 0.30, gelap, px, 6.55, pz);
+        kepala.rotation.y = Math.atan2(-px, -pz);
+        const muka = kotak(g, 1.0, 0.30, 0.06, 0xfef9c3,
+          px - Math.sign(px) * 0.10, 6.55, pz + 0.16);
+        muka.rotation.y = kepala.rotation.y;
+      }
+
+      // Pagar rendah sebagian: utara + barat + timur separuh utara saja.
+      // Sisi selatan/tenggara terbuka agar pemain masuk & spawn bebas.
+      const pagar = (x0, z0, x1, z1) => {
+        const panjang = Math.hypot(x1 - x0, z1 - z0);
+        const sudut = Math.atan2(x1 - x0, z1 - z0);
+        for (const y of [0.55, 0.98]) {
+          const rel = kotak(g, 0.06, 0.07, panjang, baja, (x0 + x1) / 2, y, (z0 + z1) / 2);
+          rel.rotation.y = sudut;
+        }
+        const n = Math.max(2, Math.round(panjang / 3));
+        for (let i = 0; i <= n; i++) {
+          kotak(g, 0.10, 1.05, 0.10, gelap,
+            x0 + ((x1 - x0) * i) / n, 0.53, z0 + ((z1 - z0) * i) / n);
+        }
+      };
+      pagar(-12.4, -12.4, 12.4, -12.4);
+      pagar(-12.4, -12.4, -12.4, 12.4);
+      pagar(12.4, -12.4, 12.4, -1.5);
+
+      // Papan nama di tepi barat daya (tidak menghalangi masuk dari tenggara).
+      for (const px of [-10.2, -5.4]) kotak(g, 0.16, 1.5, 0.16, gelap, px, 0.75, 11.7);
+      kotak(g, 5.9, 1.05, 0.16, 0x1e3a5f, -7.8, 1.55, 11.7);
+      tulisan(g, 'LANDASAN LUNCUR', 5.6, '#1e3a5f', -7.8, 1.55, 11.82);
+
+      if (typeof buatProperti === 'function') {
+        // Roket di tengah pad; kaki duduk di permukaan lingkaran y=0,16.
+        buatProperti('roket', THREE, g, { x: 0, y: 0.03, z: 0, tanpaLOD: modeEtalase });
       }
     },
 
