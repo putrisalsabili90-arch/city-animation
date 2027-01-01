@@ -81,7 +81,11 @@ const PETA_ALAT_TANGAN_TOKOH = {
   'Tukang Gali Kubur': { prop: 'sekopKubur', target: 'kanan', pos: [0, -0.34, 0.06], rot: [Math.PI * 0.72, 0, 0], skala: 1.0 },
   'Tukang Ukir Nisan': { prop: 'pahatNisan', target: 'kanan', pos: [0, -0.34, 0.06], rot: [Math.PI * 0.45, 0, 0], skala: 0.95 },
   'Pak RT': { prop: 'clipboardMedis', target: 'kiri', pos: [0.02, -0.34, 0.08], rot: [-0.45, 0.15, 0], skala: 0.90 },
-  'Penyapu Jalan': { prop: 'sapuJalan', target: 'kanan', pos: [0, -0.32, 0.06], rot: [Math.PI * 0.85, 0, 0], skala: 1.0 }
+  // Sapu: model kepala di origin, gagang ke +Y. Offset+rotasi ini membuat tangan
+  // kanan memegang gagang (y model ~0,95) dan kepala sapu di bawah-depan, bukan
+  // terbalik (kepala di tangan). Saat mode menyapu, transform diatur ulang di
+  // ruang dunia oleh _aturSapuPenyapu (sistem/pengelolaan_sampah.js).
+  'Penyapu Jalan': { prop: 'sapuJalan', target: 'kanan', pos: [0, -1.03, 0.49], rot: [-0.54, 0, 0], skala: 1.0 }
 };
 
 function pasangAlatTanganAktor(aktor, THREE) {

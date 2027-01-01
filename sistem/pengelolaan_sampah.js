@@ -148,6 +148,57 @@ function _perbaruiDebuSapu(debu, step) {
   debu.titik.geometry.attributes.position.needsUpdate = true;
 }
 
+// Pegangan sapu saat menyapu: kepala sapu (origin model) digerakkan di ruang
+// dunia menyentuh jalan di depan badan dan menyapu menyilang, gagang naik ke
+// kedua tangan (puncak gagang setinggi dada). Tanpa ini sapu kaku di siku dan
+// terbalik: kepala di tangan, gagang menjulur ke tanah. Geometri ini sama
+// dengan target FK pose lengan animasi 'menyapu_jalan'.
+function _aturSapuPenyapu(p, waktuAnim) {
+  const alat = p.aktor.userData && p.aktor.userData.alatTangan;
+  if (!alat || !alat.parent || !_THREE_SAMPAH) return null;
+  const T = _THREE_SAMPAH;
+  const pos = p.aktor.position;
+  const rotY = p.aktor.rotation ? p.aktor.rotation.y : 0;
+  const fx = Math.sin(rotY), fz = Math.cos(rotY);
+  const lx = fz, lz = -fx; // arah menyamping (kanan badan)
+  const ayun = Math.sin(waktuAnim * 3.1);
+  const gosok = Math.cos(waktuAnim * 3.1);
+  const kepalaX = pos.x + fx * (0.78 + 0.10 * gosok) + lx * 0.45 * ayun;
+  const kepalaZ = pos.z + fz * (0.78 + 0.10 * gosok) + lz * 0.45 * ayun;
+  // Bulu sapu terbawah y model -0,11: origin di lantai+0,08 membuat bulu menyentuh jalan
+  const kepalaY = _tinggiSampahLantai(kepalaX, kepalaZ) + 0.08;
+  const kepala = new T.Vector3(kepalaX, kepalaY, kepalaZ);
+  const puncak = new T.Vector3(
+    pos.x + fx * (0.30 + 0.04 * gosok) + lx * 0.10 * ayun,
+    pos.y + 1.04,
+    pos.z + fz * (0.30 + 0.04 * gosok) + lz * 0.10 * ayun);
+  const dirY = puncak.sub(kepala).normalize(); // sumbu gagang kepala -> puncak
+  const dirX = new T.Vector3().crossVectors(dirY, new T.Vector3(fx, 0, fz)).normalize(); // lebar kepala sapu
+  const dirZ = new T.Vector3().crossVectors(dirX, dirY).normalize();
+  const sk = (p.aktor.scale && p.aktor.scale.y) || 0.72;
+  const dunia = new T.Matrix4().makeBasis(
+    dirX.multiplyScalar(sk), dirY.multiplyScalar(sk), dirZ.multiplyScalar(sk));
+  dunia.setPosition(kepala);
+  alat.parent.updateWorldMatrix(true, false);
+  const lokal = new T.Matrix4().copy(alat.parent.matrixWorld).invert().multiply(dunia);
+  lokal.decompose(alat.position, alat.quaternion, alat.scale);
+  p._sapuDunia = true;
+  return { x: kepalaX, y: kepalaY, z: kepalaZ };
+}
+
+// Kembalikan sapu ke pegangan bawa biasa (sama dengan PETA_ALAT_TANGAN_TOKOH
+// 'Penyapu Jalan' di sistem/aktivitas_npc.js): kepala di bawah-depan.
+function _pulihkanSapuPenyapu(p) {
+  if (!p || !p._sapuDunia) return;
+  const alat = p.aktor.userData && p.aktor.userData.alatTangan;
+  if (alat) {
+    alat.position.set(0, -1.03, 0.49);
+    alat.rotation.set(-0.54, 0, 0);
+    if (alat.scale) alat.scale.setScalar(1);
+  }
+  p._sapuDunia = false;
+}
+
 // Kantong sampah yang dibawa penyapu dari titik sapuan ke tong sampah.
 function _buatKantongSampah() {
   if (!_THREE_SAMPAH || !_INDUK_SAMPAH) return null;
@@ -330,6 +381,7 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
     if (!p || !p.aktor || !p.aktor.position) continue;
 
     if (pemakamanAktif) {
+      _pulihkanSapuPenyapu(p);
       if (fAnim) fAnim(p.aktor, 'diam', waktu + i, step);
       continue;
     }
@@ -343,6 +395,7 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
       }
     }
     if (sedangTerkendala || (typeof apakahAktorTakBerdayaPertarungan === 'function' && apakahAktorTakBerdayaPertarungan(p.aktor))) {
+      _pulihkanSapuPenyapu(p);
       continue;
     }
 
@@ -357,6 +410,7 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
         p.kantong.position.set(pos.x + fx * 0.48, pos.y + 0.52, pos.z + fz * 0.48);
         p.kantong.rotation.y = rotY;
       }
+      if (p.mode !== 'sapu') _pulihkanSapuPenyapu(p);
       if (p.mode === 'sapu') {
         // Menyapu sambil maju perlahan menyusuri rute (kolisi: tidak tembus lapak)
         p.fase += p.arah * step * (0.42 / Math.max(1, Math.hypot(p.x2 - p.x1, p.z2 - p.z1)));
@@ -366,10 +420,12 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0) {
         const tz = p.z1 + (p.z2 - p.z1) * p.fase;
         _gerakPetugasSampah(p, tx, tz, 0.55, step);
         if (fAnim) fAnim(p.aktor, 'menyapu_jalan', waktu + i * 0.7, step);
-        // Debu beterbangan dari ujung sapu yang digosok ke jalan
+        // Kepala sapu menyentuh jalan di depan, gagang di kedua tangan
+        const kepalaSapu = _aturSapuPenyapu(p, waktu + i * 0.7);
+        // Debu beterbangan dari kepala sapu yang digosok ke jalan
         const ayun = Math.sin((waktu + i * 0.7) * 3.1);
-        const ujungX = pos.x + fx * 0.95 + fz * ayun * 0.55;
-        const ujungZ = pos.z + fz * 0.95 - fx * ayun * 0.55;
+        const ujungX = kepalaSapu ? kepalaSapu.x : pos.x + fx * 0.78 + fz * ayun * 0.45;
+        const ujungZ = kepalaSapu ? kepalaSapu.z : pos.z + fz * 0.78 - fx * ayun * 0.45;
         _semburDebuSapu(p.debu, ujungX, _tinggiSampahLantai(ujungX, ujungZ) + 0.05, ujungZ,
           fz * Math.sign(Math.cos((waktu + i * 0.7) * 3.1) || 1), -fx * Math.sign(Math.cos((waktu + i * 0.7) * 3.1) || 1), 0.8);
         p.timerSapu += step;

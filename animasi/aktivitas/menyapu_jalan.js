@@ -18,11 +18,14 @@ tambahAnimasi('menyapu_jalan', (s, t = 0) => {
   s.kakiKiri.lutut.rotation.set(0.30 - gosok * 0.06, 0, 0);
   s.kakiKanan.paha.rotation.set(-0.18 - gosok * 0.10, 0, -0.07 + sapu * 0.05);
   s.kakiKanan.lutut.rotation.set(0.30 + gosok * 0.06, 0, 0);
-  // Tangan kanan memegang gagang bawah (menggosok), tangan kiri di puncak gagang
-  s.lenganKanan.bahu.rotation.set(-0.72 + gosok * 0.30, 0.16, -0.26 + sapu * 0.34);
-  s.lenganKanan.siku.rotation.set(-0.66 - jeda * 0.22, 0, 0);
-  s.lenganKiri.bahu.rotation.set(-0.60 + gosok * 0.18, -0.16, 0.22 + sapu * 0.26);
-  s.lenganKiri.siku.rotation.set(-0.98 + jeda * 0.18, 0, 0);
+  // Kedua tangan memegang gagang sapu yang kepalanya menyentuh jalan di depan:
+  // tangan kiri di puncak gagang, tangan kanan di gagang bawahnya. Koefisien
+  // hasil penyesuaian FK terhadap garis gagang (kepala di tanah depan badan,
+  // puncak gagang setinggi dada) mengikuti ayunan sapuan.
+  s.lenganKanan.bahu.rotation.set(-1.296 - gosok * 0.096 + sapu * 0.242, 0.378 - sapu * 0.309, 0.588 - sapu * 0.154);
+  s.lenganKanan.siku.rotation.set(0.273 - jeda * 0.127, 0, 0);
+  s.lenganKiri.bahu.rotation.set(-0.540 - gosok * 0.041 - sapu * 0.352, 0.086 - sapu * 0.349, -0.860 + sapu * 0.179);
+  s.lenganKiri.siku.rotation.set(-0.593 + gosok * 0.024 + jeda * 0.056, 0, 0);
 });
 
 // Animasi membungkuk mengambil/menyendok sampah jalanan ke kantong sampah.
