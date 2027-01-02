@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 5, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 12.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 4, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 13.
 
 ## Urutan kerja (prioritas)
 
@@ -18,6 +18,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 2. ~~Pos SAR~~ SELESAI-UNIK (queue #2, 2027-01-02): blok template batch 3 + struktural dan atap dobel dihapus; siluet dari fungsi SAR — dek observasi komando kaca asimetris menghadap helipad, portal hoist di atas garasi logistik, dinding panjat latihan penyelamatan timur, tangga sangkar dak barat, cerobong genset, satu dak parapet asli.
 3. ~~Bandara terminal~~ SELESAI-UNIK (queue #3, 2027-01-02): blok template + atap dobel (slab clerestory ditumpuk atap bertingkat) dan kanopi pelat terpisah dihapus; siluet dari fungsi terminal — satu atap sayap airfoil menyapu dari airside memuncak di atas lobi check-in lalu turun menaungi curb drop-off keberangkatan (kolom V), wingtip meruncing swept-back, sirip ekor tegak di ujung barat, skylight tulang punggung, pita clerestory kaca inset, signage di leading edge. Berikutnya 5. Kantor polisi → 6. Supermarket → 7. Sekolah → 8. Pom bensin → 9. Pemadam kebakaran. Setelah itu ANTRE-CEK-HELPER per kategori (bangunan sisa → kendaraan → objek → karakter), lalu ANTRE-IDENTIFIKASI.
 4. ~~Barbershop~~ SELESAI-UNIK (queue #4, 2027-01-02): identifikasi tempat pangkas rambut pria; blok helper seragam batch 4 + struktural dan atap dobel dihapus; siluet dari fungsi cukur — mahkota atap sisir raksasa + gunting silang di atas papan nama, awning bergaris merah-krem ber-valance scallop di atas pintu geser, tiang sudut fasad bergaris diagonal barber pole, jendela lengkung samping sejajar stasiun cermin, skylight miring di atas stasiun cukur, pintu servis belakang; satu dak parapet asli.
+5. ~~Kantor polisi~~ SELESAI-UNIK (queue #5, 2027-01-02): identifikasi gabungan pelayanan publik terbuka + penahanan tertutup; blok helper seragam batch 3 + struktural dan atap tumpuk dihapus; siluet dari kontras fungsi — sayap kiri kaca terbuka SPKT • LAPOR 110 + papan PIKET 24 JAM, sayap kanan dinding masif berjendela celah berjeruji + dado biru zona tahanan, kanopi pintu lightbar patroli merah-putih-biru, mahkota lencana perisai berbintang + 110, antena radio komunikasi lattice + dish, tiang bendera halaman, pagar jeruji hanya depan sayap sel dengan gerbang terbuka di jalur mobil patroli; satu dak parapet asimetris (blok sel lebih tinggi). Berikutnya 6. Supermarket → 7. Sekolah → 8. Pom bensin → 9. Pemadam kebakaran.
 
 
 ## Bangunan
@@ -32,7 +33,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 6 | Pemancingan Danau | `bangunan/danau_pemancingan.js` | ANTRE-IDENTIFIKASI |
 | 7 | Hutan Keramat | `bangunan/hutan_keramat.js` | ANTRE-IDENTIFIKASI |
 | 8 | Insinerator Sampah | `bangunan/insinerator_sampah.js` | SELESAI-UNIK |
-| 9 | Kantor polisi | `bangunan/kantor_polisi.js` | ANTRE-TEMPLATE (prioritas) |
+| 9 | Kantor polisi | `bangunan/kantor_polisi.js` | SELESAI-UNIK |
 | 10 | Kantor tukang bangunan | `bangunan/kantor_tukang_bangunan.js` | SELESAI-UNIK |
 | 11 | Kebun jagung | `bangunan/kebun_jagung.js` | ANTRE-IDENTIFIKASI |
 | 12 | Lapangan | `bangunan/lapangan.js` | ANTRE-IDENTIFIKASI |

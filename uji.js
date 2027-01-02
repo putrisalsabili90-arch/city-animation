@@ -167,7 +167,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
   for (const f of ['pasar', 'supermarket', 'warung', 'pusat_kota',
-    'sekolah', 'masjid', 'kantor_polisi', 'pemadam_kebakaran', 'pom_bensin',
+    'sekolah', 'masjid', 'pemadam_kebakaran', 'pom_bensin',
     'perumahan']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
     if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
@@ -184,7 +184,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     insinerator_sampah: 'duct filter miring', kantor_tukang_bangunan: 'perancah baja',
     pos_ronda: 'kentongan', rumah_sakit: 'jembatanPenghubungRS',
     pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal',
-    barbershop: 'gigiSisirAtap'
+    barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
@@ -228,7 +228,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   for (const token of ["'JPO (Jembatan Penyeberangan)', 'jpo'", "'Menara ATC (Bandara)', 'atc'", "_spawnAwal === 'jpo'", "_spawnAwal === 'atc'"])
     if (!indexSrc.includes(token)) galatBug.push('menu lokasi JPO/ATC hilang: ' + token);
   // Batch 3: spawn JPO utara bebas bukit, ATC tidak crop, lampu JPO,
-  // glow dek jembatan, beacon ATC, hard surface pos SAR/pemadam/polisi
+  // glow dek jembatan, beacon ATC, hard surface pemadam (pos SAR & polisi sudah redesign unik queue)
   for (const token of ['x = 68.5, z = -18.6', 'jarak: 21, tinggi: 0.15', 'jarak: 60, tinggi: -0.02'])
     if (!indexSrc.includes(token)) galatBug.push('framing spawn JPO/ATC hilang: ' + token);
   const jpoSrc = fs.readFileSync('properti/fasilitas/jembatan_penyeberangan.js', 'utf8');
@@ -240,7 +240,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     galatBug.push('jarak grup lampu terdekat hilang -> glow jembatan panjang mati');
   if (!fs.readFileSync('bangunan/bandara.js', 'utf8').includes('matBeaconAtc'))
     galatBug.push('beacon ATC emissive hilang');
-  for (const f of ['bangunan/pemadam_kebakaran.js', 'bangunan/kantor_polisi.js'])
+  for (const f of ['bangunan/pemadam_kebakaran.js'])
     if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 3'))
       galatBug.push('hard surface Tahap 1 batch 3 hilang di ' + f);
   // Spawn jembatan sungai + hard surface Tahap 1 batch 4

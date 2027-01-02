@@ -1,5 +1,16 @@
 // Bangunan Kantor Polisi realistis beruangan interior (Lobi Jaga, Meja Kerja Polisi, & Sel Penjara berjeruji)
 // lengkap dengan pintu geser kaca otomatis, Mobil Patroli Polisi di halaman depan, Polisi, & Penjahat gendut.
+//
+// Identifikasi queue #5 anti-templating: kantor polisi adalah gabungan dua
+// fungsi yang berlawanan — pelayanan publik terbuka (SPKT/piket/Satlantas,
+// warga datang melapor) dan penahanan tertutup (sel tahanan). Siluetnya
+// lahir dari kontras itu, bukan blok helper seragam: sayap kiri kaca
+// terbuka bertanda SPKT 110, sayap kanan dinding masif berjendela celah
+// berjeruji untuk tahanan, kanopi pintu berupa lightbar patroli
+// merah-putih-biru, mahkota lencana perisai berbintang di atas papan
+// nama, antena radio komunikasi di sudut atap, tiang bendera halaman,
+// dan pagar jeruji halaman hanya di depan sayap sel (celah gerbang di
+// jalur mobil patroli). Satu dak parapet asimetris, tanpa atap tumpuk.
 
 tambahBangunan({
   nama: 'Kantor polisi',
@@ -21,6 +32,16 @@ tambahBangunan({
     // Kanopi pintu depan
     tambahKolisi3D(x, 4.90, z + d / 2 + 1.2, 7.6, 0.35, 2.4, { kategori: 'bangunan' });
 
+    // Tiang bendera halaman + pagar jeruji depan sayap sel saja (sisi
+    // pelayanan publik tetap terbuka); celah gerbang x+5,2..x+7,8 adalah
+    // jalur pejalan menuju mobil patroli, tidak ditutup pagar.
+    rintangan.push([x - 9.8, z + 10.8, 0.5, 0.5, meta]);
+    tambahKolisi3D(x - 9.8, 0.1, z + 10.8, 0.5, 6.4, 0.5);
+    for (const [fx, fw] of [[x + 4.2, 2.0], [x + 9.2, 2.8]]) {
+      rintangan.push([fx, z + 10.8, fw, 0.3, meta]);
+      tambahKolisi3D(fx, 0.1, z + 10.8, fw, 1.5, 0.3);
+    }
+
     // Objek interior ruangan bebas tumpang-tindih (meja kerja polisi masing-masing & dinding/terali sel tahanan kanan)
     const objekPolisi = [
       [x - 6.2, z - 2.0, 2.2, 1.15, 1.1], // meja kerja Polisi Patroli
@@ -34,7 +55,7 @@ tambahBangunan({
       tambahKolisi3D(ox, 0.1, oz, ow, oh, od);
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, benda, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.6;
     const tp = b.tinggiPintu || 4.6;
@@ -43,6 +64,11 @@ tambahBangunan({
     const krem = 0xe6e1d3;
     const biruPol = 0x1e3a8a;
     const lisPol = 0x2563eb;
+    const emasPol = 0xd9a441;
+    const lodPolisi = (o, jarak = 230) => {
+      if (o && !modeEtalase) { o.userData.jarakLOD = jarak; o.castShadow = false; }
+      return o;
+    };
 
     // 1. Lantai keramik lobi & zona sel penjara
     kotak(g, b.w - 0.2, 0.1, b.d - 0.2, 0xcbd5e1, 0, 0.05, 0);
@@ -67,7 +93,25 @@ tambahBangunan({
       kotak(g, 0.5, tinggi, t, krem, s * (lp / 2 + 0.25), tinggi / 2, zd);
       const lebarJen = segDepan - 1.6;
       const xJen = s * (lp / 2 + 0.5 + lebarJen / 2);
-      kotakKaca(g, lebarJen, tp - 1.2, 0.12, warna.kaca, 0.34, xJen, (tp + 1.2) / 2, zd);
+      if (s < 0) {
+        // Sayap pelayanan publik: kaca lebar terbuka, warga melihat meja piket
+        kotakKaca(g, lebarJen, tp - 1.2, 0.12, warna.kaca, 0.34, xJen, (tp + 1.2) / 2, zd);
+      } else {
+        // Sayap tahanan: dinding masif, hanya jendela celah sempit berjeruji
+        // tinggi di atas kepala — tahanan tidak terlihat dari halaman.
+        kotak(g, lebarJen, tp - 1.2, t, krem, xJen, (tp + 1.2) / 2, zd);
+        for (let celah = -1; celah <= 1; celah++) {
+          const xCelah = xJen + celah * 2.1;
+          kotak(g, 0.95, 1.7, 0.10, 0x16233c, xCelah, 3.55, zd + t / 2 + 0.02);
+          for (let jeruji = -1; jeruji <= 1; jeruji++)
+            lodPolisi(kotak(g, 0.07, 1.7, 0.07, 0x8b98a8, xCelah + jeruji * 0.30, 3.55, zd + t / 2 + 0.09));
+          lodPolisi(kotak(g, 1.05, 0.09, 0.12, biruPol, xCelah, 4.44, zd + t / 2 + 0.05));
+          lodPolisi(kotak(g, 1.05, 0.09, 0.12, biruPol, xCelah, 2.66, zd + t / 2 + 0.05));
+        }
+        // Dado biru tua khas blok sel + garis kuning batas zona tahanan
+        lodPolisi(kotak(g, segDepan - 0.8, 1.02, 0.07, biruPol, xJen, 0.58, b.d / 2 + 0.03));
+        lodPolisi(kotak(g, segDepan - 0.8, 0.10, 0.09, 0xf2c230, xJen, 1.14, b.d / 2 + 0.04));
+      }
       kotak(g, lebarJen + 0.1, 0.12, t + 0.05, biruPol, xJen, 1.15, zd);
       kotak(g, lebarJen + 0.1, 0.12, t + 0.05, biruPol, xJen, tp, zd);
     }
@@ -107,33 +151,139 @@ tambahBangunan({
       lampu: lampuSensor
     });
 
-    // Hard surface Tahap 1 batch 3: panel dado bawah kaca, ventilasi band
-    // atas, plinth fasad bercelah pintu, bracket kanopi, lis tepi kanopi
-    // (teks KANTOR POLISI di atap tidak tertutup).
-    for (const s of [-1, 1]) {
-      const xcHS = s * (lp / 2 + segDepan / 2);
-      panelHS(g, segDepan - 1.9, 0.72, krem, xcHS, 0.58, b.d / 2 + 0.03, { seam: true, warnaBingkai: biruPol });
-      ventilasiHS(g, 1.9, 0.80, xcHS, tp + 1.35, b.d / 2 + 0.03, { warnaBingkai: biruPol });
-      plinthHS(g, segDepan - 0.4, xcHS, 0.02, b.d / 2 + 0.10, { warna: biruPol, warnaAtas: lisPol });
-      bracketHS(g, s * 3.4, 4.80, b.d / 2 + 0.03, { jangkau: 2.05, turun: 0.85, warna: biruPol });
+    // Penanda fungsi di fasad: SPKT di kaca sayap pelayanan, papan piket
+    // di samping pintu, tangga masuk bergaris hazard kuning-hitam.
+    tulisan(g, 'SPKT • LAPOR 110', 4.6, '#1e3a8a', -6.7, 3.95, b.d / 2 + 0.06);
+    kotak(g, 1.7, 2.2, 0.10, 0xf4f1e6, -3.35, 2.35, b.d / 2 + 0.06);
+    kotak(g, 1.7, 0.42, 0.12, biruPol, -3.35, 3.28, b.d / 2 + 0.07);
+    tulisan(g, 'PIKET 24 JAM', 1.5, '#ffffff', -3.35, 3.28, b.d / 2 + 0.15);
+    for (let baris = 0; baris < 4; baris++)
+      lodPolisi(kotak(g, 1.35, 0.09, 0.04, 0x9aa7b4, -3.35, 2.78 - baris * 0.34, b.d / 2 + 0.12));
+    kotak(g, lp + 0.9, 0.10, 1.05, 0x8d959d, 0, 0.05, b.d / 2 + 0.52);
+    for (let hz = -4; hz <= 4; hz++) {
+      const strip = kotak(g, 0.42, 0.04, 0.16, hz % 2 ? 0x1c2430 : 0xf2c230,
+        hz * 0.58, 0.11, b.d / 2 + 0.98);
+      strip.rotation.y = 0.6;
+      lodPolisi(strip);
     }
-    lisHS(g, 7.6, lisPol, 0, 4.90, b.d / 2 + 2.42, { tinggi: 0.12, dalam: 0.14, warnaAtas: warna.putih });
 
-    // Atap, kanopi, lampu sirine hias atap, & papan KANTOR POLISI
-    kotak(g, b.w + 0.4, 0.95, b.d + 0.4, 0x475569, 0, tinggi + 0.40, 0);
-    kotak(g, 7.6, 0.28, 2.4, lisPol, 0, 4.90, b.d / 2 + 1.2);
-    for (const px of [-3.4, 3.4]) silinder(g, 0.16, 4.80, warna.putih, px, 2.40, b.d / 2 + 2.2);
-    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, 0x475569, { ukuran: 0.85 });
-    corniceHS(g, b.w + 0.4, b.d + 0.4, tinggi + 0.82, 0x475569, { warnaAtas: 0xf8fafc });
-    atapBertingkatHS(g, b.w * 0.6, b.d * 0.6, tinggi + 1.55, 0x334155, { warnaAlt: 0x64748b });
-    for (const sx of [-1, 1]) {
-      kolomHS(g, sx * 3.2, b.d / 2 + 1.6, 5.0, 0xf8fafc, { radius: 0.26, warnaBasis: 0x1e3a8a });
-      siripFasadHS(g, 7.2, tinggi - 1.8, sx * 7.0, tinggi / 2 + 0.2, b.d / 2 + 0.02, 5, 0x475569);
-      bukaanInsetHS(g, 3.6, 2.8, sx * (b.w / 2 + 0.02), 3.6, 0, { rotY: sx * Math.PI / 2, warnaBingkai: 0x1e3a8a });
+    // Kanopi pintu = lightbar patroli raksasa: rumah gelap, sel lampu
+    // merah kiri, speaker putih tengah, sel lampu biru kanan, di atas dua
+    // tiang putih — terbaca sebagai kendaraan patroli, bukan kanopi generik.
+    kotak(g, 7.6, 0.30, 2.4, 0x1c2430, 0, 4.90, b.d / 2 + 1.2);
+    for (let sel = 0; sel < 3; sel++) {
+      kotakKaca(g, 1.02, 0.34, 0.30, 0xe0483e, 0.62, -3.05 + sel * 1.12, 5.22, b.d / 2 + 2.28);
+      kotakKaca(g, 1.02, 0.34, 0.30, 0x2563eb, 0.62, 0.85 + sel * 1.12, 5.22, b.d / 2 + 2.28);
     }
-    tulisan(g, 'KANTOR POLISI', 12, '#1e3a8a', 0, tinggi + 0.44, b.d / 2 + 0.24);
-    silinder(g, 0.45, 0.45, warna.merah, -2.2, tinggi + 1.15, 0);
-    silinder(g, 0.45, 0.45, warna.biru, 2.2, tinggi + 1.15, 0);
+    kotak(g, 0.95, 0.38, 0.34, warna.putih, -0.28, 5.22, b.d / 2 + 2.28);
+    lodPolisi(kotak(g, 7.7, 0.10, 0.42, 0x39434f, 0, 5.46, b.d / 2 + 2.28));
+    for (const px of [-3.4, 3.4]) {
+      silinder(g, 0.16, 4.80, warna.putih, px, 2.40, b.d / 2 + 2.2);
+      lodPolisi(silinder(g, 0.30, 0.34, biruPol, px, 0.17, b.d / 2 + 2.2));
+      lodPolisi(silinder(g, 0.22, 0.20, emasPol, px, 4.62, b.d / 2 + 2.2));
+    }
+
+    // Satu dak parapet asimetris: slab dak tipis, parapet rendah biru di
+    // sayap pelayanan (kiri), blok sel kanan parapet lebih tinggi abu tua
+    // dengan ventilasi jeruji atap sel. Tanpa atap bertingkat tumpuk.
+    const dakPolisi = kotak(g, b.w + 0.4, 0.28, b.d + 0.4, 0x475569, 0, tinggi + 0.14, 0);
+    if (!modeEtalase && typeof daftarkanAtapTopdown === 'function') daftarkanAtapTopdown(dakPolisi);
+    kotak(g, b.w / 2 + 0.2, 0.55, 0.34, biruPol, -b.w / 4, tinggi + 0.55, -b.d / 2 - 0.03);
+    kotak(g, 0.34, 0.55, b.d + 0.4, biruPol, -b.w / 2 - 0.03, tinggi + 0.55, 0);
+    kotak(g, b.w / 2 + 0.2, 1.15, 0.38, 0x334155, b.w / 4, tinggi + 0.85, -b.d / 2 - 0.03);
+    kotak(g, 0.38, 1.15, b.d + 0.4, 0x334155, b.w / 2 + 0.03, tinggi + 0.85, 0);
+    lodPolisi(kotak(g, b.w / 2 + 0.3, 0.10, 0.48, emasPol, b.w / 4, tinggi + 1.47, -b.d / 2 - 0.03), 250);
+    for (let vent = 0; vent < 5; vent++)
+      lodPolisi(kotak(g, 0.12, 0.85, 0.10, 0x8b98a8, 4.6 + vent * 0.55, tinggi + 0.85, -b.d / 2 + 0.20));
+    // Papan nama band depan, teks utuh di bawah lencana
+    kotak(g, b.w + 0.4, 1.15, 0.45, 0xf4f1e6, 0, tinggi + 0.42, b.d / 2 - 0.02);
+    lodPolisi(kotak(g, b.w + 0.52, 0.10, 0.54, biruPol, 0, tinggi + 1.04, b.d / 2 - 0.02), 250);
+    tulisan(g, 'KANTOR POLISI', 12, '#1e3a8a', 0, tinggi + 0.42, b.d / 2 + 0.24);
+
+    // lencanaPerisaiPolisi: mahkota atap berupa lencana perisai tegak —
+    // perisai emas, bidang dalam biru kepolisian, bintang emas di tengah,
+    // ditopang dua kaki di atas papan nama. Penanda kantor polisi dari jauh.
+    const bentukPerisai = (lebar, tinggiP) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-lebar / 2, tinggiP / 2);
+      sh.lineTo(lebar / 2, tinggiP / 2);
+      sh.lineTo(lebar / 2, tinggiP * 0.08);
+      sh.quadraticCurveTo(lebar / 2, -tinggiP * 0.28, 0, -tinggiP / 2);
+      sh.quadraticCurveTo(-lebar / 2, -tinggiP * 0.28, -lebar / 2, tinggiP * 0.08);
+      sh.closePath();
+      return sh;
+    };
+    const zLencana = b.d / 2 - 0.02;
+    for (const px of [-0.85, 0.85])
+      lodPolisi(kotak(g, 0.18, 0.85, 0.24, 0x39434f, px, tinggi + 1.45, zLencana), 250);
+    const perisai = benda(g, new THREE.ExtrudeGeometry(bentukPerisai(2.9, 3.3),
+      { depth: 0.30, bevelEnabled: false }), emasPol, 0, tinggi + 3.35, zLencana - 0.15);
+    lodPolisi(perisai, 270);
+    const perisaiDalam = benda(g, new THREE.ExtrudeGeometry(bentukPerisai(2.35, 2.75),
+      { depth: 0.12, bevelEnabled: false }), biruPol, 0, tinggi + 3.35, zLencana + 0.16);
+    lodPolisi(perisaiDalam, 270);
+    const bentukBintang = new THREE.Shape();
+    for (let pt = 0; pt < 10; pt++) {
+      const sudut = Math.PI / 2 + pt * Math.PI / 5;
+      const rB = pt % 2 ? 0.34 : 0.82;
+      const bx = Math.cos(sudut) * rB, by = Math.sin(sudut) * rB;
+      if (pt === 0) bentukBintang.moveTo(bx, by); else bentukBintang.lineTo(bx, by);
+    }
+    bentukBintang.closePath();
+    const bintang = benda(g, new THREE.ExtrudeGeometry(bentukBintang,
+      { depth: 0.14, bevelEnabled: false }), emasPol, 0, tinggi + 3.45, zLencana + 0.30);
+    lodPolisi(bintang, 270);
+    tulisan(g, '110', 1.15, '#ffffff', 0, tinggi + 2.35, zLencana + 0.34);
+
+    // antenaRadioPolisi: menara lattice radio komunikasi di sudut kiri
+    // atap — empat kaki miring bertemu, palang silang, dish parabola
+    // menghadap halaman, lampu beacon merah di puncak.
+    const xAnt = -8.6, zAnt = -4.6, yDasarAnt = tinggi + 0.28;
+    for (const [ax, az] of [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]]) {
+      const kaki = kotak(g, 0.11, 5.4, 0.11, 0x5b6b7d, xAnt + ax * 0.55, yDasarAnt + 2.65, zAnt + az * 0.55);
+      kaki.rotation.z = ax * 0.16;
+      kaki.rotation.x = -az * 0.16;
+      lodPolisi(kaki, 250);
+    }
+    for (let tingkat = 0; tingkat < 4; tingkat++) {
+      const yT = yDasarAnt + 0.9 + tingkat * 1.25;
+      const lebarT = 1.55 - tingkat * 0.30;
+      lodPolisi(kotak(g, lebarT, 0.09, 0.09, 0x5b6b7d, xAnt, yT, zAnt - lebarT / 2), 250);
+      lodPolisi(kotak(g, lebarT, 0.09, 0.09, 0x5b6b7d, xAnt, yT, zAnt + lebarT / 2), 250);
+      lodPolisi(kotak(g, 0.09, 0.09, lebarT, 0x5b6b7d, xAnt - lebarT / 2, yT, zAnt), 250);
+      lodPolisi(kotak(g, 0.09, 0.09, lebarT, 0x5b6b7d, xAnt + lebarT / 2, yT, zAnt), 250);
+    }
+    silinder(g, 0.07, 1.7, 0x39434f, xAnt, yDasarAnt + 6.05, zAnt);
+    const dish = kerucut(g, 0.95, 0.55, 0xd8dee4, xAnt + 0.55, yDasarAnt + 4.55, zAnt + 0.75);
+    dish.rotation.x = Math.PI * 0.72;
+    lodPolisi(dish, 250);
+    lodPolisi(silinder(g, 0.16, 0.30, warna.merah, xAnt, yDasarAnt + 7.0, zAnt), 250);
+
+    // Tiang bendera halaman depan sayap pelayanan + pagar jeruji halaman
+    // hanya di depan sayap sel, gerbang terbuka di jalur mobil patroli.
+    silinder(g, 0.09, 6.4, 0xd8dee4, -9.8, 3.2, 10.8);
+    lodPolisi(silinder(g, 0.42, 0.35, biruPol, -9.8, 0.18, 10.8));
+    const bendera = kotak(g, 1.9, 0.62, 0.05, 0xe0483e, -8.82, 5.95, 10.8);
+    lodPolisi(bendera, 250);
+    lodPolisi(kotak(g, 1.9, 0.62, 0.05, warna.putih, -8.82, 5.33, 10.8), 250);
+    for (const [fx, fw] of [[4.2, 2.0], [9.2, 2.8]]) {
+      lodPolisi(kotak(g, fw, 0.10, 0.10, biruPol, fx, 1.48, 10.8));
+      lodPolisi(kotak(g, fw, 0.10, 0.10, biruPol, fx, 0.35, 10.8));
+      for (let bx = -fw / 2 + 0.18; bx <= fw / 2 - 0.1; bx += 0.36)
+        lodPolisi(kotak(g, 0.07, 1.45, 0.07, 0x39434f, fx + bx, 0.78, 10.8));
+      for (const ujung of [-1, 1])
+        lodPolisi(kotak(g, 0.20, 1.62, 0.20, biruPol, fx + ujung * fw / 2, 0.81, 10.8));
+    }
+    // Daun gerbang jeruji terbuka miring di tepi celah jalur patroli
+    const gerbang = new THREE.Group();
+    gerbang.position.set(5.2, 0, 10.8);
+    gerbang.rotation.y = -0.85;
+    kotak(gerbang, 2.3, 0.09, 0.09, biruPol, 1.15, 1.42, 0);
+    kotak(gerbang, 2.3, 0.09, 0.09, biruPol, 1.15, 0.35, 0);
+    for (let bx = 0.2; bx <= 2.2; bx += 0.36)
+      kotak(gerbang, 0.07, 1.4, 0.07, 0x39434f, bx, 0.75, 0);
+    g.add(gerbang);
+
     tulisan(g, 'SEL TAHANAN', 3.4, '#1e293b', 6.8, 3.35, -0.1);
 
     // 4. Penempatan properti meja kerja, komputer, Sel Penjara, Mobil Polisi, & karakter Polisi / Penjahat
