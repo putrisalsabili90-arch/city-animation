@@ -553,10 +553,17 @@ function buatSistemLighting(THREE, scene, renderer) {
         const bb = Math.round((a & 255) * (1 - t) + (b & 255) * t);
         return `rgb(${r},${gg},${bb})`;
       };
+      // Kamera default hanya melihat pita langit v 0.38..0.50 (elevasi
+      // 0..22°), jadi gradien zenit->horizon harus berubah DI pita itu,
+      // bukan di atasnya; kalau tidak horizon terbaca flat satu warna.
+      // Horizon hangat juga dilembutkan ke arah zenit agar tidak pekat.
+      const cHorLembut = campurHex(cHor, cZen, 0.38);
       const grad = g.createLinearGradient(0, 0, 0, 256);
       grad.addColorStop(0.0, hexToCss(cZen));
-      grad.addColorStop(0.30, campurHex(cZen, cHor, 0.45));
-      grad.addColorStop(0.46, hexToCss(cHor));
+      grad.addColorStop(0.28, campurHex(cZen, cHor, 0.12));
+      grad.addColorStop(0.38, campurHex(cZen, cHor, 0.38));
+      grad.addColorStop(0.45, cHorLembut);
+      grad.addColorStop(0.495, campurHex(cHor, cZen, 0.18));
       grad.addColorStop(0.52, campurHex(cHor, cGnd, 0.55));
       grad.addColorStop(0.58, hexToCss(cGnd));
       grad.addColorStop(1.0, hexToCss(cGnd));
@@ -580,7 +587,7 @@ function buatSistemLighting(THREE, scene, renderer) {
           const y = cy - acakAwan() * lebar * 0.24;
           const rx = lebar * (0.22 + acakAwan() * 0.15);
           const ry = rx * (0.48 + acakAwan() * 0.2);
-          const a = hujan ? 0.34 : ((fase === 'malam' || fase === 'dini_hari') ? 0.30 : 0.55);
+          const a = hujan ? 0.26 : ((fase === 'malam' || fase === 'dini_hari') ? 0.22 : 0.38);
           const puff = g.createRadialGradient(x, y, rx * 0.12, x, y, rx);
           puff.addColorStop(0, `rgba(${warnaAwan[0]},${warnaAwan[1]},${warnaAwan[2]},${a})`);
           puff.addColorStop(0.72, `rgba(${warnaAwan[0]},${warnaAwan[1]},${warnaAwan[2]},${a * 0.85})`);
@@ -723,6 +730,9 @@ function buatSistemLighting(THREE, scene, renderer) {
       }
     }
     const p = _gabungPalet();
+    if (typeof perbaruiDeteksiGelap === 'function') {
+      perbaruiDeteksiGelap(jamSimulasi, { hujan: namaCuaca === 'hujan', cuaca: opsi.cuaca || namaCuaca, fase: namaWaktu });
+    }
     const luar = !!(opsi.diPeta || opsi.diDunia);
     const malamGelap = namaWaktu === 'malam' || namaWaktu === 'dini_hari';
     const malamAtauSore = malamGelap || namaWaktu === 'sore' || namaWaktu === 'sunset' || namaWaktu === 'sunrise';
@@ -780,7 +790,8 @@ function buatSistemLighting(THREE, scene, renderer) {
       fase: namaWaktu,
       matahari: stMatahari,
       bulan: stBulan,
-      awan: stAwan
+      awan: stAwan,
+      gelap: (typeof STATUS_GELAP_OTOMATIS !== 'undefined' ? { ...STATUS_GELAP_OTOMATIS } : null)
     };
 
     const arahLangitDinamis = luar

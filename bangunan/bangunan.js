@@ -374,6 +374,46 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
         perbaruiVisibilitasLODAktor(aktor, posKam, { wajibTampil: wajibVis });
       }
 
+      // Senter pejalan kaki NPC: otomatis menyala saat deteksi gelap
+      // bila aktor bergerak jalan kaki & dekat pemain. Kerucut cahaya
+      // aditif + badan senter di tangan kanan, tanpa PointLight per NPC.
+      {
+        const _gelap = (typeof STATUS_GELAP_OTOMATIS !== 'undefined') ? STATUS_GELAP_OTOMATIS.faktor : 0;
+        const _posKini = aktor.position ? { x: aktor.position.x, z: aktor.position.z } : null;
+        let _bergerak = false;
+        if (_posKini && aktor.userData._posSenterPrev && dt > 0) {
+          _bergerak = Math.hypot(_posKini.x - aktor.userData._posSenterPrev.x, _posKini.z - aktor.userData._posSenterPrev.z) / dt > 0.25;
+        }
+        if (_posKini) aktor.userData._posSenterPrev = _posKini;
+        const _dekat = aktor.userData._jarakPemain === undefined || aktor.userData._jarakPemain < 70;
+        const _perlu = _gelap > 0.45 && _bergerak && _dekat && aktor.visible !== false
+          && !(aktor.userData.hanyaSiang) && !aktor.userData.pemainUtama;
+        if (_perlu && !aktor.userData._senterNpc && typeof THREE !== 'undefined'
+            && aktor.userData.sendi && aktor.userData.sendi.lenganKanan && aktor.userData.sendi.lenganKanan.siku) {
+          const grupSenter = new THREE.Group();
+          const badanSenter = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.045, 0.16, 10),
+            new THREE.MeshBasicMaterial({ color: 0x334155 }));
+          badanSenter.rotation.x = Math.PI / 2 - 0.35;
+          grupSenter.add(badanSenter);
+          const kerucut = new THREE.Mesh(
+            new THREE.ConeGeometry(0.85, 4.2, 18, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+          kerucut.rotation.x = -Math.PI / 2 + 0.35;
+          kerucut.position.set(0, -0.72, 2.0);
+          kerucut.castShadow = false; kerucut.receiveShadow = false;
+          grupSenter.add(kerucut);
+          const pendar = new THREE.Mesh(
+            new THREE.SphereGeometry(0.09, 10, 8),
+            new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+          pendar.position.set(0, -0.03, 0.10);
+          grupSenter.add(pendar);
+          grupSenter.position.set(0.02, -0.34, 0.06);
+          aktor.userData.sendi.lenganKanan.siku.add(grupSenter);
+          aktor.userData._senterNpc = grupSenter;
+        }
+        if (aktor.userData._senterNpc) aktor.userData._senterNpc.visible = _perlu;
+      }
       if (barberSibuk && barberSibuk.tukangCukur === aktor) continue;
       if (typeof apakahAktorDalamPertarungan === 'function' && apakahAktorDalamPertarungan(aktor)) continue;
       if (typeof apakahAktorSedangBertugasMedis === 'function' && apakahAktorSedangBertugasMedis(aktor)) continue;

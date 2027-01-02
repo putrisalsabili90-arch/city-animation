@@ -207,6 +207,35 @@ function formatJamWIB(jamDesimal = 12.25) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} WIB`;
 }
 
+// Deteksi gelap otomatis: faktor 0 (terang) .. 1 (gelap) dari elevasi
+// matahari + cuaca. Dipakai lampu kendaraan NPC, senter pejalan kaki,
+// lampu jalan/interior. Histeresis lewat ambang gelap 0.45.
+const STATUS_GELAP_OTOMATIS = { faktor: 0, gelap: false, jam: 12.25, fase: 'siang', elevasiMatahari: 78 };
+function deteksiGelapOtomatis(jamDesimal = 12.25, opsi = {}) {
+  let elev = null;
+  if (typeof hitungPosisiMatahari === 'function') {
+    try { elev = hitungPosisiMatahari(jamDesimal).elevasiDerajat; } catch (_) {}
+  }
+  if (elev === null || !Number.isFinite(elev)) {
+    const jam = ((Number(jamDesimal) || 0) % 24 + 24) % 24;
+    elev = Math.sin(((jam - 5.25) / 13.2) * Math.PI) * 78;
+  }
+  const t = Math.max(0, Math.min(1, (20 - elev) / 26)); // 20° mulai redup (senja lampu menyala), -6° gelap penuh
+  let faktor = t * t * (3 - 2 * t);
+  if (opsi.hujan) faktor = Math.min(1, faktor + 0.38);
+  if (opsi.cuaca === 'badai' || opsi.cuaca === 'topan') faktor = Math.min(1, faktor + 0.25);
+  return { faktor, gelap: faktor > 0.45, elevasiMatahari: elev };
+}
+function perbaruiDeteksiGelap(jamDesimal, opsi = {}) {
+  const d = deteksiGelapOtomatis(jamDesimal, opsi);
+  STATUS_GELAP_OTOMATIS.faktor = d.faktor;
+  STATUS_GELAP_OTOMATIS.gelap = d.gelap;
+  STATUS_GELAP_OTOMATIS.jam = jamDesimal;
+  STATUS_GELAP_OTOMATIS.fase = opsi.fase || tentukanFaseDariJam(jamDesimal);
+  STATUS_GELAP_OTOMATIS.elevasiMatahari = d.elevasiMatahari;
+  return STATUS_GELAP_OTOMATIS;
+}
+
 function buatSistemWaktu(awal = 'siang') {
   let waktuAktif = ATURAN_WAKTU[awal] ? awal : 'siang';
   let jamAktif = ATURAN_WAKTU[waktuAktif].jamDefault;

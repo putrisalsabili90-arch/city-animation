@@ -1268,7 +1268,7 @@ function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
       putarRodaMobil(m, langkahJarak, e.geserSamping * 0.25, {
         kecepatan: Math.abs(e.kecepatanKini),
         aktif: Math.abs(e.kecepatanKini) > 0.3,
-        lampuAktif: opsi.malam || false
+        lampuAktif: opsi.malam !== undefined ? opsi.malam : (typeof STATUS_GELAP_OTOMATIS !== 'undefined' ? STATUS_GELAP_OTOMATIS.faktor > 0.25 : false), lampuOtomatisGelap: true
       });
     }
     if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(m);

@@ -530,7 +530,11 @@ function putarRodaMobil(mobil, jarakTempuh = 0, sudutStir = 0, opsi = {}) {
       if (api.scale) api.scale.set(1, denyut, 1);
     }
   }
-  const lampuDepanNyala = !!(opsi.aktif && opsi.lampuAktif !== false);
+  const _faktorGelap = (typeof STATUS_GELAP_OTOMATIS !== 'undefined') ? STATUS_GELAP_OTOMATIS.faktor : 0;
+  // Kendaraan NPC: lampu otomatis menyala saat deteksi gelap (malam/
+  // senja/hujan), mati siang. Kendaraan pemain tetap manual.
+  const _npcOtomatis = opsi.lampuOtomatisGelap === true || !!(mobil && mobil.userData && mobil.userData.kendaraanAI);
+  const lampuDepanNyala = !!(opsi.aktif && opsi.lampuAktif !== false && (!_npcOtomatis || _faktorGelap > 0.25));
   if (Array.isArray(kd.lampuDepan)) {
     const warnaDepan = lampuDepanNyala ? 0xfef08a : 0x3b4858;
     for (let i = 0; i < kd.lampuDepan.length; i++) {

@@ -87,9 +87,9 @@ function _ambilTexHaloMatahari(THREE) {
         const dx = (x - mid) / mid;
         const dy = (y - mid) / mid;
         const r = Math.hypot(dx, dy);
-        const ang = Math.atan2(dy, dx);
-        const sinar = 1 + 0.08 * Math.pow(Math.max(0, Math.cos(ang * 8)), 4);
-        const a = r >= 1 ? 0 : Math.min(1, (Math.exp(-r * r * 4.8) * 0.85 + Math.pow(1 - r, 2.4) * 0.45) * sinar);
+        // Halo radial murni tanpa modulasi sinar: tepi cakram bersih
+        // bulat, bukan bercak bergerigi.
+        const a = r >= 1 ? 0 : Math.min(1, Math.exp(-r * r * 5.2) * 0.9 + Math.pow(1 - r, 2.6) * 0.35);
         const idx = (y * N + x) * 4;
         d[idx] = 255;
         d[idx + 1] = Math.round(235 + a * 20);
@@ -200,7 +200,7 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     halo = new THREE.Sprite(matHalo);
-    halo.scale.set(rPiringan * 4.6, rPiringan * 4.6, 1);
+    halo.scale.set(rPiringan * 3.8, rPiringan * 3.8, 1);
     halo.frustumCulled = false;
     halo.castShadow = false;
     halo.receiveShadow = false;
@@ -253,7 +253,10 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       grup.scale.set(sk, sk, sk);
       if (matInti.color && typeof matInti.color.setHex === 'function') {
         // Jauh: nyaris putih terang; dekat: warna api fase waktu.
-        const jauh = { r: 1.0, g: 0.98, b: 0.90 };
+        // Elevasi rendah (sunrise/sunset) cakram jauh ikut hangat fase,
+        // elevasi tinggi nyaris putih terang.
+        const hangat = Math.max(0, Math.min(1, (22 - pos.elevasiDerajat) / 20));
+        const jauh = { r: 1.0, g: 0.98 - hangat * 0.16, b: 0.90 - hangat * 0.38 };
         const dekatC = { r: ((warna.inti >> 16) & 255) / 255, g: ((warna.inti >> 8) & 255) / 255, b: (warna.inti & 255) / 255 };
         const f = faktorDekatMatahari || 0;
         if (typeof matInti.color.setRGB === 'function') {
@@ -266,7 +269,7 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       if (matKorona.color && typeof matKorona.color.setHex === 'function') matKorona.color.setHex(warna.halo);
       const faktorHorizonMatahari = Math.max(0, Math.min(1, (pos.elevasiDerajat - 1.5) / 13));
       const halusHorizon = faktorHorizonMatahari * faktorHorizonMatahari * (3 - 2 * faktorHorizonMatahari);
-      matKorona.opacity = (hujan ? 0.05 : 0.12 + 0.16 * (faktorDekatMatahari || 0)) * halusHorizon;
+      matKorona.opacity = (hujan ? 0.02 : 0.28 * (faktorDekatMatahari || 0)) * halusHorizon; // korona bola hanya dari dekat; jauh cukup cakram+halo bersih
       if (matHalo) {
         if (matHalo.color && typeof matHalo.color.setHex === 'function') matHalo.color.setHex(warna.halo);
         matHalo.opacity = (warna.kuatHalo || 0.7) * (hujan ? 0.28 : 1.0) * halusHorizon * (1 - 0.45 * (faktorDekatMatahari || 0));
