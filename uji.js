@@ -459,6 +459,20 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!tiangLampuUnikSrc.includes(token)) galatBug.push('siluet unik tiang lampu kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(tiangLampuUnikSrc))
     galatBug.push('helper seragam kembali di tiang lampu unik');
+  // Queue objek Bangku Taman: bangku publik duduk lama — bilah bercelah
+  // drainase hujan, tepi depan membulat anti-tekan paha, sandaran lumbar,
+  // sandaran tangan kayu membantu bangkit, rangka besi cor ber-scroll
+  // diangkur ke paving, pembagi tengah pegangan bangkit/anti-tiduran,
+  // plakat fasilitas publik; helper seragam baut/lis dilarang kembali.
+  const bangkuTamanUnikSrc = fs.readFileSync('properti/fasilitas/bangku_taman.js', 'utf8');
+  for (const token of ['rangkaBesiCorBangku', 'gulunganScrollBangku',
+    'angkurPavingBangku', 'sandaranTanganKayuBangku', 'palangAntiGoyangBangku',
+    'bilahDudukanDrainaseBangku', 'tepiAirTerjunBangku', 'sandaranLumbarBangku',
+    'tepiAtasSandaranBangku', 'pembagiTengahBangku', 'plakatDedikasiBangku',
+    'FASILITAS PUBLIK'])
+    if (!bangkuTamanUnikSrc.includes(token)) galatBug.push('siluet unik bangku taman kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(bangkuTamanUnikSrc))
+    galatBug.push('helper seragam kembali di bangku taman unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');

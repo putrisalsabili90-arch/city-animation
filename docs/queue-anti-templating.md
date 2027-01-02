@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 7, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 30.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 6, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 31.
 
 ## Urutan kerja (prioritas)
 
@@ -51,6 +51,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 
 
 22. ~~Tiang Lampu~~ SELESAI-UNIK (queue objek #22, 2027-01-02): identifikasi PJU LED otonom jalan/parkir — fotosel membaca gelap dan menyalakan sendiri, modul LED membuang panas, sorot tidak boleh menyilaukan pengemudi, teknisi membuka pangkal tiang untuk MCB/driver; blok helper seragam (panel akses datar + flensa ber-baut + bracket gusset lengan) dihapus; siluet dari kerja PJU — umpak beton tirus berpelat dasar dengan baut angkur ber-ring/mur segi enam/ujung ulir, saluran kabel tanah PVC oranye menekuk masuk pangkal, pentanahan batang tembaga berklem kuningan + kabel hijau-kuning, kerah pangkal berlas keliling, pintu servis tiga bilah melengkung mengikuti keliling tiang berengsel + kunci segitiga teknisi, label nomor PJU 07 + peringatan 220 V menghadap jalan, pita reflektif kuning-hitam setinggi mata pengemudi, lengan leher angsa beruas busur (bukan balok lurus) ditahan batang tarik dari mast puncak ber-turnbuckle, rumah lampu die-cast berhidung meruncing dengan sirip heatsink memanjang di punggung, fotosel twist-lock berkubah di atas rumah, enam lensa modul LED berkubah di muka bawah, perisai cutoff anti-silau ujung luar + bibir tetes air. Berkas sorot/pendar/PointLight otonom, varian dua lengan, dan tinggi opsi dipertahankan. Berikutnya objek: Bangku Taman → JPO → Pembatas Jalan → Rambu Parkir → Tempat Sampah → Trotoar → Kardus Logistik, lalu karakter.
+
+23. ~~Bangku Taman~~ SELESAI-UNIK (queue objek #23, 2027-01-02): identifikasi bangku publik duduk lama di taman/lapangan/plaza/bandara — punggung ditopang sandaran, sandaran tangan membantu lansia bangkit, hujan tidak boleh menggenang di dudukan, bangku tidak boleh digeser; blok helper seragam (bautHS + lisHS chamfer tepi depan) dan kaki pelat solid dihapus; siluet dari kerja bangku taman — rangka besi cor dua sisi berkaki miring + scroll cor pengaku di antara kaki, alas kaki memanjang berangkur baut tanam ke paving, sandaran tangan lengkung besi berbantalan kayu (tidak panas dijemur), empat bilah dudukan bercelah drainase miring turun ke belakang berserat kayu bergeser + baut tanam kepala rata, tepi depan membulat waterfall agar tidak menekan lipatan lutut, sandaran tiga bilah miring dengan bilah bawah menonjol penopang lumbar + bilah atas lebar bertepi membulat, palang baja anti-goyang bawah dudukan, pembagi tengah berbantalan kayu sebagai pegangan bangkit sekaligus mencegah tiduran memanjang, plakat kuningan FASILITAS PUBLIK bersekrup di bilah sandaran atas. Opsi lebar/warna kayu/warna besi pemanggil lama dipertahankan. Berikutnya objek: JPO → Pembatas Jalan → Rambu Parkir → Tempat Sampah → Trotoar → Kardus Logistik, lalu karakter.
 
 ## Bangunan
 
@@ -156,7 +158,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 213 | Api | `properti/fasilitas/api.js` | ANTRE-IDENTIFIKASI |
 | 214 | Api Unggun | `properti/fasilitas/api_unggun.js` | ANTRE-IDENTIFIKASI |
 | 215 | Ayunan Taman | `properti/fasilitas/ayunan_taman.js` | ANTRE-IDENTIFIKASI |
-| 216 | Bangku Taman | `properti/fasilitas/bangku_taman.js` | ANTRE-CEK-HELPER |
+| 216 | Bangku Taman | `properti/fasilitas/bangku_taman.js` | SELESAI-UNIK |
 | 217 | Bank Rambut | `properti/fasilitas/bank_rambut.js` | ANTRE-IDENTIFIKASI |
 | 218 | Batang Duduk | `properti/fasilitas/batang_duduk.js` | ANTRE-IDENTIFIKASI |
 | 219 | Batu Nisan | `properti/fasilitas/batu_nisan.js` | ANTRE-IDENTIFIKASI |
