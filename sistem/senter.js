@@ -63,6 +63,7 @@ function buatPartikelDebuSenter(THREE, grup, opsi = {}) {
 function buatItemSenter(THREE, konteks = {}) {
   const grup = new THREE.Group();
   grup.name = 'ItemSenter';
+  grup.userData.abaikanWeightPaint = true; // efek cahaya, bukan tubuh
   grup.rotation.order = 'YXZ';
   const matBodi = new THREE.MeshStandardMaterial
     ? new THREE.MeshStandardMaterial({ color: 0xd94f1e, roughness: 0.4, metalness: 0.3 })
@@ -209,6 +210,7 @@ function buatLampuPeran(THREE, opsi = {}) {
 
   const grup = new THREE.Group();
   grup.name = 'LampuPeran_' + jenis;
+  grup.userData.abaikanWeightPaint = true; // berkas/pool bukan tubuh: view bobot jangan mewarnainya opak
   if (opsi.posisi) grup.position.set(opsi.posisi.x || 0, opsi.posisi.y || 0, opsi.posisi.z || 0);
   if (opsi.induk) opsi.induk.add(grup);
 
@@ -237,10 +239,10 @@ function buatLampuPeran(THREE, opsi = {}) {
     kait.position.set(gantungX, gantungY - 0.03, 0);
     grup.add(kait);
     kepala.position.set(gantungX, gantungY - 0.16, 0);
-    const kap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.10, 12), matAksen);
-    kap.position.y = 0.10;
+    const kap = new THREE.Mesh(new THREE.ConeGeometry(0.155, 0.11, 12), matAksen);
+    kap.position.y = 0.11;
     kepala.add(kap);
-    const kaca = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 12), matLensa);
+    const kaca = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.108, 0.19, 12), matLensa);
     kepala.add(kaca);
     const alas = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.085, 0.035, 12), matBodi);
     alas.position.y = -0.10;
@@ -286,7 +288,7 @@ function buatLampuPeran(THREE, opsi = {}) {
       x: titikLensa.x, y: titikLensa.y, z: titikLensa.z,
       radiusDekat: jenis === 'lentera' ? 0.10 : 0.06,
       radiusJauh, panjang, warna,
-      opacity: opsi.opacityBerkas || (jenis === 'lentera' ? 0.26 : 0.30),
+      opacity: opsi.opacityBerkas || (jenis === 'lentera' ? 0.36 : 0.30),
       kemiringan: 0 // pitch sudah dari grup kepala
     });
   }
@@ -314,6 +316,7 @@ function buatLampuPeran(THREE, opsi = {}) {
     pool.position.set(opsi.pool.x || 0, opsi.pool.y !== undefined ? opsi.pool.y : 0.03, opsi.pool.z || 0);
     if (opsi.pool.skalaZ) pool.scale.set(1, opsi.pool.skalaZ, 1);
     pool.renderOrder = 2;
+    pool.userData.abaikanWeightPaint = true;
     opsi.indukPool.add(pool);
   }
 

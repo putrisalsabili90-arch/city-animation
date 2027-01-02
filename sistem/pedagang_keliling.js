@@ -902,7 +902,7 @@ function _perbaruiLenteraPedagang(p, step) {
         panjangBerkas: 3.6, radiusJauh: 1.55, kemiringan: 0.82,
         jumlahPartikel: 45,
         indukPool: p.gerobak,
-        pool: { x: 0.26, y: 0.04, z: 1.30, radius: 1.25, skalaZ: 1.30, opacity: 0.22 }
+        pool: { x: 0.26, y: 0.04, z: 1.30, radius: 1.35, skalaZ: 1.30, opacity: 0.32 }
       });
     } else if (p.pikulan) {
       p.lenteraPedagang = buatLampuPeran(_THREE_PEDAGANG, {
@@ -912,7 +912,7 @@ function _perbaruiLenteraPedagang(p, step) {
         panjangBerkas: 3.2, radiusJauh: 1.35, kemiringan: 0.72,
         jumlahPartikel: 40,
         indukPool: p.pikulan,
-        pool: { x: 0, y: -1.72, z: 1.75, radius: 1.05, skalaZ: 1.30, opacity: 0.18 }
+        pool: { x: 0, y: -1.72, z: 1.75, radius: 1.15, skalaZ: 1.30, opacity: 0.28 }
       });
     } else return;
   }

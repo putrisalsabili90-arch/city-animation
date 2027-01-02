@@ -605,7 +605,11 @@ function buatKarakter(THREE, opsi = {}) {
       bolaPergelanganKulit.scale.setScalar(1.18);
       telapak.visible=ujungTelapak.visible=bolaPergelanganKulit.visible=!!tanpaAlasKaki;
       neon.pakaian.push(sepatu);neon.dasar.push(telapak);
-      neon.pasang.shoes.push([sepatu,telapak]);
+      // Ujung sepatu/telapak (sendi jari kaki) ikut pasangan: wardrobe
+      // wajib menyembunyikannya juga, kalau tidak ujung sepatu dasar
+      // tetap tampil menumpuk di atas sepatu wardrobe dan berputar
+      // mengikuti jari kaki (terlihat lepas/tertinggal saat lari).
+      neon.pasang.shoes.push([sepatu,telapak,ujungSepatu,ujungTelapak]);
       daftarSepatu.push(sepatu,ujungSepatu);
       daftarTelapak.push(telapak,ujungTelapak,bolaPergelanganKulit);
       return {paha,lutut,pergelanganKaki,jariKaki,bagianCelana,bagianKulit};

@@ -180,8 +180,9 @@ function pasangWardrobeLengkap(ctx){
       if(p.bottom===1)kotak(leg.paha,.055,.19,.15,mat.celana,side==='L'?.12:-.12,-.22,0);
       if(p.bottom===2||p.bottom===3)tabung(leg.lutut,.088,.088,.045,gelap,0,-.37,0);
     }
-    if(p.shoes===-1){pasanganShoes[0].visible=false;pasanganShoes[1].visible=true;continue;}
-    pasanganShoes[0].visible=false; pasanganShoes[1].visible=!!akar.userData.tanpaAlasKaki; // telapak hanya saat alas dilepas (masjid), bukan menembus tumit sepatu
+    if(p.shoes===-1){pasanganShoes[0].visible=false;if(pasanganShoes[2])pasanganShoes[2].visible=false;pasanganShoes[1].visible=true;if(pasanganShoes[3])pasanganShoes[3].visible=true;continue;}
+    pasanganShoes[0].visible=false; if(pasanganShoes[2])pasanganShoes[2].visible=false; // ujung sepatu dasar (jari kaki) jangan menumpuk sepatu wardrobe
+    pasanganShoes[1].visible=!!akar.userData.tanpaAlasKaki; if(pasanganShoes[3])pasanganShoes[3].visible=!!akar.userData.tanpaAlasKaki; // telapak hanya saat alas dilepas (masjid), bukan menembus tumit sepatu
     const alas=grup(leg.pergelanganKaki||leg.lutut), s=p.shoes; const oy=leg.pergelanganKaki?.40:0;
     // Daftarkan alas wardrobe sebagai sepatu yang bisa dilepas otomatis;
     // sepatu dasar neon digantikan alas ini agar tidak dobel saat keluar masjid.

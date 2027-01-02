@@ -94,6 +94,25 @@ function _wpPetaSendi(sendi) {
   return peta;
 }
 
+// Mesh efek cahaya (berkas volumetrik, genangan pool, lampu peran/senter
+// yang menempel di sendi kepala/dada/akar aktor) BUKAN bagian tubuh:
+// view bobot tidak boleh mewarnainya jadi kerucut opak warna dominan
+// (pink kepala pemadam, kuning dada tukang sapu) dan deformasi tidak
+// boleh menyentuhnya. Ditandai userData.abaikanWeightPaint pada grup
+// lampu, atau dikenali dari material transparan aditifnya.
+function _wpDiabaikan(mesh, karakter) {
+  let cur = mesh;
+  while (cur && cur !== karakter) {
+    if (cur.userData && cur.userData.abaikanWeightPaint) return true;
+    if (cur.name && (cur.name.indexOf('LampuPeran_') === 0 ||
+        cur.name === 'ItemSenter' || cur.name === 'rigVisual')) return true;
+    cur = cur.parent;
+  }
+  const mat = mesh.material;
+  if (mat && mat.transparent && mat.blending === 2 /* AdditiveBlending */) return true;
+  return false;
+}
+
 function _wpSendiIndukMesh(mesh, karakter, peta) {
   let cur = mesh.parent;
   while (cur && cur !== karakter) {
@@ -207,6 +226,8 @@ function _wpKumpulkanMeshOutfit(karakter) {
     }
     // Kepala/wajah tidak dideformasi bobot outfit.
     if (m.userData && m.userData.abaikanWeightPaint) hasil.delete(m);
+    // Efek cahaya lampu peran/senter bukan outfit.
+    if (_wpDiabaikan(m, karakter)) hasil.delete(m);
   }
   return [...hasil];
 }
@@ -388,12 +409,7 @@ function _wpSiapkanTampilObjekLain(THREE, karakter, wp) {
     if (o.material && o.material.side === 1 && o.material.color &&
         typeof o.material.color.getHex === 'function' &&
         o.material.color.getHex() === 0x1b1210) return; // outline
-    let cur = o, diRig = false;
-    while (cur && cur !== karakter) {
-      if (cur.name === 'rigVisual') { diRig = true; break; }
-      cur = cur.parent;
-    }
-    if (diRig) return;
+    if (_wpDiabaikan(o, karakter)) return; // berkas/pool/lampu peran/senter/rig
     const induk = _wpSendiIndukMesh(o, karakter, peta) || 'pinggul';
     const geoLama = o.geometry;
     if (!geoLama.attributes || !geoLama.attributes.position) return;
@@ -423,6 +439,11 @@ function _wpTerapkanTampilan(THREE, karakter, aktif) {
   wp.tampilAktif = !!aktif;
   const semua = [...wp.daftar, ..._wpSiapkanTampilObjekLain(THREE, karakter, wp)];
   for (const e of semua) {
+    if (_wpDiabaikan(e.mesh, karakter)) {
+      // Sembuhkan sisa pewarnaan view pada efek cahaya dari cache lama.
+      if (e.tampilBobot) { e.mesh.material = e.bahanAsli; e.tampilBobot = false; }
+      continue;
+    }
     if (aktif) {
       if (!e.tampilBobot) { e.bahanAsli = e.mesh.material; e.tampilBobot = true; }
       _wpCatWarna(THREE, e);
