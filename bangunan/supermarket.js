@@ -191,15 +191,15 @@ tambahBangunan({
     }
     // Gable depan mengikuti tiga lengkung: papan nama hanya di lengkung
     // tengah, dua lengkung samping ditutup bidang segitiga rendah.
-    kotak(g, 8.6, 1.55, 0.42, warna.putih, 0, tinggi + 0.72, b.d / 2 + 0.10);
-    lodSuper(kotak(g, 8.85, 0.18, 0.52, warna.merah, 0, tinggi + 1.58, b.d / 2 + 0.10), 260);
-    tulisan(g, 'SUPERMARKET', 8.1, '#c0392b', 0, tinggi + 0.72, b.d / 2 + 0.34);
+    kotak(g, 8.6, 1.55, 0.42, warna.putih, 0, tinggi + 0.72, b.d / 2 + 0.48); // v144: di depan tepi atap lengkung (d/2+0,275) agar papan tidak terpotong
+    lodSuper(kotak(g, 8.85, 0.18, 0.52, warna.merah, 0, tinggi + 1.58, b.d / 2 + 0.48), 260);
+    tulisan(g, 'SUPERMARKET', 7.6, '#c0392b', 0, tinggi + 0.72, b.d / 2 + 0.72);
     for (const sx of [-1, 1]) {
       const gable = kotak(g, 6.9, 0.95, 0.34, sx < 0 ? 0x2e9e5b : 0x1f2937,
-        sx * 7.7, tinggi + 0.48, b.d / 2 + 0.08);
+        sx * 7.7, tinggi + 0.48, b.d / 2 + 0.46);
       lodSuper(gable, 260);
     }
-    tulisan(g, 'SEGAR SETIAP HARI', 5.6, '#2e9e5b', -7.7, tinggi + 0.48, b.d / 2 + 0.28);
+    tulisan(g, 'SEGAR SETIAP HARI', 5.2, '#2e9e5b', -7.7, tinggi + 0.48, b.d / 2 + 0.66);
 
     // Fasad kanan = barcode harga raksasa: garis hitam lebar tak beraturan
     // di atas etalase kering, dengan nomor kode di bawahnya.

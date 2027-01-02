@@ -140,7 +140,9 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pbrSrc.includes(tokPbr3)) galatBug.push('PBR v137 kehilangan ' + tokPbr3 + ' -> material tak terbaca lagi');
   }
   if (/pow\(max\(sceneSrgb/.test(fs.readFileSync('sistem/post_processing.js','utf8'))) galatBug.push('post gamma decode ganda kembali -> PBR crushed');
-  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.95')) galatBug.push('exposure anti-washout v143 hilang dari post_processing');
+  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.86')) galatBug.push('exposure anti-washout v144 hilang dari post_processing');
+  if (!renderOptSrc.includes('seimbang: 1,\n    performa: 1')) galatBug.push('shadow cadence >1 kembali -> bayangan hilang/basi v144');
+  if (!fs.readFileSync('bangunan/supermarket.js','utf8').includes('b.d / 2 + 0.72')) galatBug.push('papan SUPERMARKET kembali di belakang tepi atap -> terpotong');
   const pasarSrc2 = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarSrc2.includes('REMPAH & BUMBU') || !pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar padat (lapak baris antara) hilang');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
@@ -6413,8 +6415,8 @@ ctx.TR.bersihkanTrafficAI();
   };
   const optAF = RO.buatPengelolaOptimasiRender(rendererAF, lightingAF);
   optAF.terapkanPreset('seimbang', true);
-  if (mapSizeAF !== 1024 || rendererAF.shadowMap.autoUpdate !== false) {
-    throw new Error(`12af: preset seimbang gagal atur shadow 1024px & autoUpdate=false: size=${mapSizeAF} auto=${rendererAF.shadowMap.autoUpdate}`);
+  if (mapSizeAF !== 1024 || rendererAF.shadowMap.autoUpdate !== true) {
+    throw new Error(`12af: preset seimbang gagal atur shadow 1024px & autoUpdate=true (v144): size=${mapSizeAF} auto=${rendererAF.shadowMap.autoUpdate}`);
   }
   const akDekatAF = ctx.buatKarakter(THREE, ctx.T[0]); akDekatAF.position.set(3, 0, 2);
   const akJauhAF = ctx.buatKarakter(THREE, ctx.T[0]); akJauhAF.position.set(70, 0, 70);
@@ -6422,7 +6424,7 @@ ctx.TR.bersihkanTrafficAI();
     optAF.sebelumRender({ dt: 0.1, diPeta: true, fokus: { x: 0, y: 0, z: 0 }, aktor: [akDekatAF, akJauhAF] });
   }
   const stOptAF = optAF.ambilStatistik();
-  if (stOptAF.shadowPassDilewati < 3 || stOptAF.aktorBayanganAktif !== 1 || akDekatAF.userData._castShadowAktif !== true || akJauhAF.userData._castShadowAktif !== false) {
+  if (stOptAF.shadowPassDilewati !== 0 || stOptAF.aktorBayanganAktif !== 1 || akDekatAF.userData._castShadowAktif !== true || akJauhAF.userData._castShadowAktif !== false) {
     throw new Error('12af: shadow frame-cadence atau distance shadow culling aktor gagal: ' + JSON.stringify(stOptAF));
   }
   optAF.terapkanPreset('tinggi', true);
@@ -6443,7 +6445,7 @@ ctx.TR.bersihkanTrafficAI();
   if (ctx.KAT.DAFTAR_FILE_PROYEK.length < 605) {
     throw new Error('12af: jumlah file katalog_proyek.js kurang dari 605: ' + ctx.KAT.DAFTAR_FILE_PROYEK.length);
   }
-  console.log(`12af OK: Pohon 3D organik (cemara ${gDauCem.userData.jumlahSegitiga} tris, rindang ${gDauRin.userData.jumlahSegitiga} tris), InstancedMesh awan/bintang/sungai/hutan, Spatial Grid (${statGrid.jumlahSel} sel), & Optimasi Render (Shadow 1024px/2f, hemat ${stOptAF.shadowPassDilewati} pass) lulus! file: ${ctx.KAT.DAFTAR_FILE_PROYEK.length}`);
+  console.log(`12af OK: Pohon 3D organik (cemara ${gDauCem.userData.jumlahSegitiga} tris, rindang ${gDauRin.userData.jumlahSegitiga} tris), InstancedMesh awan/bintang/sungai/hutan, Spatial Grid (${statGrid.jumlahSel} sel), & Optimasi Render (Shadow 1024px tiap frame, dilewati ${stOptAF.shadowPassDilewati} pass) lulus! file: ${ctx.KAT.DAFTAR_FILE_PROYEK.length}`);
 }
 
 // 12ag. Uji Smartphone Virtual Controller Web (sistem/smartphone_controller_web.js)

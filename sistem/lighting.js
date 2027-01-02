@@ -313,7 +313,7 @@ function buatSistemLighting(THREE, scene, renderer) {
       matahari.shadow.mapSize.set(2048, 2048);
     }
     if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00015;
-    if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.025;
+    if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.06; // v144: cegah peter-panning bayangan lepas dari kaki benda
     if ('radius' in matahari.shadow) matahari.shadow.radius = 2.2;
     if (matahari.shadow.camera) {
       matahari.shadow.camera.near = 1;
@@ -888,7 +888,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (renderer && 'toneMappingExposure' in renderer) {
       renderer.toneMappingExposure = namaWaktu === 'malam' || namaWaktu === 'dini_hari' ? 0.94 : 1.0; // karakter neon tidak menyala malam
     }
-    const jarakBayangan = opsi.diPeta ? 28 : (opsi.diDunia ? 18 : 6); // frustum rapat: draw call bayangan turun
+    const jarakBayangan = opsi.diPeta ? 36 : (opsi.diDunia ? 22 : 7); // v144: 28m memotong bayangan bangunan di tepi layar
     _aturFrustumBayangan(jarakBayangan);
 
     // Snap koordinat bayangan ke grid texel aktual (1024/2048) agar bayangan tanah bebas shimmering

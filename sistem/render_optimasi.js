@@ -18,11 +18,15 @@ const ATURAN_RENDER_OPTIMASI = {
     seimbang: 1024,
     performa: 512
   },
+  // v144: cadence >1 (autoUpdate=false) membuat shadow map basi/hilang di
+  // browser nyata (multi-pass post/planar mengonsumsi needsUpdate dan
+  // matahari berpindah mengikuti fokus tiap frame). Shadow WAJIB render
+  // tiap frame di semua preset; hemat DC dari frustum rapat + culling aktor.
   intervalFrameShadow: {
     ultra: 1,
     tinggi: 1,
-    seimbang: 2,
-    performa: 4
+    seimbang: 1,
+    performa: 1
   },
   jarakBayanganAktorMaks: {
     ultra: 48,

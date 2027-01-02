@@ -40,7 +40,7 @@ const ATURAN_POST_FX = {
   aktif: true,
   toneMapper: 'aces', // 'aces' | 'agx' (hanya SATU operator aktif!)
   presetGrading: 'natural',
-  exposure: 0.95, // v143 washout: 1,30 membuat pavement/rumput putih & bayangan hilang; kembali dekat 0,96 pra-regresi
+  exposure: 0.86, // v144: washout sisa + bayangan tertelan; 0,95 masih memutihkan pavement siang
   bloomThreshold: 0.85, // emissive LDR (lampu/sun disc <=1) tetap tertangkap siang
   halation: 0.04,
   chromaticAberration: 0.0008
