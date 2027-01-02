@@ -89,7 +89,7 @@ function _sudutBM(dari, ke) {
   return d;
 }
 
-function _gerakMobilBM(entri, tx, tz, kec, dt, waktu, rotAkhir = null) {
+function _gerakMobilBM(entri, tx, tz, kec, dt, waktu, rotAkhir = null, opsiGerak = {}) {
   const k = entri && entri.kendaraan;
   if (!k || !k.position) return true;
   const dx = tx - k.position.x;
@@ -109,13 +109,28 @@ function _gerakMobilBM(entri, tx, tz, kec, dt, waktu, rotAkhir = null) {
     }
     return true;
   }
-  const step = Math.min(dist, kec * dt);
-  if (k.rotation) {
-    k.rotation.y += _sudutBM(k.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 7);
+  // Berute + berkolisi lewat helper traffic; fallback lurus lama hanya
+  // bila helper tidak termuat (konteks uji terpisah).
+  let step = Math.min(dist, kec * dt);
+  let sudut = Math.atan2(dx, dz);
+  let nx = k.position.x + (dx / dist) * step;
+  let nz = k.position.z + (dz / dist) * step;
+  let yJalan = null;
+  if (typeof langkahKendaraanLayanan === 'function') {
+    const h = langkahKendaraanLayanan(entri, tx, tz, kec, dt, {
+      ...opsiGerak, radiusSampai: 0.30, waktu
+    });
+    nx = h.x; nz = h.z;
+    sudut = Math.atan2(h.arahX, h.arahZ);
+    step = h.gerakNyata;
+    if (h.mode === 'jalan' && typeof h.lantaiY === 'number') yJalan = Math.max(0.12, h.lantaiY);
   }
-  k.position.x += (dx / dist) * step;
-  k.position.z += (dz / dist) * step;
-  k.position.y = 0.12;
+  if (k.rotation) {
+    k.rotation.y += _sudutBM(k.rotation.y, sudut) * Math.min(1, dt * 7);
+  }
+  k.position.x = nx;
+  k.position.z = nz;
+  k.position.y = yJalan !== null ? yJalan : 0.12;
   entri.kecepatanKini = step / Math.max(0.001, dt);
   const kd = k.userData && k.userData.kendaraan;
   if (kd && Array.isArray(kd.roda)) {
@@ -254,6 +269,8 @@ function _kembalikanMobilKeJalan(entri) {
   entri.status = 'berkendara';
   entri._pengemudiTurun = false;
   entri._tiketBengkelMobil = null;
+  entri._ruteLayanan = null;
+  entri._modeGerakLayanan = null;
   entri.kondisi = 100;
   entri.jenisKerusakan = null;
   entri.timerMacet = 0;
@@ -383,7 +400,7 @@ function perbaruiBengkelMobil(dt, waktu = 0) {
     const slotParkir = _stateBM.slotParkirTunggu[i % _stateBM.slotParkirTunggu.length];
 
     if (tk.fase === 'menuju_bengkel') {
-      const sampai = _gerakMobilBM(e, slotParkir.x, slotParkir.z, ATURAN_BENGKEL_MOBIL.kecepatanMasuk, step, waktu, slotParkir.rot);
+      const sampai = _gerakMobilBM(e, slotParkir.x, slotParkir.z, ATURAN_BENGKEL_MOBIL.kecepatanMasuk, step, waktu, slotParkir.rot, { kunci: 'bengkel_mobil_antri', ruteJalan: true, kecJalan: 8.5 });
       if (sampai) {
         tk.fase = 'daftar_resepsionis';
         tk.subLangkah = 0;
@@ -431,7 +448,7 @@ function perbaruiBengkelMobil(dt, waktu = 0) {
       if (e.pengemudi) _gerakOrangDuniaBM(e.pengemudi, kursi.x, kursi.z, Math.PI * 0.5, 'antri_bensin', step, waktu);
     } else if (tk.fase === 'masuk_bay') {
       const bay = _stateBM.bay[tk.bayId];
-      const sampai = _gerakMobilBM(e, bay.x, bay.z, ATURAN_BENGKEL_MOBIL.kecepatanMasuk * 0.78, step, waktu, bay.rot);
+      const sampai = _gerakMobilBM(e, bay.x, bay.z, ATURAN_BENGKEL_MOBIL.kecepatanMasuk * 0.78, step, waktu, bay.rot, { kunci: 'bengkel_mobil_masuk_bay' });
       const kursi = _stateBM.titikTunggu[i % _stateBM.titikTunggu.length];
       if (e.pengemudi) _gerakOrangDuniaBM(e.pengemudi, kursi.x, kursi.z, Math.PI * 0.5, 'antri_bensin', step, waktu);
       if (sampai) {
@@ -525,7 +542,7 @@ function perbaruiBengkelMobil(dt, waktu = 0) {
         }
       }
     } else if (tk.fase === 'keluar_bengkel') {
-      const sampai = _gerakMobilBM(e, _stateBM.titikKeluar.x, _stateBM.titikKeluar.z, ATURAN_BENGKEL_MOBIL.kecepatanMasuk * 1.15, step, waktu);
+      const sampai = _gerakMobilBM(e, _stateBM.titikKeluar.x, _stateBM.titikKeluar.z, ATURAN_BENGKEL_MOBIL.kecepatanMasuk * 1.15, step, waktu, null, { kunci: 'bengkel_mobil_keluar' });
       if (sampai) {
         _kembalikanMobilKeJalan(e);
         _stateBM.antrian.splice(i, 1);

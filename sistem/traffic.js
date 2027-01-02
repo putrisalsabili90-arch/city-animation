@@ -818,6 +818,122 @@ function tandaiMotorCurianPemilikLaka(entriAtauMotor) {
 }
 
 // ----------------------------------------------------------------------------
+// 4b. GERAK KENDARAAN LAYANAN (SPBU/BENGKEL/TAMBAL) BERUTE + BERKOLISI
+// Dulu kendaraan layanan lerp garis lurus dari posisi mana pun ke slot/bay:
+// menembus bangunan, trotoar, dan air. Sekarang leg jauh (menuju fasilitas)
+// mengikuti rute jaringan jalan (cariRuteJalan, lajur kanan) lalu masuk apron
+// lewat gerbang tepi jalan; leg lokal (slot->bay/dispenser, keluar) tetap
+// manuver pendek. Semua leg melewati gerakMobilDenganKolisi3D (abaikan diri
+// sendiri). Anti-macet: terhalang >2,5 dtk -> titik detour samping; masih
+// terhalang -> mode bebas (kolisi mati) untuk sisa leg itu saja, tetap
+// mengikuti titik rute, agar loop layanan tidak pernah menggantung.
+// Pemanggil (spbu.js/bengkel_*.js/tambal_ban.js) menjaga visualnya sendiri
+// (roda, pengemudi, y bay/pit); helper hanya menghitung langkah berikutnya.
+// ----------------------------------------------------------------------------
+function _rencanaTitikLayanan(entri, tx, tz, opsi) {
+  const k = entri.kendaraan;
+  const titik = [];
+  const dist = Math.hypot(tx - k.position.x, tz - k.position.z);
+  const mauJalan = opsi.ruteJalan && dist > (opsi.jarakRuteMin ?? 22);
+  if (mauJalan && typeof cariRuteJalan === 'function') {
+    const r = cariRuteJalan({ x: k.position.x, z: k.position.z }, { x: tx, z: tz }, { lajur: 'kanan' });
+    // Rute yang menyentuh setapak (lebar 2,6 m) tidak layak kendaraan:
+    // buang rute jalan, leg ini jadi lokal berkolisi + anti-macet di bawah.
+    if (r && r.titik && r.titik.length && !r.titik.some(p => p.jenis === 'setapak')) {
+      for (const p of r.titik) {
+        if (Math.hypot(p.x - k.position.x, p.z - k.position.z) > 2.2) {
+          titik.push({ x: p.x, z: p.z, radius: 3.0, jalan: true });
+        }
+      }
+      const gerbang = opsi.gerbang || { x: tx, z: -15.0 };
+      titik.push({ x: gerbang.x, z: gerbang.z, radius: 1.4, gerbang: true });
+    }
+  }
+  titik.push({ x: tx, z: tz, radius: opsi.radiusSampai ?? 0.3, akhir: true });
+  return titik;
+}
+
+function langkahKendaraanLayanan(entri, tx, tz, kec, dt, opsi = {}) {
+  const k = entri && entri.kendaraan;
+  if (!k || !k.position) return { sampai: true, x: tx, z: tz, arahX: 0, arahZ: 1, terbentur: false, mode: '-', gerakNyata: 0 };
+  const kunci = opsi.kunci || `${tx.toFixed(1)}|${tz.toFixed(1)}`;
+  let st = entri._ruteLayanan;
+  if (!st || st.kunci !== kunci) {
+    st = entri._ruteLayanan = {
+      kunci, tx, tz,
+      titik: _rencanaTitikLayanan(entri, tx, tz, opsi),
+      idx: 0, timerMacet: 0, tahapMacet: 0, bebas: false
+    };
+  } else if (Math.hypot(tx - st.tx, tz - st.tz) > 0.5) {
+    // Target bergeser dalam fase yang sama (slot antri maju): geser titik
+    // akhir + gerbang mengikuti, rute jalan yang sudah direncanakan tetap.
+    st.tx = tx; st.tz = tz;
+    for (const p of st.titik) {
+      if (p.akhir) { p.x = tx; p.z = tz; }
+      else if (p.gerbang) p.x = tx;
+    }
+  }
+  const radiusSampai = opsi.radiusSampai ?? 0.3;
+  if (Math.hypot(tx - k.position.x, tz - k.position.z) <= radiusSampai) {
+    entri._ruteLayanan = null;
+    entri._modeGerakLayanan = null;
+    return { sampai: true, x: tx, z: tz, arahX: 0, arahZ: 1, terbentur: false, mode: st.bebas ? 'bebas' : 'lokal', gerakNyata: 0 };
+  }
+  while (st.idx < st.titik.length - 1
+    && Math.hypot(st.titik[st.idx].x - k.position.x, st.titik[st.idx].z - k.position.z) <= st.titik[st.idx].radius) {
+    st.idx += 1;
+  }
+  const wp = st.titik[st.idx];
+  const dx = wp.x - k.position.x, dz = wp.z - k.position.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const arahX = dx / dist, arahZ = dz / dist;
+  const kecPakai = (wp.jalan && opsi.kecJalan) ? Math.max(kec, opsi.kecJalan) : kec;
+  const langkah = Math.min(dist, Math.max(0, kecPakai) * Math.max(0, dt));
+  let nx = k.position.x + arahX * langkah;
+  let nz = k.position.z + arahZ * langkah;
+  let terbentur = false;
+  let lantaiY = null;
+  if (!st.bebas && typeof gerakMobilDenganKolisi3D === 'function') {
+    const kd = (k.userData && k.userData.kendaraan) || {};
+    const r = gerakMobilDenganKolisi3D({
+      x: k.position.x, y: k.position.y, z: k.position.z, nx, nz,
+      rotY: k.rotation ? k.rotation.y : Math.atan2(arahX, arahZ),
+      lebar: kd.lebar || (entri.jenis === 'mobil' ? 1.96 : 0.85),
+      panjang: kd.panjang || (entri.jenis === 'mobil' ? 4.30 : 1.95),
+      tinggi: kd.tinggi || 1.48,
+      kecepatan: kecPakai,
+      pijakanDasar: typeof tinggiPermukaanPeta === 'function' ? tinggiPermukaanPeta : undefined,
+      konteks: { abaikanKendaraan: k, waktu: opsi.waktu || 0 }
+    });
+    nx = r.x; nz = r.z;
+    terbentur = !!r.terbentur;
+    lantaiY = (typeof r.lantaiY === 'number') ? r.lantaiY : null;
+  }
+  const gerakNyata = Math.hypot(nx - k.position.x, nz - k.position.z);
+  if (langkah > 0.001 && gerakNyata < langkah * 0.25) st.timerMacet += dt;
+  else st.timerMacet = Math.max(0, st.timerMacet - dt * 2);
+  if (st.timerMacet > 2.5) {
+    st.timerMacet = 0;
+    st.tahapMacet += 1;
+    if (st.tahapMacet === 1) {
+      // Detour samping tegak lurus arah gerak, sisi yang menghadap target.
+      const sisi = ((tx - k.position.x) * -arahZ + (tz - k.position.z) * arahX) >= 0 ? 1 : -1;
+      const jauh = wp.akhir ? 3.5 : 4.5;
+      st.titik.splice(st.idx, 0, {
+        x: k.position.x - arahZ * sisi * jauh,
+        z: k.position.z + arahX * sisi * jauh,
+        radius: 1.2, detour: true
+      });
+    } else {
+      st.bebas = true;
+    }
+  }
+  const mode = st.bebas ? 'bebas' : (wp.jalan ? 'jalan' : 'lokal');
+  entri._modeGerakLayanan = mode;
+  return { sampai: false, x: nx, z: nz, arahX, arahZ, terbentur, lantaiY, mode, kecepatan: kecPakai, gerakNyata };
+}
+
+// ----------------------------------------------------------------------------
 // 5. UPDATE UTAMA TRAFFIC AI (KENDARAAN + ADAPTIVE AVOIDANCE + CRASH RECOVERY)
 // ----------------------------------------------------------------------------
 function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
@@ -860,6 +976,16 @@ function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
         e.status.startsWith('bengkel_motor_') ||
         e.status.startsWith('tambal_ban_')
       )) {
+        // Di leg jalan menuju fasilitas, kendaraan layanan ikut pemeriksaan
+        // tabrakan NPC; di apron lokal tidak (petugas/montir berdiri rapat
+        // di samping kendaraan yang sedang manuver pelan).
+        if (e._modeGerakLayanan === 'jalan') {
+          daftarKendaraanAktif.push({
+            kendaraan: m,
+            kecepatan: Math.abs(e.kecepatanKini || 0),
+            lebar: kd.lebar || (e.jenis === 'mobil' ? 1.96 : 0.85)
+          });
+        }
         continue;
       }
       const p = e.pengemudi;
@@ -1171,6 +1297,22 @@ function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
       }
     }
 
+    // Pemain jalan kaki juga pejalan yang harus dihindari (dulu opsi.pemain
+    // tak pernah dikirim caller, jadi NPC melaju menembus pemain). Saat
+    // pemain mengemudi, kendaraannya sudah tercakup sensor DAFTAR_KENDARAAN.
+    if (opsi.pemain && opsi.pemain.position && !opsi.kendaraanPemain
+      && Math.abs((opsi.pemain.position.y || 0) - (m.position.y || 0)) <= 1.8) {
+      const ox = opsi.pemain.position.x - m.position.x;
+      const oz = opsi.pemain.position.z - m.position.z;
+      const majuProj = ox * dirX + oz * dirZ;
+      const sampingProj = ox * nxKanan + oz * nzKanan;
+      if (majuProj > 0.5 && majuProj < ATURAN_TRAFFIC.jarakSensorPejalanKaki && Math.abs(sampingProj) < 2.2) {
+        e.sedangMenghindar = true;
+        faktorSkalaKec = Math.min(faktorSkalaKec, majuProj < 4.0 ? 0.15 : 0.5);
+        targetGeser = sampingProj >= 0 ? -1.2 : 1.2;
+      }
+    }
+
     // Pemulihan anti-stuck adaptif jika terhalang lama bukan karena lampu merah
     const perpindahan = Math.hypot(m.position.x - e.posTerakhir.x, m.position.z - e.posTerakhir.z);
     if (!cekLampu.harusBerhenti && faktorSkalaKec > 0.25 && perpindahan < 0.12 * langkah * 60 * 0.05) {
@@ -1311,8 +1453,12 @@ function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
     });
   }
 
-  // Sertakan kendaraan pemain bila sedang dikendarai ke pemeriksaan tabrakan NPC
-  if (opsi.kendaraanPemain && opsi.kendaraanPemain.position) {
+  // Sertakan kendaraan pemain bila sedang dikendarai ke pemeriksaan tabrakan NPC.
+  // Kendaraan terbang dikecualikan (kolisi heli/roket/pesawat domain sendiri).
+  const jenisPemain = opsi.kendaraanPemain && opsi.kendaraanPemain.userData
+    && opsi.kendaraanPemain.userData.kendaraan && opsi.kendaraanPemain.userData.kendaraan.jenis;
+  if (opsi.kendaraanPemain && opsi.kendaraanPemain.position
+    && jenisPemain !== 'helikopter' && jenisPemain !== 'roket' && jenisPemain !== 'pesawat') {
     const kdP = (opsi.kendaraanPemain.userData && opsi.kendaraanPemain.userData.kendaraan) || {};
     daftarKendaraanAktif.push({
       kendaraan: opsi.kendaraanPemain,

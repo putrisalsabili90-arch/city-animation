@@ -639,13 +639,24 @@ function buatAlatBangunan(THREE, opsi = {}) {
 
   function daftarPintu(opsiPintu) {
     if (modeEtalase) return null;
-    const blok = { x: opsiPintu.xDunia, z: opsiPintu.zDunia, w: opsiPintu.lebar, d: opsiPintu.tebal || 0.6, yMax: opsiPintu.tinggi || 4.8, aktif: MODE_PINTU_GLOBAL !== 'buka' };
+    // rotY: pintu dinding samping (daun memanjang sumbu Z) wajib rotY ±90°
+    // agar blok kolisi/wireframe tidak terputar 90° dari daunnya; w=lebar
+    // lokal, d=tebal lokal. yDunia: dasar pintu di lantai terangkat.
+    const yDasarPintu = Number.isFinite(opsiPintu.yDunia) ? opsiPintu.yDunia : 0;
+    const blok = {
+      x: opsiPintu.xDunia, z: opsiPintu.zDunia, w: opsiPintu.lebar, d: opsiPintu.tebal || 0.6,
+      rotY: Number.isFinite(opsiPintu.rotY) ? opsiPintu.rotY : 0,
+      yMin: yDasarPintu, yMax: yDasarPintu + (opsiPintu.tinggi || 4.8),
+      aktif: MODE_PINTU_GLOBAL !== 'buka'
+    };
     RINTANGAN_PINTU.push(blok);
     const entri = {
       nama: opsiPintu.nama || 'Pintu',
       jenisGerak: opsiPintu.jenisGerak || 'geser',
       xDunia: opsiPintu.xDunia,
       zDunia: opsiPintu.zDunia,
+      yDunia: yDasarPintu,
+      rotY: blok.rotY,
       lebar: opsiPintu.lebar,
       geserMax: opsiPintu.geserMax ?? (opsiPintu.lebar * 0.45),
       daunKiri: opsiPintu.daunKiri || null,

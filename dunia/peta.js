@@ -94,7 +94,13 @@ function pijakan(x, z) {
   if (typeof RINTANGAN !== 'undefined' &&
       RINTANGAN.some(([rx, rz, w, d]) => Math.abs(x - rx) < w / 2 + 0.4 && Math.abs(z - rz) < d / 2 + 0.4)) return null;
   if (typeof RINTANGAN_PINTU !== 'undefined' &&
-      RINTANGAN_PINTU.some(p => p.aktif && Math.abs(x - p.x) < p.w / 2 + 0.35 && Math.abs(z - p.z) < p.d / 2 + 0.35)) return null;
+      RINTANGAN_PINTU.some(p => {
+        if (!p.aktif) return false;
+        // Pintu dinding samping terputar 90°: lebar lokal memanjang sumbu Z.
+        const cP = Math.abs(Math.cos(p.rotY || 0)), sP = Math.abs(Math.sin(p.rotY || 0));
+        const wEf = p.w * cP + p.d * sP, dEf = p.w * sP + p.d * cP;
+        return Math.abs(x - p.x) < wEf / 2 + 0.35 && Math.abs(z - p.z) < dEf / 2 + 0.35;
+      })) return null;
   return tinggiPermukaanPeta(x, z);
 }
 
@@ -431,7 +437,23 @@ function buatPeta(THREE) {
     }
     if (alam) alam.perbarui(dt, { hujan: Boolean(presetCPeta ? presetCPeta.hujan : hujan.visible) });
     if (typeof perbaruiBangunan === 'function') perbaruiBangunan(dt, pusat, waktuPeta, opsiSensor);
-    if (typeof perbaruiTrafficAI === 'function') perbaruiTrafficAI(dt, { waktu: waktuPeta, pusat });
+    if (typeof perbaruiTrafficAI === 'function') {
+      // Teruskan opsi pemain/aktor dari index: dulu hanya {waktu, pusat}
+      // yang dikirim, sehingga tabrakan kendaraan pemain -> NPC, sensor
+      // hindar pemain jalan kaki, dan navigasi aktor traffic semuanya mati.
+      const os = opsiSensor || {};
+      perbaruiTrafficAI(dt, {
+        waktu: waktuPeta,
+        pusat,
+        pemain: os.pemain || null,
+        kendaraanPemain: os.kendaraanPemain || null,
+        kecepatanPemain: os.kecepatanPemain || 0,
+        aktor: Array.isArray(os.aktor) ? os.aktor : [],
+        pijakanDasar: typeof os.pijakanDasar === 'function' ? os.pijakanDasar : tinggiPermukaanPeta,
+        kolisiAktif: os.kolisiAktif !== false,
+        malam: os.waktuHari === 'malam' || os.waktuHari === 'dini_hari'
+      });
+    }
     if (lod) lod.perbarui(posisiKamera || pusat, { dt, overviewPeta: Boolean(opsiSensor && opsiSensor.overviewPeta) });
     if (!hujan.visible) return;
     hujan.position.set(pusat.x, pusat.y - 1, pusat.z);

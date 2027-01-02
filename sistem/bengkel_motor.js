@@ -71,7 +71,7 @@ function _sudutBMtr(dari, ke) {
   return d;
 }
 
-function _gerakMotorBMtr(entri, tx, tz, yTarget, kec, dt, waktu, rotAkhir = null) {
+function _gerakMotorBMtr(entri, tx, tz, yTarget, kec, dt, waktu, rotAkhir = null, opsiGerak = {}) {
   const k = entri && entri.kendaraan;
   if (!k || !k.position) return true;
   const dx = tx - k.position.x;
@@ -91,13 +91,28 @@ function _gerakMotorBMtr(entri, tx, tz, yTarget, kec, dt, waktu, rotAkhir = null
     }
     return true;
   }
-  const step = Math.min(dist, kec * dt);
-  if (k.rotation) {
-    k.rotation.y += _sudutBMtr(k.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 8);
+  // Berute + berkolisi lewat helper traffic; fallback lurus lama hanya
+  // bila helper tidak termuat (konteks uji terpisah).
+  let step = Math.min(dist, kec * dt);
+  let sudut = Math.atan2(dx, dz);
+  let nx = k.position.x + (dx / dist) * step;
+  let nz = k.position.z + (dz / dist) * step;
+  let yJalan = null;
+  if (typeof langkahKendaraanLayanan === 'function') {
+    const h = langkahKendaraanLayanan(entri, tx, tz, kec, dt, {
+      ...opsiGerak, radiusSampai: 0.26, waktu
+    });
+    nx = h.x; nz = h.z;
+    sudut = Math.atan2(h.arahX, h.arahZ);
+    step = h.gerakNyata;
+    if (h.mode === 'jalan' && typeof h.lantaiY === 'number') yJalan = Math.max(0.12, h.lantaiY);
   }
-  k.position.x += (dx / dist) * step;
-  k.position.z += (dz / dist) * step;
-  k.position.y = yTarget;
+  if (k.rotation) {
+    k.rotation.y += _sudutBMtr(k.rotation.y, sudut) * Math.min(1, dt * 8);
+  }
+  k.position.x = nx;
+  k.position.z = nz;
+  k.position.y = yJalan !== null ? yJalan : yTarget;
   entri.kecepatanKini = step / Math.max(0.001, dt);
   if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(k);
   if (typeof _tempatkanPengemudiDiKendaraan === 'function' && !entri._pengemudiTurun) {
@@ -218,6 +233,8 @@ function _kembalikanMotorKeJalan(entri) {
   entri.status = 'berkendara';
   entri._pengemudiTurun = false;
   entri._tiketBengkelMotor = null;
+  entri._ruteLayanan = null;
+  entri._modeGerakLayanan = null;
   entri.kondisi = 100;
   entri.jenisKerusakan = null;
   entri.timerMacet = 0;
@@ -343,7 +360,7 @@ function perbaruiBengkelMotor(dt, waktu = 0) {
     const slot = _stateBMtr.slotParkirTunggu[i % _stateBMtr.slotParkirTunggu.length];
 
     if (tk.fase === 'menuju_bengkel') {
-      const sampai = _gerakMotorBMtr(e, slot.x, slot.z, 0.12, ATURAN_BENGKEL_MOTOR.kecepatanMasuk, step, waktu, slot.rot);
+      const sampai = _gerakMotorBMtr(e, slot.x, slot.z, 0.12, ATURAN_BENGKEL_MOTOR.kecepatanMasuk, step, waktu, slot.rot, { kunci: 'bengkel_motor_antri', ruteJalan: true, kecJalan: 8.5 });
       if (sampai) {
         tk.fase = 'daftar_resepsionis';
         tk.subLangkah = 0;
@@ -378,7 +395,7 @@ function perbaruiBengkelMotor(dt, waktu = 0) {
       if (e.pengemudi) _gerakOrangBMtr(e.pengemudi, kursi.x, kursi.z, Math.PI * 0.5, 'antri_bensin', step, waktu);
     } else if (tk.fase === 'masuk_pit') {
       const pit = _stateBMtr.pit[tk.pitId];
-      const sampai = _gerakMotorBMtr(e, pit.x, pit.z, 0.26, ATURAN_BENGKEL_MOTOR.kecepatanMasuk * 0.72, step, waktu, pit.rot);
+      const sampai = _gerakMotorBMtr(e, pit.x, pit.z, 0.26, ATURAN_BENGKEL_MOTOR.kecepatanMasuk * 0.72, step, waktu, pit.rot, { kunci: 'bengkel_motor_masuk_pit' });
       const kursi = _stateBMtr.titikTunggu[i % _stateBMtr.titikTunggu.length];
       if (e.pengemudi) _gerakOrangBMtr(e.pengemudi, kursi.x, kursi.z, Math.PI * 0.5, 'antri_bensin', step, waktu);
       if (sampai) {
@@ -447,7 +464,7 @@ function perbaruiBengkelMotor(dt, waktu = 0) {
         }
       }
     } else if (tk.fase === 'keluar_bengkel') {
-      const sampai = _gerakMotorBMtr(e, _stateBMtr.titikKeluar.x, _stateBMtr.titikKeluar.z, 0.14, ATURAN_BENGKEL_MOTOR.kecepatanMasuk * 1.15, step, waktu);
+      const sampai = _gerakMotorBMtr(e, _stateBMtr.titikKeluar.x, _stateBMtr.titikKeluar.z, 0.14, ATURAN_BENGKEL_MOTOR.kecepatanMasuk * 1.15, step, waktu, null, { kunci: 'bengkel_motor_keluar' });
       if (sampai) {
         _kembalikanMotorKeJalan(e);
         _stateBMtr.antrian.splice(i, 1);

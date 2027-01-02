@@ -49,7 +49,11 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
   // 1. Jembatan sungai + jalur pejalan kaki sisi jembatan + pagar pembatas solid
   const xJembatan = typeof X_JEMBATAN !== 'undefined' ? X_JEMBATAN : [0, 200];
   const fungsiSungai = typeof sungaiZ === 'function' ? sungaiZ : (() => 40);
-  const kayu = bahan(0x8a5a37), beton = bahan(0xb9bcbf), trotoarMat = bahan(0xd6d3cd);
+  // Jembatan toon seperti bangunan, bukan Lambert yang dikonversi PBR
+  // (kayu/beton ditebak dari warna oleh tingkatkanMaterialPBRDunia).
+  const bahanJembatan = w => (typeof buatMaterialToon === 'function'
+    ? buatMaterialToon(THREE, { color: w }) : bahan(w));
+  const kayu = bahanJembatan(0x8a5a37), beton = bahanJembatan(0xb9bcbf), trotoarMat = bahanJembatan(0xd6d3cd);
   for (const xj of xJembatan) {
     const zj = fungsiSungai(xj), m = xj === 0 ? kayu : beton;
     benda(new THREE.BoxGeometry(10.8, 0.5, 38.4), m, xj, 0.35, zj);

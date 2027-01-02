@@ -1716,7 +1716,10 @@ function buatControllerKarakter(opsi = {}) {
       const hasilKolisi = selesaikanKolisiHelikopter({
         xLama: xDunia, zLama: zDunia, xBaru: xBaruDunia, zBaru: zBaruDunia,
         y: yBaruDunia, rotY: rotDunia,
-        lebar: kd.lebar, panjang: kd.panjang, tinggi: kd.tinggi
+        lebar: kd.lebar, panjang: kd.panjang, tinggi: kd.tinggi,
+        // Kolisi per-bagian vs semua gedung (bukan jejak simetris vs tower
+        // saja); kendaraan = pengecualian kotak bagian helikopter sendiri.
+        bagian: kd.kotakKolisiBagian, kendaraan: heli
       });
       if (hasilKolisi.tertabrak) {
         if (heli.parent && typeof heli.parent.worldToLocal === 'function' && typeof window !== 'undefined' && window.THREE) {

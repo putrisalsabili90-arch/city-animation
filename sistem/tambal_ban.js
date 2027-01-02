@@ -132,7 +132,7 @@ function _gerakTukangTB(wx, wz, rotTarget, tahapAnim, dt, waktu) {
   return true;
 }
 
-function _gerakKendaraanBocor(entri, tx, tz, kec, dt, waktu, rotAkhir = null, dorong = false) {
+function _gerakKendaraanBocor(entri, tx, tz, kec, dt, waktu, rotAkhir = null, dorong = false, opsiGerak = {}) {
   const k = entri && entri.kendaraan;
   if (!k || !k.position) return true;
   const dx = tx - k.position.x;
@@ -152,15 +152,27 @@ function _gerakKendaraanBocor(entri, tx, tz, kec, dt, waktu, rotAkhir = null, do
     return true;
   }
 
-  const step = Math.min(dist, kec * dt);
-  const sudut = Math.atan2(dx, dz);
+  // Berute + berkolisi lewat helper traffic (ban bocor tetap pelan, tanpa
+  // kecJalan); fallback lurus lama hanya bila helper tidak termuat.
+  let step = Math.min(dist, kec * dt);
+  let sudut = Math.atan2(dx, dz);
+  let nx = k.position.x + (dx / dist) * step;
+  let nz = k.position.z + (dz / dist) * step;
+  if (typeof langkahKendaraanLayanan === 'function') {
+    const h = langkahKendaraanLayanan(entri, tx, tz, kec, dt, {
+      ...opsiGerak, radiusSampai: 0.28, waktu
+    });
+    nx = h.x; nz = h.z;
+    sudut = Math.atan2(h.arahX, h.arahZ);
+    step = h.gerakNyata;
+  }
   if (k.rotation) {
     k.rotation.y += _sudutTB(k.rotation.y, sudut) * Math.min(1, dt * 7);
     // Goyangan halus ban kempes saat melaju perlahan
     k.rotation.z = entri.banBocor ? (0.065 + Math.sin(waktu * 14) * 0.025) : 0;
   }
-  k.position.x += (dx / dist) * step;
-  k.position.z += (dz / dist) * step;
+  k.position.x = nx;
+  k.position.z = nz;
   k.position.y = Math.max(0.12, yFn(k.position.x, k.position.z) ?? 0.12);
   entri.kecepatanKini = step / Math.max(0.001, dt);
 
@@ -376,6 +388,8 @@ function _kembalikanKendaraanTambal(entri) {
   entri.jumlahLubangBocor = 0;
   entri._pengemudiTurun = false;
   entri._tiketTambal = null;
+  entri._ruteLayanan = null;
+  entri._modeGerakLayanan = null;
   entri._cooldownPaku = ATURAN_TAMBAL_BAN.cooldownKenaKendaraan;
   entri.timerMacet = 0;
   if (entri.kendaraan && entri.kendaraan.rotation) entri.kendaraan.rotation.z = 0;
@@ -441,7 +455,7 @@ function perbaruiSistemTambalBan(dt, waktu = 0) {
     if (tk.fase === 'menuju_tambal') {
       const dist = Math.hypot(e.kendaraan.position.x - slot.x, e.kendaraan.position.z - slot.z);
       const dorong = (e.jenis === 'motor' || e.jenis === 'skuter') && dist <= 16;
-      const sampai = _gerakKendaraanBocor(e, slot.x, slot.z, dorong ? kecJalan : kecJalan * 1.45, step, waktu, Math.PI, dorong);
+      const sampai = _gerakKendaraanBocor(e, slot.x, slot.z, dorong ? kecJalan : kecJalan * 1.45, step, waktu, Math.PI, dorong, { kunci: 'tambal_menuju', ruteJalan: true });
       if (sampai) {
         tk.fase = 'antri_tambal';
         e.status = 'tambal_ban_antri';
@@ -452,7 +466,7 @@ function perbaruiSistemTambalBan(dt, waktu = 0) {
       }
     } else if (tk.fase === 'masuk_servis') {
       const dorong = e.jenis === 'motor' || e.jenis === 'skuter';
-      const sampai = _gerakKendaraanBocor(e, _stateTB.titikServis.x, _stateTB.titikServis.z, kecJalan, step, waktu, _stateTB.titikServis.rot, dorong);
+      const sampai = _gerakKendaraanBocor(e, _stateTB.titikServis.x, _stateTB.titikServis.z, kecJalan, step, waktu, _stateTB.titikServis.rot, dorong, { kunci: 'tambal_masuk_servis' });
       if (sampai) {
         tk.fase = 'lepas_ban';
         tk.timer = 0;
@@ -544,7 +558,7 @@ function perbaruiSistemTambalBan(dt, waktu = 0) {
         }
       }
     } else if (tk.fase === 'keluar_tambal') {
-      const sampai = _gerakKendaraanBocor(e, _stateTB.titikKeluar.x, _stateTB.titikKeluar.z, 5.2, step, waktu, null, false);
+      const sampai = _gerakKendaraanBocor(e, _stateTB.titikKeluar.x, _stateTB.titikKeluar.z, 5.2, step, waktu, null, false, { kunci: 'tambal_keluar' });
       if (sampai) {
         _kembalikanKendaraanTambal(e);
         _stateTB.antrian.splice(i, 1);

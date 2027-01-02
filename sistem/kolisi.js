@@ -384,18 +384,53 @@ function _obbHelikopterTabrakKotak(x, z, rotY, setengahLebar, setengahPanjang, b
 
 function _posisiHelikopterTabrak(x, z, y, opsi = {}) {
   const rotY = Number.isFinite(opsi.rotY) ? opsi.rotY : 0;
-  // Jejak badan/rotor diperkecil sedikit dari dimensi penuh agar mendarat di
-  // pad sempit tetap bisa, tetapi fuselage tidak pernah menembus tower.
-  const setengahLebar = Math.max(0.5, (Number(opsi.lebar) || 2.6) * 0.36);
-  const setengahPanjang = Math.max(0.6, (Number(opsi.panjang) || 4.5) * 0.42);
-  const tinggi = Number(opsi.tinggi) || 3.2;
-  const yBawah = y + 0.13; // kontak roda/skid
-  const yAtas = y + tinggi;
-  const cek = (b) => b && b.aktif !== false
-    && b.yMax > yBawah + 0.04 && b.yMin < yAtas - 0.05
-    && _obbHelikopterTabrakKotak(x, z, rotY, setengahLebar, setengahPanjang, b);
+  const c = Math.cos(rotY), s = Math.sin(rotY);
+  // Jejak PER BAGIAN (hidung/kokpit/kabin/boom/fin/stabilizer/sponson/roda
+  // dari kd.kotakKolisiBagian): ekor tidak lagi tembus gedung dan sisi
+  // fuselage tidak lagi selebar rotor. Tanpa definisi bagian, fallback satu
+  // jejak simetris lama yang diperkecil agar pad sempit tetap bisa.
+  const defBagian = Array.isArray(opsi.bagian) && opsi.bagian.length ? opsi.bagian : null;
+  const bagian = defBagian
+    ? defBagian.map(def => ({
+        x: x + (def.x || 0) * c + (def.z || 0) * s,
+        z: z - (def.x || 0) * s + (def.z || 0) * c,
+        setengahLebar: Math.max(0.05, (def.w || 1) / 2),
+        setengahPanjang: Math.max(0.05, (def.d || 1) / 2),
+        yMin: y + (Number.isFinite(def.yMin) ? def.yMin : 0.13),
+        yMax: y + (Number.isFinite(def.yMax) ? def.yMax : (Number(opsi.tinggi) || 3.2)),
+        jangkauan: Math.hypot(def.x || 0, def.z || 0)
+          + Math.hypot((def.w || 1) / 2, (def.d || 1) / 2)
+      }))
+    : [{
+        x, z,
+        setengahLebar: Math.max(0.5, (Number(opsi.lebar) || 2.6) * 0.36),
+        setengahPanjang: Math.max(0.6, (Number(opsi.panjang) || 4.5) * 0.42),
+        yMin: y + 0.13, // kontak roda/skid
+        yMax: y + (Number(opsi.tinggi) || 3.2),
+        jangkauan: Math.hypot((Number(opsi.lebar) || 2.6) * 0.36, (Number(opsi.panjang) || 4.5) * 0.42)
+      }];
+  const cek = (b) => {
+    if (!b || b.aktif === false) return false;
+    if (b.kategori === 'lantai' || b.kategori === 'jalan') return false;
+    if (opsi.kendaraan && b.kendaraan === opsi.kendaraan) return false;
+    for (const p of bagian) {
+      if (b.yMax > p.yMin + 0.04 && b.yMin < p.yMax - 0.05
+          && _obbHelikopterTabrakKotak(p.x, p.z, rotY, p.setengahLebar, p.setengahPanjang, b)) {
+        return true;
+      }
+    }
+    return false;
+  };
   for (const b of KOLISI_HELIKOPTER) if (cek(b)) return b;
-  for (const b of RINTANGAN_3D) if (b.kolisiHelikopter && cek(b)) return b;
+  // Gedung & benda solid lain: kotak 3D eksplisit (dinding/atap/objek/alam/
+  // kendaraan lain), pintu tertutup, dan rintangan 2D (tinggi asumsi sama
+  // dengan kolisi karakter) lewat query grid lokal — bukan hanya tower.
+  const jangkauan = bagian.reduce((mx, p) => Math.max(mx, p.jangkauan), 0);
+  const kotak = kumpulkanKotak3D({
+    _pusatX: x, _pusatZ: z, _radiusCari: jangkauan + 2,
+    abaikanKendaraan: opsi.kendaraan || undefined
+  });
+  for (const b of kotak) if (cek(b)) return b;
   return null;
 }
 
@@ -405,7 +440,10 @@ function selesaikanKolisiHelikopter(gerak = {}) {
   const xLama = Number(gerak.xLama) || 0, zLama = Number(gerak.zLama) || 0;
   const xBaru = Number(gerak.xBaru) || 0, zBaru = Number(gerak.zBaru) || 0;
   const y = Number.isFinite(gerak.y) ? gerak.y : 0;
-  const opsi = { rotY: gerak.rotY, lebar: gerak.lebar, panjang: gerak.panjang, tinggi: gerak.tinggi };
+  const opsi = {
+    rotY: gerak.rotY, lebar: gerak.lebar, panjang: gerak.panjang, tinggi: gerak.tinggi,
+    bagian: gerak.bagian, kendaraan: gerak.kendaraan
+  };
   const tabrak = _posisiHelikopterTabrak(xBaru, zBaru, y, opsi);
   if (!tabrak) return { x: xBaru, z: zBaru, tertabrak: false, kotak: null };
   if (!_posisiHelikopterTabrak(xBaru, zLama, y, opsi)) {
@@ -526,8 +564,14 @@ function kumpulkanKotak3D(konteks = {}) {
     for (let i = 0; i < sumberPintu.length; i++) {
       const p = sumberPintu[i];
       if (!p.aktif) continue;
-      if (adaBatas && (Math.abs(p.x - cx) > rad + p.w * 0.5 || Math.abs(p.z - cz) > rad + p.d * 0.5)) continue;
-      daftar.push({ x: p.x, yMin: -2, yMax: p.yMax ?? 4.9, z: p.z, w: p.w, d: p.d, kategori: 'pintu' });
+      // Pintu dinding samping: w=lebar lokal, d=tebal lokal, rotY memutar
+      // blok (90° = lebar memanjang sumbu Z); culling pakai jangkauan maks.
+      const jangkauPintu = Math.max(p.w, p.d) * 0.5;
+      if (adaBatas && (Math.abs(p.x - cx) > rad + jangkauPintu || Math.abs(p.z - cz) > rad + jangkauPintu)) continue;
+      daftar.push({
+        x: p.x, yMin: Number.isFinite(p.yMin) ? p.yMin : -2, yMax: p.yMax ?? 4.9,
+        z: p.z, w: p.w, d: p.d, rotY: p.rotY || 0, kategori: 'pintu'
+      });
     }
   }
 
@@ -684,7 +728,16 @@ function dorongKeluarKolisi3D(x, yKaki, z, skalaOrR, tinggiOrKotak, kotakOrRot, 
         const yAtas = bp.yMax - 0.02;
         if (yAtas <= b.yMin || yBawah >= b.yMax) continue;
         const dx = bp.x - b.x, dz = bp.z - b.z;
-        const batasX = (bp.w + b.w) * 0.5, batasZ = (bp.d + b.d) * 0.5;
+        // Blok pintu terputar (dinding samping): w/d lokal -> dimensi AABB
+        // efektif; kotak kendaraan w/d-nya sudah AABB dari sinkron, jangan
+        // diperluas dua kali.
+        let bw = b.w, bd = b.d;
+        if (b.kategori === 'pintu' && b.rotY) {
+          const cP = Math.abs(Math.cos(b.rotY)), sP = Math.abs(Math.sin(b.rotY));
+          bw = b.w * cP + b.d * sP;
+          bd = b.w * sP + b.d * cP;
+        }
+        const batasX = (bp.w + bw) * 0.5, batasZ = (bp.d + bd) * 0.5;
         if (Math.abs(dx) < batasX && Math.abs(dz) < batasZ) {
           const sisaX = batasX - Math.abs(dx) + 0.015;
           const sisaZ = batasZ - Math.abs(dz) + 0.015;
@@ -914,6 +967,53 @@ function sinkronKotakKendaraan(mobil) {
     }
   }
   return b;
+}
+
+// Daftarkan kotak kolisi kendaraan yang dibuat di luar daftarkanKendaraanPeta
+// (mis. mobil/heli/perahu SAR oleh tim_sar): per-bagian bila kd punya
+// kotakKolisiBagian, selain itu satu kotak utama + kotakKolisiTambahan.
+// Idempoten; TIDAK memasukkan kendaraan ke DAFTAR_KENDARAAN (tidak jadi
+// bisa dikendarai pemain). opsi.tidakKendarai menandai kendaraan NPC agar
+// tidak bisa dinaiki/didorong pemain. Posisi awal = position kendaraan
+// (sudah koordinat dunia); sinkronkan tiap gerak via sinkronKotakKendaraan.
+function daftarkanKolisiKendaraan(mobil, opsi = {}) {
+  if (!mobil || !mobil.userData || !mobil.userData.kendaraan || !mobil.position) return null;
+  const kd = mobil.userData.kendaraan;
+  if (opsi.tidakKendarai) kd.tidakKendarai = true;
+  if (mobil.userData.kolisi) {
+    sinkronKotakKendaraan(mobil);
+    return mobil.userData.kolisi;
+  }
+  const px = _numKolisi(mobil.position.x, 0);
+  const py = _numKolisi(mobil.position.y, 0);
+  const pz = _numKolisi(mobil.position.z, 0);
+  const buatKotakBagian = (def, perBagian) => {
+    const kt = tambahKolisi3D(px + (def.x || 0), py + (def.yMin || 0), pz + (def.z || 0),
+      def.w || 1, (def.yMax || 1) - (def.yMin || 0), def.d || 1,
+      { kategori: 'objek', dinamis: true, nama: def.nama || kd.nama || null });
+    kt.kendaraan = mobil;
+    kt.kotakTambahanKendaraan = true;
+    if (perBagian) kt.kotakBagianKendaraan = true;
+    kt.defLokal = def;
+    return kt;
+  };
+  const defBagian = Array.isArray(kd.kotakKolisiBagian) && kd.kotakKolisiBagian.length
+    ? kd.kotakKolisiBagian : null;
+  if (defBagian) {
+    mobil.userData.kolisiTambahan = defBagian.map(def => buatKotakBagian(def, true));
+    mobil.userData.kolisi = mobil.userData.kolisiTambahan.find(kt => kt.defLokal && kt.defLokal.utama)
+      || mobil.userData.kolisiTambahan[0];
+  } else {
+    const kotak = tambahKolisi3D(px, py, pz, kd.lebar || 1.96, kd.tinggi || 1.54,
+      kd.panjang || 4.30, { kategori: 'objek', dinamis: true, nama: kd.nama || null });
+    kotak.kendaraan = mobil;
+    mobil.userData.kolisi = kotak;
+    if (Array.isArray(kd.kotakKolisiTambahan) && kd.kotakKolisiTambahan.length) {
+      mobil.userData.kolisiTambahan = kd.kotakKolisiTambahan.map(def => buatKotakBagian(def, false));
+    }
+  }
+  sinkronKotakKendaraan(mobil);
+  return mobil.userData.kolisi;
 }
 
 // Sinkronkan ukuran & posisi kotak kolisi properti dinamis non-kendaraan yang dapat digeser
@@ -1337,7 +1437,9 @@ function buatPreviewKolisi(THREE) {
     ruangan: 0xa855f7,  // ungu: zona kamera ruangan
     jalan: 0xf97316,    // oranye: koridor jalan raya, tol, jembatan, jalan setapak
     lantai: 0x06b6d4,   // sian: dasar pondasi lahan, pelat lantai, tangga
-    karakter: 0x38c96b  // hijau cerah: kotak kolisi karakter
+    karakter: 0x38c96b, // hijau cerah: kotak kolisi karakter
+    helikopter: 0xe879f9, // fuchsia: kotak solid khusus helikopter (KOLISI_HELIKOPTER)
+    pad: 0x2dd4bf       // teal: permukaan pendaratan helikopter (helipad)
   };
 
   const bahanIsi = {};
@@ -1427,6 +1529,19 @@ function buatPreviewKolisi(THREE) {
     const s3 = Array.isArray(konteks.rintangan3D) ? konteks.rintangan3D : (abaikanSemuaPeta ? [] : RINTANGAN_3D);
     for (const b of s3) {
       const kd = b.kendaraan && b.kendaraan.userData && b.kendaraan.userData.kendaraan;
+      if (kd && b.defLokal) {
+        // Kotak per-bagian/tambahan kendaraan (helikopter, sayap pesawat):
+        // gambar ukuran bagian itu sendiri di posisi kotaknya, BUKAN N kotak
+        // ukuran penuh kendaraan bertumpuk di pusat kendaraan.
+        const def = b.defLokal;
+        const hBagian = Math.max(0.05, (def.yMax || 1) - (def.yMin || 0));
+        const w = buatWire(def.w || 1, hBagian, def.d || 1, warnaKategori[b.kategori] || warnaKategori.objek, 0.16);
+        w.position.set(b.x, (b.yMin + b.yMax) / 2, b.z);
+        if (w.rotation) w.rotation.y = b.rotY || 0;
+        grupStatis.add(w);
+        daftarWireDinamis.push({ ref: b, mesh: w, jenis: 'bagian' });
+        continue;
+      }
       if (kd) {
         const w = buatWire(kd.lebar || 1.96, kd.tinggi || 1.54, kd.panjang || 4.30, warnaKategori[b.kategori] || warnaKategori.objek, 0.14);
         w.position.set(b.x, (b.yMin + b.yMax) / 2, b.z);
@@ -1447,13 +1562,35 @@ function buatPreviewKolisi(THREE) {
       }
     }
 
-    // 2. Kotak 2D bangunan lain
+    // 2. Kotak 2D bangunan lain: tinggi SAMA dengan kolisi nyatanya
+    // (kumpulkanKotak3D: yMin -2 s.d. yMax tinggiDefault2D), bukan 6m.
     if (!abaikanSemuaPeta && !konteks.abaikan2D && typeof RINTANGAN !== 'undefined') {
+      const yMax2D = ATURAN_KOLISI.tinggiDefault2D;
+      const yMin2D = -2;
       for (const r of RINTANGAN) {
         if (r[4] && r[4].punya3D) continue;
-        const t = 6;
-        const w = buatWire(r[2], t, r[3], warnaKategori.bangunan, 0.08);
-        w.position.set(r[0], t / 2, r[1]);
+        const w = buatWire(r[2], yMax2D - yMin2D, r[3], warnaKategori.bangunan, 0.08);
+        w.position.set(r[0], (yMin2D + yMax2D) / 2, r[1]);
+        grupStatis.add(w);
+      }
+    }
+
+    // 2b. Kotak solid khusus helikopter + permukaan pendaratan (helipad):
+    // sebelumnya tidak digambar sama sekali.
+    if (!abaikanSemuaPeta && !konteks.abaikan2D) {
+      for (const b of KOLISI_HELIKOPTER) {
+        const h = Number.isFinite(b.h) ? b.h : (b.yMax - b.yMin);
+        const w = buatWire(b.w, h, b.d, warnaKategori.helikopter, 0.18);
+        w.position.set(b.x, (b.yMin + b.yMax) / 2, b.z);
+        if (b.rotY && w.rotation) w.rotation.y = b.rotY;
+        grupStatis.add(w);
+      }
+      for (const p of DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER) {
+        const wPad = p.radius ? p.radius * 2 : (p.w || 1);
+        const dPad = p.radius ? p.radius * 2 : (p.d || 1);
+        const w = buatWire(wPad, 0.3, dPad, warnaKategori.pad, 0.22);
+        w.position.set(p.x, p.yPermukaan, p.z);
+        if (p.rotY && w.rotation) w.rotation.y = p.rotY;
         grupStatis.add(w);
       }
     }
@@ -1469,8 +1606,13 @@ function buatPreviewKolisi(THREE) {
     // 4. Pintu dinamis
     if (!abaikanSemuaPeta && typeof RINTANGAN_PINTU !== 'undefined' && !konteks.abaikan2D) {
       for (const p of RINTANGAN_PINTU) {
-        const w = buatWire(p.w, p.yMax || 4.9, p.d, warnaKategori.pintu, 0.22);
-        w.position.set(p.x, (p.yMax || 4.9) / 2, p.z);
+        // Hormati rotY (pintu dinding samping) & yMin/yMax blok yang sama
+        // dengan kolisinya, bukan selalu blok sumbu-X dari tanah.
+        const yMinP = Number.isFinite(p.yMin) ? p.yMin : 0;
+        const yMaxP = p.yMax || 4.9;
+        const w = buatWire(p.w, Math.max(0.05, yMaxP - yMinP), p.d, warnaKategori.pintu, 0.22);
+        w.position.set(p.x, (yMinP + yMaxP) / 2, p.z);
+        if (p.rotY && w.rotation) w.rotation.y = p.rotY;
         grupPintu.add(w);
         daftarWirePintu.push({ ref: p, mesh: w });
       }
@@ -1525,6 +1667,15 @@ function buatPreviewKolisi(THREE) {
       item.mesh.visible = item.ref.aktif;
     }
     for (const item of daftarWireDinamis) {
+      if (item.jenis === 'bagian') {
+        // Kotak bagian mengikuti kotak kolisinya yang sudah disinkronkan
+        // sinkronKotakKendaraan (posisi dunia + rotY kendaraan).
+        const b = item.ref;
+        item.mesh.visible = b.aktif !== false;
+        item.mesh.position.set(b.x, (b.yMin + b.yMax) / 2, b.z);
+        if (item.mesh.rotation) item.mesh.rotation.y = b.rotY || 0;
+        continue;
+      }
       if (item.jenis === 'aktif') {
         item.mesh.visible = item.ref.aktif !== false;
         continue;
@@ -1568,6 +1719,8 @@ function buatPreviewKolisi(THREE) {
         jalan: 0,
         lantai: 0,
         pintu: 0,
+        kolisiHelikopter: 0,
+        permukaanPendaratan: 0,
         aktif: ATURAN_KOLISI.aktif
       };
     }
@@ -1587,8 +1740,10 @@ function buatPreviewKolisi(THREE) {
     const s3 = RINTANGAN_3D.length;
     const s2 = typeof RINTANGAN !== 'undefined' ? RINTANGAN.filter(r => !(r[4] && r[4].punya3D)).length : 0;
     const sp = typeof RINTANGAN_PINTU !== 'undefined' ? RINTANGAN_PINTU.length : 0;
+    const sHeli = KOLISI_HELIKOPTER.length;
+    const sPad = DAFTAR_PERMUKAAN_PENDARATAN_HELIKOPTER.length;
     return {
-      total: s3 + s2 + sp + jmlTubuh,
+      total: s3 + s2 + sp + sHeli + sPad + jmlTubuh,
       kotak3D: s3,
       kotak2D: s2,
       tubuh: jmlTubuh,
@@ -1599,6 +1754,8 @@ function buatPreviewKolisi(THREE) {
       jalan: jmlJalan3D,
       lantai: jmlLantai3D,
       pintu: sp,
+      kolisiHelikopter: sHeli,
+      permukaanPendaratan: sPad,
       aktif: ATURAN_KOLISI.aktif
     };
   }

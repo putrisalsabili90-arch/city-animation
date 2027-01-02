@@ -82,7 +82,7 @@ function _sudutTerpendekSPBU(dari, ke) {
   return d;
 }
 
-function _gerakKendaraanSPBU(entri, tx, tz, kec, dt, waktu, opsiRotAkhir = null) {
+function _gerakKendaraanSPBU(entri, tx, tz, kec, dt, waktu, opsiRotAkhir = null, opsiGerak = {}) {
   const kend = entri && entri.kendaraan;
   if (!kend || !kend.position) return true;
   const dx = tx - kend.position.x;
@@ -105,13 +105,26 @@ function _gerakKendaraanSPBU(entri, tx, tz, kec, dt, waktu, opsiRotAkhir = null)
     return true;
   }
 
-  const langkah = Math.min(dist, Math.max(0.5, kec) * dt);
-  const sudut = Math.atan2(dx, dz);
+  // Berute + berkolisi lewat helper traffic (leg jauh ikut jalan raya,
+  // bukan lerp garis lurus menembus bangunan/air); fallback lurus lama
+  // hanya bila helper tidak termuat (mis. konteks uji terpisah).
+  let langkah = Math.min(dist, Math.max(0.5, kec) * dt);
+  let sudut = Math.atan2(dx, dz);
+  let nx = kend.position.x + (dx / dist) * langkah;
+  let nz = kend.position.z + (dz / dist) * langkah;
+  if (typeof langkahKendaraanLayanan === 'function') {
+    const h = langkahKendaraanLayanan(entri, tx, tz, Math.max(0.5, kec), dt, {
+      ...opsiGerak, radiusSampai: 0.32, waktu
+    });
+    nx = h.x; nz = h.z;
+    sudut = Math.atan2(h.arahX, h.arahZ);
+    langkah = h.gerakNyata;
+  }
   if (kend.rotation) {
     kend.rotation.y += _sudutTerpendekSPBU(kend.rotation.y, sudut) * Math.min(1, dt * 7.5);
   }
-  kend.position.x += (dx / dist) * langkah;
-  kend.position.z += (dz / dist) * langkah;
+  kend.position.x = nx;
+  kend.position.z = nz;
   kend.position.y = Math.max(0.12, tinggiFn(kend.position.x, kend.position.z) ?? 0.12);
   entri.kecepatanKini = langkah / Math.max(0.001, dt);
 
@@ -244,6 +257,8 @@ function _kembalikanKeLaluLintasSPBU(entri) {
   entri.status = 'berkendara';
   entri._pengemudiTurun = false;
   entri._tiketSPBU = null;
+  entri._ruteLayanan = null;
+  entri._modeGerakLayanan = null;
   entri.timerMacet = 0;
   // Pilih waypoint terdekat di rute agar tidak berputar jauh
   if (Array.isArray(entri.rute) && entri.rute.length > 0 && entri.kendaraan && entri.kendaraan.position) {
@@ -389,14 +404,14 @@ function perbaruiSistemSPBU(dt, waktu = 0) {
     if (tk.fase === 'menuju_spbu' || tk.fase === 'antri_dispenser') {
       const idxAntri = Math.max(0, Math.min(_stateSPBU.slotAntri.length - 1, menunggu.indexOf(tk)));
       const slot = _stateSPBU.slotAntri[idxAntri];
-      const sampai = _gerakKendaraanSPBU(e, slot.x, slot.z, ATURAN_SPBU.kecepatanMasuk, step, waktu, slot.rot);
+      const sampai = _gerakKendaraanSPBU(e, slot.x, slot.z, ATURAN_SPBU.kecepatanMasuk, step, waktu, slot.rot, { kunci: 'spbu_antri', ruteJalan: true, kecJalan: 8.5 });
       if (sampai) {
         tk.fase = 'antri_dispenser';
         e.status = 'spbu_antri';
       }
     } else if (tk.fase === 'masuk_dispenser') {
       const pulau = _stateSPBU.pulau[tk.pulauId];
-      const sampai = _gerakKendaraanSPBU(e, pulau.xStop, pulau.zStop, ATURAN_SPBU.kecepatanMasuk * 0.85, step, waktu, pulau.rotStop);
+      const sampai = _gerakKendaraanSPBU(e, pulau.xStop, pulau.zStop, ATURAN_SPBU.kecepatanMasuk * 0.85, step, waktu, pulau.rotStop, { kunci: 'spbu_masuk_dispenser' });
       if (sampai) {
         tk.fase = 'buka_tangki';
         tk.timer = 0;
@@ -494,7 +509,7 @@ function perbaruiSistemSPBU(dt, waktu = 0) {
     } else if (tk.fase === 'keluar_spbu') {
       const sampai = _gerakKendaraanSPBU(
         e, _stateSPBU.titikKeluar.x, _stateSPBU.titikKeluar.z,
-        ATURAN_SPBU.kecepatanMasuk * 1.15, step, waktu
+        ATURAN_SPBU.kecepatanMasuk * 1.15, step, waktu, null, { kunci: 'spbu_keluar' }
       );
       if (sampai) {
         _kembalikanKeLaluLintasSPBU(e);

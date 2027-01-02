@@ -2,6 +2,7 @@
 // Batang melengkung beruas-ruas alami, tandan kelapa hijau, & 12 pelepah menyirip
 // alpha-cutout kontinu berporos tepat di mahkota (0% segmen melayang/terputus!).
 let _cacheTexDaunKelapa = null;
+const _cacheMatPelepahKelapa = new Map();
 
 function _ambilTexPelepahKelapa(THREE) {
   if (_cacheTexDaunKelapa) return _cacheTexDaunKelapa;
@@ -121,22 +122,31 @@ tambahProperti('pohonKelapa', (g, opsi, { THREE, kotak, tabung, bola }) => {
   }
 
   // 12 pelepah kelapa dalam 3 tingkat (pucuk atas, tengah rimbun, bawah menjuntai) — SEMUA menyatu di mahkota!
+  // Tekstur pelepah sudah hijau bergradasi: color material hanya tint
+  // nyaris putih per tingkat. Warna hijau penuh dulu mengalikan tekstur
+  // hijau (tint ganda) sehingga pelepah terlalu gelap.
   const konfigTingkat = [
-    { jumlah: 4, angOffset: 0.20, pitch: -0.46, skPjg: 0.80, warna: 0x86e06a },
-    { jumlah: 5, angOffset: 0.00, pitch: -0.08, skPjg: 1.02, warna: 0x5cc44c },
-    { jumlah: 3, angOffset: 0.52, pitch: 0.24,  skPjg: 0.96, warna: 0x459f3a }
+    { jumlah: 4, angOffset: 0.20, pitch: -0.46, skPjg: 0.80, warna: 0x86e06a, tint: 0xf2ffe8 },
+    { jumlah: 5, angOffset: 0.00, pitch: -0.08, skPjg: 1.02, warna: 0x5cc44c, tint: 0xffffff },
+    { jumlah: 3, angOffset: 0.52, pitch: 0.24,  skPjg: 0.96, warna: 0x459f3a, tint: 0xdcead2 }
   ];
 
   for (const tk of konfigTingkat) {
     for (let i = 0; i < tk.jumlah; i++) {
       const ang = (i / tk.jumlah) * Math.PI * 2 + tk.angOffset;
       if (THREE && geoPelepah && typeof THREE.Mesh === 'function') {
-        const mat = new THREE.MeshLambertMaterial({
-          color: texDaun ? tk.warna : tk.warna,
-          map: texDaun || null,
-          alphaTest: texDaun ? 0.34 : 0,
-          side: THREE.DoubleSide
-        });
+        // 3 material bersama per tingkat (dulu 12 material baru/pohon).
+        const kunciMat = texDaun ? `tex:${tk.tint}` : `polos:${tk.warna}`;
+        let mat = _cacheMatPelepahKelapa.get(kunciMat);
+        if (!mat) {
+          mat = new THREE.MeshLambertMaterial({
+            color: texDaun ? tk.tint : tk.warna,
+            map: texDaun || null,
+            alphaTest: texDaun ? 0.34 : 0,
+            side: THREE.DoubleSide
+          });
+          _cacheMatPelepahKelapa.set(kunciMat, mat);
+        }
         const grp = new THREE.Group();
         grp.position.set(cx, cy + 0.08 * skala, cz);
         grp.rotation.y = ang;

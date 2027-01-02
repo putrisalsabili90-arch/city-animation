@@ -67,12 +67,22 @@ function _buatGeometriPelatLengkung(THREE, w, d, rSudut, tinggi, bevel = 0.08, b
   return { geo, memakaiEkstrusi: true };
 }
 
+const _cacheBahanPondasi = new Map();
 function buatDasarPondasi(THREE, grup, lokasi, opsi = {}) {
   if (!lokasi || !lokasi.r) return null;
   const wLahan = lokasi.w || lokasi.r * 2;
   const dLahan = lokasi.d || lokasi.r * 2;
   const gaya = pilihGayaPondasi(lokasi.nama);
-  const bahan = opsi.bahan || (w => new THREE.MeshLambertMaterial({ color: w }));
+  // Pondasi bagian bangunan: toon seperti bangunan, bukan Lambert yang
+  // dikonversi PBR beton oleh tingkatkanMaterialPBRDunia.
+  const bahan = opsi.bahan || (w => {
+    if (!_cacheBahanPondasi.has(w)) {
+      _cacheBahanPondasi.set(w, typeof buatMaterialToon === 'function'
+        ? buatMaterialToon(THREE, { color: w })
+        : new THREE.MeshLambertMaterial({ color: w }));
+    }
+    return _cacheBahanPondasi.get(w);
+  });
 
   const wadah = new THREE.Group();
   wadah.position.set(lokasi.x, 0, lokasi.z);

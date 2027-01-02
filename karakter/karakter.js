@@ -142,8 +142,17 @@ function buatKarakter(THREE, opsi = {}) {
         (!(geo.userData && geo.userData.polos) || (geo.userData && geo.userData.tepi))) {
       if (!geo.boundingBox) geo.computeBoundingBox();
       const b = geo.boundingBox, g = new THREE.Mesh(geo, tepi);
-      const skala = a => 1 + 0.028 / Math.max(b.max[a] - b.min[a], 0.04);
-      g.scale.set(skala('x'), geo.type === 'CylinderGeometry' ? 1 : skala('y'), skala('z'));
+      // Offset outline harus 0,014 dunia per sisi. Skala induk yang
+      // dipasang SETELAH bagian() (ell wardrobe r=1 diskala .11/.09/.19,
+      // pelvis, telapak) dulu membuat outline ~9x terlalu tipis karena
+      // skala anak dihitung dari geometri mentah. Sinkronkan tiap render
+      // dari skala induk saat itu: anak = 1 + 0,028/ukuranEfektif.
+      const sinkronTepi = () => {
+        const skala = a => 1 + 0.028 / Math.max((b.max[a] - b.min[a]) * Math.abs(o.scale[a] || 1), 0.04);
+        g.scale.set(skala('x'), geo.type === 'CylinderGeometry' ? 1 : skala('y'), skala('z'));
+      };
+      sinkronTepi();
+      g.onBeforeRender = sinkronTepi;
       g.castShadow = false;
       g.receiveShadow = false;
       g.frustumCulled = false;
@@ -359,7 +368,10 @@ function buatKarakter(THREE, opsi = {}) {
   }
   bagian(kepala, polos(new THREE.SphereGeometry(0.028, 16, 12)), mat.kulit, 0, -0.075, 0.338);
 
-  const tipeMulut = opsi.mulut || 'lebar';
+  // Normalisasi tipe mulut tokoh ke mode yang benar-benar dibangun
+  // face rig: bahagia/netral/bicara_marah dulu diam-diam jatuh ke
+  // rongga 'lebar'. kesal didukung face_rig (rongga terbalik + gigi).
+  const tipeMulut = { bahagia: 'senyum', netral: 'datar', bicara_marah: 'kesal' }[opsi.mulut] || opsi.mulut || 'lebar';
   const mulutGrup = new THREE.Group();
   mulutGrup.position.set(0, -0.122, 0.320);
   mulutGrup.rotation.x = 0.25;
@@ -430,12 +442,17 @@ function buatKarakter(THREE, opsi = {}) {
     gigiMulut.visible = false;
     lidahMulut.visible = false;
     bibirMulut.visible = false;
+  } else if (tipeMulut === 'kesal') {
+    ronggaMulut.rotation.z = Math.PI;
+    ronggaMulut.position.y = -0.022;
+    lidahMulut.visible = false;
+    bibirMulut.visible = false;
   } else {
     bibirMulut.visible = false;
   }
 
-  // Kumis dan jenggot
-  if (opsi.kumis) for (const x of [-1, 1]) {
+  // Kumis dan jenggot (opsi.kumis maupun aksesori 'kumis', mis. Pak RT)
+  if (opsi.kumis || punya('kumis')) for (const x of [-1, 1]) {
     kotak(kepala, 0.09, 0.034, 0.03, mat.rambut, x * 0.042, -0.108, 0.335).rotation.z = -x * 0.25;
   }
   if (opsi.jenggot) bola(kepala, 0.085, mat.rambut, 0, -0.255, 0.215).scale.set(1.3, 0.8, 0.8);
@@ -486,6 +503,14 @@ function buatKarakter(THREE, opsi = {}) {
     gumpal(0.13, 0, -0.1, -0.46).scale.set(0.85, 1.8, 0.85);
   }
   if (gaya === 'cepol') gumpal(0.16, 0, 0.38, -0.1);
+  if (gaya === 'ikat') {
+    // Rambut diikat ke belakang (resepsionis): ikatan + ekor menjuntai,
+    // dulu 'ikat' tidak dibangun sama sekali selain cangkang dasar.
+    gumpal(0.105, 0, 0.20, -0.335);
+    const ikatBand = tabung(rambutGrup, 0.075, 0.075, 0.055, mat.garis, 0, 0.13, -0.37);
+    ikatBand.rotation.x = 0.7;
+    gumpal(0.125, 0, -0.08, -0.44).scale.set(0.85, 1.85, 0.85);
+  }
   if (gaya === 'topi') {
     topiGrup = new THREE.Group();
     kepala.add(topiGrup);
@@ -602,6 +627,7 @@ function buatKarakter(THREE, opsi = {}) {
       bolaPergelanganKain.userData.abaikanWeightPaint=true;
       mansetKaki.userData.abaikanWeightPaint=true;
       sepatu.visible=ujungSepatu.visible=!tanpaAlasKaki;
+      bolaPergelanganKulit.userData.bolaPergelanganKulit=true; // wardrobe menyembunyikannya saat sepatu dipakai (tembus kerah)
       bolaPergelanganKulit.scale.setScalar(1.18);
       telapak.visible=ujungTelapak.visible=bolaPergelanganKulit.visible=!!tanpaAlasKaki;
       neon.pakaian.push(sepatu);neon.dasar.push(telapak);
@@ -732,6 +758,15 @@ function buatKarakter(THREE, opsi = {}) {
     pet.rotation.x = 0.10;
     bola(dudukan, 0.035, mat.aksen, 0, 0.40, -0.01);
   }
+  if (punya('topi')) {
+    // Topi pet kerja polos (montir mobil, pegawai pom bensin, tukang
+    // tambal ban): aksesori 'topi' dulu diam-diam tidak dibangun.
+    bagian(dudukan, polos(new THREE.SphereGeometry(0.365, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52)), mat.topi, 0, 0.10, -0.01);
+    tabung(dudukan, 0.37, 0.37, 0.055, mat.garis, 0, 0.17, -0.01);
+    const petTopi = kotak(dudukan, 0.34, 0.03, 0.26, mat.topi, 0, 0.185, 0.40);
+    petTopi.rotation.x = 0.10;
+    bola(dudukan, 0.035, mat.garis, 0, 0.40, -0.01);
+  }
   if (punya('hoodie')) {
     // Tudung hoodie tersampir di belakang leher + kantong kanguru + tali
     const tudung = bola(badan, 0.20, mat.jaket, 0, 0.66, -0.24);
@@ -801,10 +836,12 @@ function buatKarakter(THREE, opsi = {}) {
     kotak(badan, 0.15, 0.05, 0.07, mat.garis, 0.17, 0.14, -0.22);
   }
   if (punya('sarung')) {
-    // Kain sarung tenun rapi melingkar dari pinggul hingga bawah lutut dengan garis tenun
-    tabung(pinggul, 0.295, 0.315, 0.62, mat.celana, 0, -0.24, 0).scale.z = 0.78;
-    tabung(pinggul, 0.308, 0.312, 0.055, mat.garis, 0, -0.38, 0).scale.z = 0.79;
-    tabung(pinggul, 0.304, 0.306, 0.035, mat.garis, 0, -0.22, 0).scale.z = 0.79;
+    // Kain sarung tenun melingkar pinggul hingga bawah lutut. Hem
+    // dimekarkan (r bawah .315->.375, scaleZ .78->.88): ayunan jalan
+    // lutut mencapai z ~.34, sarung lama (z hem .246) ditembus kaki.
+    tabung(pinggul, 0.295, 0.375, 0.62, mat.celana, 0, -0.24, 0).scale.z = 0.88;
+    tabung(pinggul, 0.348, 0.358, 0.055, mat.garis, 0, -0.44, 0).scale.z = 0.89;
+    tabung(pinggul, 0.318, 0.324, 0.035, mat.garis, 0, -0.22, 0).scale.z = 0.89;
   }
   if (punya('kerudung')) {
     mat.topi.side = THREE.DoubleSide;
@@ -874,7 +911,7 @@ function buatKarakter(THREE, opsi = {}) {
     kotak(badan, 0.03, 0.18, 0.03, mat.hitam, 0.13, 0.5, 0.24);
     bola(badan, 0.05, mat.aksen, 0.13, 0.4, 0.245).scale.z = 0.45;
   }
-  if (punya('celemek')) {
+  if (punya('celemek') || punya('apron')) { // 'apron' = alias celemek pedagang bakso/es krim/mie ayam
     bagian(badan, bulat(0.28, 0.34, 0.035, 0.2), mat.aksen, 0, 0.3, 0.235);
     for (const x of [-1, 1]) kotak(badan, 0.035, 0.24, 0.025, mat.aksen, x * 0.12, 0.56, 0.22).rotation.z = x * 0.18;
     lingkar(0.31, 0.15, 0.055, mat.aksen);
@@ -908,8 +945,10 @@ function buatKarakter(THREE, opsi = {}) {
     }
   }
   if (punya('gaunPanjang')) {
-    // Gaun putih panjang menjuntai menutupi pinggul hingga mata kaki
-    tabung(pinggul, 0.30, 0.42, 0.88, mat.jaket, 0, -0.40, 0).scale.z = 0.80;
+    // Gaun putih panjang menjuntai menutupi pinggul hingga mata kaki.
+    // Hem dimekarkan (r bawah .42->.50, scaleZ .80->.86) agar ayunan
+    // kaki/sepatu saat jalan tidak tembus kain kaku.
+    tabung(pinggul, 0.30, 0.50, 0.88, mat.jaket, 0, -0.40, 0).scale.z = 0.86;
   }
   if (punya('lubangPunggung')) {
     // Luka lubang berdarah di punggung Sundel Bolong (terlihat jelas dari belakang -Z)

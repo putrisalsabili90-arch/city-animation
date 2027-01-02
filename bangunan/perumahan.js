@@ -510,6 +510,7 @@ tambahBangunan({
       lebar: 1.20,
       tinggi: 2.45,
       tebal: 0.45,
+      rotY: Math.PI / 2, // dinding samping: daun memanjang sumbu Z
       daunKiri: engToilet,
       daunKanan: null
     });

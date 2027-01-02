@@ -103,6 +103,15 @@ function _sarGerak(obj, tx, tz, kecepatan, dt, yMengikuti = 'tanah') {
   else if (Number.isFinite(yMengikuti)) obj.position.y = yMengikuti;
   return jarak - langkah < 0.35;
 }
+// Kotak kolisi kendaraan SAR mengikuti posisi/yaw-nya (mobil & perahu satu
+// kotak, heli per-bagian). Dipanggil dari _sarEfekKendaraan (semua jalur
+// perbaruiTimSar) dan setelah reset posisi di _sarSelesaiMisi.
+function _sarSinkronKolisiKendaraan() {
+  if (!_sar || typeof sinkronKotakKendaraan !== 'function') return;
+  for (const k of [_sar.mobilSar, _sar.heliSar, _sar.perahu]) {
+    if (k && k.userData && k.userData.kolisi) sinkronKotakKendaraan(k);
+  }
+}
 function _sarAnim(aktor, gerak, waktu) {
   if (!aktor) return;
   // Hand IK pegangan tugas SAR: rel tandu saat menggotong, tali hoist saat
@@ -330,6 +339,15 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   if (!heliSar) { heliSar = new THREE.Group(); grupDunia.add(heliSar); }
   const posMobilAwal = { x: mobilSar.position.x, y: mobilSar.position.y, z: mobilSar.position.z, ry: mobilSar.rotation.y };
   const posHeliAwal = { x: heliSar.position.x, y: heliSar.position.y, z: heliSar.position.z, ry: heliSar.rotation.y };
+  // Registrasi kotak kolisi kendaraan SAR (sebelumnya tembus pemain/mobil):
+  // mobil & perahu satu kotak, heli per-bagian. tidakKendarai = kendaraan
+  // NPC misi, tidak bisa dinaiki/didorong pemain, tidak masuk daftar
+  // kendaraan pemain. Sinkron posisi di _sarSinkronKolisiKendaraan.
+  if (typeof daftarkanKolisiKendaraan === 'function') {
+    daftarkanKolisiKendaraan(mobilSar, { tidakKendarai: true });
+    daftarkanKolisiKendaraan(heliSar, { tidakKendarai: true });
+    daftarkanKolisiKendaraan(perahu, { tidakKendarai: true });
+  }
 
   // Trailer perahu: ambil mesh trailer statis di Posko Tim SAR (bangunan/
   // pos_sar.js) dan jadikan trailer bergerak yang ditarik Mobil SAR, agar
@@ -638,6 +656,7 @@ function _sarSelesaiMisi(teks) {
     _sar.trailerSar.position.set(_sar.posTrailerAwal.x, _sar.posTrailerAwal.y, _sar.posTrailerAwal.z);
     _sar.trailerSar.rotation.set(0, _sar.posTrailerAwal.ry, 0);
   }
+  _sarSinkronKolisiKendaraan();
   const kdHeliReset = _sar.heliSar.userData.kendaraan;
   if (kdHeliReset) {
     if (kdHeliReset.aturHoist) kdHeliReset.aturHoist(0);
@@ -849,6 +868,7 @@ function _sarAturStrobo(aktif) {
   if (p && p.aturStrobo) p.aturStrobo(aktif);
 }
 function _sarEfekKendaraan(dt, waktu) {
+  _sarSinkronKolisiKendaraan();
   const m = _sar.mobilSar && _sar.mobilSar.userData.mobilSar;
   if (m && m.perbaruiStrobo) m.perbaruiStrobo(waktu);
   const kdP = _sar.perahu && _sar.perahu.userData.kendaraan;

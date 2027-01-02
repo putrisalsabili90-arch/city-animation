@@ -49,31 +49,31 @@ bangunan/hewan sudah toon dan tidak disentuh konversi.
   `alphaTest`, `depthWrite`, `emissiveIntensity`; kunci cache tak memuat
   side/offset. → diperbaiki Tahap 1 (properti dipertahankan).
 - **Helikopter terbang** hanya bertabrakan Ryulab Tower; gedung lain
-  tembus; jejak simetris ekor tembus 2,5–3,7m. Belum diperbaiki (Tahap 2).
+  tembus; jejak simetris ekor tembus 2,5–3,7m. → diperbaiki Tahap 2.
 - **Kendaraan SAR** (mobil/heli/perahu) tanpa kotak kolisi terdaftar.
-  Belum (Tahap 2).
+  → diperbaiki Tahap 2.
 - **Pintu dinding samping** blok kolisi terputar 90° (bengkel mobil/motor,
-  toilet rumah); wireframe menggambar blok salah yang sama. Belum (Tahap 2).
+  toilet rumah); wireframe menggambar blok salah yang sama. → diperbaiki Tahap 2.
 - **Wireframe kendaraan per-bagian** digambar N kotak ukuran penuh
   bertumpuk; kotak 2D digambar 6m vs kolisi 20m; `KOLISI_HELIKOPTER`/pad
-  tidak digambar. Belum (Tahap 2).
+  tidak digambar. → diperbaiki Tahap 2.
 - **Opsi `perbaruiTrafficAI`** tak pernah dikirim caller (kendaraanPemain/
-  aktor) → tabrakan NPC→pemain mati. Belum (Tahap 2).
+  aktor) → tabrakan NPC→pemain mati. → diperbaiki Tahap 2.
 - **Kendaraan layanan** SPBU/bengkel/tambal lerp garis lurus tanpa rute/
-  kolisi menembus bangunan/air. Belum (Tahap 2).
+  kolisi menembus bangunan/air. → diperbaiki Tahap 2.
 - **Wardrobe**: bola kulit pergelangan tembus kerah sepatu bottom pendek;
   sepatu tanpa sendi jari (toe-off melayang, outline ~9× terlalu tipis);
   torso baru tidak masuk daftar pakaian + hem sempit; aksesori `topi`/
   `kumis`/`ikat`/mulut tertentu diam-diam tidak dibangun; sarung/gaun
   kaku kaki tembus kain; pose tugas pergelangan di bawah tanah.
-  Belum (Tahap 2).
+  → diperbaiki Tahap 2.
 - **Weight paint bind pose** dari pose apa pun saat pertama dekat kamera.
-  Belum (Tahap 2).
+  → diperbaiki Tahap 2.
 - **Hutan/kamboja vertexColors putih** ditebak PBR `beton`; pondasi,
-  jembatan, lampu LED kecil ikut PBR. Belum (Tahap 2 grafik).
+  jembatan, lampu LED kecil ikut PBR. → diperbaiki Tahap 2.
 - **Pelepah kelapa tint ganda** terlalu gelap + 12 material/pohon tanpa
   cache. Tajuk bola TPA & tanaman primitif layak alpha-cut (foliage
-  Mogenox menunggu push). Belum (Tahap 2 grafik).
+  Mogenox menunggu push). → diperbaiki Tahap 2.
 
 ### P2/P3
 A* potong sudut diagonal + kotak rotasi AABB; dorong-keluar kolisi AABB
@@ -104,20 +104,28 @@ properti `mejaKantor`; papan tulisan satu sisi.
 8. Cache-bust `?v=20270102am`: lighting, senter, kebakaran, bangunan,
    pasar, animasi, jetpack, parasut, kolisi, material_pbr, ai, traffic.
 
-### Tahap 2 — berikutnya (per kelompok, verifikasi visual tiap kelompok)
-Kolisi heli per-bagian vs gedung; registrasi kendaraan SAR; rotY/y pintu;
-wireframe per-bagian + tinggi 2D sama; opsi traffic terkirim; rute
-kendaraan layanan; wardrobe (pergelangan/jari/outline/torso/aksesori);
-bind pose weight paint netral; material dunia/properti Lambert→toon
-bertahap (hutan, pondasi, jalan, LED, kendaraan); tint kelapa; alpha-cut
-foliage Mogenox setelah push.
+### Tahap 2 — dieksekusi (belum commit, cache-bust an/ao/ap)
+A Kolisi/wireframe: heli per-bagian vs semua gedung solid (rotor tanpa
+kotak, turun atap non-pad belum ditahan); registrasi SAR mobil/heli/
+perahu tidakKendarai; pintu samping rotY 90°; wireframe bagian sendiri,
+2D y −2..20, KOLISI_HELIKOPTER fuchsia + pad teal.
+B Traffic/layanan: opsi terkirim (akar peta membuang + kecepatanMobil
+tak pernah diisi → kelajuanMobil), NPC hindari pemain jalan kaki;
+layanan SPBU/bengkel/tambal rute jalan + gerbang apron + kolisi lokal
++ detour anti-macet.
+C Wardrobe/weight/PBR: bola kulit sembunyi, sepatu sendi jari, outline
+0,014, torso terdaftar hem lebar, aksesori topi/kumis/apron/ikat/mulut,
+sarung/gaun mekar, pergelangan pose tugas ≥0,11; bind pose netral;
+vertexColors/LED bebas PBR, pondasi/jembatan toon, kelapa tint tunggal.
+Sisa Tahap 2: material Lambert→toon menyeluruh, alpha-cut foliage
+Mogenox setelah push.
 
 ### Tahap 3 — performa & ketahanan
 Cache-bust menyeluruh 585 script; ambang castShadow; pooling partikel;
 substep kolisi kecepatan tinggi; swept lantai/atap; kurangi alokasi query.
 
 ## Implementation plan
-1. Induk push Tahap 1 sebagai build berikutnya.
+1. Induk push Tahap 1+2 sebagai build berikutnya.
 2. Tes browser sendiri: malam Weight Paint jalan/lari dekat; pemadam
    kerucut transparan; lapak pasar berlentera; bermobil masuk koridor
    TPA; mendarat jetpack/parasut; fase waktu pindah-pindah.
@@ -134,3 +142,11 @@ substep kolisi kecepatan tinggi; swept lantai/atap; kurangi alokasi query.
   koridor (500,100) tetap.
 - Mendarat akhir: jetpack & parasut pinggulY 0,96, lutut +0,05.
 - Visual browser belum dicek subagent — induk wajib cek sebelum klaim.
+
+## Verifikasi Tahap 2 (simulasi)
+- Kelompok A 18/18, B 10/10, C 55 PASS; node --check semua berubah;
+  git diff --check bersih; uji.js deteksi 682 file 0 galat 2 peringatan
+  (cache-bust tanpa ?v= 585→573).
+- Visual browser belum dicek subagent — induk wajib: heli tabrak gedung/
+  ekor, wireframe, pintu samping, SAR tak tembus, layanan masuk bay,
+  tabrak NPC, wardrobe sarung/gaun/aksesori, kelapa terang.

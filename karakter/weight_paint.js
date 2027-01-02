@@ -239,6 +239,39 @@ function siapkanWeightPaint(THREE, karakter) {
   if (!sendi || !sendi.pinggul) return null;
   const peta = _wpPetaSendi(sendi);
 
+  // Bind pose WAJIB netral: dulu pose apa pun saat karakter pertama
+  // dekat kamera (jongkok, duduk kendaraan, lambai) menjadi pose ikat,
+  // sehingga bobot/deformasi miring selamanya. Simpan pose berjalan,
+  // terapkan poseNetral selama penangkapan, lalu pulihkan persis.
+  const sendiAsli = karakter.userData.sendi;
+  const poseSimpan = [];
+  const poseTerlihat = new Set();
+  const kumpulkanPose = (obj) => {
+    if (!obj || typeof obj !== 'object' || poseTerlihat.has(obj)) return;
+    poseTerlihat.add(obj);
+    if (obj.position && obj.rotation) {
+      poseSimpan.push({
+        obj,
+        pos: [obj.position.x, obj.position.y, obj.position.z],
+        rot: [obj.rotation.x, obj.rotation.y, obj.rotation.z]
+      });
+    }
+    // Hanya wadah sendi bersarang (lenganKiri/kakiKiri); jangan ikuti
+    // parent/children/userData (siklus ke akar & scene).
+    for (const k of Object.keys(obj)) {
+      if (k === 'parent' || k === 'children' || k === 'userData' ||
+          k === 'position' || k === 'rotation' || k === 'scale') continue;
+      const v = obj[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) kumpulkanPose(v);
+    }
+  };
+  kumpulkanPose(sendiAsli);
+  if (typeof poseNetral === 'function') poseNetral(sendiAsli);
+  else {
+    for (const e of poseSimpan) e.obj.rotation.set(0, 0, 0);
+    if (sendi.pinggul.position) sendi.pinggul.position.set(0, 1.0, 0);
+  }
+
   karakter.updateMatrixWorld(true);
   const akarInv = new THREE.Matrix4().copy(karakter.matrixWorld).invert();
   // Posisi + matriks ikat tiap sendi dalam ruang lokal karakter.
@@ -327,6 +360,12 @@ function siapkanWeightPaint(THREE, karakter) {
   for (const nama of _WP_NAMA_SENDI) wp.matriksSendi[nama] = new THREE.Matrix4();
   karakter.userData.weightPaint = wp;
   _WP_REGISTRI.add(karakter);
+  // Pulihkan pose berjalan yang disimpan sebelum poseNetral bind.
+  for (const e of poseSimpan) {
+    e.obj.position.set(e.pos[0], e.pos[1], e.pos[2]);
+    e.obj.rotation.set(e.rot[0], e.rot[1], e.rot[2]);
+  }
+  karakter.updateMatrixWorld(true);
   if (WEIGHT_PAINT.aktif) _wpTerapkanTampilan(THREE, karakter, true);
   return wp;
 }

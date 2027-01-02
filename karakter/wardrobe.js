@@ -48,16 +48,27 @@ function pasangWardrobeLengkap(ctx){
   const garis=(g,pts,r,m)=>bagian(g,polos(new T.TubeGeometry(
     new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(...v))),24,r,8,false)),m,0,0,0);
   const ell=(g,m,x,y,z,a,b,c)=>{const o=bola(g,1,m,x,y,z);o.scale.set(a,b,c);return o;};
+  // Daftar pakaian ada dua: neon.pakaian lokal (tampilkanBadanDasar)
+  // dan info.pakaian neon2027 (weight paint). Wardrobe wajib masuk
+  // keduanya agar tidak luput dari salah satu sistem.
+  const daftarPakaian=(o)=>{neon.pakaian.push(o);
+    if(info.pakaian&&!info.pakaian.includes(o))info.pakaian.push(o);};
   if(p.hoodie<0&&p.torso>=3){
     // Pola baru untuk sweater, bomber, rompi, raglan, kemeja, polo, dan jaket panel.
     info.torso.visible=false;
     const baru=grup(badan);info.torso=baru;
+    // Torso baru wajib masuk daftar pakaian neon (weight paint +
+    // tampilkanBadanDasar), bukan hanya meshPakaian dari bagian().
+    daftarPakaian(baru);
     const n=p.torso;
+    // Hem dilebarkan menyamai profil jaket/hoodie (rx>=.315, rz>=.235):
+    // hem lama rx .28-.32/rz .20-.22 lebih sempit dari pelvis celana
+    // (rx .29/rz .195 + bola pangkal paha) sehingga celana tembus hem.
     const profil=n===5?
-      [[-.12,.30,.21],[.08,.30,.22],[.45,.35,.23],[.61,.30,.19],[.69,.16,.13]]:
-      n===4?[[-.16,.28,.20],[-.08,.29,.21],[.04,.36,.25],[.45,.40,.26],[.61,.36,.23],[.70,.17,.14]]:
-      n===7?[[-.19,.32,.22],[.15,.31,.22],[.49,.37,.24],[.62,.34,.20],[.70,.15,.12]]:
-      [[-.15,.31,.21],[-.10,.32,.22],[.20,.33,.23],[.49,.37,.24],[.61,.34,.20],[.69,.16,.13]];
+      [[-.12,.315,.235],[.08,.315,.24],[.45,.35,.24],[.61,.30,.19],[.69,.16,.13]]:
+      n===4?[[-.16,.315,.235],[-.08,.325,.24],[.04,.36,.25],[.45,.40,.26],[.61,.36,.23],[.70,.17,.14]]:
+      n===7?[[-.19,.325,.24],[.15,.32,.235],[.49,.37,.24],[.62,.34,.20],[.70,.15,.12]]:
+      [[-.15,.32,.24],[-.10,.325,.24],[.20,.335,.24],[.49,.37,.24],[.61,.34,.20],[.69,.16,.13]];
     const pos=[],idx=[],N=40;
     for(const [y,x,z] of profil)for(let j=0;j<N;j++){
       const a=2*Math.PI*j/N;pos.push(x*Math.cos(a),y,z*Math.sin(a));
@@ -68,7 +79,7 @@ function pasangWardrobeLengkap(ctx){
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     geo.setIndex(idx);geo.computeVertexNormals();geo.userData={polos:true,tepi:true};bagian(baru,geo,mat.jaket,0,0,0);
     if(n===3||n===4){
-      const pts=[];for(let j=0;j<=40;j++){const a=j*2*Math.PI/40;pts.push([.30*Math.cos(a),-.11,.21*Math.sin(a)]);}
+      const pts=[];for(let j=0;j<=40;j++){const a=j*2*Math.PI/40;pts.push([.328*Math.cos(a),-.11,.243*Math.sin(a)]);}
       garis(baru,pts,.025,gelap);
     }
     if(n===5||n===6||n===8){
@@ -77,7 +88,7 @@ function pasangWardrobeLengkap(ctx){
         cloth.visible=false;skin.visible=true;
         if(n!==5){
           const arm=i===0?send.lenganKiri.bahu:send.lenganKanan.bahu;
-          const sleeve=grup(arm);tabung(sleeve,.115,.105,n===6?.20:.13,mat.jaket,0,-.07,0);
+          const sleeve=grup(arm);daftarPakaian(sleeve);tabung(sleeve,.115,.105,n===6?.20:.13,mat.jaket,0,-.07,0);
           ell(sleeve,mat.jaket,0,0,0,.11,.11,.11);
         }
       }
@@ -169,11 +180,17 @@ function pasangWardrobeLengkap(ctx){
   for(const [side,leg] of [['L',send.kakiKiri],['R',send.kakiKanan]]){
     const i=side==='L'?0:1, pasanganBottom=neon.pasang.bottom[i], pasanganShoes=neon.pasang.shoes[i];
     const tampilCelana=(v)=>{for(const o of (leg.bagianCelana||[pasanganBottom[0]]))o.visible=v;};
-    const tampilKulit=(v)=>{for(const o of (leg.bagianKulit||[pasanganBottom[1]]))o.visible=v;};
+    // Bola kulit pergelangan (r .095x1,18=.112) hanya untuk kaki
+    // telanjang: bila sepatu/sandal wardrobe dipakai ia tembus kerah
+    // sepatu (r .105/.112) dan kaus kaki sandal (r .10/.105) pada
+    // bottom pendek. Masjid tetap menampilkannya saat alas dilepas
+    // lewat daftarTelapak.
+    const tampilKulit=(v)=>{for(const o of (leg.bagianKulit||[pasanganBottom[1]]))
+      o.visible=v&&!(o.userData&&o.userData.bolaPergelanganKulit&&p.shoes>=0&&!akar.userData.tanpaAlasKaki);};
     if(p.bottom===-1){tampilCelana(false);tampilKulit(true);}
     else if(p.bottom>=4){
       tampilCelana(false);tampilKulit(true);
-      const short=grup(leg.paha);
+      const short=grup(leg.paha);daftarPakaian(short);
       const len=p.bottom===4?.21:p.bottom===5?.34:.38;
       tabung(short,.13,.12,len,mat.celana,0,-len/2,0);
     }else if(p.bottom>=0){
@@ -184,24 +201,35 @@ function pasangWardrobeLengkap(ctx){
     pasanganShoes[0].visible=false; if(pasanganShoes[2])pasanganShoes[2].visible=false; // ujung sepatu dasar (jari kaki) jangan menumpuk sepatu wardrobe
     pasanganShoes[1].visible=!!akar.userData.tanpaAlasKaki; if(pasanganShoes[3])pasanganShoes[3].visible=!!akar.userData.tanpaAlasKaki; // telapak hanya saat alas dilepas (masjid), bukan menembus tumit sepatu
     const alas=grup(leg.pergelanganKaki||leg.lutut), s=p.shoes; const oy=leg.pergelanganKaki?.40:0;
+    // Ujung sepatu/sandal terpisah di sendi jari kaki (jariKaki di
+    // pergelangan+(0,-.055,.16)) agar menekuk saat toe-off, bukan satu
+    // ell kaku di pergelangan yang melayang/tembus tanah. Koordinat
+    // ujung relatif jariKaki = koordinat alas lama dikurangi offset itu.
+    const ujung=leg.jariKaki?grup(leg.jariKaki):alas;
+    const uy=leg.jariKaki?oy+.055:oy, uz=leg.jariKaki?-.16:0;
     // Daftarkan alas wardrobe sebagai sepatu yang bisa dilepas otomatis;
     // sepatu dasar neon digantikan alas ini agar tidak dobel saat keluar masjid.
     if(akar.userData.alasKaki){
       if(!akar.userData.alasKaki._wardrobe) { akar.userData.alasKaki.daftarSepatu.length=0; akar.userData.alasKaki._wardrobe=true; }
       akar.userData.alasKaki.daftarSepatu.push(alas);
+      if(ujung!==alas)akar.userData.alasKaki.daftarSepatu.push(ujung);
     }
+    daftarPakaian(alas); if(ujung!==alas)daftarPakaian(ujung);
     const sol=warna(WARNA_SEPATU[p.shoeColor]??0x7139bc);sol.color.multiplyScalar(.45);
-    ell(alas,sol,0,-.485+oy,.07,.115,.045,.19);
+    ell(alas,sol,0,-.485+oy,.025,.115,.045,.145); // sol tumit-tengah
+    ell(ujung,sol,0,-.485+uy,.20+uz,.11,.045,.075); // sol ujung jari
     if(s===4||s===5||s===9){
       // Sandal memakai telapak kulit yang tetap terlihat di bawah tali.
-      ell(alas,mat.kulit,0,-.435+oy,.065,.097,.058,.17);
-      for(let j=0;j<4;j++)ell(alas,mat.kulit,(j-1.5)*.038,-.435+oy,.205,.021,.025,.04);
+      ell(alas,mat.kulit,0,-.435+oy,.02,.097,.058,.13);
+      ell(ujung,mat.kulit,0,-.435+uy,.19+uz,.092,.055,.07);
+      for(let j=0;j<4;j++)ell(ujung,mat.kulit,(j-1.5)*.038,-.435+uy,.205+uz,.021,.025,.04);
       tabung(alas,.10,.105,.16,warna(0xf5f5f0),0,-.38+oy,-.01); // kaus kaki biasa mengelilingi bola pergelangan
       const strap=kotak(alas,.21,.06,.085,mat.sepatu,0,-.407+oy,.10);
       if(s===5)strap.rotation.y=.5;
-      if(s===9)kotak(alas,.21,.04,.05,aksen,0,-.405+oy,.21);
+      if(s===9)kotak(ujung,.21,.04,.05,aksen,0,-.405+uy,.21+uz);
     }else{
-      ell(alas,mat.sepatu,0,-.425+oy,.055,.11,.09,.19); // tumit tertutup penuh, tidak ada celah kulit
+      ell(alas,mat.sepatu,0,-.425+oy,.01,.11,.09,.145); // tumit tertutup penuh, tidak ada celah kulit
+      ell(ujung,mat.sepatu,0,-.425+uy,.195+uz,.105,.085,.075); // ujung sepatu di sendi jari
       // Mulut sepatu proporsi biasa (boot sedikit lebih tinggi) mengelilingi
       // bola sendi pergelangan; ujung celana berakhir di pivot yang sama.
       const tinggiKerah=[2,8].includes(s)?.20:.12;

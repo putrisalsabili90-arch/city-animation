@@ -377,6 +377,15 @@ function _tebakJenisMaterialPBR(mesh, mat, dalamKendaraan = false) {
   if (!mat || mat.map || mat.normalMap || mat.isShaderMaterial || mat.isMeshToonMaterial || mat.isMeshBasicMaterial) return null;
   if (mat.transparent && (mat.opacity ?? 1) < 0.85) return null;
   if (mat.userData && mat.userData.jenisPBR) return mat.userData.jenisPBR;
+  // Warna asli vertexColors ada di vertex, color putih hanya pengali:
+  // hutan cemara/kamboja/kebun teh/terrain dulu ditebak 'beton' dari
+  // putihnya dan berubah shader. Biarkan apa adanya (Lambert penulis).
+  if (mat.vertexColors) return null;
+  // LED/lampu/layar beremissive kuat bukan permukaan PBR: tekstur
+  // beton/aspal pada LED kecil merusak pijarnya. Biarkan Lambert.
+  const emHex = mat.emissive && typeof mat.emissive.getHex === 'function' ? mat.emissive.getHex() : 0;
+  if (emHex && Math.max((emHex >> 16) & 255, (emHex >> 8) & 255, emHex & 255) >= 0x30 &&
+      (mat.emissiveIntensity === undefined || mat.emissiveIntensity >= 0.5)) return null;
   const ud = mesh && mesh.userData;
   if (ud && (ud.adalahLangit || ud.tipeVfx || ud.adalahGeometriPohonRealistis || ud.adalahPermukaanAir)) return null;
   const hex = mat.color && typeof mat.color.getHex === 'function' ? mat.color.getHex() : null;
