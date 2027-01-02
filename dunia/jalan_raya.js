@@ -53,7 +53,7 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
   // (kayu/beton ditebak dari warna oleh tingkatkanMaterialPBRDunia).
   const bahanJembatan = w => (typeof buatMaterialToon === 'function'
     ? buatMaterialToon(THREE, { color: w }) : bahan(w));
-  const kayu = bahanJembatan(0x8a5a37), beton = bahanJembatan(0xb9bcbf), trotoarMat = bahanJembatan(0xd6d3cd);
+  const kayu = bahanJembatan(0x8a5a37), beton = bahanJembatan(0xb9bcbf), trotoarMat = bahanJembatan(0x8d959d);
   for (const xj of xJembatan) {
     const zj = fungsiSungai(xj), m = xj === 0 ? kayu : beton;
     benda(new THREE.BoxGeometry(10.8, 0.5, 38.4), m, xj, 0.35, zj);

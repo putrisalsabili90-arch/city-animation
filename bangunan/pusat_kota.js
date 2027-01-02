@@ -699,8 +699,8 @@ tambahBangunan({
     },
 
     plazaKota(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut }) {
-      kotak(g, 46, 0.10, 34, 0x8798ab, 0, 0.05, -2.0); // granit lebih gelap: plaza tak menyala malam
-      kotak(g, 18, 0.02, 16, 0x68788c, 0, 0.11, 0);
+      kotak(g, 46, 0.10, 34, 0x5d6f81, 0, 0.05, -2.0); // granit lebih gelap: plaza tak menyala malam
+      kotak(g, 18, 0.02, 16, 0x435468, 0, 0.11, 0);
       // Air Mancur Plaza Bertingkat Marmer & Pancaran Air Beranimasi Real-Time (gantikan silinder + 4 kotak cyan!)
       if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.airMancurPlaza) {
         buatProperti('airMancurPlaza', THREE, g, { x: 0, y: 0.11, z: 0, skala: 1.0, tanpaLOD: true });

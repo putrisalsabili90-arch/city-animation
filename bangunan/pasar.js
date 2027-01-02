@@ -61,11 +61,11 @@ tambahBangunan({
       const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor } = alat;
       const kayuGelap = 0x5c3a21;
       const kayuTerang = 0x8f5d38;
-      const keramik = 0xf1f5f9;
+      const keramik = 0xaeb9c2;
       const trimBesi = 0x334155;
 
       // 1. Lantai keramik los pasar + pagar rendah samping & belakang
-      kotak(g, 5.36, 0.08, 2.36, 0xe2e8f0, 0, 0.04, 0);
+      kotak(g, 5.36, 0.08, 2.36, 0x93a3b1, 0, 0.04, 0); // lantai kontras, tidak pale malam
       kotak(g, 5.28, 0.72, 0.14, keramik, 0, 0.38, -1.08);
       for (const sx of [-1, 1]) {
         kotak(g, 0.14, 0.72, 2.18, keramik, sx * 2.55, 0.38, 0);
@@ -83,10 +83,10 @@ tambahBangunan({
       if(!modeEtalase&&typeof daftarkanAtapTopdown==='function')daftarkanAtapTopdown(atap);
       kotak(g, 5.78, 0.22, 0.10, 0xf8fafc, 0, 2.86, 1.38);
       // Papan nama spesifik tiap los pedagang di fasad atas
-      tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.36);
+      const papanLapak = tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.36); if (papanLapak.material.color && papanLapak.material.color.multiplyScalar) papanLapak.material.color.multiplyScalar(1.9); // sign HDR bloom
 
       // Lampu gantung warm di bawah atap kanopi lapak
-      const matAmber = THREE.MeshBasicMaterial ? new THREE.MeshBasicMaterial({ color: 0xff9a3d }) : null; // unlit amber dominan
+      const matAmber = THREE.MeshBasicMaterial ? new THREE.MeshBasicMaterial({ color: 0xff9a3d }) : null; if (matAmber && matAmber.color.multiplyScalar) matAmber.color.multiplyScalar(3.0); // HDR amber -> bloom
       const stripAmber = kotak(g, 3.6, 0.07, 0.16, 0xff9a3d, 0, 2.82, 0.35);
       if (matAmber) stripAmber.material = matAmber;
       const stripDepan = kotak(g, 4.6, 0.09, 0.06, 0xff9a3d, 0, 2.78, 1.44); // garis amber fasad terbaca dari koridor/topdown
@@ -102,7 +102,7 @@ tambahBangunan({
           panjangBerkas: 2.8, radiusJauh: 1.90, kemiringan: 0.95, opacityBerkas: 0.44,
           jumlahPartikel: 36,
           indukPool: g,
-          pool: { x: 0.40, y: 0.13, z: 1.55, radius: 2.10, skalaZ: 0.72, opacity: 0.46 } // pool amber depan lapak: terbaca dari atas, tak tertutup kanopi
+          pool: { x: 0.40, y: 0.27, z: 1.85, radius: 2.35, skalaZ: 0.78, opacity: 0.58 } // pool amber depan lapak: terbaca dari atas, tak tertutup kanopi
         });
         daftarkanLampuStatis(lenteraLapak, 0.35);
       }

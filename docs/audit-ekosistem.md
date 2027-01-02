@@ -245,3 +245,18 @@ fallback UnsignedByte; threshold siang/senja/malam 0,85/0,80/0,68.
 `uji.js` mengunci bloom/ACES/HalfFloat dan menggagalkan uToneMode=2.
 Visual/FPS browser wajib dicek induk: siang/malam bloom lampu+amber,
 ACES tidak washout, FPS Performa vs Seimbang.
+
+### Tahap 9 — dieksekusi (belum commit, cache-bust aw)
+Browser ?v=125 bloom tidak terbaca, amber pool tidak ada, pavement
+pale, hoodie neon malam. Akar: amber 0xff9a3d luminansi ~0,66 di
+bawah threshold bloom malam 0,68 dan emissive panel LDR <=1; pool
+pasar y=0,13 di bawah permukaan jalan 0,20; pavement/trotoar/plaza
+terang; exposure+saturasi malam terlalu tinggi untuk toon neon.
+Perbaikan: threshold malam 0,50/senja 0,72, bloom malam x2,60,
+emissiveIntensity panel otonom malam 2,8/sore 1,7, lensa senter/
+lentera HDR x3,2, strip amber lapak x3,0, papan lapak x1,9, pool
+amber HDR x1,9 depthTest off renderOrder 4 dan pool pasar y=0,27
+radius 2,35 opacity 0,58 di depan lapak; trotoar/plaza/lantai pasar
+digelapkan kontras; exposure malam x0,72 dan saturasi malam x0,80
+agar karakter redup sementara emissive HDR tetap bloom. uji.js
+mengunci threshold/bloom/emissive HDR. Visual browser wajib induk.

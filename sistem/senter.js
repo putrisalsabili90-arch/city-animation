@@ -117,7 +117,7 @@ function buatItemSenter(THREE, konteks = {}) {
     if (berkas) berkas.visible = nyala;
     partikel.aturNyala(nyala);
     if (matLensa.color && typeof matLensa.color.setHex === 'function') {
-      matLensa.color.setHex(nyala ? 0xfff6d8 : 0x8a94a0);
+      matLensa.color.setHex(nyala ? 0xfff6d8 : 0x8a94a0); if (nyala && matLensa.color.multiplyScalar) matLensa.color.multiplyScalar(3.0);
     }
     return nyala;
   }
@@ -308,14 +308,15 @@ function buatLampuPeran(THREE, opsi = {}) {
       new THREE.CircleGeometry(opsi.pool.radius || 1.0, 24),
       new THREE.MeshBasicMaterial({
         color: warna, transparent: true, opacity: 0,
-        depthWrite: false,
+        depthWrite: false, depthTest: false,
         blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : 1
       })
     );
     pool.rotation.x = -Math.PI / 2;
     pool.position.set(opsi.pool.x || 0, opsi.pool.y !== undefined ? opsi.pool.y : 0.03, opsi.pool.z || 0);
     if (opsi.pool.skalaZ) pool.scale.set(1, opsi.pool.skalaZ, 1);
-    pool.renderOrder = 2;
+    if (pool.material.color && pool.material.color.multiplyScalar) pool.material.color.multiplyScalar(1.9); // amber HDR terbaca di jalan
+    pool.renderOrder = 4;
     pool.userData.abaikanWeightPaint = true;
     opsi.indukPool.add(pool);
   }
@@ -330,6 +331,7 @@ function buatLampuPeran(THREE, opsi = {}) {
     if (pool) pool.material.opacity = nyala ? (opsi.pool.opacity || 0.20) : 0;
     if (matLensa.color && typeof matLensa.color.setHex === 'function') {
       matLensa.color.setHex(nyala ? warna : 0x8a94a0);
+      if (nyala && typeof matLensa.color.multiplyScalar === 'function') matLensa.color.multiplyScalar(3.2); // HDR lens -> bloom halo
     }
     return nyala;
   }

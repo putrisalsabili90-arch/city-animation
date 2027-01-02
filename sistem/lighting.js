@@ -905,6 +905,8 @@ function buatSistemLighting(THREE, scene, renderer) {
               const mat = ent.panelMaterial[m];
               if (mat && mat.emissive && typeof mat.emissive.setHex === 'function') {
                 mat.emissive.setHex(hexEmissive);
+                // HDR emissive >1 agar bright-pass bloom menangkap lampu/sign
+                if ('emissiveIntensity' in mat) mat.emissiveIntensity = nyala ? (malam ? 2.8 : 1.7) : 0.08;
               }
             }
           }
