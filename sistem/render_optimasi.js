@@ -317,3 +317,135 @@ function buatPengelolaOptimasiRender(renderer, sistemLighting, opsiInit = {}) {
   };
 }
 
+
+// ============================================================================
+// MERGE MESH STATIS (audit v136: FPS 20, DC ribuan)
+// Mesh statis opak berbagi material digabung per sel ruang 32m + material +
+// bucket jarakLOD + cast/receiveShadow. Sel menjaga frustum culling tetap
+// lokal; bucket jarakLOD menjaga culling detail jauh/topdown. Yang TIDAK
+// digabung: subtree dinamis/karakter/kendaraan (userData _apakahSubtreeDinamis
+// + nama aktor), transparan, emissive menyala (diatur lighting), atap
+// topdown fade, interior LOD, skinned/morph, multi-material, sprite/line,
+// dan mesh ber-userData animasi/referensi (pintu/lift/palang di daftar).
+// Geometri dibake ke ruang sel (posisi merged = tengah sel) sehingga
+// LOD posisiDuniaPerkiraan tetap benar; jarakLOD merged ditambah setengah
+// diagonal sel agar tepi sel tidak ter-cull lebih awal.
+// ============================================================================
+function gabungMeshStatis(THREE, root, opsi = {}) {
+  const hasil = { sebelum: 0, sesudah: 0, grup: 0, dilewati: 0 };
+  if (!THREE || !root || typeof THREE.BufferGeometry !== 'function' ||
+      typeof THREE.Mesh !== 'function') return hasil;
+  const ukuranSel = opsi.ukuranSel || 32;
+  if (typeof root.updateMatrixWorld === 'function') root.updateMatrixWorld(true);
+
+  const setDinamis = new Set();
+  const kumpulDaftar = (daftar, kunci) => {
+    if (typeof daftar === 'undefined' || !Array.isArray(daftar)) return;
+    for (const it of daftar) for (const k of kunci) if (it && it[k]) setDinamis.add(it[k]);
+  };
+  if (typeof DAFTAR_PINTU !== 'undefined') kumpulDaftar(DAFTAR_PINTU, ['daunKiri', 'daunKanan', 'lampu']);
+  if (typeof DAFTAR_PALANG_SENSOR !== 'undefined') kumpulDaftar(DAFTAR_PALANG_SENSOR, ['grup', 'palang']);
+  if (typeof DAFTAR_LIFT !== 'undefined') kumpulDaftar(DAFTAR_LIFT, ['kabin']);
+
+  const kandidat = [];
+  const jalan = (node, dinamis) => {
+    if (!node) return;
+    const ud = node.userData || {};
+    const nama = String(node.name || '') + ' ' + String(ud.tipe || '') + ' ' + String(ud.role || '');
+    const din = dinamis || setDinamis.has(node) || _apakahSubtreeDinamis(node) ||
+      ud.grupInteriorLOD || ud._atapTopdown || ud.adalahBangunanPeta ||
+      ud.sendi || ud.wajah || ud.adalahKarakter || ud.adalahHewan || ud.roleId ||
+      /karakter|hewan|anjing|kucing|capung|burung|ikan|npc|kendaraan|mobil|truk|motor|helikopter|pesawat|roket|perahu/i.test(nama);
+    if (!din && node.isMesh && !node.isSprite && !node.isSkinnedMesh &&
+        node.geometry && node.material && !Array.isArray(node.material)) {
+      const m = node.material;
+      const emHex = m.emissive && typeof m.emissive.getHex === 'function' ? m.emissive.getHex() : 0;
+      const geo = node.geometry;
+      const layak = !m.transparent && (m.opacity === undefined || m.opacity >= 0.99) &&
+        !m.isShaderMaterial && emHex === 0 &&
+        geo.attributes && geo.attributes.position && !geo.morphAttributes?.position &&
+        Object.values(geo.attributes).every(a => a && a.array instanceof Float32Array) &&
+        node.visible !== false && !ud.tanpaMerge && !ud.abaikanMerge;
+      if (layak) kandidat.push(node); else hasil.dilewati++;
+    }
+    if (Array.isArray(node.children)) for (const c of node.children) jalan(c, din);
+  };
+  jalan(root, false);
+  hasil.sebelum = kandidat.length;
+  if (kandidat.length < 2) { hasil.sesudah = kandidat.length; return hasil; }
+
+  const grupMap = new Map();
+  const vPos = typeof THREE.Vector3 === 'function' ? new THREE.Vector3() : null;
+  for (const mesh of kandidat) {
+    let wx = 0, wz = 0;
+    if (vPos && typeof mesh.getWorldPosition === 'function') {
+      mesh.getWorldPosition(vPos); wx = vPos.x; wz = vPos.z;
+    } else if (mesh.position) { wx = mesh.position.x || 0; wz = mesh.position.z || 0; }
+    const selX = Math.floor(wx / ukuranSel), selZ = Math.floor(wz / ukuranSel);
+    const ud = mesh.userData || {};
+    const jarak = Number.isFinite(ud.jarakLOD) ? Math.round(ud.jarakLOD) : 0;
+    const attrs = Object.keys(mesh.geometry.attributes).sort().join(',');
+    const kunci = [selX, selZ, mesh.material.uuid || mesh.material.type, jarak,
+      mesh.castShadow ? 1 : 0, mesh.receiveShadow ? 1 : 0, attrs,
+      mesh.renderOrder || 0].join('|');
+    let grup = grupMap.get(kunci);
+    if (!grup) {
+      grup = { selX, selZ, jarak, material: mesh.material, meshes: [],
+        cast: !!mesh.castShadow, receive: !!mesh.receiveShadow,
+        renderOrder: mesh.renderOrder || 0, attrs: attrs.split(',') };
+      grupMap.set(kunci, grup);
+    }
+    grup.meshes.push(mesh);
+  }
+
+  const tengahSel = ukuranSel / 2;
+  for (const grup of grupMap.values()) {
+    if (grup.meshes.length < 3) { hasil.sesudah += grup.meshes.length; continue; }
+    const cx = grup.selX * ukuranSel + tengahSel;
+    const cz = grup.selZ * ukuranSel + tengahSel;
+    // Kumpulkan atribut terbake (non-indexed) relatif tengah sel.
+    const wadah = {};
+    for (const a of grup.attrs) wadah[a] = [];
+    let gagal = false;
+    for (const mesh of grup.meshes) {
+      let geo = mesh.geometry;
+      try {
+        geo = geo.index && typeof geo.toNonIndexed === 'function' ? geo.toNonIndexed() : geo.clone();
+        if (mesh.matrixWorld && typeof geo.applyMatrix4 === 'function') geo.applyMatrix4(mesh.matrixWorld);
+        if (typeof geo.translate === 'function') geo.translate(-cx, 0, -cz);
+      } catch (_) { gagal = true; break; }
+      for (const a of grup.attrs) {
+        const attr = geo.attributes[a];
+        if (!attr || !attr.array) { gagal = true; break; }
+        const arr = attr.array;
+        for (let i = 0; i < arr.length; i++) wadah[a].push(arr[i]);
+      }
+      if (gagal) break;
+      if (typeof geo.dispose === 'function' && geo !== mesh.geometry) geo.dispose();
+    }
+    if (gagal) { hasil.sesudah += grup.meshes.length; continue; }
+    const geoBaru = new THREE.BufferGeometry();
+    for (const a of grup.attrs) {
+      const contoh = grup.meshes[0].geometry.attributes[a];
+      const itemSize = contoh.itemSize || (a === 'uv' ? 2 : 3);
+      const Attr = typeof THREE.Float32BufferAttribute === 'function'
+        ? THREE.Float32BufferAttribute : THREE.BufferAttribute;
+      geoBaru.setAttribute(a, new Attr(new Float32Array(wadah[a]), itemSize));
+    }
+    if (typeof geoBaru.computeBoundingSphere === 'function') geoBaru.computeBoundingSphere();
+    if (typeof geoBaru.computeBoundingBox === 'function') geoBaru.computeBoundingBox();
+    const merged = new THREE.Mesh(geoBaru, grup.material);
+    merged.position.set(cx, 0, cz);
+    merged.castShadow = grup.cast;
+    merged.receiveShadow = grup.receive;
+    merged.renderOrder = grup.renderOrder;
+    merged.name = 'meshGabunganStatis';
+    merged.userData = { hasilMergeStatis: grup.meshes.length, tanpaMerge: true };
+    if (grup.jarak > 0) merged.userData.jarakLOD = grup.jarak + Math.round(ukuranSel * 0.71);
+    root.add(merged);
+    for (const mesh of grup.meshes) if (mesh.parent) mesh.parent.remove(mesh);
+    hasil.grup++;
+    hasil.sesudah++;
+  }
+  return hasil;
+}

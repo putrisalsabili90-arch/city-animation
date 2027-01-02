@@ -21,6 +21,15 @@ tambahBangunan({
       { x: 27.5, z: -20.0, spesialis: 'kelapa', judul: 'KELAPA SEGAR', sub: 'Kelapa Muda & Kelapa Tua', c: 0x4d7c0f, papan: '#3f6212', pedagang: 'Pedagang Kelapa' },
       { x: 52.5, z: -20.0, spesialis: 'beras_telur', judul: 'BERAS & TELUR', sub: 'Beras Karung & Telur Tray', c: 0xc26d27, papan: '#9a3412', pedagang: 'Pedagang Beras & Telur' }
     ];
+    // Baris antara (audit v136: pasar terlalu lengang, jarak antar baris
+    // 9,6m kosong): 4 lapak tambahan di celah z=-38/-26 kedua sayap,
+    // koridor tengah tetap bebas. Tanpa pedagang duplikat.
+    daftarKios.push(
+      { x: 27.5, z: -38.0, spesialis: 'sayur_buah', judul: 'REMPAH & BUMBU', sub: 'Rempah Pilihan', c: 0x9a3412, papan: '#7c2d12', pedagang: null },
+      { x: 52.5, z: -38.0, spesialis: 'tahu_tempe', judul: 'JAJANAN PASAR', sub: 'Kue & Camilan', c: 0xbe185d, papan: '#9d174d', pedagang: null },
+      { x: 27.5, z: -26.0, spesialis: 'kelapa', judul: 'BUAH MUSIMAN', sub: 'Buah Segar Harian', c: 0x15803d, papan: '#14532d', pedagang: null },
+      { x: 52.5, z: -26.0, spesialis: 'beras_telur', judul: 'KOPI & GULA', sub: 'Kopi Bubuk & Gula Aren', c: 0x78350f, papan: '#451a03', pedagang: null }
+    );
     for (const k of daftarKios) {
       tambahUnit('lapak', k.x, k.z, 5.4, 2.4, {
         t: 3.1,
@@ -182,6 +191,12 @@ tambahBangunan({
         }
       }
 
+      // Kepadatan visual: peti & karung stok di sisi depan lapak
+      // (tidak menutup tengah meja/akses pembeli).
+      if (typeof buatProperti === 'function') {
+        buatProperti('kardusLogistik', THREE, g, { x: -2.05, y: 0.08, z: 1.62, tanpaLOD: modeEtalase });
+        buatProperti('berasKarung', THREE, g, { x: 2.05, y: 0.08, z: 1.62, tanpaLOD: modeEtalase });
+      }
       // 5. Bangun karakter Pedagang Pasar spesialis di balik meja dagang masing-masing
       if (!modeEtalase && b.pedagang && typeof buatKarakter === 'function' && typeof DAFTAR_TOKOH !== 'undefined') {
         const dt = DAFTAR_TOKOH.find(tk => tk.nama === b.pedagang);

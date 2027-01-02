@@ -401,7 +401,7 @@ function buatPostProcessingHDR(THREE, renderer) {
     u.tScene.value = rtScene.texture;
     u.tBloom.value = rtBloomA.texture;
     u.uTime.value = Number(opsi.waktu) || 0;
-    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure * (malam ? 0.72 : (senja ? 0.88 : 1.0)); // hoodie neon redup malam; emissive HDR tetap bloom
+    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure * (malam ? 0.87 : (senja ? 0.92 : 1.0)); // audit v136: 0,72 menghancurkan PBR malam; 0,87 terbaca, neon tetap terkendali saturasi
     u.uBloomStrength.value = gr.bloom * (malam ? 2.60 : (senja ? 1.55 : 0.85)) * (gradingPerforma ? 0.85 : 1.0); // halo lampu/sign terbaca malam
     u.uHalation.value = senja || malam ? ATURAN_POST_FX.halation * 1.3 : ATURAN_POST_FX.halation;
     u.uToneMode.value = toneMapper === 'agx' ? 1.0 : 0.0;
@@ -412,7 +412,7 @@ function buatPostProcessingHDR(THREE, renderer) {
     // sudah dibayar, bloom 1/4 resolusi); yang dimatikan hanya grain,
     // vignette, chromatic aberration. Saturasi performa dipertahankan.
     u.uSaturation.value = gradingPerforma && typeof ATURAN_WARNA_EKOSISTEM !== 'undefined'
-      ? ATURAN_WARNA_EKOSISTEM.saturasiPerforma : gr.saturasi * (malam ? 0.80 : 1.0); // neon outfit tidak menyala malam
+      ? ATURAN_WARNA_EKOSISTEM.saturasiPerforma : gr.saturasi * (malam ? 0.88 : 1.0); // neon outfit tidak menyala malam
     u.uContrast.value = gradingPerforma && typeof ATURAN_WARNA_EKOSISTEM !== 'undefined'
       ? ATURAN_WARNA_EKOSISTEM.kontrasPerforma : gr.kontras;
     u.uVignette.value = gradingPerforma ? 0.0 : gr.vignette;

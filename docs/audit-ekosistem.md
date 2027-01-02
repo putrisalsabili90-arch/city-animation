@@ -280,3 +280,28 @@ Standard (16 preset, normal/roughness/bump prosedural, env IBL per
 bahan), karakter/hewan tetap toon, performa tanpa peta. Cache-bust
 `?v=20270102bg`. Sisa: verifikasi visual browser + FPS; foliage
 alpha-cut Mogenox terpisah.
+
+### Tahap 12 — PBR terbaca + merge DC (audit v136, belum commit, cache-bust bh)
+Browser v136: PBR belum terbaca, FPS 20, DC tinggi, pasar lengang.
+Akar terukur: (1) roughnessMap bernilai ~roughness sehingga efektif
+roughness^2 dan pengali >1 ter-clamp byte -> variasi flat (aspal efektif
+0,74-0,74); (2) envMapIntensity 0,2-0,4 + env prosedural gradien flat ->
+fresnel/refleksi seragam tak terlihat; (3) kaca metalness 0,10 Standard
+tanpa clearcoat/ior, cat tanpa clearcoat; (4) ribuan mesh statis kecil
+masing-masing draw call; (5) exposure malam x0,72 menghancurkan PBR.
+Perbaikan: kaca/cat/keramik MeshPhysicalMaterial (clearcoat 1/1/0,65,
+reflectivity, ior 1,5/1,46; kaca metalness 0 env 2,4; cat metalik flake
+0,35 env 1,5; logam env 1,6, beton/kayu/aspal 0,55-0,65); scalar
+roughness = puncak dan peta pengali di bawahnya dengan pusat height per
+jenis -> efektif aspal 0,67-1,00, beton 0,60-0,98, kayu 0,46-0,92
+(terukur simulasi THREE r128); env-only kontras tinggi (pita horizon
+terang, tanah gelap, siluet blok, malam glow amber kota + titik bulan)
+untuk PMREM, latar tampak tidak berubah; gabungMeshStatis per sel 32m +
+material + bucket jarakLOD + cast/receive (dinamis/karakter/kendaraan/
+transparan/emissive/interior/atap-fade dikecualikan), dipanggil setelah
+PBR di peta besar lalu LOD didaftarkan ulang — simulasi 430 mesh -> 138;
+pasar +4 lapak baris antara (rempah/jajanan/buah/kopi) + peti/karung sisi
+lapak, koridor tetap bebas; exposure malam 0,72->0,87, saturasi malam
+0,80->0,88. uji.js mengunci semuanya. Visual/FPS/DC browser wajib induk:
+kaca miring fresnel, cat clearcoat, belang roughness aspal/beton, DC
+pasar/peta, pasar padat, malam tidak crushed.

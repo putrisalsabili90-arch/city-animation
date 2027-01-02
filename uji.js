@@ -120,9 +120,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pbrSrc.includes(tokPbr)) galatBug.push('PBR menyeluruh kehilangan ' + tokPbr + ' di material_pbr.js');
   }
   if (!lightingSrc.includes('mat.userData.envPBR')) galatBug.push('lighting.js memaksa envMapIntensity rata lagi -> PBR env mati');
+  // PBR terbaca (audit v136): Physical clearcoat/fresnel kaca+cat, env
+  // kontras, roughness variasi nyata, merge statis DC, pasar padat, malam.
+  for (const tokPbr2 of ['MeshPhysicalMaterial', 'clearcoat', 'envIntensity: 2.40', 'envIntensity: 1.50', 'variasiRough', 'rPuncak']) {
+    if (!pbrSrc.includes(tokPbr2)) galatBug.push('PBR terbaca kehilangan ' + tokPbr2);
+  }
+  if (!lightingSrc.includes('glow amber kota') || !lightingSrc.includes('cvEnv')) galatBug.push('env kontras fresnel hilang dari lighting.js');
+  const renderOptSrc = fs.readFileSync('sistem/render_optimasi.js', 'utf8');
+  if (!renderOptSrc.includes('function gabungMeshStatis')) galatBug.push('merge mesh statis hilang -> DC ribuan lagi');
+  const htmlSrcMerge = fs.readFileSync('index.html', 'utf8');
+  if (!htmlSrcMerge.includes('gabungMeshStatis(THREE, peta.grup')) galatBug.push('merge statis tidak dipanggil di peta besar');
+  const pasarSrc2 = fs.readFileSync('bangunan/pasar.js', 'utf8');
+  if (!pasarSrc2.includes('REMPAH & BUMBU') || !pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar padat (lapak baris antara) hilang');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
   const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
-  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60']) {
+  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 0.87']) {
     if (!postSrc.includes(token)) galatBug.push('post-processing kehilangan ' + token + ' (bloom/ACES)');
   }
   if (!lightingSrc.includes('emissiveIntensity = nyala ? (malam ? 2.8')) galatBug.push('emissive HDR lampu/sign hilang -> bloom tidak terbaca');

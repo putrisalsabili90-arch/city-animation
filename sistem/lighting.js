@@ -628,7 +628,67 @@ function buatSistemLighting(THREE, scene, renderer) {
       if (lamaBg && lamaBg !== eqTex && typeof lamaBg.dispose === 'function') lamaBg.dispose();
 
       if (!_pmremGen) return;
-      const baruRT = _pmremGen.fromEquirectangular(eqTex);
+      // Env-only kontras tinggi (audit v136: fresnel kaca & clearcoat cat
+      // tak terbaca karena env gradien flat -> refleksi seragam). Latar
+      // tampak tetap eqTex; PMREM dari salinan ber-pita horizon terang,
+      // tanah gelap, siluet blok bangunan, dan malam: glow amber kota +
+      // titik bulan -> pantulan punya arah/bentuk di kaca & cat.
+      const cvEnv = document.createElement('canvas');
+      cvEnv.width = 512; cvEnv.height = 256;
+      const gEnv = cvEnv.getContext('2d');
+      let envTex = eqTex;
+      if (gEnv) {
+        gEnv.drawImage(cv, 0, 0);
+        const malamEnv = fase === 'malam' || fase === 'dini_hari';
+        const pita = gEnv.createLinearGradient(0, 104, 0, 140);
+        if (malamEnv) {
+          pita.addColorStop(0, 'rgba(255,166,77,0)');
+          pita.addColorStop(0.72, 'rgba(255,150,60,0.85)'); // glow amber kota di horizon
+          pita.addColorStop(1, 'rgba(20,16,12,0.95)');
+        } else {
+          pita.addColorStop(0, 'rgba(255,255,255,0)');
+          pita.addColorStop(0.70, 'rgba(255,252,240,0.95)'); // horizon terang
+          pita.addColorStop(1, 'rgba(24,34,24,0.92)'); // tanah gelap kontras
+        }
+        gEnv.fillStyle = pita;
+        gEnv.fillRect(0, 104, 512, 36);
+        gEnv.fillStyle = malamEnv ? 'rgba(8,10,16,0.96)' : 'rgba(30,42,34,0.94)';
+        gEnv.fillRect(0, 140, 512, 116);
+        // Siluet blok bangunan keliling horizon: variasi azimut refleksi.
+        let seedBlok = seedFase * 31 + 7;
+        const acakBlok = () => ((seedBlok = (seedBlok * 16807) % 2147483647) - 1) / 2147483646;
+        for (let x = 0; x < 512;) {
+          const wBlok = 18 + acakBlok() * 42;
+          const hBlok = 10 + acakBlok() * 30;
+          gEnv.fillStyle = malamEnv ? 'rgba(12,16,26,0.98)' : 'rgba(52,66,74,0.96)';
+          gEnv.fillRect(x, 132 - hBlok, wBlok, hBlok + 8);
+          if (malamEnv) { // jendela amber kecil: sparkle refleksi malam
+            gEnv.fillStyle = 'rgba(255,176,92,0.95)';
+            for (let j = 0; j < 7; j++) gEnv.fillRect(x + 3 + acakBlok() * (wBlok - 6), 134 - hBlok + acakBlok() * hBlok, 2.2, 2.8);
+          }
+          x += wBlok + 3 + acakBlok() * 10;
+        }
+        if (malamEnv) { // titik bulan env-only: highlight specular terarah
+          const bulanEnv = gEnv.createRadialGradient(356, 52, 1, 356, 52, 26);
+          bulanEnv.addColorStop(0, 'rgba(235,244,255,1)');
+          bulanEnv.addColorStop(0.18, 'rgba(190,214,255,0.85)');
+          bulanEnv.addColorStop(1, 'rgba(150,180,240,0)');
+          gEnv.fillStyle = bulanEnv;
+          gEnv.fillRect(322, 18, 68, 68);
+        } else if (!hujan) { // pendaran langit terang env-only (bukan cakram matahari latar)
+          const langitEnv = gEnv.createRadialGradient(150, 58, 4, 150, 58, 120);
+          langitEnv.addColorStop(0, 'rgba(255,255,250,0.75)');
+          langitEnv.addColorStop(1, 'rgba(255,255,250,0)');
+          gEnv.fillStyle = langitEnv;
+          gEnv.fillRect(20, 0, 260, 150);
+        }
+        envTex = new THREE.CanvasTexture(cvEnv);
+        if (THREE.EquirectangularReflectionMapping !== undefined) envTex.mapping = THREE.EquirectangularReflectionMapping;
+        if (THREE.sRGBEncoding !== undefined && 'encoding' in envTex) envTex.encoding = THREE.sRGBEncoding;
+        envTex.needsUpdate = true;
+      }
+      const baruRT = _pmremGen.fromEquirectangular(envTex);
+      if (envTex !== eqTex && typeof envTex.dispose === 'function') envTex.dispose();
       if (_envRT && typeof _envRT.dispose === 'function') _envRT.dispose();
       _envRT = baruRT;
       scene.environment = _envRT.texture;
