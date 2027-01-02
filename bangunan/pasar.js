@@ -80,6 +80,7 @@ tambahBangunan({
       // Atap kanopi miring depan-belakang & lis depan berwarna khas komoditas
       const atap = kotak(g, 5.75, 0.16, 2.85, b.c || 0x2f8f6b, 0, 3.04, 0);
       atap.rotation.x = 0.10;
+      if(!modeEtalase&&typeof daftarkanAtapTopdown==='function')daftarkanAtapTopdown(atap);
       kotak(g, 5.78, 0.22, 0.10, 0xf8fafc, 0, 2.86, 1.38);
       // Papan nama spesifik tiap los pedagang di fasad atas
       tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.36);
@@ -101,7 +102,7 @@ tambahBangunan({
           panjangBerkas: 2.8, radiusJauh: 1.90, kemiringan: 0.95, opacityBerkas: 0.44,
           jumlahPartikel: 36,
           indukPool: g,
-          pool: { x: 0.60, y: 0.92, z: 0.62, radius: 2.35, skalaZ: 0.66, opacity: 0.46 } // genangan hangat di atas meja dagangan
+          pool: { x: 0.40, y: 0.13, z: 1.55, radius: 2.10, skalaZ: 0.72, opacity: 0.46 } // pool amber depan lapak: terbaca dari atas, tak tertutup kanopi
         });
         daftarkanLampuStatis(lenteraLapak, 0.35);
       }

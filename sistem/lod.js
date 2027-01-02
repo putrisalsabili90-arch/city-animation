@@ -366,6 +366,18 @@ function bolehUpdateFaceRigLOD(aktor, posisiKamera) {
   return false;
 }
 
+const DAFTAR_ATAP_TOPDOWN=[];
+function daftarkanAtapTopdown(mesh){
+  if(!mesh||mesh.userData._atapTopdown)return mesh;
+  if(mesh.material&&mesh.material.clone)mesh.material=mesh.material.clone();
+  mesh.userData._atapTopdown=true;mesh.userData._opacityAtapAsli=mesh.material?mesh.material.opacity:1;
+  DAFTAR_ATAP_TOPDOWN.push(mesh);return mesh;
+}
+function perbaruiAtapTopdown(posisiKamera,overview){
+  const y=posisiKamera&&Number.isFinite(posisiKamera.y)?posisiKamera.y:0;
+  const t=overview?1:Math.max(0,Math.min(1,(y-32)/55));
+  for(const m of DAFTAR_ATAP_TOPDOWN){if(!m.material)continue;const asli=m.userData._opacityAtapAsli??1;const target=asli*(1-t)+0.16*t;m.material.opacity+=(target-m.material.opacity)*0.35;m.material.transparent=m.material.opacity<0.985;m.material.depthWrite=m.material.opacity>=0.985;m.renderOrder=t>0.02?3:0;}
+}
 function buatPengelolaLOD() {
   const entri = [];
   let akumDt = 99;
@@ -380,8 +392,18 @@ function buatPengelolaLOD() {
     lastPx = NaN;
     lastPz = NaN;
     if (!root) return 0;
-    const telusur = (node) => {
+    const telusur = (node, dinamis=false) => {
       if (!node) return;
+      const ud=node.userData||{};
+      dinamis=dinamis||!!(ud.sendi||ud.kendaraan||ud.dinamis||ud.adalahLangit||ud.tipeVfx||ud.efekPartikel);
+      // Merge/instancing destruktif berisiko; detail arsitektur mungil statis
+      // diberi LOD agar topdown/jauh tidak membayar ribuan draw call.
+      if(!dinamis&&node.isMesh&&!Number.isFinite(ud.jarakLOD)&&!ud._atapTopdown&&node.geometry){
+        const sc=node.scale||{};const maks=Math.max(Math.abs(sc.x||1),Math.abs(sc.y||1),Math.abs(sc.z||1));
+        const geo=node.geometry;if(geo.computeBoundingSphere&&!geo.boundingSphere)geo.computeBoundingSphere();
+        const radius=(geo.boundingSphere?geo.boundingSphere.radius:0.866)*maks;
+        if(maks<1.25&&radius<1.1)ud.jarakLOD=150;
+      }
       if (node.userData && Number.isFinite(node.userData.jarakLOD)) {
         const pos = posisiDuniaPerkiraan(node);
         entri.push({
@@ -397,7 +419,7 @@ function buatPengelolaLOD() {
         });
       }
       if (Array.isArray(node.children)) {
-        for (let i = 0; i < node.children.length; i++) telusur(node.children[i]);
+        for (let i = 0; i < node.children.length; i++) telusur(node.children[i], dinamis);
       }
     };
     telusur(root);
@@ -426,6 +448,7 @@ function buatPengelolaLOD() {
 
     const his = ATURAN_LOD.histeresis;
     const adalahOverview = Boolean(opsi.overviewPeta || (posisiKamera && Number.isFinite(posisiKamera.y) && posisiKamera.y > 130));
+    perbaruiAtapTopdown(posisiKamera, adalahOverview);
     let terlihat = 0;
 
     for (let i = 0; i < entri.length; i++) {

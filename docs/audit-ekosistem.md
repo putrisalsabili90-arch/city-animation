@@ -220,3 +220,13 @@ disembunyikan (siluet bangunan tetap), kendaraan overview dicull
 >260m (dulu semua paksa tampil), outline aktor mati kamera >80m,
 jarak bayangan aktor 42→30. Topdown malam: cahaya ×1,45.
 Visual/FPS/DC browser wajib dicek induk.
+
+### Tahap 7 — dieksekusi (belum commit, cache-bust au)
+Browser ?v=123 topdown atap menutup orang/amber, plaza terang malam,
+DC 6k. Atap pelana/kanopi pasar/garasi terdaftar fade topdown
+(opacity 0,16 kamera tinggi/overview, material clone, depthWrite
+lepas saat transparan); pool amber lapak dipindah depan lapak di
+lantai agar terbaca dari atas; paving plaza granit digelapkan;
+detail arsitektur statis mungil (<1,25m) otomatis LOD 150m sebagai
+alternatif aman merge/instancing destruktif, memangkas DC topdown.
+Visual/DC browser wajib dicek induk.

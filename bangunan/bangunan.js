@@ -546,6 +546,7 @@ function buatAlatBangunan(THREE, opsi = {}) {
     for (const s of [-1, 1]) {
       const bid = kotak(i, w + 0.9, 0.20, d * 0.64, wAtap, 0, y + d * 0.13, s * d * 0.26);
       bid.rotation.x = s * 0.48;
+      if(!modeEtalase&&typeof daftarkanAtapTopdown==='function')daftarkanAtapTopdown(bid);
       // Lis fascia gelap tipis di ujung tritisan atap
       const lis = kotak(i, w + 0.96, 0.22, 0.12, warna.gelap, 0, y - d * 0.015, s * d * 0.56);
       if (!modeEtalase) lis.userData.jarakLOD = 210;
@@ -619,7 +620,8 @@ function buatAlatBangunan(THREE, opsi = {}) {
     kotak(g, b.w - 0.2, 0.05, b.d, 0x8e9094, 0, 0.13, 0);
     kotak(g, b.w, 4.4, 0.4, 0xdcd8cc, 0, 2.2, -b.d / 2 + 0.2);
     for (const s of [-1, 1]) kotak(g, 0.4, 4.4, b.d - 0.5, 0xdcd8cc, s * (b.w / 2 - 0.2), 2.2, 0.25);
-    kotak(g, b.w + 0.6, 0.35, b.d + 0.8, b.c, 0, 4.6, 0);
+    const atapGarasi=kotak(g, b.w + 0.6, 0.35, b.d + 0.8, b.c, 0, 4.6, 0);
+    if(!modeEtalase&&typeof daftarkanAtapTopdown==='function')daftarkanAtapTopdown(atapGarasi);
     tulisan(g, b.papan, b.w - 3, '#1d1f23', 0, 5.8, b.d / 2);
     kotak(g, 3, 1, 0.8, warna.kayu, -b.w / 2 + 2.4, 0.5, -b.d / 2 + 0.9); // meja kerja
   }
