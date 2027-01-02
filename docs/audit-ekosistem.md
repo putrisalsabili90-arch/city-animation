@@ -185,3 +185,13 @@ lantai/atap; kurangi alokasi query; stub fake-THREE uji.js.
 - Visual browser belum dicek subagent — induk wajib: heli tabrak gedung/
   ekor, wireframe, pintu samping, SAR tak tembus, layanan masuk bay,
   tabrak NPC, wardrobe sarung/gaun/aksesori, kelapa terang.
+
+### Tahap 4 — dieksekusi (belum commit, cache-bust ar)
+Browser ?v=120: etalase malam langit tetap siang → etalase ikut palet
+fase (latar zenith, hemi/sun fase dengan lantai keterbacaan, matahari/
+bulan tampil); karakter neon menyala malam → exposure malam 1,02→0,94;
+lapak pasar putih dingin/pavement terang → lentera amber 0xffa64d,
+berkas 0,24, pool radius 1,50 opacity 0,26, lampu gantung amber;
+FPS peta 20/DC 7k → preset Seimbang skala 0,85→0,72, outline 52→38,
+anim/faceRig dipangkas, auto-FPS lebih cepat (<38, 2,5 dtk, −0,12),
+frustum bayangan peta 42→36. Visual/FPS browser wajib dicek induk.

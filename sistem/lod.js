@@ -11,7 +11,7 @@
 const PRESET_LOD = {
   ultra:    { id: 'ultra',    label: 'Ultra',    skalaJarak: 1.30, maxDpr: 2.0,  bayangan: true,  outlineMax: 85, animPenuh: 75, animSedang: 150, animJauh: 240, faceRigMax: 52 },
   tinggi:   { id: 'tinggi',   label: 'Tinggi',   skalaJarak: 1.00, maxDpr: 1.5,  bayangan: true,  outlineMax: 65, animPenuh: 62, animSedang: 132, animJauh: 210, faceRigMax: 44 },
-  seimbang: { id: 'seimbang', label: 'Seimbang', skalaJarak: 0.85, maxDpr: 1.25, bayangan: true,  outlineMax: 52, animPenuh: 55, animSedang: 120, animJauh: 190, faceRigMax: 38 },
+  seimbang: { id: 'seimbang', label: 'Seimbang', skalaJarak: 0.72, maxDpr: 1.25, bayangan: true,  outlineMax: 38, animPenuh: 48, animSedang: 105, animJauh: 165, faceRigMax: 32 }, // audit ?v=120 FPS20/DC7k
   performa: { id: 'performa', label: 'Performa', skalaJarak: 0.50, maxDpr: 1.0,  bayangan: true, outlineMax: 22, animPenuh: 30, animSedang: 70,  animJauh: 115, faceRigMax: 18 }
 };
 
@@ -129,11 +129,11 @@ function perbaruiAutoFPS(dt) {
   // Histeresis + cooldown panjang: skala LOD yang naik-turun berosilasi
   // membuat ratusan objek toggle visible berulang (hang-jalan-hang malam).
   _cooldownSkalaLod = Math.max(0, _cooldownSkalaLod - dt);
-  if (ATURAN_LOD.fpsRata < 32) {
+  if (ATURAN_LOD.fpsRata < 38) {
     _durasiRendahFps += dt;
     _durasiTinggiFps = 0;
-    if (_durasiRendahFps >= 4.0 && _cooldownSkalaLod <= 0) {
-      ATURAN_LOD.skalaAdaptif = Math.max(0.55, +(ATURAN_LOD.skalaAdaptif - 0.08).toFixed(2));
+    if (_durasiRendahFps >= 2.5 && _cooldownSkalaLod <= 0) {
+      ATURAN_LOD.skalaAdaptif = Math.max(0.50, +(ATURAN_LOD.skalaAdaptif - 0.12).toFixed(2));
       _durasiRendahFps = 0;
       _cooldownSkalaLod = 10;
     }

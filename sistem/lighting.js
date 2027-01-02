@@ -753,29 +753,32 @@ function buatSistemLighting(THREE, scene, renderer) {
         }
         scene.fog = kabut;
       } else {
-        if (scene.background && typeof scene.background.setHex === 'function') scene.background.setHex(0x172326);
+        // Etalase ikut fase waktu (audit ?v=120: malam langit tetap siang):
+        // latar = zenith fase, bukan warna studio tetap.
+        if (scene.background && typeof scene.background.setHex === 'function') scene.background.setHex(p.langitBg);
+        else scene.background = new THREE.Color(p.langitBg);
         scene.fog = null;
       }
     }
 
-    _aturWarna(langit, luar ? p.hemiLangit : 0xffffff);
+    _aturWarna(langit, p.hemiLangit);
     if (langit.groundColor && typeof langit.groundColor.setHex === 'function') {
-      langit.groundColor.setHex(luar ? p.hemiTanah : 0x445544);
+      langit.groundColor.setHex(p.hemiTanah);
     }
-    langit.intensity = luar ? p.hemiKuat : 0.85;
-    _aturWarna(matahari, luar ? p.matahariWarna : 0xffffff);
-    matahari.intensity = luar ? p.matahariKuat : 0.72;
+    langit.intensity = luar ? p.hemiKuat : Math.max(p.hemiKuat, 0.34); // etalase redup malam, tetap terbaca
+    _aturWarna(matahari, p.matahariWarna);
+    matahari.intensity = luar ? p.matahariKuat : Math.max(p.matahariKuat, 0.22);
     _aturWarna(cahayaIsi, p.isiWarna);
-    cahayaIsi.intensity = luar ? p.isiKuat : 0.14;
+    cahayaIsi.intensity = luar ? p.isiKuat : Math.min(p.isiKuat, 0.08);
 
     const fokus = opsi.fokus || { x: 0, y: 0, z: 0 };
     // Perbarui Matahari 3D, Bulan + Bintang 3D, dan Awan 3D realistis mengikuti jam & fase waktu!
     const jarakLangit = opsi.diPeta ? 310 : 88;
     const stMatahari = sistemMatahari
-      ? sistemMatahari.perbarui(jamSimulasi, namaWaktu, { fokus, hujan: namaCuaca === 'hujan', jarak: jarakLangit, tampil: luar })
+      ? sistemMatahari.perbarui(jamSimulasi, namaWaktu, { fokus, hujan: namaCuaca === 'hujan', jarak: jarakLangit, tampil: true })
       : null;
     const stBulan = sistemBulan
-      ? sistemBulan.perbarui(jamSimulasi, namaWaktu, { fokus, hujan: namaCuaca === 'hujan', jarak: jarakLangit * 0.96, waktuAnim: akWaktuLangit, tampil: luar })
+      ? sistemBulan.perbarui(jamSimulasi, namaWaktu, { fokus, hujan: namaCuaca === 'hujan', jarak: jarakLangit * 0.96, waktuAnim: akWaktuLangit, tampil: true })
       : null;
     // Pertahankan awan volumetrik di latar dan tambahkan lapisan cumulus 3D.
     // Shader saja tampak seperti gradien pada beberapa perangkat/driver WebGL.
@@ -815,9 +818,9 @@ function buatSistemLighting(THREE, scene, renderer) {
       sistemVolumetric.meshAtmosfer.visible = false;
     }
     if (renderer && 'toneMappingExposure' in renderer) {
-      renderer.toneMappingExposure = namaWaktu === 'malam' || namaWaktu === 'dini_hari' ? 1.02 : 1.0;
+      renderer.toneMappingExposure = namaWaktu === 'malam' || namaWaktu === 'dini_hari' ? 0.94 : 1.0; // karakter neon tidak menyala malam
     }
-    const jarakBayangan = opsi.diPeta ? 42 : (opsi.diDunia ? 18 : 6); // frustum cukup lebar agar bayangan bangunan/truk utuh, bukan hanya aktor dekat
+    const jarakBayangan = opsi.diPeta ? 36 : (opsi.diDunia ? 18 : 6); // frustum rapat: draw call bayangan turun
     _aturFrustumBayangan(jarakBayangan);
 
     // Snap koordinat bayangan ke grid texel aktual (1024/2048) agar bayangan tanah bebas shimmering
