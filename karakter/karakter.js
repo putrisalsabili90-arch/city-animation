@@ -184,6 +184,32 @@ function buatKarakter(THREE, opsi = {}) {
     const g = new THREE.Group(); g.position.set(x, y, z); induk.add(g); return g;
   }
   const punya = n => (opsi.aksesori || []).includes(n);
+  // Hard surface Tahap 4 (aksesori saja): detail kecil polos tanpa
+  // outline (hemat draw call), castShadow mati, geometri cache bersama.
+  // Material rigid (hitam/emas) sengaja di luar meshPakaian sehingga
+  // weight paint tidak mendeformasi gesper/baut; view bobot tetap
+  // menampilkannya kaku mengikuti sendi induk (daftarTampil). Detail
+  // mat.garis/ransel/sepatu ikut meshPakaian: badan berbaur halus
+  // seperti ransel aslinya, sepatu kaku 100% pergelangan/jari kaki,
+  // helm induk kepala (dilewati deformasi, kaku mengikuti kepala).
+  const detailHS = (induk, w, h, d, m, x, y, z) => {
+    const o = bagian(induk, ambilGeoCache(`hs4:${w}:${h}:${d}`,
+      () => polos(new THREE.BoxGeometry(w, h, d))), m, x, y, z);
+    o.castShadow = false; o.userData.hardSurfaceTahap4 = true; return o;
+  };
+  const cincinHS = (induk, r, t, m, x, y, z) => {
+    const o = bagian(induk, ambilGeoCache(`hs4c:${r}:${t}`,
+      () => polos(new THREE.CylinderGeometry(r, r, t, 14))), m, x, y, z);
+    o.castShadow = false; o.userData.hardSurfaceTahap4 = true; return o;
+  };
+  // Sol berprofil + heel counter + seam toe cap; anak mesh sepatu agar
+  // ikut disembunyikan wardrobe/barefoot masjid dan kaku weight paint.
+  const detailSepatuHS = (sepatu, ujungSepatu) => {
+    detailHS(sepatu, 0.22, 0.04, 0.27, mat.hitam, 0, -0.055, 0.005); // midsole flush dasar
+    detailHS(sepatu, 0.16, 0.10, 0.02, mat.garis, 0, 0, -0.135);     // heel counter
+    detailHS(ujungSepatu, 0.21, 0.035, 0.13, mat.hitam, 0, -0.0475, 0); // sol ujung
+    detailHS(ujungSepatu, 0.21, 0.03, 0.02, mat.garis, 0, 0.045, 0.045); // seam toe cap
+  };
 
   const gendut = opsi.gayaBadan === 'gendut';
   const kekar = opsi.gayaBadan === 'kekar';
@@ -252,7 +278,11 @@ function buatKarakter(THREE, opsi = {}) {
     for (const s of [-1, 1]) {
       kotak(badan, 0.065, 0.56, 0.04, mat.ransel, s * 0.18, 0.42, 0.22); // tali depan
       kotak(badan, 0.065, 0.045, 0.45, mat.ransel, s * 0.18, 0.69, 0);   // tali bahu
+      detailHS(badan, 0.09, 0.07, 0.025, mat.hitam, s * 0.18, 0.30, 0.245); // gesper tali depan
+      detailHS(badan, 0.04, 0.03, 0.012, mat.emas, s * 0.18, 0.30, 0.262);  // pin gesper
     }
+    detailHS(badan, 0.36, 0.18, 0.02, mat.garis, 0, 0.52, -0.455); // panel belakang inset
+    detailHS(badan, 0.36, 0.025, 0.025, mat.hitam, 0, 0.42, -0.455); // seam panel
   }
 
   // Rantai spine-dada: badan = tulang belakang (pivot pinggang),
@@ -617,6 +647,7 @@ function buatKarakter(THREE, opsi = {}) {
       // pergelangan, ujung celana masuk ke dalamnya.
       tabung(sepatu,.105,.112,.12,mat.sepatu,0,.06,-.03);
       const ujungSepatu=kotak(jariKaki,.20,.13,.12,mat.sepatu,0,.005,.05);
+      detailSepatuHS(sepatu,ujungSepatu);
       // Telapak telanjang utuh warna kulit: tumit + ujung jari + bola
       // pergelangan kulit yang diperbesar menutup bola celana biru,
       // agar kaki telanjang di masjid tidak terlihat biru (manset tetap
@@ -675,6 +706,7 @@ function buatKarakter(THREE, opsi = {}) {
     const meshSepatu = kotak(pergelanganKaki, 0.21, 0.15, 0.26, mat.sepatu, 0, -0.045, 0.02);
     tabung(meshSepatu, 0.105, 0.112, 0.12, mat.sepatu, 0, 0.06, -0.03); // mulut sepatu biasa mengelilingi bola pergelangan
     const ujungSepatu = kotak(jariKaki, 0.20, 0.13, 0.12, mat.sepatu, 0, 0.005, 0.05);
+    detailSepatuHS(meshSepatu, ujungSepatu);
     meshTelapak.visible = !!tanpaAlasKaki;
     ujungTelapak.visible = !!tanpaAlasKaki;
     meshSepatu.visible = !tanpaAlasKaki;
@@ -814,6 +846,14 @@ function buatKarakter(THREE, opsi = {}) {
     bagian(dudukan, polos(new THREE.SphereGeometry(0.4, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.45)), mat.topi, 0, 0.1, -0.01);
     tabung(dudukan, 0.44, 0.44, 0.035, mat.topi, 0, 0.17, -0.01);
     kotak(dudukan, 0.14, 0.14, 0.05, mat.emas, 0, 0.32, 0.37);
+    const visorHelm = detailHS(dudukan, 0.42, 0.03, 0.20, mat.hitam, 0, 0.20, 0.42); // visor depan
+    visorHelm.rotation.x = 0.12;
+    detailHS(dudukan, 0.06, 0.05, 0.44, mat.garis, 0, 0.48, -0.01); // crest tengah
+    for (const s of [-1, 1]) {
+      detailHS(dudukan, 0.03, 0.025, 0.18, mat.hitam, s * 0.20, 0.42, -0.01); // vent samping
+      const strapHelm = detailHS(dudukan, 0.03, 0.22, 0.03, mat.hitam, s * 0.34, 0.02, 0.05); // strap dagu
+      strapHelm.rotation.z = s * 0.08;
+    }
   }
   if (punya('caping')) tabung(dudukan, 0.02, 0.53, 0.25, mat.topi, 0, 0.42, -0.03);
   if (punya('peci')) {
@@ -902,7 +942,18 @@ function buatKarakter(THREE, opsi = {}) {
       ujungDasi.rotation.set(Math.PI, Math.PI * 0.25, 0);
     }
   }
-  if (punya('sabuk')) { lingkar(0.31, 0.05, 0.08, mat.hitam); kotak(badan, 0.09, 0.07, 0.03, mat.emas, 0, 0.05, 0.23); }
+  if (punya('sabuk')) {
+    lingkar(0.31, 0.05, 0.08, mat.hitam); kotak(badan, 0.09, 0.07, 0.03, mat.emas, 0, 0.05, 0.23);
+    // Epaulet di dada (kaku torso, bukan lengan) + kantong dada berflap;
+    // di bawah garisPantul y=0,5 agar tidak tertutup stripe.
+    for (const s of [-1, 1]) {
+      detailHS(dada, 0.18, 0.03, 0.13, mat.hitam, s * 0.38, 0.30, 0);
+      detailHS(dada, 0.035, 0.035, 0.035, mat.emas, s * 0.44, 0.32, 0);
+    }
+    detailHS(badan, 0.13, 0.14, 0.025, mat.jaket, -0.15, 0.36, 0.235);
+    detailHS(badan, 0.13, 0.04, 0.03, mat.garis, -0.15, 0.44, 0.24);
+    detailHS(badan, 0.03, 0.03, 0.012, mat.emas, -0.15, 0.44, 0.26);
+  }
   if (punya('lencana')) bola(badan, 0.05, mat.emas, 0.15, 0.5, 0.225).scale.z = 0.35;
   if (punya('garisPantul')) { lingkar(0.315, 0.16, 0.06, mat.emas); lingkar(0.345, 0.5, 0.06, mat.emas); }
   if (punya('jasPanjang')) tabung(pinggul, 0.3, 0.34, 0.42, mat.jaket, 0, -0.1, 0).scale.z = 0.7;
@@ -921,6 +972,9 @@ function buatKarakter(THREE, opsi = {}) {
   if (punya('tabungUdara')) {
     tabung(badan, 0.14, 0.14, 0.55, mat.merah, 0, 0.38, -0.34);
     bola(badan, 0.14, mat.merah, 0, 0.65, -0.34);
+    cincinHS(badan, 0.145, 0.04, mat.hitam, 0, 0.25, -0.34); // band pengikat
+    cincinHS(badan, 0.145, 0.04, mat.hitam, 0, 0.52, -0.34);
+    cincinHS(badan, 0.045, 0.09, mat.emas, 0, 0.80, -0.34);  // valve atas
   }
   if (punya('pentungan')) tabung(pinggul, 0.035, 0.03, 0.4, mat.hitam, 0.31, -0.13, 0.05);
   if (punya('palangMerah')) {

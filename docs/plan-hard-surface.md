@@ -155,3 +155,42 @@ Cache-bust `?v=20270102az` untuk 6 file kendaraan; `uji.js` mengunci
 kehadiran hard surface Tahap 3 di keenamnya. Berikutnya satu per satu:
 pemadam, molen, polisi lalu lintas, motor NPC/hansip/skuter, perahu
 SAR, helikopter + SAR, pesawat, roket. Motor Cub GLB tidak diubah.
+
+## Progres Tahap 4 — Karakter, aksesori saja (batch 1, 2027-01-02)
+
+Badan/wajah/rig tidak disentuh. Helper `detailHS`/`cincinHS` di
+`buatKarakter`: kotak/silinder polos tanpa outline, `castShadow` mati,
+geometri cache bersama — hemat draw call per NPC.
+
+- Ransel: panel belakang inset + seam, gesper + pin emas tali depan.
+- Helm (`helm` + wardrobe helm 7/8): visor depan, crest tengah, vent
+  samping, strap dagu.
+- Sepatu dasar (neon + non-neon) dan wardrobe: midsole strip flush
+  dasar (tidak menambah tinggi/sink), heel counter, seam toe cap;
+  sandal wardrobe hanya midsole.
+- Seragam (`sabuk`): epaulet + kancing emas di dada (kaku torso),
+  kantong dada berflap + kancing di bawah garis pantul.
+- Tabung udara: dua band pengikat + valve emas.
+- Senter tangan: bezel berulir, tombol switch, tutup ekor.
+
+### Cek weight paint
+
+- Detail rigid mat.hitam/emas sengaja di luar `meshPakaian` sehingga
+  tidak dideformasi LBS; view Weight Paint menampilkannya kaku
+  mengikuti sendi induk lewat daftar tampil objek lain.
+- Detail mat.garis/jaket masuk `meshPakaian`: panel ransel/kantong
+  berbaur badan seperti ransel/jaket aslinya; heel/toe sepatu anak
+  mesh sepatu sehingga ditandai `_wpSepatuKaku` (100% pergelangan/
+  jari kaki) dan ikut disembunyikan wardrobe + barefoot masjid;
+  crest helm induk kepala dilewati deformasi (kaku kepala).
+- Senter grup `ItemSenter` memang `abaikanWeightPaint` (efek cahaya),
+  detail barunya kaku di tangan.
+- Simulasi fake-THREE: karakter biasa 14 detail HS (5 di meshPakaian,
+  9 rigid), pemadam 24 (7/17), 0 castShadow, 0 outline anak, 8 detail
+  sepatu anak `daftarSepatu`.
+
+Cache-bust `?v=20270102ba` untuk `karakter/karakter.js`,
+`karakter/wardrobe.js`, `sistem/senter.js`; `uji.js` mengunci Tahap 4.
+Berikutnya: alat tangan lain (sapu, selang, pentungan), topi dinas/
+kasual, tas pinggang, stetoskop, celemek — tetap aksesori saja, cek
+weight paint + clipping jalan/lari/duduk di browser tiap batch.

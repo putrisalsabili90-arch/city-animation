@@ -78,6 +78,14 @@ function buatItemSenter(THREE, konteks = {}) {
   kepala.position.z = 0.145;
   grup.add(kepala);
   const matLensa = new THREE.MeshBasicMaterial({ color: 0x8a94a0 });
+  // Hard surface Tahap 4: bezel berulir, tombol switch, tutup ekor.
+  // Grup ItemSenter abaikanWeightPaint (efek cahaya) -> kaku di tangan.
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 20), matBodi);
+  bezel.position.z = 0.19; grup.add(bezel);
+  const tombol = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.06), matAksen);
+  tombol.position.set(0, 0.052, -0.02); grup.add(tombol);
+  const ekor = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.035, 14), matAksen);
+  ekor.rotation.x = Math.PI / 2; ekor.position.z = -0.125; grup.add(ekor);
   const lensa = new THREE.Mesh(new THREE.CircleGeometry(0.064, 16), matLensa);
   lensa.position.z = 0.192;
   grup.add(lensa);

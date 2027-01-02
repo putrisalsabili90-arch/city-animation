@@ -159,6 +159,11 @@ function pasangWardrobeLengkap(ctx){
     }else{
       const helm=h===7||h===8;
       ell(topi,m,0,.22,-.015,.365,helm?.27:.17,.35);
+      if(helm){ // Hard surface Tahap 4: crest, vent, strap dagu (kaku kepala)
+        kotak(topi,.06,.05,.44,gelap,0,.47,-.015);
+        for(const s of[-1,1]){kotak(topi,.03,.025,.18,gelap,s*.20,.41,-.015);
+          const strap=kotak(topi,.03,.22,.03,gelap,s*.33,.02,.05);strap.rotation.z=s*.08;}
+      }
       if(h===0||h===1||h===8)ell(topi,h===8?gelap:m,0,.19,.32,.29,.028,h===1?.22:.16);
       if(h===2)tabung(topi,.34,.34,.065,gelap,0,.19,0);
     }
@@ -218,6 +223,15 @@ function pasangWardrobeLengkap(ctx){
     const sol=warna(WARNA_SEPATU[p.shoeColor]??0x7139bc);sol.color.multiplyScalar(.45);
     ell(alas,sol,0,-.485+oy,.025,.115,.045,.145); // sol tumit-tengah
     ell(ujung,sol,0,-.485+uy,.20+uz,.11,.045,.075); // sol ujung jari
+    // Hard surface Tahap 4: midsole strip + heel counter + seam toe cap.
+    // Anak grup alas/ujung (daftarSepatu kaku weight paint, ikut lepas
+    // di masjid); sandal hanya midsole agar telapak/tali tidak tertutup.
+    kotak(alas,.23,.03,.29,aksen,0,-.455+oy,.025);
+    kotak(ujung,.22,.03,.15,aksen,0,-.455+uy,.20+uz);
+    if(![4,5,9].includes(s)){
+      kotak(alas,.16,.10,.025,aksen,0,-.425+oy,-.115);
+      kotak(ujung,.21,.025,.03,aksen,0,-.38+uy,.24+uz);
+    }
     if(s===4||s===5||s===9){
       // Sandal memakai telapak kulit yang tetap terlihat di bawah tali.
       ell(alas,mat.kulit,0,-.435+oy,.02,.097,.058,.13);

@@ -144,6 +144,14 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
       galatBug.push('hard surface Tahap 3 hilang di kendaraan ' + f);
     }
   }
+  // Hard surface Tahap 4 aksesori karakter + cek weight paint:
+  // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
+  const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
+  for (const token of ['Hard surface Tahap 4', 'detailSepatuHS(sepatu,ujungSepatu)', 'detailSepatuHS(meshSepatu, ujungSepatu)', 'visorHelm', 'gesper tali depan']) {
+    if (!karSrc.includes(token)) galatBug.push('hard surface Tahap 4 karakter kehilangan ' + token);
+  }
+  if (!fs.readFileSync('karakter/wardrobe.js', 'utf8').includes('Hard surface Tahap 4')) galatBug.push('hard surface Tahap 4 wardrobe hilang');
+  if (!senterSrc.includes('Hard surface Tahap 4')) galatBug.push('hard surface Tahap 4 senter hilang');
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));
