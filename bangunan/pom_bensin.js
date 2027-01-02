@@ -59,7 +59,7 @@ tambahBangunan({
     tambahKolisi3D(317.5, 0.08, -28.4, 2.15, 1.65, 4.30, { kategori: 'objek' });
   },
   pembuat: {
-    kantorPom(g, b, { THREE, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+    kantorPom(g, b, { THREE, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu }) {
       const h = 4.00;
       const merah = 0xdc2626;
       const putih = 0xf8fafc;
@@ -148,7 +148,7 @@ tambahBangunan({
       silinder(g, 0.14, 0.85, warna.gelap, 321.8 - ox, 1.0, -45.8 - oz, 8);
     },
 
-    kanopiPom(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, mobil, tulisan, warna, daftarAktor, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+    kanopiPom(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, mobil, tulisan, warna, daftarAktor }) {
       const merah = 0xdc2626;
       const putih = 0xf8fafc;
       kotak(g, 23.0, 0.12, 13.0, 0x64748b, 0, 0.06, 0); // pelataran aspal SPBU
@@ -161,16 +161,40 @@ tambahBangunan({
       kotak(g, b.w, 0.85, b.d, putih, 0, 5.45, 0);
       kotak(g, b.w + 0.12, 0.34, b.d + 0.12, merah, 0, 5.20, 0);
       for (const lx of [-6, 0, 6]) kotakKaca(g, 2.2, 0.06, 1.2, 0xfef08a, 0.88, lx, 5.01, 0);
-      sudutBevelHS(g, b.w, 5.9, b.d, 2.95, 0xb91c1c, { ukuran: 0.80 });
-    corniceHS(g, b.w + 0.2, b.d + 0.2, 5.85, 0xb91c1c, { warnaAtas: 0xf8fafc });
-    atapBertingkatHS(g, b.w * 0.55, b.d * 0.6, 6.55, 0xb91c1c, { warnaAlt: 0xf8fafc });
-    for (const px of [-8.5, -4.25, 4.25, 8.5]) kolomHS(g, px, b.d / 2 - 0.6, 5.2, 0xf8fafc, { radius: 0.26, warnaBasis: 0xb91c1c });
-    siripFasadHS(g, b.w - 3, 3.6, 0, 2.8, b.d / 2 + 0.02, 9, 0x475569);
-    tulisan(g, 'POM BENSIN', 10.0, '#b91c1c', 0, 6.35, b.d / 2 + 0.05);
+      // Siluet unik SPBU: satu kanopi drive-through, fascia chevron arah
+      // lajur, papan gantung nomor pulau, dan tetes BBM tegak di atap.
+      const tetesBbmKanopi = new THREE.Group();
+      const badanTetes = new THREE.Mesh(new THREE.SphereGeometry(0.95, 18, 14),
+        new THREE.MeshToonMaterial({ color: 0xdc2626 }));
+      badanTetes.scale.set(1, 1.25, 0.42); badanTetes.position.y = 0.55;
+      const ujungTetes = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 18),
+        new THREE.MeshToonMaterial({ color: 0xdc2626 }));
+      ujungTetes.scale.z = 0.42; ujungTetes.position.y = 1.85;
+      tetesBbmKanopi.add(badanTetes, ujungTetes);
+      tetesBbmKanopi.position.set(-8.6, 6.0, 0); g.add(tetesBbmKanopi);
+      tulisan(g, 'POM BENSIN', 10.0, '#b91c1c', 1.2, 5.48, b.d / 2 + 0.10);
+      for (const [lx, no] of [[-6, '1'], [0, '2'], [6, '3']]) {
+        kotak(g, 0.08, 0.55, 0.08, 0x334155, lx - 0.45, 4.78, 3.4);
+        kotak(g, 0.08, 0.55, 0.08, 0x334155, lx + 0.45, 4.78, 3.4);
+        kotak(g, 1.25, 0.72, 0.10, 0x1d4ed8, lx, 4.28, 3.4);
+        tulisan(g, no, 0.62, '#ffffff', lx, 4.28, 3.47);
+        // chevron lantai arah masuk lajur pulau
+        for (let c = 0; c < 2; c++) {
+          const kiri = kotak(g, 1.05, 0.025, 0.22, 0xfacc15, lx - 0.36, 0.145, 5.35 - c * 0.75);
+          kiri.rotation.y = 0.65;
+          const kanan = kotak(g, 1.05, 0.025, 0.22, 0xfacc15, lx + 0.36, 0.145, 5.35 - c * 0.75);
+          kanan.rotation.y = -0.65;
+        }
+      }
 
       // Totem Papan Harga BBM di depan kiri
       kotak(g, 1.15, 4.20, 0.45, merah, -10.2, 2.10, 4.80);
-      tulisan(g, 'PERTALITE / PERTAMAX', 2.4, '#1e293b', -10.2, 3.10, 5.05);
+      kotak(g, 0.92, 0.62, 0.06, 0xf8fafc, -10.2, 3.55, 5.04);
+      kotak(g, 0.92, 0.62, 0.06, 0x111827, -10.2, 2.82, 5.04);
+      tulisan(g, 'PERTALITE', 0.95, '#16a34a', -10.2, 3.68, 5.09);
+      tulisan(g, '10.000', 0.95, '#111827', -10.2, 3.38, 5.09);
+      tulisan(g, 'PERTAMAX', 0.95, '#facc15', -10.2, 2.95, 5.09);
+      tulisan(g, '12.500', 0.95, '#ffffff', -10.2, 2.65, 5.09);
 
       // Papan antrian servis & kerucut keselamatan di apron SPBU
       if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined') {

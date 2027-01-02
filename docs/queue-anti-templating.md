@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 2, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 15.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 1, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 16.
 
 ## Urutan kerja (prioritas)
 
@@ -22,6 +22,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 
 6. ~~Supermarket~~ SELESAI-UNIK (queue #6, 2027-01-02): identifikasi toko belanja mandiri (ambil troli → lorong gondola → produk segar/dingin → kasir; stok via loading dock + rantai dingin); blok helper seragam batch 1 + struktural dan atap biru bertumpuk dihapus; siluet dari alur belanja — kanopi pintu keranjang troli berkawat bergagang merah + roda, tiga atap lengkung lorong belanja ber-skylight, fasad kanan barcode harga + nomor kode, etalase segar kiri berpeti buah + papan SEGAR SETIAP HARI, tanda MASUK/KELUAR, label PROMO miring berlubang tali di atap, dua kondensor cold-storage berkipas di atap belakang, loading dock belakang ber-roller door/bumper/hazard. Berikutnya 7. Sekolah → 8. Pom bensin → 9. Pemadam kebakaran.
 7. ~~Sekolah~~ SELESAI-UNIK (queue #7, 2027-01-02): identifikasi kampus berbentuk U — belajar (Kelas A/B/C + perpustakaan), pimpinan/guru di tengah, UKS/toilet sayap barat, halaman upacara + tiang bendera di selatan; blok helper seragam batch 2 + struktural dan atap bertingkat tumpuk di slab dihapus; siluet dari fungsi sekolah — satu atap pelana genteng panjang bergevel segitiga + lubang angin bulat, dormer ventilasi hanya di atas dua ruang kelas, menara jam + lonceng kuningan di sumbu tengah di atas Kepsek/Guru, papan SEKOLAH di fascia tritisan, skirting hijau tua per segmen dinding, papan mading di selasar, kanopi selasar miring; sayap UKS/toilet mono-pitch miring ke halaman, sayap Kelas C/perpus pelana memanjang utara-selatan. Berikutnya 8. Pom bensin → 9. Pemadam kebakaran.
+8. ~~Pom bensin~~ SELESAI-UNIK (queue #8, 2027-01-02): identifikasi SPBU drive-through — 3 pulau dispenser, kanopi lajur, totem harga, minimarket/toilet belakang; blok template kanopi dihapus; siluet dari fungsi pengisian — satu kanopi, tetes BBM tegak di atap, papan gantung nomor pulau 1/2/3, chevron lantai arah lajur, totem dua baris harga Pertalite/Pertamax. Berikutnya 9. Pemadam kebakaran.
 
 ## Bangunan
 
@@ -49,7 +50,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 20 | Pemakaman | `bangunan/pemakaman.js` | ANTRE-IDENTIFIKASI |
 | 21 | Perumahan | `bangunan/perumahan.js` | ANTRE-CEK-HELPER |
 | 22 | Peternakan | `bangunan/peternakan.js` | ANTRE-IDENTIFIKASI |
-| 23 | Pom bensin | `bangunan/pom_bensin.js` | ANTRE-TEMPLATE (prioritas) |
+| 23 | Pom bensin | `bangunan/pom_bensin.js` | SELESAI-UNIK |
 | 24 | Pos ronda | `bangunan/pos_ronda.js` | SELESAI-UNIK |
 | 25 | Posko Tim SAR | `bangunan/pos_sar.js` | SELESAI-UNIK |
 | 26 | Pusat kota | `bangunan/pusat_kota.js` | ANTRE-CEK-HELPER |
