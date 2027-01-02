@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 3, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 34.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 2, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 35.
 
 ## Urutan kerja (prioritas)
 
@@ -62,6 +62,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 26. ~~Rambu Parkir~~ SELESAI-UNIK (queue objek #26, 2027-01-02): identifikasi penanda zona parkir di tepi petak — pengemudi membaca huruf P, jenis kendaraan zona, dan arah masuk sebelum masuk petak, terbaca malam dari lampu kendaraan, tidak membahayakan saat tersenggol; blok helper seragam (flensa baut + panel servis umpak) dihapus; siluet dari kerja rambu — piktogram kendaraan mengikuti teks zona pemanggil (rambu MOTOR bergambar motor, PARKIR/MOBIL bergambar mobil, tidak bertolak belakang), chevron panah masuk kuning menunjuk petak di kaki rambu, muka lembar reflektif berbintik prisma dua sisi, sambungan lepas-bentur berpin geser di pangkal tiang, pita reflektif biru-putih tiang setinggi mata pengemudi, pelat ZONA MOTOR/MOBIL di tiang setinggi petugas, papan aluminium berlipatan tepi keliling + dua rusuk pengaku punggung diikat klem pita baja melingkari tiang ber-baut pengencang, umpak beton bertudung miring berstrip hazard kuning-hitam empat muka. Opsi teks/sub pemanggil lama dipertahankan. Berikutnya objek: Tempat Sampah → Trotoar → Kardus Logistik, lalu karakter.
 
 27. ~~Tempat Sampah~~ SELESAI-UNIK (queue objek #27, 2027-01-02): identifikasi tong pilah ganda publik — warga memilah sebelum membuang, hujan tidak boleh jadi lindi, hewan tidak boleh mengacak isi, petugas mengosongkan tanpa mengangkat beban penuh; blok helper seragam (panel depan ber-baut + rusuk samping + lis rim) dihapus; siluet dari kerja memilah/mengosongkan — nama/warna/piktogram/bentuk lubang menunjuk jenis yang sama (ORGANIK hijau berdaun + lubang lebar sisa makanan vs ANORGANIK kuning berbotol-kaleng + lubang bulat seukuran botol), papan petunjuk pilah di palang rangka, tudung hujan miring + flap ayun anti-hewan menutup sendiri, rangka gantung berporos miring + tuas pengunci merah sisi luar agar petugas menuang isi ke gerobak, kantong liner hitam melipat keluar bibir tong, badan tirus agar isi turun sendiri, ventilasi anti-bau sisi tong, lubang drainase + tatakan tetes berstrip reflektif, rantai pengaman anti-angkat, asbak puntung di tiang tengah agar puntung menyala tidak masuk tong organik, kaki rangka berpelat angkur. Berikutnya objek: Trotoar → Kardus Logistik, lalu karakter.
+
+28. ~~Trotoar~~ SELESAI-UNIK (queue objek #28, 2027-01-02): identifikasi ruang aman pejalan kaki di tepi jalan — zona bebas tidak terhalang perabot, tunanetra mengikuti jalur pemandu, kursi roda turun lewat ramp, air hujan ke talang/inlet, kendaraan ditahan bollard, utilitas bawah tanah diakses tanpa membongkar jalur jalan; blok helper seragam (flensa baut kaki bollard + lis chamfer kanstin) dihapus; siluet dari kerja trotoar — zona perabot paving berpori bercelah resapan terpisah dari zona bebas, sambungan muai melintang + nat memanjang, kanstin pracetak bersegmen bercelah gelap berbibir miring + reflektor amber menghadap pengemudi, talang aspal kaki kanstin bergaris larangan parkir kuning putus, inlet drainase menembus kanstin berambang baja + jeruji talang, jalur pemandu beralur memanjang asli, blok peringatan berkubah terpotong di ujung utara + kepala ramp, ramp kursi roda landai bersayap flare + alur anti-slip + saluran drainase berjeruji di kaki ramp, bollard lepas-pasang bersoket tanam/kubah/pita reflektif putih-merah/mata angkat + gembok, tutup utilitas dua daun berengsel silinder + lubang angkat + pola anti-slip rata paving. Opsi panjang/lebar pemanggil lama dipertahankan. Berikutnya objek: Kardus Logistik, lalu karakter.
 
 ## Bangunan
 
@@ -240,7 +242,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 286 | Tenda Duka | `properti/fasilitas/tenda_duka.js` | ANTRE-IDENTIFIKASI |
 | 287 | Tikar Payung Mancing | `properti/fasilitas/tikar_payung_mancing.js` | ANTRE-IDENTIFIKASI |
 | 288 | Tribun Penonton | `properti/fasilitas/tribun_penonton.js` | ANTRE-IDENTIFIKASI |
-| 289 | Trotoar Jalan | `properti/fasilitas/trotoar_jalan.js` | ANTRE-CEK-HELPER |
+| 289 | Trotoar Jalan | `properti/fasilitas/trotoar_jalan.js` | SELESAI-UNIK |
 | 290 | Tumpukan Rambut | `properti/fasilitas/tumpukan_rambut.js` | ANTRE-IDENTIFIKASI |
 | 291 | Tumpukan Semen Bata | `properti/fasilitas/tumpukan_semen_bata.js` | ANTRE-IDENTIFIKASI |
 | 292 | Xray Bagasi | `properti/fasilitas/xray_bagasi.js` | ANTRE-IDENTIFIKASI |
