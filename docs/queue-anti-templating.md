@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 36.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 346, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 37.
 
 ## Urutan kerja (prioritas)
 
@@ -66,6 +66,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 28. ~~Trotoar~~ SELESAI-UNIK (queue objek #28, 2027-01-02): identifikasi ruang aman pejalan kaki di tepi jalan — zona bebas tidak terhalang perabot, tunanetra mengikuti jalur pemandu, kursi roda turun lewat ramp, air hujan ke talang/inlet, kendaraan ditahan bollard, utilitas bawah tanah diakses tanpa membongkar jalur jalan; blok helper seragam (flensa baut kaki bollard + lis chamfer kanstin) dihapus; siluet dari kerja trotoar — zona perabot paving berpori bercelah resapan terpisah dari zona bebas, sambungan muai melintang + nat memanjang, kanstin pracetak bersegmen bercelah gelap berbibir miring + reflektor amber menghadap pengemudi, talang aspal kaki kanstin bergaris larangan parkir kuning putus, inlet drainase menembus kanstin berambang baja + jeruji talang, jalur pemandu beralur memanjang asli, blok peringatan berkubah terpotong di ujung utara + kepala ramp, ramp kursi roda landai bersayap flare + alur anti-slip + saluran drainase berjeruji di kaki ramp, bollard lepas-pasang bersoket tanam/kubah/pita reflektif putih-merah/mata angkat + gembok, tutup utilitas dua daun berengsel silinder + lubang angkat + pola anti-slip rata paving. Opsi panjang/lebar pemanggil lama dipertahankan. Berikutnya objek: Kardus Logistik, lalu karakter.
 
 29. ~~Kardus Logistik~~ SELESAI-UNIK (queue objek #29, 2027-01-02): identifikasi karton distribusi teh kering dari ruang produksi ke gudang logistik — pekerja mengangkat dari konveyor, QC membaca label lot, lalu karton ditumpuk di rak palet; isi menyerap lembap sehingga harus tetap kering, arah atas benar, dan tumpukan dibatasi; blok helper seragam (rusuk sisi + pelindung sudut + panel seam depan ala peti) dihapus; siluet dari karton lipat asli — empat flap atas (minor di bawah, mayor bertemu di tengah, satu ujung sedikit terangkat), lakban pola H mengunci pertemuan dan tepi flap, sambungan pabrik berstaples di sisi belakang, lubang tangan die-cut berfluting corrugated di kedua sisi, cetakan muka TEH KERING 24 × 250 g + daun teh + panah sisi atas + payung SIMPAN KERING + MAX 5 TUMPUK, label sisi GUDANG LOGISTIK/LOT TEH-07/QC LULUS/barcode, strap PP hijau bersegel gesper untuk tumpukan palet, garis skor sudut, bekas gesekan alas, dan perforasi sobek pembuka. Opsi ukuran/warna pemanggil lama dipertahankan. Objek ANTRE-CEK-HELPER habis; berikutnya karakter satu per satu, lalu ANTRE-IDENTIFIKASI.
+30. ~~Anak~~ SELESAI-UNIK (queue karakter #30, 2027-01-02): identifikasi anak perempuan bermain di taman (Anak Bermain 1/2 taman_bermain, Anak Ceria ai.js) — bukan murid berseragam, bukan pengunjung pantai, bukan tokoh dewasa diperkecil beda warna; siluet dari kegiatan bermain — panel kaos krem bergambar layangan kuning berekor pita menutup ritsleting jaket bawaan, celana pendek denim bersaku tempel, jepit pita kupu-kupu merah muda hanya sisi kiri kepala, botol minum bersedotan tekuk di kantong samping ransel ungu + gantungan kelinci plush bertelinga panjang di resleting kiri, gelang manik warna-warni pergelangan kiri, plester miring di lutut kanan bekas jatuh main, kaus kaki belang kuning-merah + strap velcro sepatu. Berikutnya karakter: Bodyguard, lalu pemancing danau satu per satu.
 
 ## Bangunan
 
@@ -336,7 +337,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 
 | # | Identifikasi | File | Status |
 |---|---|---|---|
-| 35 | Anak | `karakter/anak.js` | ANTRE-IDENTIFIKASI |
+| 35 | Anak | `karakter/anak.js` | SELESAI-UNIK |
 | 36 | Aturan Warna Neon | `karakter/aturan_warna_neon.js` | INFRASTRUKTUR (bukan item visual) |
 | 37 | Bodyguard | `karakter/bodyguard.js` | ANTRE-IDENTIFIKASI |
 | 38 | Bu Wati (Pemancing) | `karakter/danau/pemancing_danau_bu_wati.js` | ANTRE-IDENTIFIKASI |

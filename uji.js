@@ -568,6 +568,18 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!kardusLogistikUnikSrc.includes(token)) galatBug.push('siluet unik kardus logistik kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(kardusLogistikUnikSrc))
     galatBug.push('helper seragam kembali di kardus logistik unik');
+  // Queue karakter Anak: anak bermain di taman — kaos layangan,
+  // celana pendek, jepit pita kupu-kupu asimetris, botol minum +
+  // gantungan kelinci ransel, gelang manik, plester lutut, kaus kaki
+  // belang; bukan tokoh dewasa diperkecil beda warna saja.
+  const anakUnikSrc = fs.readFileSync('karakter/anak.js', 'utf8');
+  for (const token of ['jepitPitaKupuAnak', 'gambarLayanganKaosAnak',
+    'ekorLayanganAnak', 'botolMinumRanselAnak', 'sedotanBotolAnak',
+    'gantunganKelinciAnak', 'gelangManikAnak', 'plesterLututAnak',
+    'kausKakiBelangAnak', 'celanaPendekKasual', 'Taman Bermain'])
+    if (!anakUnikSrc.includes(token)) galatBug.push('siluet unik anak kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(anakUnikSrc))
+    galatBug.push('helper seragam kembali di anak unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
