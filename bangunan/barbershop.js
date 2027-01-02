@@ -2,6 +2,15 @@
 // pintu geser kaca otomatis, 2 tiang Barber Pole berputar, 2 stasiun cermin + kursi cukur hidrolik,
 // meja rias + alat cukur listrik, tumpukan rambut di lantai, area tunggu + majalah + terminal colokan 4 lubang berkabel,
 // lampu gantung ruangan otonom, poster model rambut (Botak), hiasan dinding, NPC Tukang Cukur, serta area parkir mobil & motor.
+// Queue anti-templating #4 (2027-01-02): identifikasi = tempat pangkas rambut pria;
+// blok helper seragam (panel/plinth/bracket/ventilasi/lis + bevel/cornice/atap
+// bertingkat/kolom/sirip/bukaan inset) dan atap dobel dihapus. Siluet lahir dari
+// fungsi cukur itu sendiri — mahkota atap sisir raksasa (gigiSisirAtap) +
+// gunting silang (guntingRaksasaFasad) di atas papan nama, awning bergaris
+// merah-krem khas barber pole ber-valance scallop di atas pintu, tiang sudut
+// fasad bergaris diagonal merah-putih-biru, jendela lengkung samping sejajar
+// stasiun cermin, skylight miring di atas stasiun cukur, dan pintu servis
+// belakang ber-awning garis kecil. Satu dak parapet asli, tanpa atap tumpuk.
 
 tambahBangunan({
   nama: 'Barbershop',
@@ -116,7 +125,7 @@ tambahBangunan({
     tambahKolisi3D(x, 0.02, zp, 24.0, 0.16, 12.6, { kategori: 'lantai' });
     tambahKolisi3D(x, 0.03, zp - 5.2, 24.0, 0.20, 2.2, { kategori: 'lantai' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, benda, tulisan, warna, daftarPintu, daftarAktor }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.2;
     const tp = b.tinggiPintu || 4.6;
@@ -126,6 +135,12 @@ tambahBangunan({
     const dindingDalam = 0xf1ede4;
     const kayuHangat = 0x6b442a;
     const marmer = 0xf4f4f6;
+    // Detail kecil khas barbershop ber-LOD agar tidak menambah draw call jauh;
+    // siluet utama (sisir/gunting/awning) tetap terbaca dari kejauhan.
+    const lodBarber = (o, jarak = 215) => {
+      if (o && !modeEtalase) { o.userData.jarakLOD = jarak; o.castShadow = false; }
+      return o;
+    };
 
     // 1. Lantai papan kayu hangat bersih beralur + karpet tengah merah klasik
     kotak(g, b.w - 0.2, 0.08, b.d - 0.2, 0x7c5a3c, 0, 0.04, 0); // permukaan lantai tepat y=0,10 sama dengan kaki kursi & tukang cukur
@@ -177,18 +192,49 @@ tambahBangunan({
       kotak(g, lebarJen + 0.08, 0.12, t + 0.05, warna.gelap, xJen, tp, zd);
     }
 
-    // Hard surface Tahap 1 batch 4: panel dado hijau bawah etalase,
-    // plinth segmen fasad (celah pintu geser bebas), bracket kanopi,
-    // ventilasi band atas, lis kuningan tepi atas fasad (papan
-    // BARBERSHOP di parapet tidak tertutup).
+    // Fasad khas barbershop (queue #4, bukan panel tempel seragam):
+    // dado hijau klasik bawah etalase bertrim kuningan + garis merah,
+    // plinth batu gelap, poster harga/jam buka di kaca etalase, dan
+    // tiang sudut bergaris diagonal merah-putih-biru seperti barber pole
+    // yang diratakan ke fasad. Celah pintu geser tetap bebas.
     for (const s of [-1, 1]) {
-      const xcHS = s * (lp / 2 + segDepan / 2);
-      panelHS(g, 5.6, 0.72, panelBawah, xcHS, 0.58, b.d / 2 + 0.02, { seam: true, baut: false, warnaBingkai: kuningan });
-      plinthHS(g, 6.4, xcHS, 0.02, b.d / 2 + 0.04, { warna: 0x2f3e52, warnaAtas: kuningan });
-      bracketHS(g, s * 2.6, 4.93, b.d / 2, { jangkau: 1.7, turun: 0.75, warna: 0x2f3e52 });
-      ventilasiHS(g, 2.4, 0.7, xcHS, 5.75, b.d / 2 + 0.02, { warnaBingkai: kuningan, warnaSlat: 0x94a3b8 });
+      const xcDado = s * (lp / 2 + segDepan / 2);
+      lodBarber(kotak(g, segDepan - 0.9, 0.92, 0.07, panelBawah, xcDado, 0.58, b.d / 2 + 0.03));
+      lodBarber(kotak(g, segDepan - 0.9, 0.07, 0.10, kuningan, xcDado, 1.07, b.d / 2 + 0.04));
+      lodBarber(kotak(g, segDepan - 0.9, 0.09, 0.09, 0xa83a34, xcDado, 0.20, b.d / 2 + 0.04));
+      for (let px = -2; px <= 2; px++) {
+        lodBarber(kotak(g, 0.07, 0.80, 0.10, 0x2a6350, xcDado + px * 1.18, 0.58, b.d / 2 + 0.05));
+      }
+      lodBarber(kotak(g, segDepan - 0.4, 0.30, 0.22, 0x2f3e52, xcDado, 0.15, b.d / 2 + 0.06));
+      lodBarber(kotak(g, segDepan - 0.4, 0.06, 0.26, kuningan, xcDado, 0.33, b.d / 2 + 0.06));
+      // Lubang angin bulat berbingkai kuningan di band atas etalase
+      for (let vx = -1; vx <= 1; vx++) {
+        const ringAngin = benda(g, new THREE.TorusGeometry(0.17, 0.045, 8, 18), kuningan,
+          xcDado + vx * 1.7, 5.85, b.d / 2 + 0.05);
+        lodBarber(ringAngin);
+        const lubangAngin = tabung(g, 0.15, 0.15, 0.06, 14, 0x131d29, xcDado + vx * 1.7, 5.85, b.d / 2 + 0.03);
+        lubangAngin.rotation.x = Math.PI / 2;
+        lodBarber(lubangAngin);
+      }
+      // Tiang sudut fasad bergaris diagonal barber pole
+      const xSudut = s * (b.w / 2 - 0.45);
+      kotak(g, 0.92, tinggi, 0.16, panelBawah, xSudut, tinggi / 2, b.d / 2 + 0.05);
+      const warnaGarisSudut = [0xa83a34, 0xf1ede4, 0x2f6fb3, 0xf1ede4];
+      for (let gi = 0; gi < 11; gi++) {
+        const garis = kotak(g, 0.98, 0.24, 0.07, warnaGarisSudut[gi % 4],
+          xSudut, 0.55 + gi * 0.56, b.d / 2 + 0.15);
+        garis.rotation.z = s * 0.55;
+        lodBarber(garis, 240);
+      }
+      lodBarber(kotak(g, 1.02, 0.16, 0.24, kuningan, xSudut, tinggi - 0.08, b.d / 2 + 0.07));
+      lodBarber(kotak(g, 1.02, 0.22, 0.24, 0x2f3e52, xSudut, 0.11, b.d / 2 + 0.07));
     }
-    lisHS(g, 17.4, kuningan, 0, 6.62, b.d / 2 + 0.04, { tinggi: 0.13, dalam: 0.15, warnaAtas: 0xd4dbe4 });
+    // Poster etalase: harga pangkas (kiri) & jam buka (kanan) di kaca
+    tulisan(g, 'PANGKAS 25RB', 2.5, '#1f4d3f', -5.3, 2.05, b.d / 2 - 0.08);
+    tulisan(g, 'BUKA 09-21', 2.5, '#8c2f2f', 5.3, 2.05, b.d / 2 - 0.08);
+    // Anak tangga marmer di depan pintu geser, rata lantai interior
+    kotak(g, lp + 0.7, 0.10, 0.95, marmer, 0, 0.05, b.d / 2 + 0.45);
+    lodBarber(kotak(g, lp + 0.7, 0.05, 0.10, kuningan, 0, 0.10, b.d / 2 + 0.90));
 
     const zPintu = b.d / 2 - t / 2;
     const tinggiAmbang = tinggi - tp;
@@ -227,36 +273,137 @@ tambahBangunan({
       lampu: lampuSensor
     });
 
-    // Atap bertingkat dengan lis parapet arsitektural, pilaster sudut vertikal, pondasi plint, kanopi, & papan nama
-    kotak(g, b.w + 0.52, 0.96, b.d + 0.52, 0x2f3e52, 0, tinggi + 0.34, 0);
-    kotak(g, b.w + 0.72, 0.16, b.d + 0.72, 0xd4dbe4, 0, tinggi + 0.88, 0); // coping cornice atas terang
-    kotak(g, b.w + 0.34, 0.20, b.d + 0.34, kayuHangat, 0, tinggi - 0.10, 0);
+    // Satu dak parapet asli (queue #4): slab dak tipis + parapet rendah
+    // keliling hijau tua, papan nama depan, lalu mahkota sisir + gunting.
+    // Tidak ada atap bertingkat tumpuk di atasnya lagi.
+    kotak(g, b.w + 0.34, 0.20, b.d + 0.34, kayuHangat, 0, tinggi - 0.10, 0); // fascia kayu keliling
     kotak(g, b.w + 0.22, 0.42, b.d + 0.22, 0x4b5563, 0, -0.12, 0); // plint pondasi diturunkan: permukaan atas y=0,09 di bawah lantai kayu y=0,10, tidak menembus interior
-    // Pilaster vertikal & sirip aksen dinding samping/belakang agar tidak tampak kotak polos
+    const dakBarber = kotak(g, b.w + 0.40, 0.28, b.d + 0.40, 0x2f3e52, 0, tinggi + 0.14, 0);
+    if (!modeEtalase && typeof daftarkanAtapTopdown === 'function') daftarkanAtapTopdown(dakBarber);
     for (const sx of [-1, 1]) {
-      for (const sz of [-b.d / 2 + 0.18, -b.d / 6, b.d / 6, b.d / 2 - 0.18]) {
-        kotak(g, 0.22, tinggi + 0.1, 0.28, 0x475569, sx * (b.w / 2 + 0.06), tinggi / 2, sz);
+      kotak(g, 0.34, 0.62, b.d + 0.40, panelBawah, sx * (b.w / 2 + 0.03), tinggi + 0.59, 0);
+      lodBarber(kotak(g, 0.44, 0.09, b.d + 0.50, kuningan, sx * (b.w / 2 + 0.03), tinggi + 0.94, 0), 240);
+    }
+    kotak(g, b.w + 0.40, 0.62, 0.34, panelBawah, 0, tinggi + 0.59, -b.d / 2 - 0.03);
+    lodBarber(kotak(g, b.w + 0.50, 0.09, 0.44, kuningan, 0, tinggi + 0.94, -b.d / 2 - 0.03), 240);
+    // Papan nama depan: band gelap setinggi huruf, trim kuningan atas-bawah,
+    // teks BARBERSHOP utuh tidak tertutup sisir/gunting di atasnya.
+    kotak(g, b.w + 0.40, 1.70, 0.45, dindingGelap, 0, tinggi + 0.35, b.d / 2 - 0.05);
+    lodBarber(kotak(g, b.w + 0.52, 0.10, 0.54, kuningan, 0, tinggi + 1.24, b.d / 2 - 0.05), 240);
+    lodBarber(kotak(g, b.w + 0.52, 0.10, 0.54, kuningan, 0, tinggi - 0.54, b.d / 2 - 0.05), 240);
+    tulisan(g, 'BARBERSHOP', 8.6, '#131d29', 0, tinggi + 0.35, b.d / 2 + 0.20);
+
+    // gigiSisirAtap: sisir cukur raksasa sebagai mahkota atap — punggung
+    // sisir memanjang di atas papan nama, gigi-gigi hijau tua berujung
+    // kuningan menjulang; terbaca sebagai penanda barbershop dari jauh.
+    const zSisir = b.d / 2 - 0.05;
+    for (const pxSisir of [-6.8, -0.9, 5.0]) {
+      lodBarber(kotak(g, 0.18, 0.42, 0.24, 0x2f3e52, pxSisir, tinggi + 1.42, zSisir), 240);
+    }
+    kotak(g, 13.6, 0.36, 0.30, panelBawah, -0.9, tinggi + 1.80, zSisir); // punggung sisir
+    lodBarber(kotak(g, 13.6, 0.09, 0.36, kuningan, -0.9, tinggi + 2.02, zSisir), 260);
+    for (let gx = -7.35; gx <= 5.60; gx += 0.62) {
+      lodBarber(kotak(g, 0.20, 0.98, 0.22, panelBawah, gx, tinggi + 2.52, zSisir), 260);
+      lodBarber(kotak(g, 0.24, 0.15, 0.26, kuningan, gx, tinggi + 3.06, zSisir), 260);
+    }
+    // guntingRaksasaFasad: gunting silang di ujung kanan papan nama —
+    // dua bilah baja menyilang, poros kuningan, cincin pegangan di bawah.
+    const xGunting = 7.35, yPoros = tinggi + 2.05;
+    lodBarber(kotak(g, 0.18, 0.85, 0.24, 0x2f3e52, xGunting, tinggi + 1.55, zSisir), 240);
+    for (const sBilah of [-1, 1]) {
+      const bilah = kotak(g, 0.17, 2.45, 0.09, 0xd8dee4, xGunting, yPoros + 0.42, zSisir);
+      bilah.rotation.z = sBilah * 0.40;
+      const gagang = kotak(g, 0.14, 1.05, 0.09, 0x9aa7b4, xGunting + sBilah * 0.34, yPoros - 0.52, zSisir);
+      gagang.rotation.z = -sBilah * 0.40;
+      const cincin = benda(g, new THREE.TorusGeometry(0.34, 0.075, 8, 20), kuningan,
+        xGunting + sBilah * 0.66, yPoros - 1.12, zSisir);
+      lodBarber(cincin, 260);
+    }
+    const porosGunting = tabung(g, 0.13, 0.13, 0.20, 14, kuningan, xGunting, yPoros, zSisir);
+    porosGunting.rotation.x = Math.PI / 2;
+    lodBarber(porosGunting, 260);
+
+    // Skylight miring di atas stasiun cukur kiri (cahaya alami ke cermin)
+    // + turbin ventilasi dak belakang kanan — fungsi ruang cukur, bukan
+    // massa atap generik.
+    kotak(g, 3.4, 0.42, 4.9, panelBawah, -5.4, tinggi + 0.49, -0.5); // curb skylight
+    const rangkaSkylight = kotak(g, 3.3, 0.14, 4.8, kayuHangat, -5.4, tinggi + 0.82, -0.5);
+    rangkaSkylight.rotation.z = 0.16;
+    const kacaSkylight = kotakKaca(g, 3.0, 0.08, 4.5, warna.kaca, 0.42, -5.4, tinggi + 0.92, -0.5);
+    kacaSkylight.rotation.z = 0.16;
+    for (const mz of [-2.0, -0.5, 1.0]) {
+      const mullionSky = kotak(g, 3.1, 0.07, 0.09, kayuHangat, -5.4, tinggi + 0.97, mz);
+      mullionSky.rotation.z = 0.16;
+      lodBarber(mullionSky, 230);
+    }
+    tabung(g, 0.40, 0.46, 0.75, 14, 0x64748b, 5.9, tinggi + 0.65, -3.9);
+    const turbinVent = benda(g, new THREE.SphereGeometry(0.56, 14, 10), 0x94a3b8, 5.9, tinggi + 1.22, -3.9);
+    turbinVent.scale.set(1, 0.78, 1);
+    lodBarber(benda(g, new THREE.ConeGeometry(0.34, 0.42, 14), kuningan, 5.9, tinggi + 1.78, -3.9), 230);
+
+    // Jendela lengkung dinding samping sejajar stasiun cermin (kiri) &
+    // area tunggu (kanan): bingkai hijau tua, kaca, mullion kuningan,
+    // ambang marmer. Bukan sirip/bukaan inset seragam.
+    for (const sx of [-1, 1]) {
+      for (const zJendela of [-2.4, 1.4]) {
+        const xJendela = sx * (b.w / 2 + 0.04);
+        kotak(g, 0.14, 2.55, 1.72, panelBawah, xJendela, 3.35, zJendela);
+        const lengkungBingkai = tabung(g, 0.86, 0.86, 0.14, 18, panelBawah, xJendela, 4.62, zJendela);
+        lengkungBingkai.rotation.z = Math.PI / 2;
+        kotakKaca(g, 0.10, 2.35, 1.48, warna.kaca, 0.40, sx * (b.w / 2 + 0.09), 3.35, zJendela);
+        const lengkungKaca = tabung(g, 0.74, 0.74, 0.10, 18, warna.kaca, sx * (b.w / 2 + 0.09), 4.62, zJendela);
+        lengkungKaca.rotation.z = Math.PI / 2;
+        lodBarber(kotak(g, 0.08, 2.9, 0.08, kuningan, sx * (b.w / 2 + 0.13), 3.65, zJendela));
+        lodBarber(kotak(g, 0.08, 0.08, 1.48, kuningan, sx * (b.w / 2 + 0.13), 3.35, zJendela));
+        lodBarber(kotak(g, 0.30, 0.12, 1.95, marmer, sx * (b.w / 2 + 0.10), 2.02, zJendela));
       }
-      // Kisi-kisi / louver jendela samping arsitektural
-      kotak(g, 0.12, 1.35, 3.8, 0x64748b, sx * (b.w / 2 + 0.06), 3.6, -0.5);
-      kotak(g, 0.16, 1.15, 3.4, warna.kaca, sx * (b.w / 2 + 0.08), 3.6, -0.5);
+      // Garis aksen merah + trim kuningan memanjang dinding samping
+      lodBarber(kotak(g, 0.07, 0.16, b.d - 0.6, 0xa83a34, sx * (b.w / 2 + 0.04), 5.85, 0), 230);
+      lodBarber(kotak(g, 0.07, 0.07, b.d - 0.6, kuningan, sx * (b.w / 2 + 0.04), 1.55, 0), 230);
     }
-    for (const fx of [-b.w / 2 + 0.18, -3.2, 3.2, b.w / 2 - 0.18]) {
-      kotak(g, 0.28, tinggi + 0.1, 0.20, 0x475569, fx, tinggi / 2, -b.d / 2 - 0.05);
+    // Dinding belakang: jendela lengkung kecil + pintu servis ber-awning
+    // garis kecil (motif awning depan diperkecil, khas bangunan ini saja).
+    kotak(g, 1.72, 2.55, 0.14, panelBawah, -4.6, 3.35, -b.d / 2 - 0.04);
+    const lengkungBelakang = tabung(g, 0.86, 0.86, 0.14, 18, panelBawah, -4.6, 4.62, -b.d / 2 - 0.04);
+    lengkungBelakang.rotation.x = Math.PI / 2;
+    kotakKaca(g, 1.48, 2.35, 0.10, warna.kaca, 0.40, -4.6, 3.35, -b.d / 2 - 0.09);
+    const lengkungKacaBelakang = tabung(g, 0.74, 0.74, 0.10, 18, warna.kaca, -4.6, 4.62, -b.d / 2 - 0.09);
+    lengkungKacaBelakang.rotation.x = Math.PI / 2;
+    lodBarber(kotak(g, 1.95, 0.12, 0.30, marmer, -4.6, 2.02, -b.d / 2 - 0.10));
+    kotak(g, 1.34, 2.62, 0.16, kuningan, 5.5, 1.31, -b.d / 2 - 0.05);
+    kotak(g, 1.14, 2.44, 0.14, panelBawah, 5.5, 1.22, -b.d / 2 - 0.09);
+    kotakKaca(g, 0.62, 0.85, 0.08, warna.kaca, 0.42, 5.5, 1.85, -b.d / 2 - 0.15);
+    lodBarber(tabung(g, 0.035, 0.035, 0.42, 8, kuningan, 5.02, 1.15, -b.d / 2 - 0.20));
+    for (let ai = 0; ai < 3; ai++) {
+      const awningServis = kotak(g, 0.62, 0.07, 1.05, ai % 2 ? 0xf1ede4 : 0xa83a34,
+        4.88 + ai * 0.62, 2.86, -b.d / 2 - 0.52);
+      awningServis.rotation.x = -0.30;
+      lodBarber(awningServis, 230);
     }
-    kotak(g, 6.4, 0.22, 1.95, 0x2f3e52, 0, 5.05, b.d / 2 + 0.88);
-    kotak(g, 6.58, 0.08, 2.08, 0xd4dbe4, 0, 5.18, b.d / 2 + 0.90);
-    // Struktural: sudut bevel, cornice bertingkat, atap mundur bertingkat,
-    // kolom portal, sirip + bukaan inset dinding samping (bukan kotak gelap)
-    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, 0x475569, { ukuran: 0.80, warnaCap: kuningan });
-    corniceHS(g, b.w + 0.5, b.d + 0.5, tinggi + 0.82, 0x2f3e52, { warnaAtas: kuningan });
-    atapBertingkatHS(g, b.w * 0.68, b.d * 0.62, tinggi + 1.55, 0x2f3e52, { warnaAlt: kayuHangat, warnaSudut: kuningan });
+
+    // Awning bergaris merah-krem khas barber di atas pintu geser:
+    // bidang miring berstrip, valance scallop di tepi depan, strut baja
+    // diagonal ke fasad. Envelope sama dengan kolisi kanopi lama.
+    for (let ai = 0; ai < 8; ai++) {
+      const warnaStrip = ai % 2 ? 0xf1ede4 : 0xa83a34;
+      const stripAwning = kotak(g, 0.80, 0.08, 2.05, warnaStrip,
+        -2.8 + ai * 0.80, 5.16, b.d / 2 + 0.86);
+      stripAwning.rotation.x = 0.30;
+      lodBarber(stripAwning, 260);
+      lodBarber(kotak(g, 0.80, 0.34, 0.06, warnaStrip, -2.8 + ai * 0.80, 4.70, b.d / 2 + 1.80), 260);
+      const scallop = tabung(g, 0.40, 0.40, 0.06, 16, warnaStrip, -2.8 + ai * 0.80, 4.53, b.d / 2 + 1.80);
+      scallop.rotation.x = Math.PI / 2;
+      lodBarber(scallop, 260);
+    }
     for (const sx of [-1, 1]) {
-      kolomHS(g, sx * 2.85, b.d / 2 + 1.55, 5.05, marmer, { radius: 0.24, warnaBasis: kuningan });
-      siripFasadHS(g, b.d - 2.4, tinggi - 1.4, sx * (b.w / 2 + 0.02), tinggi / 2, 0, 6, 0x475569, { rotY: sx * Math.PI / 2, warnaUjung: kuningan });
-      bukaanInsetHS(g, 3.4, 2.4, sx * (b.w / 2 + 0.04), 3.7, -0.5, { rotY: sx * Math.PI / 2, warnaBingkai: kuningan });
+      const strutAwning = tabung(g, 0.035, 0.035, 1.65, 8, 0x2f3e52, sx * 2.95, 4.58, b.d / 2 + 0.82);
+      strutAwning.rotation.x = 1.29;
+      lodBarber(strutAwning, 230);
+      // Lampu dinding kuningan mengapit pintu, kap kerucut + bohlam hangat
+      lodBarber(kotak(g, 0.10, 0.42, 0.10, kuningan, sx * 2.72, 3.72, b.d / 2 + 0.10));
+      lodBarber(benda(g, new THREE.ConeGeometry(0.24, 0.26, 14), panelBawah, sx * 2.72, 3.98, b.d / 2 + 0.24));
+      lodBarber(tabung(g, 0.075, 0.075, 0.14, 10, 0xffe3a3, sx * 2.72, 3.82, b.d / 2 + 0.24));
     }
-    tulisan(g, 'BARBERSHOP', 10.5, '#131d29', 0, tinggi + 0.38, b.d / 2 + 0.32);
 
     // 4. Dua Barber Pole klasik silinder kaca spiral merah-putih-biru dari file properti barber_pole.js
     const tiangBarberList = [];
