@@ -366,16 +366,20 @@ function _putarRodaGerobak(gerobak, jarakLangkah) {
   if (gerobak.userData.rodaDepan && gerobak.userData.rodaDepan.rotation) gerobak.userData.rodaDepan.rotation.x += jarakLangkah / 0.13;
 }
 
-// Turunkan pikulan cuanki ke tanah di samping penjual saat melayani
-// (target 1) dan naikkan kembali ke bahu saat berjalan (target 0).
-// Sekalian membuka tutup panci, membesarkan uap, dan menampilkan mangkok.
-function _aturTurunPikulan(p, target, step) {
+// Durasi fase menurunkan/menaikkan pikulan cuanki (detik). Harus sama dengan
+// DURASI_TRANSISI_CUANKI di animasi/aktivitas/layani_cuanki.js agar pose
+// badan sinkron dengan gerak pikulan.
+const DURASI_TRANSISI_PIKULAN = 1.4;
+
+// Terapkan posisi pikulan cuanki pada progres transisi u (0 = di bahu,
+// 1 = di tanah di samping penjual). Sekalian membuka tutup panci,
+// membesarkan uap, dan menampilkan mangkok. Progres digerakkan fase
+// 'menurunkan'/'menaikkan' supaya penjual tidak melangkah/jongkok sebelum
+// pikulan selesai bergerak.
+function _terapkanTurunPikulan(p, uMentah) {
   if (!p.pikulan || !p.pikulan.position) return;
-  const kini = Number.isFinite(p.turunPikulan) ? p.turunPikulan : 0;
-  const laju = Math.min(1, step * 1.6);
-  p.turunPikulan = kini + (target - kini) * laju;
-  if (Math.abs(target - p.turunPikulan) < 0.01) p.turunPikulan = target;
-  const u = p.turunPikulan;
+  const u = Math.max(0, Math.min(1, Number.isFinite(uMentah) ? uMentah : 0));
+  p.turunPikulan = u;
   const halus = u * u * (3 - 2 * u);
   // Bahu kanan (-0.40, 0.70, 0.02) -> tanah di samping kiri-depan penjual
   p.pikulan.position.set(
@@ -391,6 +395,28 @@ function _aturTurunPikulan(p, target, step) {
     ud.uapPanci.scale.setScalar(0.45 + halus * 0.95);
   }
   if (ud.mangkokSaji) ud.mangkokSaji.visible = halus > 0.55;
+}
+
+// Api kompor cuanki hanya menyala saat berhenti melayani (dengan kedip api),
+// padam saat berjalan memikul maupun selama transisi turun/naik.
+function _aturApiKomporCuanki(p, nyala, waktu = 0) {
+  const api = p.pikulan && p.pikulan.userData ? p.pikulan.userData.apiKompor : null;
+  if (!api) return;
+  api.visible = Boolean(nyala);
+  if (nyala && api.scale) {
+    const kedip = 1 + Math.sin(waktu * 13.0 + p.fase) * 0.10 + Math.sin(waktu * 29.0) * 0.05;
+    api.scale.set(1, kedip, 1);
+  }
+}
+
+// Mulai berhenti melayani. Pedagang pikulan masuk fase 'menurunkan' dulu:
+// pikulan diturunkan sampai ke tanah baru jongkok melayani. Pedagang
+// gerobak langsung melayani seperti sebelumnya.
+function _mulaiMelayaniPedagang(p, durasi) {
+  p.timerLayani = durasi;
+  p.jumlahSinggah++;
+  p.waktuTransisi = 0;
+  p.status = p.pikulan ? 'menurunkan' : 'melayani';
 }
 
 function bersihkanPedagangKeliling() {
@@ -510,8 +536,10 @@ function inisialisasiPedagangKeliling(THREE, induk, daftarAktorFn) {
       rute,
       idxRute: 0,
       simpulSaatIni: simpulMulai,
-      status: 'berjalan', // 'berjalan' | 'melayani'
+      status: 'berjalan', // 'berjalan' | 'menurunkan' | 'melayani' | 'menaikkan' (pikulan)
       timerLayani: 0,
+      waktuTransisi: 0,
+      turunPikulan: 0,
       jarakTempuh: 0,
       jumlahSinggah: 0,
       tujuanNama: (adaGraf && graf.simpul[rute[rute.length - 1]]) ? graf.simpul[rute[rute.length - 1]].nama : 'Peta',
@@ -579,15 +607,61 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       }
       p.y = _tinggiLantaiPedagang(p.x, p.z);
       p.status = 'berjalan';
+      p.waktuTransisi = 0;
+      if (p.pikulan) { _terapkanTurunPikulan(p, 0); _aturApiKomporCuanki(p, false); }
+    }
+
+    // Fase transisi pikulan: penjual berhenti penuh, tidak melangkah dan
+    // tidak jongkok melayani sebelum pikulan selesai diturunkan/dinaikkan.
+    if (p.status === 'menurunkan' || p.status === 'menaikkan') {
+      const menurunkan = p.status === 'menurunkan';
+      // Bila titik berhenti ternyata tidak aman, batalkan layanan: naikkan
+      // kembali pikulan sampai ke bahu baru berjalan.
+      if (menurunkan && !_amanBerjualanDiPinggir(p.x, p.z)) {
+        p.status = 'menaikkan';
+        p.waktuTransisi = (1 - (p.turunPikulan || 0)) * DURASI_TRANSISI_PIKULAN;
+      }
+      p.waktuTransisi = (p.waktuTransisi || 0) + step;
+      const progres = Math.min(1, p.waktuTransisi / DURASI_TRANSISI_PIKULAN);
+      _terapkanTurunPikulan(p, p.status === 'menurunkan' ? progres : 1 - progres);
+      _aturApiKomporCuanki(p, false);
+      if (p.pikulan && p.pikulan.rotation) {
+        // Ayunan sisa mengecil seiring pikulan mendekati tanah/bahu
+        const sisa = Math.sin(progres * Math.PI);
+        p.pikulan.rotation.x = Math.sin(waktu * 2.2 + p.fase) * 0.02 * sisa;
+        p.pikulan.rotation.z = Math.cos(waktu * 1.7 + p.fase) * 0.014 * sisa;
+      }
+      if (fAnim) fAnim(p.aktor, p.status === 'menurunkan' ? 'turunkan_cuanki' : 'naikkan_cuanki', p.waktuTransisi, step);
+      if (progres >= 1) {
+        p.waktuTransisi = 0;
+        if (p.status === 'menurunkan') {
+          _terapkanTurunPikulan(p, 1);
+          p.status = 'melayani';
+        } else {
+          _terapkanTurunPikulan(p, 0);
+          p.status = 'berjalan';
+        }
+      }
+      continue;
     }
 
     if (p.status === 'melayani') {
       // Jangan pernah berhenti berjualan di tengah aspal / perempatan!
       if (!_amanBerjualanDiPinggir(p.x, p.z)) {
+        if (p.pikulan) {
+          // Naikkan pikulan ke bahu dulu, baru berjalan (tidak menyeret)
+          p.status = 'menaikkan';
+          p.waktuTransisi = 0;
+          _aturApiKomporCuanki(p, false);
+          continue;
+        }
         p.status = 'berjalan';
       } else {
         p.timerLayani -= step;
-        if (p.pikulan) _aturTurunPikulan(p, 1, step);
+        if (p.pikulan) {
+          _terapkanTurunPikulan(p, 1);
+          _aturApiKomporCuanki(p, true, waktu);
+        }
         if (p.pikulan && p.pikulan.rotation) {
           p.pikulan.rotation.x = Math.sin(waktu * 2.2 + p.fase) * 0.006;
           p.pikulan.rotation.z = Math.cos(waktu * 1.7 + p.fase) * 0.005;
@@ -597,9 +671,16 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
           // Pilih tujuan ACAK baru di seluruh Pulau Utama!
           p.rute = _pilihRuteAcak(graf, p.simpulSaatIni);
           p.idxRute = 0;
-          p.status = 'berjalan';
           const tujuanAkhir = graf.simpul[p.rute[p.rute.length - 1]];
           p.tujuanNama = (tujuanAkhir && tujuanAkhir.nama) ? tujuanAkhir.nama : 'Seluruh Peta';
+          if (p.pikulan) {
+            // Api padam, pikulan naik ke bahu selesai dulu baru melangkah
+            _aturApiKomporCuanki(p, false);
+            p.status = 'menaikkan';
+            p.waktuTransisi = 0;
+          } else {
+            p.status = 'berjalan';
+          }
         }
         continue;
       }
@@ -651,18 +732,14 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       if (p.idxRute >= p.rute.length - 1) {
         // Hanya berhenti melayani bila posisi benar-benar aman di pinggir jalan (bukan di tengah aspal!)
         if (_amanBerjualanDiPinggir(p.x, p.z)) {
-          p.status = 'melayani';
-          p.timerLayani = 4.2 + Math.random() * 3.8;
-          p.jumlahSinggah++;
+          _mulaiMelayaniPedagang(p, 4.2 + Math.random() * 3.8);
         } else {
           p.rute = _pilihRuteAcak(graf, p.simpulSaatIni);
           p.idxRute = 0;
         }
       } else if (Math.random() < 0.22 && lenSeg > 14 && _amanBerjualanDiPinggir(p.x, p.z)) {
         // Sesekali berhenti di pinggir jalan aman untuk menawarkan dagangan
-        p.status = 'melayani';
-        p.timerLayani = 2.8 + Math.random() * 2.4;
-        p.jumlahSinggah++;
+        _mulaiMelayaniPedagang(p, 2.8 + Math.random() * 2.4);
       }
     } else if (p._menujuAwalSegmen && jarak <= Math.max(0.6, langkah)) {
       p.x = tx;
@@ -696,8 +773,9 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       }
     }
 
-    // Pikulan dinaikkan kembali ke bahu sebelum berjalan
-    if (p.pikulan) _aturTurunPikulan(p, 0, step);
+    // Berjalan hanya setelah pikulan selesai naik ke bahu (fase 'menaikkan');
+    // di sini pikulan terkunci di bahu dan api kompor padam.
+    if (p.pikulan) { _terapkanTurunPikulan(p, 0); _aturApiKomporCuanki(p, false); }
     // Ayunan halus bambu pikulan Cuanki seirama langkah
     if (p.pikulan && p.pikulan.rotation) {
       p.pikulan.rotation.x = Math.sin(waktu * 4.2 + p.fase) * 0.048;

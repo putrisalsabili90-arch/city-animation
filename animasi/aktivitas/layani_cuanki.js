@@ -41,3 +41,35 @@ tambahAnimasi('layani_cuanki', (s, t = 0) => {
   s.lenganKiri.bahu.rotation.set(-0.78 - ulur * 0.38, -0.16, 0.16);
   s.lenganKiri.siku.rotation.set(-1.05 + ulur * 0.55, 0, 0);
 });
+
+// Pose transisi pikulan: u=0 pikulan di bahu (pose genggam seperti berjalan),
+// u=1 pikulan sudah di tanah dan tangan kanan melepas. Dipakai animasi
+// turunkan_cuanki / naikkan_cuanki agar gerak badan sinkron dengan gerak
+// pikulan yang digerakkan sistem pedagang (durasi sama: 1,4 detik).
+const DURASI_TRANSISI_CUANKI = 1.4;
+function _poseTransisiCuanki(s, u) {
+  const lerp = (a, b) => a + (b - a) * u;
+  // Berdiri -> sedikit jongkok saat menurunkan beban ke tanah
+  s.pinggul.position.set(0, lerp(0.94, 0.82), 0);
+  s.pinggul.rotation.y = lerp(0, -0.10);
+  s.badan.rotation.set(lerp(0.10, 0.22), lerp(0, -0.12), lerp(0.055, 0.02));
+  if (typeof aturTolehLeherKepala === 'function') {
+    aturTolehLeherKepala(s, lerp(0.03, 0.24), lerp(0, -0.18), 0);
+  }
+  s.kakiKiri.paha.rotation.set(lerp(0.06, -0.42), 0, 0.06);
+  s.kakiKiri.lutut.rotation.set(lerp(0.12, 0.58), 0, 0);
+  s.kakiKanan.paha.rotation.set(lerp(-0.06, -0.26), 0, -0.06);
+  s.kakiKanan.lutut.rotation.set(lerp(0.12, 0.44), 0, 0);
+  // Tangan kanan mengikuti pikulan turun dari bahu lalu melepas genggaman
+  s.lenganKanan.bahu.rotation.set(lerp(-1.04, -0.52), lerp(0.22, 0.08), lerp(-0.30, -0.16));
+  s.lenganKanan.siku.rotation.set(lerp(-1.30, -0.42), 0, 0);
+  // Tangan kiri menahan/menyeimbangkan kotak selama transisi
+  s.lenganKiri.bahu.rotation.set(lerp(-0.06, -0.48), -0.08, lerp(0.20, 0.26));
+  s.lenganKiri.siku.rotation.set(lerp(-0.38, -0.55), 0, 0);
+}
+function _uTransisiCuanki(t) {
+  const u = Math.max(0, Math.min(1, (Number.isFinite(t) ? t : 0) / DURASI_TRANSISI_CUANKI));
+  return u * u * (3 - 2 * u);
+}
+tambahAnimasi('turunkan_cuanki', (s, t = 0) => _poseTransisiCuanki(s, _uTransisiCuanki(t)));
+tambahAnimasi('naikkan_cuanki', (s, t = 0) => _poseTransisiCuanki(s, 1 - _uTransisiCuanki(t)));

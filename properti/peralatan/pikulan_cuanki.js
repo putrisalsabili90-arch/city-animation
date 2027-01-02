@@ -170,11 +170,18 @@ tambahProperti('pikulanCuanki', (g, opsi, { THREE, kotak, tabung, bola, kerucut,
   tabung(g, 0.13, 0.15, 0.07, 14, 0x374151, -0.12, yAtasKotak + 0.10, zBelakang + 0.10);
   const ringApi = cincin(g, 0.085, 0.016, 6, 18, 0x1f2937, -0.12, yAtasKotak + 0.145, zBelakang + 0.10);
   if (ringApi && ringApi.rotation) ringApi.rotation.x = Math.PI / 2;
+  // Api biru kompor: hanya dinyalakan sistem pedagang saat berhenti melayani,
+  // padam saat pikulan dipikul berjalan (userData.apiKompor).
+  const apiGrup = new THREE.Group();
+  apiGrup.position.set(-0.12, yAtasKotak + 0.145, zBelakang + 0.10);
+  g.add(apiGrup);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    kerucut(g, 0.016, 0.055, 6, 0x38bdf8, -0.12 + Math.cos(a) * 0.07, yAtasKotak + 0.17, zBelakang + 0.10 + Math.sin(a) * 0.07,
+    kerucut(apiGrup, 0.016, 0.055, 6, 0x38bdf8, Math.cos(a) * 0.07, 0.025, Math.sin(a) * 0.07,
       { opacity: 0.85, emissive: 0x0369a1 });
   }
+  apiGrup.visible = false;
+  g.userData.apiKompor = apiGrup;
   // Panci kecil di atas kompor
   tabung(g, 0.115, 0.105, 0.13, 14, baja, -0.12, yAtasKotak + 0.25, zBelakang + 0.10);
   tabung(g, 0.12, 0.12, 0.02, 14, bajaGelap, -0.12, yAtasKotak + 0.32, zBelakang + 0.10);
