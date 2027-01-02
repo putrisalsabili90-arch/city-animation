@@ -332,7 +332,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     // Langkah dari target kadens (~1,65 siklus/dtk jalan, ~1,9 lari):
     // langkah = kec/(2*kadens), dibatasi jangkauan kaki pendek chibi
     // (rentang stance 2*fraksiStance*langkah harus muat di IK kaki).
-    let langkah = _gnJepit(kec / (lari ? 3.6 : 3.3), 0.30, lari ? 0.72 : 0.44);
+    let langkah = _gnJepit(kec / (lari ? 3.4 : 3.0), 0.34, lari ? 0.76 : 0.50); // langkah panjang terlihat
     if (berbeban) langkah *= 0.78;
     if (g === 'jalan_jongkok') langkah *= 0.62;
     const siklus = langkah * 2;
@@ -355,7 +355,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       } else { // swing: ayun ke depan dengan busur angkat
         const u = (f - fraksiStance) / (1 - fraksiStance);
         zLokal = langkah * fraksiStance * (-1 + 2 * _gnHalus(u));
-        yLokal = 0.11 + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.30 : 0.16) * amp; // clearance swing jelas
+        yLokal = 0.11 + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.38 : 0.22) * amp; // clearance swing jelas, lutut menekuk
       }
       target.push({ x: sisi * 0.16, y: yLokal, z: zLokal * (i === 0 ? 1.04 : 0.96), f, sisi });
     }
@@ -394,7 +394,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
           dunia = {
             x: dari.x + (tujuanX - dari.x) * sm,
             y: dari.y + ((_gnTanah(tujuanX, tujuanZ, pos.y || 0) + 0.11 * skala) - dari.y) * sm
-              + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.28 : 0.15) * amp * skala, // clearance dunia
+              + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.36 : 0.21) * amp * skala, // clearance dunia
             z: dari.z + (tujuanZ - dari.z) * sm
           };
         }
@@ -440,30 +440,30 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     const sinF = Math.sin(st.fase * Math.PI * 2);
     const bob = -Math.cos(st.fase * Math.PI * 4); // -1 double-support, +1 midstance
     const jongkok = g === 'jalan_jongkok';
-    const pingY = (jongkok ? 0.72 : (lari ? 0.945 : 0.955)) + bob * (lari ? 0.038 : 0.026) * amp // bob pemindahan berat terbaca
+    const pingY = (jongkok ? 0.72 : (lari ? 0.94 : 0.95)) + bob * (lari ? 0.055 : 0.036) * amp // bob besar terbaca; pinggul cukup rendah agar langkah panjang dalam jangkauan IK
       - (berbeban ? 0.02 : 0);
     if (s.pinggul.position) {
-      s.pinggul.position.x = sinF * 0.040 * amp; // sway ke kaki tumpu
+      s.pinggul.position.x = sinF * (lari ? 0.030 : 0.052) * amp; // sway ke kaki tumpu
       s.pinggul.position.y = pingY;
       s.pinggul.position.z = 0;
     }
     const miringTanahX = (st.normal.x * majuX + st.normal.z * majuZ);   // tanjakan
     const miringTanahZ = (st.normal.x * kananX + st.normal.z * kananZ); // kemiringan samping
     s.pinggul.rotation.x = -Math.atan(miringTanahX) * 0.45;
-    s.pinggul.rotation.y = sinF * 0.13 * amp
+    s.pinggul.rotation.y = sinF * (lari ? 0.26 : 0.24) * amp // rotasi badan 1,5x: ter-render tidak dipotong
       + _gnJepit(Math.atan2(velSamping, Math.max(0.4, Math.abs(velMaju))), -0.45, 0.45) * 0.55; // motion warp strafe
-    s.pinggul.rotation.z = sinF * 0.055 * amp + Math.atan(miringTanahZ) * 0.4;
+    s.pinggul.rotation.z = sinF * 0.07 * amp + Math.atan(miringTanahZ) * 0.4;
 
     if (gaitPenuh) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
       // Lean dasar selalu condong ke depan kecil saat bergerak maju;
       // pengereman hanya menguranginya, tidak membaliknya ke belakang.
-      const leanDasar = lari ? 0.18 : 0.115; // jalan ~6,6 derajat: terbaca depan, tidak membungkuk
+      const leanDasar = lari ? 0.27 : 0.15; // jalan ~8,6 derajat, lari ~15,5: beda jelas
       const leanMaju = _gnJepit(leanDasar + velMaju * 0.012 + _gnJepit(akselMaju, -3, 3) * 0.006,
-        velMaju < -0.4 ? -0.03 : (lari ? 0.16 : 0.09), lari ? 0.24 : 0.15); // min 5,2 derajat, tidak kalah pinggul tertinggal
+        velMaju < -0.4 ? -0.03 : (lari ? 0.23 : 0.13), lari ? 0.34 : 0.19);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
-      const dadaRyTarget = -sinF * 0.16 * amp;
-      const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 420, 36, dt);
+      const dadaRyTarget = -sinF * (lari ? 0.34 : 0.30) * amp;
+      const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 750, 46, dt); // pegas kaku agar counter-rotation ter-render penuh
       // Lean SATU rantai struktural pinggul -> badan -> dada (35/45/20):
       // pelvis celana ikut miring, tidak ada kink pinggang yang terbaca
       // rebah, dan tidak ada lapisan yang menimpa rotasi yang sama.
@@ -677,18 +677,18 @@ function gerakNaturalSesudah(karakter, gerak) {
         // Maju = negatif rotation.x. Lengan kiri maju saat kaki kanan
         // menanam (fase 0,5), kanan sebaliknya: berlawanan kaki.
         const maju = (sisi > 0 ? -1 : 1) * Math.cos(ab.fase * Math.PI * 2);
-        const amplitudo = (ab.lari ? 0.62 : 0.42) * ab.amp * (sisi > 0 ? 1.05 : 0.95);
+        const amplitudo = (ab.lari ? 0.98 : 0.70) * ab.amp * (sisi > 0 ? 1.05 : 0.95); // ayun besar terlihat, berlawanan kaki
         bahuTarget = -0.05 - maju * amplitudo;
         // Siku menekuk lebih saat lengan maju & bergerak cepat ke depan.
         const lajuMaju = Math.max(0, (sisi > 0 ? 1 : -1) * Math.sin(ab.fase * Math.PI * 2));
-        sikuTarget = -((ab.lari ? 0.72 : 0.30) + Math.max(0, maju) * (ab.lari ? 0.35 : 0.30)
+        sikuTarget = -((ab.lari ? 1.28 : 0.42) + Math.max(0, maju) * (ab.lari ? 0.40 : 0.38)
           + lajuMaju * 0.18) * ab.amp;
       }
       // Pegas bahu cukup kaku mengikuti gait, siku lebih lunak = lag.
-      lengan.bahu.rotation.x = _gnPegas(st.lag, kunciB, bahuTarget, 420, 36, dt);
+      lengan.bahu.rotation.x = _gnPegas(st.lag, kunciB, bahuTarget, 750, 46, dt); // pegas kaku: amplitudo tidak hilang
       lengan.bahu.rotation.y = sisi * 0.05;
       lengan.bahu.rotation.z = sisi * (0.09 + (ab.diam ? 0.01 : 0.03 * ab.amp));
-      lengan.siku.rotation.x = _gnPegas(st.lag, kunciS, sikuTarget, 150, 19, dt); // lebih lunak dari bahu = follow-through
+      lengan.siku.rotation.x = _gnPegas(st.lag, kunciS, sikuTarget, 260, 26, dt); // lebih lunak dari bahu = follow-through
       lengan.siku.rotation.z = -sisi * 0.05;
       if (lengan.telapak && lengan.telapak.rotation) {
         // Telapak tertinggal paling akhir (kinetic chain ujung).

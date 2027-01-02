@@ -5,8 +5,8 @@
 tambahAnimasi('jalan', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const fase = w * 6.4; // rad; satu siklus penuh = 2 langkah
-  const ayunKaki = 0.42;
-  const ayunTangan = 0.42;
+  const ayunKaki = 0.58;
+  const ayunTangan = 0.70;
 
   for (const [k, l, sisiLengan, geser] of [
     [s.kakiKiri, s.lenganKanan, -1, 0],
@@ -19,7 +19,7 @@ tambahAnimasi('jalan', (s, t = 0) => {
     // Lutut: hampir lurus selama stance (kaki menapak, a dari + ke -),
     // menekuk hanya pada fase swing (c > 0 saat kaki terangkat ke depan).
     const swing = Math.max(0, c);
-    k.lutut.rotation.x = 0.03 + swing * swing * 0.55;
+    k.lutut.rotation.x = 0.03 + swing * swing * 0.85;
     // Heel-toe roll: dorsifleksi saat heel strike, plantar saat toe-off.
     if (k.pergelanganKaki) {
       k.pergelanganKaki.rotation.x = -0.22 * Math.max(0, a) + 0.34 * Math.max(0, -a) * Math.max(0, -c + 0.4);
@@ -36,13 +36,13 @@ tambahAnimasi('jalan', (s, t = 0) => {
   // Bob vertikal: terendah saat double-support, tertinggi saat midstance.
   const bob = -Math.cos(fase * 2);
   if (s.pinggul.position && typeof s.pinggul.position.set === 'function') {
-    s.pinggul.position.set(sinF * 0.040, 0.955 + bob * 0.026, 0); // sway+bob pemindahan berat
+    s.pinggul.position.set(sinF * 0.052, 0.94 + bob * 0.036, 0); // sway+bob pemindahan berat
   } else {
     s.pinggul.position.y = 0.955 + bob * 0.026;
   }
   // Pelvic counter-yaw & tilt halus berlawanan bahu/dada
   s.pinggul.rotation.set(0, -sinF * 0.13, sinF * 0.055);
-  s.badan.rotation.set(0.115 + bob * 0.008, sinF * 0.16, -sinF * 0.035); // condong maju ~6,6 derajat terbaca
+  s.badan.rotation.set(0.15 + bob * 0.008, sinF * 0.16, -sinF * 0.035); // condong maju ~6,6 derajat terbaca
 
   // Stabilisasi pandangan kepala melalui sendi leher + kepala
   if (typeof aturTolehLeherKepala === 'function') {

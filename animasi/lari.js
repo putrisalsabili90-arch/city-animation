@@ -3,7 +3,7 @@
 tambahAnimasi('lari', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const fase = w * 11.2;
-  const ayun = 0.92;
+  const ayun = 1.05;
 
   for (const [k, l, sisiLengan, geser] of [
     [s.kakiKiri, s.lenganKanan, -1, 0],
@@ -14,7 +14,7 @@ tambahAnimasi('lari', (s, t = 0) => {
     k.paha.rotation.x = -a * ayun;
     k.lutut.rotation.x = Math.max(0, c) * 1.48 + Math.max(0, -a) * 0.14 + 0.08;
 
-    l.bahu.rotation.set(-a * 0.95, sisiLengan * Math.max(0, a) * 0.14, sisiLengan * 0.055);
+    l.bahu.rotation.set(-a * 1.0, sisiLengan * Math.max(0, a) * 0.14, sisiLengan * 0.055);
     l.siku.rotation.set(-1.38 - Math.max(0, a) * 0.14 + Math.max(0, -a) * 0.24, 0, -sisiLengan * 0.05);
   }
 
@@ -26,7 +26,7 @@ tambahAnimasi('lari', (s, t = 0) => {
     s.pinggul.position.y = 1.0 + cosAbs * 0.09 - 0.03;
   }
   s.pinggul.rotation.set(0.03, -sinF * 0.09, sinF * 0.036);
-  s.badan.rotation.set(0.21 + cosAbs * 0.02, sinF * 0.18, -sinF * 0.025);
+  s.badan.rotation.set(0.27 + cosAbs * 0.02, sinF * 0.18, -sinF * 0.025);
 
   if (typeof aturTolehLeherKepala === 'function') {
     aturTolehLeherKepala(s, -0.14, -sinF * 0.09, -sinF * 0.012);
