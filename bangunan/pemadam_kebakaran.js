@@ -3,6 +3,12 @@
 // - Ruang Komando Dispatch 113 (mejaKomando, peta operasi) & Ruang Loker/Istirahat (lokerPetugas, rakSelangDamkar, tiang luncur),
 // - Menara pantau & pengering selang merah-putih, mobilPemadam, hidranAir, tabungApar,
 // - 2 personel Pemadam siaga (1 pelataran armada, 1 ruang komando 113).
+// Queue anti-templating #9 (2027-01-02): identifikasi markas damkar =
+// armada harus keluar secepatnya (2 bay sectional merah bernomor +
+// chevron apron + sirine ambang), komando dispatch 113 siaga 24 jam,
+// dan selang basah harus dikeringkan tergantung (menara selang terbuka
+// berbraces). Blok helper seragam + atap tumpuk dihapus; siluet lahir
+// dari tiga fungsi itu, bukan komposisi bangunan lain.
 
 tambahBangunan({
   nama: 'Pemadam kebakaran',
@@ -50,7 +56,7 @@ tambahBangunan({
     rintangan.push([x + 9.0, z - 9.4, 4.0, 4.0, meta]);
     tambahKolisi3D(x + 9.0, 0, z - 9.4, 4.0, 13.5, 4.0, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, kerucut, benda, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia }) {
     const h = 6.4;
     const merah = 0xdc2626;
     const merahTua = 0x991b1b;
@@ -58,6 +64,10 @@ tambahBangunan({
     const abu = 0x334155;
     const kuning = 0xfacc15;
     const kaca = warna.kaca || 0x9bd3e6;
+    const oranyeApi = 0xf97316;
+    const kremSelang = 0xfde68a;
+    // Detail mungil markas hanya perlu terbaca dari apron/jalan depan.
+    const lodDamkar = (o) => { if (!modeEtalase && o) o.userData.jarakLOD = 210; return o; };
 
     // 1. Apron beton & lantai garasi epoksi + keramik ruang komando
     kotak(g, 28, 0.12, 24, 0xcbd5e1, 0, 0.06, 4.0);
@@ -92,15 +102,36 @@ tambahBangunan({
     for (const gx of [-6.0, 0.5]) {
       kotak(g, 4.64, h - 4.45, 0.32, putih, gx, 4.45 + (h - 4.45) / 2, 6.84);
       kotak(g, 4.95, 0.32, 0.48, merah, gx, 4.55, 6.94);
-      kotak(g, 0.40, 0.24, 0.24, 0xef4444, gx, 4.92, 7.05);
-      // Pintu garasi geser fungsional otomatis
+      // Kubah sirine di ambang bay: menyala saat armada berangkat
+      lodDamkar(benda(g, new THREE.SphereGeometry(0.21, 12, 8), 0xef4444, gx, 4.86, 7.05));
+      kotak(g, 0.30, 0.10, 0.30, abu, gx, 4.68, 7.05);
+      // Nomor bay di ambang agar kru tidak salah masuk garasi
+      kotak(g, 1.70, 0.52, 0.10, merahTua, gx, 5.22, 7.02);
+      tulisan(g, gx < 0 ? 'BAY 1' : 'BAY 2', 1.55, '#991b1b', gx, 5.22, 7.09);
+      // Louver buang asap knalpot truk di ambang atas bay
+      kotak(g, 2.60, 0.62, 0.10, abu, gx, 5.95, 7.02);
+      for (let s = 0; s < 4; s++) {
+        const slat = kotak(g, 2.44, 0.07, 0.16, 0x94a3b8, gx, 5.76 + s * 0.14, 7.06);
+        slat.rotation.x = 0.6;
+        lodDamkar(slat);
+      }
+      // Chevron hazard apron: jalur keluar truk tidak boleh terhalang
+      for (let c = 0; c < 5; c++) {
+        const strip = kotak(g, 0.85, 0.025, 0.24, c % 2 ? abu : kuning, gx - 1.8 + c * 0.9, 0.16, 7.85);
+        strip.rotation.y = 0.7;
+        lodDamkar(strip);
+      }
+      // Pintu garasi geser fungsional otomatis: daun sectional merah
+      // berderet jendela atas khas pintu apparatus bay damkar
       const wg = new THREE.Group();
       wg.position.set(gx, 0, 6.84);
       g.add(wg);
       const buatD = (px) => {
         const d = new THREE.Group();
-        kotak(d, 2.25, 4.30, 0.14, abu, 0, 2.20, 0);
-        for (let ly = 0.7; ly <= 3.8; ly += 0.68) kotak(d, 2.12, 0.06, 0.18, 0x94a3b8, 0, ly, 0);
+        kotak(d, 2.25, 4.30, 0.14, merah, 0, 2.20, 0);
+        for (let ly = 0.7; ly <= 3.1; ly += 0.68) kotak(d, 2.12, 0.07, 0.18, putih, 0, ly, 0);
+        for (const wx of [-0.72, 0, 0.72]) kotakKaca(d, 0.56, 0.62, 0.18, kaca, 0.55, wx, 3.78, 0);
+        kotak(d, 2.25, 0.34, 0.18, kuning, 0, 0.32, 0);
         d.position.set(px, 0, 0);
         wg.add(d);
         return d;
@@ -155,36 +186,118 @@ tambahBangunan({
     kotakKaca(g, 0.10, 2.60, 4.90, kaca, 0.30, 4.00, 2.55, 3.70);
     kotak(g, 0.28, h - 2.70, 1.80, putih, 4.00, 2.70 + (h - 2.70) / 2, 0);
 
-    // Hard surface Tahap 1 batch 3: panel pilar fasad di atas dado merah,
-    // ventilasi ambang bay, plinth segmen pilar (celah bay/pintu bebas),
-    // bracket kanopi komando, lis tepi atap depan (teks tidak tertutup).
-    for (const [sx, sw] of [[-9.65, 2.66], [-2.75, 1.86], [4.20, 2.76], [9.50, 2.96]]) {
-      panelHS(g, sw - 0.75, 1.55, putih, sx, 2.65, 7.03, { seam: true, warnaBingkai: merahTua });
-      plinthHS(g, sw - 0.25, sx, 0.02, 7.10, { warna: merahTua, warnaAtas: kuning });
+    // Fasad digambar dari fungsi markas, bukan panel tempel seragam:
+    // pilar merah antar-bay dan sudut fasad, papan siaga komando, dan
+    // strut diagonal kanopi pintu komando. Celah bay/pintu tetap bebas.
+    for (const px of [-11.02, -2.75, 4.20, 11.02]) {
+      kotak(g, 0.34, h, 0.44, merah, px, h / 2, 6.90);
+      lodDamkar(kotak(g, 0.44, 0.22, 0.52, kuning, px, h - 0.35, 6.90));
     }
-    for (const gx of [-6.0, 0.5])
-      ventilasiHS(g, 1.7, 0.80, gx, 5.85, 7.03, { warnaBingkai: merahTua, warnaSlat: 0x94a3b8 });
-    for (const bx of [5.5, 8.1])
-      bracketHS(g, bx, 2.90, 7.03, { jangkau: 1.05, turun: 0.70, warna: merahTua });
-    lisHS(g, 22.6, merahTua, 0, h + 0.02, 7.44, { tinggi: 0.13, dalam: 0.15, warnaAtas: kuning });
+    kotak(g, 2.30, 0.72, 0.10, merahTua, 9.50, 3.55, 7.04);
+    tulisan(g, 'SIAGA 24 JAM', 2.15, '#991b1b', 9.50, 3.55, 7.11);
+    for (const bx of [5.55, 8.05]) {
+      const strut = kotak(g, 0.12, 1.55, 0.12, merahTua, bx, 2.42, 7.55);
+      strut.rotation.x = -0.72;
+      lodDamkar(strut);
+    }
+    // Mullion jendela samping ruang loker/komando
+    for (const sx of [-1, 1]) {
+      for (const mz of [-1.2, 0, 1.2]) lodDamkar(kotak(g, 0.14, 1.84, 0.10, merahTua, sx * 10.92, 3.4, sx < 0 ? mz : -1.5 + mz));
+      lodDamkar(kotak(g, 0.14, 0.12, 3.7, merahTua, sx * 10.92, 4.34, sx < 0 ? 0 : -1.5));
+    }
 
-    // 3. Atap bertingkat merah & parapet + papan nama
-    kotak(g, 22.8, 0.65, 14.8, merahTua, 0, h + 0.30, 0);
-    kotak(g, 23.0, 0.22, 15.0, kuning, 0, h + 0.66, 0);
-    sudutBevelHS(g, 22, h, 14, h / 2, merahTua, { ukuran: 0.85, warnaCap: kuning });
-    corniceHS(g, 22.4, 14.4, h + 0.35, merahTua, { warnaAtas: putih });
-    atapBertingkatHS(g, 13, 8.5, h + 1.05, merah, { warnaAlt: abu });
-    for (const px of [-9.65, -2.75, 4.20, 9.50]) kolomHS(g, px, 7.35, h, putih, { radius: 0.24, warnaBasis: merahTua });
-    for (const sx of [-1, 1]) bukaanInsetHS(g, 4.4, 3.0, sx * 11.02, 3.4, 0, { rotY: sx * Math.PI / 2, warnaBingkai: merahTua });
-    tulisan(g, 'PEMADAM KEBAKARAN 113', 13.8, '#b91c1c', 0, h + 1.48, 7.25);
+    // 3. Satu dak parapet asli (atap tumpuk template dihapus): slab dak
+    // + parapet keliling, papan nama berlencana api di fascia depan,
+    // skylight di atas kedua bay, tangki air cadangan, antena komando.
+    kotak(g, 22.8, 0.50, 14.8, merahTua, 0, h + 0.25, 0);
+    kotak(g, 22.8, 0.62, 0.34, merah, 0, h + 0.72, 7.23);
+    kotak(g, 22.8, 0.62, 0.34, merah, 0, h + 0.72, -7.23);
+    kotak(g, 0.34, 0.62, 14.8, merah, -11.23, h + 0.72, 0);
+    kotak(g, 0.34, 0.62, 14.8, merah, 11.23, h + 0.72, 0);
+    kotak(g, 22.9, 0.14, 0.46, kuning, 0, h + 1.08, 7.23);
+    // Papan nama ditopang dua tiang dari dak, teks bebas dari parapet
+    for (const px of [-4.2, 5.8]) kotak(g, 0.20, 1.35, 0.20, abu, px, h + 1.15, 7.10);
+    tulisan(g, 'PEMADAM KEBAKARAN 113', 12.6, '#b91c1c', 0.8, h + 1.85, 7.28);
+    // Lencana api tegak di kiri papan: lidah api oranye berinti kuning
+    const lencanaApiDamkar = new THREE.Group();
+    const badanApi = benda(lencanaApiDamkar, new THREE.SphereGeometry(0.78, 14, 10), oranyeApi, 0, 0, 0);
+    badanApi.scale.set(1, 1.28, 0.34);
+    const ujungApi = kerucut(lencanaApiDamkar, 0.52, 1.35, oranyeApi, 0.30, 1.18, 0, 12);
+    ujungApi.scale.z = 0.34;
+    ujungApi.rotation.z = -0.42;
+    const intiApi = benda(lencanaApiDamkar, new THREE.SphereGeometry(0.42, 12, 8), kuning, 0, -0.22, 0.20);
+    intiApi.scale.set(1, 1.35, 0.30);
+    lencanaApiDamkar.position.set(-7.55, h + 1.72, 7.28);
+    g.add(lencanaApiDamkar);
     tulisan(g, 'KOMANDO 113', 2.8, '#991b1b', 6.80, 3.35, 7.05);
+    // Skylight miring di atas tiap bay: garasi terang tanpa lampu siang
+    for (const gx of [-6.0, 0.5]) {
+      const sky = kotakKaca(g, 3.6, 0.10, 5.2, kaca, 0.50, gx, h + 0.78, -0.6);
+      sky.rotation.x = 0.16;
+      for (const fx of [-1.78, 1.78]) {
+        const rangka = kotak(g, 0.16, 0.30, 5.3, merahTua, gx + fx, h + 0.72, -0.6);
+        rangka.rotation.x = 0.16;
+        lodDamkar(rangka);
+      }
+    }
+    // Tangki air cadangan horizontal di dak belakang kiri + pipa turun
+    const tangkiAir = tabung(g, 1.02, 1.02, 4.4, 0x2563eb, -8.3, h + 1.62, -4.6, 14);
+    tangkiAir.rotation.z = Math.PI / 2;
+    for (const tx of [-9.9, -6.7]) kotak(g, 0.28, 1.15, 1.5, abu, tx, h + 0.85, -4.6);
+    tabung(g, 0.11, 0.11, 2.6, 0x94a3b8, -10.35, h + 0.4, -4.6, 8);
+    tulisan(g, 'AIR', 1.15, '#1d4ed8', -8.3, h + 1.62, -3.52);
+    // Antena radio ruang komando + beacon merah di dak kanan
+    tabung(g, 0.05, 0.07, 3.4, abu, 9.9, h + 2.15, -5.6, 6);
+    lodDamkar(kotak(g, 1.15, 0.07, 0.07, abu, 9.9, h + 3.45, -5.6));
+    lodDamkar(kotak(g, 0.80, 0.07, 0.07, abu, 9.9, h + 3.05, -5.6));
+    lodDamkar(benda(g, new THREE.SphereGeometry(0.17, 10, 8), 0xef4444, 9.9, h + 3.98, -5.6));
 
-    // 4. Menara pantau & pengering selang merah-putih di belakang kanan (dz = -9.4)
-    kotak(g, 3.9, 13.2, 3.9, putih, 9.0, 6.6, -9.4);
-    kotak(g, 4.05, 1.5, 4.05, merah, 9.0, 11.4, -9.4);
-    kotak(g, 4.35, 0.42, 4.35, merahTua, 9.0, 13.3, -9.4);
-    kotakKaca(g, 3.2, 1.6, 4.02, kaca, 0.44, 9.0, 9.9, -9.4);
-    tabung(g, 0.11, 0.11, 2.4, 0xd8dee4, 9.0, 14.6, -9.4, 8);
+    // 4. Menara selang terbuka di belakang kanan (dz = -9.4): selang
+    // basah digantung mengering di rangka berbraces, kabin pantau kaca
+    // di puncak. Kolisi menara 4x4 lama tidak berubah.
+    const menaraSelangDamkar = new THREE.Group();
+    menaraSelangDamkar.position.set(9.0, 0, -9.4);
+    g.add(menaraSelangDamkar);
+    kotak(menaraSelangDamkar, 4.15, 0.50, 4.15, abu, 0, 0.25, 0);
+    // Dinding belakang tipis agar selang terbaca dari apron depan
+    kotak(menaraSelangDamkar, 3.85, 10.6, 0.22, putih, 0, 5.55, -1.82);
+    kotak(menaraSelangDamkar, 3.85, 1.25, 0.26, merah, 0, 0.95, -1.82);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1])
+      kotak(menaraSelangDamkar, 0.36, 11.0, 0.36, merah, sx * 1.78, 5.75, sz * 1.78);
+    for (const by of [2.35, 4.65, 6.95, 9.25]) {
+      kotak(menaraSelangDamkar, 3.92, 0.34, 0.20, putih, 0, by, 1.82);
+      kotak(menaraSelangDamkar, 0.20, 0.34, 3.92, putih, -1.82, by, 0);
+      kotak(menaraSelangDamkar, 0.20, 0.34, 3.92, putih, 1.82, by, 0);
+    }
+    // Braces diagonal muka depan bergantian arah tiap tingkat
+    for (let t = 0; t < 4; t++) {
+      const brace = kotak(menaraSelangDamkar, 4.55, 0.16, 0.14, abu, 0, 1.45 + t * 2.3, 1.86);
+      brace.rotation.z = (t % 2 ? -1 : 1) * 0.55;
+      lodDamkar(brace);
+    }
+    // Tiga selang tergantung mengering: dua kaki + lengkung U di bawah
+    for (const [hx, warnaSelang] of [[-1.15, kremSelang], [0, merah], [1.15, kremSelang]]) {
+      for (const dx of [-0.24, 0.24]) {
+        const kaki = tabung(menaraSelangDamkar, 0.10, 0.10, 5.6, warnaSelang, hx + dx, 7.15, 1.55, 8);
+        kaki.castShadow = false;
+        lodDamkar(kaki);
+      }
+      const lengkung = benda(menaraSelangDamkar, new THREE.TorusGeometry(0.24, 0.10, 8, 14, Math.PI), warnaSelang, hx, 4.35, 1.55);
+      lengkung.rotation.z = Math.PI;
+      lengkung.castShadow = false;
+      lodDamkar(lengkung);
+      lodDamkar(kotak(menaraSelangDamkar, 0.62, 0.22, 0.24, 0xd9a62e, hx, 10.02, 1.55));
+    }
+    tulisan(menaraSelangDamkar, 'SELANG', 1.9, '#991b1b', 0, 3.22, 1.98);
+    // Kabin pantau kaca + atap limas + beacon
+    kotak(menaraSelangDamkar, 4.25, 0.34, 4.25, merahTua, 0, 11.05, 0);
+    kotakKaca(menaraSelangDamkar, 3.55, 1.65, 3.55, kaca, 0.46, 0, 12.05, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1])
+      kotak(menaraSelangDamkar, 0.20, 1.75, 0.20, merah, sx * 1.78, 12.05, sz * 1.78);
+    const atapKabin = kerucut(menaraSelangDamkar, 3.15, 1.35, merahTua, 0, 13.55, 0, 4);
+    atapKabin.rotation.y = Math.PI / 4;
+    tabung(menaraSelangDamkar, 0.05, 0.05, 0.85, abu, 0, 14.55, 0, 6);
+    lodDamkar(benda(menaraSelangDamkar, new THREE.SphereGeometry(0.19, 10, 8), 0xef4444, 0, 15.05, 0));
 
     // 5. Interior LOD & properti eksterior (tanpaLOD hanya di modeEtalase!)
     if (typeof buatProperti === 'function') {

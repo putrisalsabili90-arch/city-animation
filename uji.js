@@ -229,7 +229,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
   for (const f of ['pasar', 'warung', 'pusat_kota',
-    'masjid', 'pemadam_kebakaran',
+    'masjid',
     'perumahan']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
     if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
@@ -247,7 +247,8 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     pos_ronda: 'kentongan', rumah_sakit: 'jembatanPenghubungRS',
     pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal',
     barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi',
-    supermarket: 'keranjangTroliKanopi', sekolah: 'menaraJamSekolah', pom_bensin: 'tetesBbmKanopi'
+    supermarket: 'keranjangTroliKanopi', sekolah: 'menaraJamSekolah', pom_bensin: 'tetesBbmKanopi',
+    pemadam_kebakaran: 'menaraSelangDamkar'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
@@ -255,6 +256,12 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
       galatBug.push('templating helper seragam kembali di bangunan unik ' + f);
     if (!srcU.includes(token)) galatBug.push('penanda siluet unik hilang di ' + f + ': ' + token);
   }
+  // Queue #9 pemadam: lencana api + bay sectional bernomor wajib ada
+  const pemadamSrc = fs.readFileSync('bangunan/pemadam_kebakaran.js', 'utf8');
+  for (const token of ['lencanaApiDamkar', "'BAY 1'", "'BAY 2'", 'SIAGA 24 JAM', 'tangkiAir'])
+    if (!pemadamSrc.includes(token)) galatBug.push('siluet unik pemadam kehilangan ' + token);
+  if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS)\(g/.test(pemadamSrc))
+    galatBug.push('helper seragam kembali di pemadam kebakaran unik');
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
@@ -291,7 +298,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   for (const token of ["'JPO (Jembatan Penyeberangan)', 'jpo'", "'Menara ATC (Bandara)', 'atc'", "_spawnAwal === 'jpo'", "_spawnAwal === 'atc'"])
     if (!indexSrc.includes(token)) galatBug.push('menu lokasi JPO/ATC hilang: ' + token);
   // Batch 3: spawn JPO utara bebas bukit, ATC tidak crop, lampu JPO,
-  // glow dek jembatan, beacon ATC, hard surface pemadam (pos SAR & polisi sudah redesign unik queue)
+  // glow dek jembatan, beacon ATC (pos SAR, polisi & pemadam sudah redesign unik queue)
   for (const token of ['x = 68.5, z = -18.6', 'jarak: 21, tinggi: 0.15', 'jarak: 60, tinggi: -0.02'])
     if (!indexSrc.includes(token)) galatBug.push('framing spawn JPO/ATC hilang: ' + token);
   const jpoSrc = fs.readFileSync('properti/fasilitas/jembatan_penyeberangan.js', 'utf8');
@@ -324,9 +331,6 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     galatBug.push('jarak grup lampu terdekat hilang -> glow jembatan panjang mati');
   if (!fs.readFileSync('bangunan/bandara.js', 'utf8').includes('matBeaconAtc'))
     galatBug.push('beacon ATC emissive hilang');
-  for (const f of ['bangunan/pemadam_kebakaran.js'])
-    if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 3'))
-      galatBug.push('hard surface Tahap 1 batch 3 hilang di ' + f);
   // Spawn jembatan sungai + hard surface Tahap 1 batch 4
   for (const token of ["'Jembatan Sungai', 'jembatan'", "_spawnAwal === 'jembatan'",
     'const jx = 0, jz = 40, x = 4.55, z = 25'])
