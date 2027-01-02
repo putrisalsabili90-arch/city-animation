@@ -325,7 +325,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     const nyata = st.kecepatan > 0.16;
     const kec = nyata ? st.kecepatan : (lari ? 4.1 : 1.35);
     // Stride warping: langkah memanjang dengan kecepatan, beban memendekkan.
-    let langkah = _gnJepit(0.24 + kec * 0.11, 0.32, lari ? 0.74 : 0.42);
+    let langkah = _gnJepit(0.30 + kec * 0.13, 0.38, lari ? 0.86 : 0.58);
     if (berbeban) langkah *= 0.78;
     if (g === 'jalan_jongkok') langkah *= 0.62;
     const siklus = langkah * 2;
@@ -348,9 +348,9 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       } else { // swing: ayun ke depan dengan busur angkat
         const u = (f - fraksiStance) / (1 - fraksiStance);
         zLokal = langkah * (-0.5 + _gnHalus(u));
-        yLokal = 0.11 + Math.sin(u * Math.PI) * (lari ? 0.26 : 0.11) * amp;
+        yLokal = 0.11 + Math.sin(u * Math.PI) * (lari ? 0.30 : 0.17) * amp;
       }
-      target.push({ x: sisi * 0.15, y: yLokal, z: zLokal, f, sisi });
+      target.push({ x: sisi * 0.17, y: yLokal, z: zLokal * (i === 0 ? 1.04 : 0.96), f, sisi });
     }
 
     if (nyata) {
@@ -432,25 +432,25 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     const sinF = Math.sin(st.fase * Math.PI * 2);
     const bob = -Math.cos(st.fase * Math.PI * 4); // -1 double-support, +1 midstance
     const jongkok = g === 'jalan_jongkok';
-    const pingY = (jongkok ? 0.72 : (lari ? 1.0 : 0.985)) + bob * (lari ? 0.035 : 0.016) * amp
+    const pingY = (jongkok ? 0.72 : (lari ? 0.98 : 0.945)) + bob * (lari ? 0.04 : 0.028) * amp
       - (berbeban ? 0.02 : 0);
     if (s.pinggul.position) {
-      s.pinggul.position.x = sinF * 0.022 * amp;
+      s.pinggul.position.x = sinF * 0.042 * amp;
       s.pinggul.position.y = pingY;
       s.pinggul.position.z = 0;
     }
     const miringTanahX = (st.normal.x * majuX + st.normal.z * majuZ);   // tanjakan
     const miringTanahZ = (st.normal.x * kananX + st.normal.z * kananZ); // kemiringan samping
     s.pinggul.rotation.x = -Math.atan(miringTanahX) * 0.45;
-    s.pinggul.rotation.y = sinF * 0.09 * amp
+    s.pinggul.rotation.y = sinF * 0.15 * amp
       + _gnJepit(Math.atan2(velSamping, Math.max(0.4, Math.abs(velMaju))), -0.45, 0.45) * 0.55; // motion warp strafe
-    s.pinggul.rotation.z = sinF * 0.04 * amp + Math.atan(miringTanahZ) * 0.4;
+    s.pinggul.rotation.z = sinF * 0.06 * amp + Math.atan(miringTanahZ) * 0.4;
 
     if (gaitPenuh) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
       const leanMaju = _gnJepit(velMaju * 0.022 + _gnJepit(akselMaju, -3, 3) * 0.013, lari ? -0.08 : -0.05, lari ? 0.18 : 0.10);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
-      const dadaRyTarget = -sinF * 0.13 * amp;
+      const dadaRyTarget = -sinF * 0.19 * amp;
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 240, 27, dt);
       s.badan.rotation.x = leanMaju - Math.atan(miringTanahX) * 0.3;
       s.badan.rotation.y = dadaRy;
@@ -484,10 +484,10 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       st.targetTanganAyun = [0, 1].map(i => {
         const sisi = i === 0 ? 1 : -1;
         const fKakiLawan = (st.fase + (i === 0 ? 0.5 : 0)) % 1;
-        const ayun = Math.cos(fKakiLawan * Math.PI * 2) * (lari ? 0.42 : 0.34) * amp;
-        return { x: sisi * (lari ? 0.38 : 0.41),
-                 y: pingY + (lari ? 0.16 : 0.02) + Math.max(0, ayun) * 0.14,
-                 z: 0.02 + ayun };
+        const ayun = Math.cos(fKakiLawan * Math.PI * 2) * (lari ? 0.46 : 0.40) * amp * (i === 0 ? 1.06 : 0.92);
+        return { x: sisi * (lari ? 0.40 : 0.43),
+                 y: pingY + (lari ? 0.24 : 0.17) + Math.max(0, ayun) * 0.22,
+                 z: 0.04 + ayun };
       });
       st.poseGait = {
         pingPos: s.pinggul.position ? { x: s.pinggul.position.x, y: s.pinggul.position.y, z: s.pinggul.position.z } : null,

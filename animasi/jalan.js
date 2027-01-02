@@ -5,8 +5,8 @@
 tambahAnimasi('jalan', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const fase = w * 6.4; // rad; satu siklus penuh = 2 langkah
-  const ayunKaki = 0.42;
-  const ayunTangan = 0.46;
+  const ayunKaki = 0.58;
+  const ayunTangan = 0.62;
 
   for (const [k, l, sisiLengan, geser] of [
     [s.kakiKiri, s.lenganKanan, -1, 0],
@@ -36,13 +36,13 @@ tambahAnimasi('jalan', (s, t = 0) => {
   // Bob vertikal: terendah saat double-support, tertinggi saat midstance.
   const bob = -Math.cos(fase * 2);
   if (s.pinggul.position && typeof s.pinggul.position.set === 'function') {
-    s.pinggul.position.set(sinF * 0.02, 0.985 + bob * 0.016, 0);
+    s.pinggul.position.set(sinF * 0.036, 0.945 + bob * 0.024, 0);
   } else {
-    s.pinggul.position.y = 0.985 + bob * 0.016;
+    s.pinggul.position.y = 0.945 + bob * 0.024;
   }
   // Pelvic counter-yaw & tilt halus berlawanan bahu/dada
-  s.pinggul.rotation.set(0, -sinF * 0.07, sinF * 0.035);
-  s.badan.rotation.set(0.035 + bob * 0.008, sinF * 0.12, -sinF * 0.02);
+  s.pinggul.rotation.set(0, -sinF * 0.15, sinF * 0.06);
+  s.badan.rotation.set(0.05 + bob * 0.01, sinF * 0.19, -sinF * 0.03);
 
   // Stabilisasi pandangan kepala melalui sendi leher + kepala
   if (typeof aturTolehLeherKepala === 'function') {

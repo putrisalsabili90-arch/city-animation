@@ -11,8 +11,8 @@ const ATURAN_PHYSICS = {
   },
   karakter: {
     massa: 68,
-    kecepatanJalan: 4.5,
-    kecepatanLari: 13.5,
+    kecepatanJalan: 2.8,
+    kecepatanLari: 6.5,
     kecepatanJongkok: 2.4,
     kecepatanTiarap: 1.5,
     kecepatanJalanDunia: 2.0,

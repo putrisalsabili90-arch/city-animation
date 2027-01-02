@@ -54,9 +54,9 @@ const ATURAN_KAMERA = {
       jarakMin: 0.65,
       jarakMaks: 260,
       jarakMaksPeta: 2200,
-      tinggiMin: -0.15,
-      tinggiMax: 0.9,
-      tinggiDefault: 0.1,
+      tinggiMin: -0.68,
+      tinggiMax: 1.25,
+      tinggiDefault: 0.02,
       kemudiKarakter: true
     },
     keliling: {
@@ -66,8 +66,8 @@ const ATURAN_KAMERA = {
       jarakMin: 0.65,
       jarakMaks: 260,
       jarakMaksPeta: 2200,
-      tinggiMin: -0.15,
-      tinggiMax: 0.95,
+      tinggiMin: -0.55,
+      tinggiMax: 1.15,
       tinggiDefault: 0.18,
       kecepatanPutar: 0.45,
       kemudiKarakter: false
@@ -79,9 +79,9 @@ const ATURAN_KAMERA = {
       jarakMin: 2.6,
       jarakMaks: 60,
       jarakMaksPeta: 2200,
-      tinggiMin: -0.05,
-      tinggiMax: 0.95,
-      tinggiDefault: 0.15,
+      tinggiMin: -0.62,
+      tinggiMax: 1.12,
+      tinggiDefault: 0.06,
       offsetArahKarakter: Math.PI,
       kemudiKarakter: true
     },
@@ -91,8 +91,8 @@ const ATURAN_KAMERA = {
       jarakDefault: 0.1,
       jarakMin: 0.1,
       jarakMaks: 0.1,
-      tinggiMin: -0.55,     // batas menunduk (rad)
-      tinggiMax: 0.65,      // batas mendongak (rad)
+      tinggiMin: -1.15,     // batas menunduk (rad)
+      tinggiMax: 1.15,      // batas mendongak (rad)
       tinggiDefault: 0.02,
       jarakPandang: 14,
       sembunyikanKepala: true,
@@ -104,8 +104,8 @@ const ATURAN_KAMERA = {
       jarakDefault: 2.8,
       jarakMin: 1.8,
       jarakMaks: 6.5,
-      tinggiMin: -0.25,
-      tinggiMax: 0.55,
+      tinggiMin: -0.55,
+      tinggiMax: 0.95,
       tinggiDefault: 0.12,
       geserSamping: 0.55,
       geserFokusSamping: 0.32,
@@ -119,8 +119,8 @@ const ATURAN_KAMERA = {
       jarakDefault: 2.8,
       jarakMin: 1.8,
       jarakMaks: 6.5,
-      tinggiMin: -0.25,
-      tinggiMax: 0.55,
+      tinggiMin: -0.55,
+      tinggiMax: 0.95,
       tinggiDefault: 0.12,
       geserSamping: -0.55,
       geserFokusSamping: -0.32,
@@ -134,8 +134,8 @@ const ATURAN_KAMERA = {
       jarakDefault: 3.4,
       jarakMin: 1.8,
       jarakMaks: 10,
-      tinggiMin: -0.2,
-      tinggiMax: 0.55,
+      tinggiMin: -0.5,
+      tinggiMax: 0.9,
       tinggiDefault: 0.1,
       tinggiFokus: 1.55,
       offsetArahKarakter: 0,
@@ -147,8 +147,8 @@ const ATURAN_KAMERA = {
       jarakDefault: 7.2,
       jarakMin: 2.5,
       jarakMaks: 30,
-      tinggiMin: -0.1,
-      tinggiMax: 0.6,
+      tinggiMin: -0.55,
+      tinggiMax: 1.0,
       tinggiDefault: 0.08,
       offsetArahKarakter: Math.PI / 2,
       kemudiKarakter: false
@@ -160,8 +160,8 @@ const ATURAN_KAMERA = {
       jarakMin: 2.4,
       jarakMaks: 45,
       jarakMaksPeta: 160,
-      tinggiMin: -0.42,
-      tinggiMax: 0.25,
+      tinggiMin: -0.72,
+      tinggiMax: 0.65,
       tinggiDefault: -0.2,
       tinggiFokus: 1.38,
       kelonggaranTanahMin: 0.35,
@@ -174,8 +174,8 @@ const ATURAN_KAMERA = {
       jarakMin: 3,
       jarakMaks: 220,
       jarakMaksPeta: 220,
-      tinggiMin: 0.05,
-      tinggiMax: 1.05,
+      tinggiMin: -0.45,
+      tinggiMax: 1.25,
       tinggiDefault: 0.32,
       marginBingkai: 1.38,  // kelonggaran ruang di sekeliling objek
       kemudiKarakter: false
@@ -211,8 +211,8 @@ const ATURAN_KAMERA = {
       jarakDefault: 8,
       jarakMin: 2,
       jarakMaks: 400,
-      tinggiMin: -0.3,
-      tinggiMax: 1.1,
+      tinggiMin: -0.65,
+      tinggiMax: 1.25,
       tinggiDefault: 0.2,
       kemudiKarakter: false
     },
@@ -258,9 +258,9 @@ const ATURAN_KAMERA = {
 
   // 5. Aturan kamera terhadap objek, bangunan, medan, dan air
   lingkungan: {
-    kelonggaranTanahDunia: 1.3,  // jarak minimum kamera di atas permukaan tanah Kebun teh
-    kelonggaranTanahPeta: 2.0,   // jarak minimum kamera di atas permukaan tanah Peta besar
-    kelonggaranAir: 1.2,         // kamera dilarang menyelam di bawah MUKA_AIR + nilai ini
+    kelonggaranTanahDunia: 0.45,  // jarak minimum kamera di atas permukaan tanah Kebun teh
+    kelonggaranTanahPeta: 0.55,   // jarak minimum kamera di atas permukaan tanah Peta besar
+    kelonggaranAir: 0.35,         // kamera dilarang menyelam di bawah MUKA_AIR + nilai ini
     paddingHalangan: 0.6,        // jarak aman kamera di depan dinding RINTANGAN
     batasTinggiHalangan: 24,     // RINTANGAN diabaikan saat kamera tinggi di atas bangunan
     batasJarakHalangan: 120,     // RINTANGAN diabaikan pada pandangan peta jauh
@@ -281,10 +281,10 @@ const ATURAN_KAMERA = {
   // 7. Aturan sensitivitas kontrol input pengguna
   kontrol: {
     sensitivitasPutarX: 0.01,
-    sensitivitasPutarY: 0.005,
+    sensitivitasPutarY: 0.0085,
     sensitivitasRoda: 0.005,
     sensitivitasPovX: 0.0075,
-    sensitivitasPovY: 0.0045
+    sensitivitasPovY: 0.0075
   }
 };
 
@@ -562,7 +562,9 @@ function buatPengontrolKamera(THREE, kamera, opsiAwal = {}) {
     const sy = state.mode === 'pov1' ? k.sensitivitasPovY : k.sensitivitasPutarY;
     const [tMin, tMax] = batasTinggi();
     state.targetSudut -= dx * sx;
-    state.targetTinggi = batasiNilai(state.targetTinggi + dy * sy, tMin, tMax);
+    // Orbit: seret ke atas menurunkan kamera (melihat ke atas).
+    // POV mata: seret ke atas mendongak. Tanda berlawanan agar keduanya natural.
+    state.targetTinggi = batasiNilai(state.targetTinggi + (state.mode === 'pov1' ? -dy : dy) * sy, tMin, tMax);
     if (state.mode === 'orbit' || state.mode === 'pov1') {
       state.sudut = state.targetSudut;
       state.tinggi = state.targetTinggi;
@@ -902,6 +904,7 @@ function buatPengontrolKamera(THREE, kamera, opsiAwal = {}) {
         if (typeof konteks.tinggiTanah === 'function') {
           const kelonggaran = mAktif.kelonggaranTanahMin ?? (state.diPeta ? A.lingkungan.kelonggaranTanahPeta : A.lingkungan.kelonggaranTanahDunia);
           const hKamera = konteks.tinggiTanah(px, pz);
+          const pyAwal = py;
           if (Number.isFinite(hKamera)) py = Math.max(py, hKamera + kelonggaran);
           // Bukit di antara kamera dan karakter tidak boleh menelan
           // karakter saat berjalan di lereng: sampel tanah sepanjang
@@ -913,7 +916,9 @@ function buatPengontrolKamera(THREE, kamera, opsiAwal = {}) {
               if (!Number.isFinite(hSeg)) continue;
               const ySegmen = fy + (py - fy) * u;
               if (hSeg + kelonggaran > ySegmen) {
-                py += (hSeg + kelonggaran - ySegmen) / Math.max(u, 0.2);
+                // Naikkan secukupnya saja (maks 0,8 m): collision tanah
+                // tidak boleh memaksa sudut menunduk dari atas.
+                py = Math.min(py + (hSeg + kelonggaran - ySegmen), pyAwal + 0.8);
               }
             }
           }
