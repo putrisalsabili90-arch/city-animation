@@ -228,7 +228,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     'function kolomHS', 'function bukaanInsetHS', 'function siripFasadHS', 'function massaChamferHS', 'Gevel segitiga']) {
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
-  for (const f of ['pasar', 'warung', 'pusat_kota', 'perumahan']) {
+  for (const f of ['warung', 'pusat_kota', 'perumahan']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
     if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
       galatBug.push('hard surface struktural (bevel+cornice) hilang di bangunan ' + f);
@@ -246,7 +246,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal',
     barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi',
     supermarket: 'keranjangTroliKanopi', sekolah: 'menaraJamSekolah', pom_bensin: 'tetesBbmKanopi',
-    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid'
+    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid', pasar: 'atapJogloGerbangPasar'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
@@ -268,6 +268,15 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!masjidSrc.includes(token)) galatBug.push('siluet unik masjid kehilangan ' + token);
   if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS)\(g/.test(masjidSrc))
     galatBug.push('helper seragam kembali di masjid unik');
+  // Queue cek-helper Pasar: joglo gapura + anyaman bambu + terpal
+  // berumbai wajib ada, helper seragam dilarang kembali
+  const pasarUnikSrc = fs.readFileSync('bangunan/pasar.js', 'utf8');
+  for (const token of ['anyamanBambuGerbangPasar', 'atapTumpengPilarPasar', 'papanPetunjukLosPasar',
+    'untaianCabaiGerbang', 'tiangBambuLapak', 'gulunganTerpalLapak', 'valanceTendaLapak',
+    'anyamanMejaLapak', 'gantunganKantongLapak', 'PASAR TRADISIONAL'])
+    if (!pasarUnikSrc.includes(token)) galatBug.push('siluet unik pasar kehilangan ' + token);
+  if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS|massaChamferHS)\(g/.test(pasarUnikSrc))
+    galatBug.push('helper seragam kembali di pasar unik');
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {

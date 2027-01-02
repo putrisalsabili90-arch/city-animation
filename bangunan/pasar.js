@@ -43,7 +43,7 @@ tambahBangunan({
     }
   },
   pembuat: {
-    gerbangPasar(g, b, { kotak, silinder, tulisan, panelHS, ventilasiHS, lisHS, corniceHS, kolomHS, massaChamferHS }) {
+    gerbangPasar(g, b, { kotak, silinder, kerucut, tulisan }) {
       const batu = 0xd6d3d1;
       const toska = 0x1f6e5c;
       const atapHijau = 0x2f8f6b;
@@ -55,23 +55,52 @@ tambahBangunan({
         kotak(g, 0.70, 0.45, 0.70, 0x78716c, px, 0.225, 0);
         kotak(g, 0.54, 4.35, 0.54, krem, px, 2.40, 0);
         kotak(g, 0.66, 0.25, 0.66, toska, px, 4.60, 0);
-        silinder(g, 0.14, 0.55, toska, px, 4.95, 0);
-        panelHS(g, 0.38, 1.5, batu, px, 1.55, 0.29, { seam: true }); // hard surface pilar gerbang
-        ventilasiHS(g, 0.36, 0.5, px, 3.35, 0.29);
+        // anyamanBambuGerbangPasar: dinding gedek anyaman bambu di muka
+        // pilar gapura — bilah vertikal+horizontal berselang warna bambu,
+        // penanda pasar rakyat, bukan panel tempel generik.
+        for (let i = 0; i < 4; i++)
+          kotak(g, 0.09, 2.5, 0.05, i % 2 ? 0xc9a86a : 0xa9824f, px - 0.18 + i * 0.12, 1.95, 0.30);
+        for (let i = 0; i < 6; i++)
+          kotak(g, 0.50, 0.09, 0.06, i % 2 ? 0xa9824f : 0xc9a86a, px, 0.85 + i * 0.44, 0.31);
+        // atapTumpengPilarPasar: tudung bertingkat menyempit + kerucut
+        // di puncak tiap pilar, seperti tudung saji los pasar.
+        kotak(g, 1.05, 0.16, 1.05, atapHijau, px, 5.42, 0);
+        kotak(g, 0.78, 0.16, 0.78, toska, px, 5.66, 0);
+        kerucut(g, 0.34, 0.62, atapHijau, px, 6.05, 0, 10);
       }
-      lisHS(g, 15.2, toska, 0, 4.55, 0.36);
 
       // Balok lintang gerbang tinggi di atas kepala (y = 4.65..6.15 -> aman tanpa benturan)
       kotak(g, 15.2, 0.42, 0.68, toska, 0, 4.82, 0);
-      kotak(g, 15.6, 0.22, 2.15, atapHijau, 0, 5.20, 0);
-      // Struktural: kolom berkapital di pilar + cornice bertingkat + puncak chamfer
-      for (const px of [-6.8, 6.8]) kolomHS(g, px, 0.55, 4.55, krem, { radius: 0.30, warnaBasis: toska });
-      corniceHS(g, 15.6, 2.15, 5.28, toska, { warnaAtas: krem });
-      massaChamferHS(g, 3.4, 0.55, 1.1, 0, 6.30, 0, atapHijau);
-      // papanPasarDepanBalok (audit browser v145): papan dulu di z=0
-      // (muka 0,24) di BELAKANG balok atap (muka 1,08) dan cornice
-      // bertingkat (muka tier atas 1,68) sehingga teks terpotong bar
-      // cornice. Papan kini di depan balok/cornice, ditopang 2 bracket.
+      // atapJogloGerbangPasar: satu atap joglo terangkat di tengah
+      // gapura — dua bidang miring bertemu bubungan, tritisan lebar
+      // menaungi papan nama; bukan slab + cornice bertingkat tumpuk.
+      for (const sz of [-1, 1]) {
+        const bidJoglo = kotak(g, 10.6, 0.16, 1.85, atapHijau, 0, 5.62, sz * 0.72);
+        bidJoglo.rotation.x = sz * 0.38;
+        const lisJoglo = kotak(g, 10.7, 0.20, 0.12, toska, 0, 5.30, sz * 1.52);
+        lisJoglo.rotation.x = sz * 0.38;
+      }
+      kotak(g, 10.7, 0.20, 0.34, toska, 0, 5.98, 0); // bubungan joglo
+      for (const sx of [-1, 1]) kerucut(g, 0.30, 0.72, atapHijau, sx * 5.35, 6.05, 0, 10); // mustaka ujung bubungan
+      // papanPetunjukLosPasar: petunjuk komoditas kiri/kanan koridor
+      // tergantung di bawah balok (bebas kepala, dasar y=4,1).
+      for (const [sx, teks] of [[-1, 'IKAN - SAYUR - KELAPA'], [1, 'AYAM - TAHU - BERAS']]) {
+        for (const dx of [-1.05, 1.05]) silinder(g, 0.025, 0.34, 0x5c3a21, sx * 4.9 + dx, 4.48, 0.42, 6);
+        tulisan(g, teks, 2.7, '#14532d', sx * 4.9, 4.22, 0.44);
+      }
+      // untaianCabaiGerbang: untaian cabai/bawang tergantung di sisi
+      // balok gapura, dagangan khas yang digantung pedagang pasar.
+      for (const sx of [-1, 1]) {
+        silinder(g, 0.02, 0.95, 0x5c3a21, sx * 6.45, 4.18, 0.42, 6);
+        for (let i = 0; i < 5; i++) {
+          const cabai = kotak(g, 0.09, 0.22, 0.09, i % 2 ? 0xdc2626 : 0x16a34a,
+            sx * 6.45 + (i % 2 ? 0.09 : -0.09), 4.48 - i * 0.17, 0.42);
+          cabai.rotation.z = (i % 2 ? -1 : 1) * 0.45;
+        }
+      }
+      // papanPasarDepanBalok: papan di depan atap joglo (tritisan
+      // muka z=1,52 di y=5,30 di bawah papan), ditopang 2 bracket,
+      // teks tidak terpotong atap.
       for (const sx of [-1, 1]) kotak(g, 0.18, 0.18, 1.50, toska, sx * 3.2, 5.65, 0.75);
       kotak(g, 8.6, 1.05, 0.48, batu, 0, 5.65, 1.48);
       kotak(g, 8.8, 0.18, 0.60, atapHijau, 0, 6.24, 1.48);
@@ -79,7 +108,7 @@ tambahBangunan({
     },
 
     lapak(g, b, alat) {
-      const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor, panelHS, bracketHS, kolomHS, corniceHS, sudutBevelHS } = alat;
+      const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor } = alat;
       const kayuGelap = 0x5c3a21;
       const kayuTerang = 0x8f5d38;
       const keramik = 0xf1f5f9;
@@ -92,32 +121,41 @@ tambahBangunan({
         kotak(g, 0.14, 0.72, 2.18, keramik, sx * 2.55, 0.38, 0);
       }
 
-      // 2. Empat tiang kanopi kokoh & palang atap bergaris pasar
+      // 2. tiangBambuLapak: empat tiang bambu beruas (cincin ruas di
+      // tiap sambungan) penopang terpal los, bukan kolom berkapital.
       for (const sx of [-1, 1]) {
         for (const sz of [-1, 1]) {
-          silinder(g, 0.085, 2.95, trimBesi, sx * 2.48, 1.50, sz * 1.02);
+          silinder(g, 0.075, 2.95, 0xb08d57, sx * 2.48, 1.50, sz * 1.02, 10);
+          for (const ry of [0.55, 1.30, 2.05, 2.72])
+            silinder(g, 0.095, 0.07, 0x8a6a3b, sx * 2.48, ry, sz * 1.02, 10);
         }
       }
-      // Atap kanopi miring depan-belakang & lis depan berwarna khas komoditas
-      const atap = kotak(g, 5.75, 0.16, 2.85, b.c || 0x2f8f6b, 0, 3.04, 0);
+      // Satu terpal miring depan-belakang berwarna komoditas, berjahitan
+      // sambungan kain + gulunganTerpalLapak di tepi belakang (terpal
+      // digulung saat los tutup). Tanpa atap tingkat-2 tumpuk.
+      const atap = kotak(g, 5.75, 0.14, 2.85, b.c || 0x2f8f6b, 0, 3.04, 0);
       atap.rotation.x = 0.10;
       if(!modeEtalase&&typeof daftarkanAtapTopdown==='function')daftarkanAtapTopdown(atap);
-      kotak(g, 5.78, 0.22, 0.10, 0xf8fafc, 0, 2.86, 1.38);
-      // Struktural lapak: atap pelana tingkat-2 mundur + nok + kolom berkapital
-      // (sebelumnya satu lempeng datar kotak di atas 4 tiang polos)
-      for (const s of [-1, 1]) {
-        const bid2 = kotak(g, 4.5, 0.13, 1.35, b.c || 0x2f8f6b, 0, 3.38, s * 0.52);
-        bid2.rotation.x = s * 0.42; bid2.castShadow = false;
-        if (!modeEtalase) bid2.userData.jarakLOD = 220;
+      for (let i = -2; i <= 2; i++) {
+        const jahit = kotak(g, 0.07, 0.05, 2.80, 0xf8fafc, i * 1.12, 3.13, 0);
+        jahit.rotation.x = 0.10; jahit.castShadow = false;
       }
-      kotak(g, 4.6, 0.16, 0.24, trimBesi, 0, 3.66, 0);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1])
-        kolomHS(g, sx * 2.48, sz * 1.02, 2.95, trimBesi, { radius: 0.13, warnaBasis: kayuGelap });
-      corniceHS(g, 5.5, 2.5, 2.78, trimBesi, { warnaAtas: 0xf8fafc });
-      sudutBevelHS(g, 4.55, 0.78, 1.02, 0.43, kayuTerang, { ukuran: 0.30, z: 0.48 });
-      // Papan nama tiap los di DEPAN balok lis/cornice lapak (muka
-      // cornice tier-1 z=1,68 dulu memotong baris atas papan di z=1,36),
-      // digantung 2 strut dari tepi atap depan.
+      const gulung = silinder(g, 0.13, 5.55, b.c || 0x2f8f6b, 0, 3.24, -1.38, 12);
+      gulung.rotation.z = Math.PI / 2;
+      // valanceTendaLapak: rumbai scallop bergantian warna komoditas &
+      // putih di tepi depan terpal, khas tenda los pasar.
+      for (let i = 0; i < 12; i++) {
+        const rumbai = kotak(g, 0.44, 0.30, 0.06, i % 2 ? 0xf8fafc : (b.c || 0x2f8f6b),
+          -2.64 + i * 0.48, 2.78, 1.42);
+        rumbai.rotation.x = 0.10; rumbai.castShadow = false;
+      }
+      // Penyangga bambu diagonal dari tiang depan ke tepi terpal.
+      for (const sx of [-1, 1]) {
+        const sangga = silinder(g, 0.045, 1.05, 0xb08d57, sx * 2.48, 2.55, 1.22, 8);
+        sangga.rotation.x = 0.65;
+      }
+      // Papan nama tiap los digantung 2 strut dari tepi terpal depan,
+      // di depan rumbai agar teks utuh terbaca dari koridor.
       for (const sx of [-1, 1]) kotak(g, 0.06, 0.06, 0.40, trimBesi, sx * 1.4, 2.92, 1.56);
       const papanLapak = tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.74); if (papanLapak.material.color && papanLapak.material.color.multiplyScalar) papanLapak.material.color.multiplyScalar(1.9); // sign HDR bloom
 
@@ -125,7 +163,7 @@ tambahBangunan({
       const matAmber = THREE.MeshBasicMaterial ? new THREE.MeshBasicMaterial({ color: 0xff9a3d }) : null; if (matAmber && matAmber.color.multiplyScalar) matAmber.color.multiplyScalar(3.0); // HDR amber -> bloom
       const stripAmber = kotak(g, 3.6, 0.07, 0.16, 0xff9a3d, 0, 2.82, 0.35);
       if (matAmber) stripAmber.material = matAmber;
-      const stripDepan = kotak(g, 4.6, 0.09, 0.06, 0xff9a3d, 0, 2.78, 1.44); // garis amber fasad terbaca dari koridor/topdown
+      const stripDepan = kotak(g, 4.6, 0.09, 0.06, 0xff9a3d, 0, 2.60, 1.50); // garis amber di bawah rumbai terpal, terbaca dari koridor
       if (matAmber) stripDepan.material = matAmber;
       // Lentera lapak pedagang: menyala otomatis malam (auto deteksi gelap)
       // menerangi dagangan + meja, sama seperti lentera pedagang keliling.
@@ -158,9 +196,17 @@ tambahBangunan({
       kotak(g, 4.55, 0.78, 1.02, kayuGelap, 0, 0.43, 0.48);
       kotak(g, 4.65, 0.08, 1.12, kayuTerang, 0, 0.85, 0.48);
       kotak(g, 4.68, 0.04, 0.06, b.c || 0x2f8f6b, 0, 0.86, 1.05);
-      panelHS(g, 1.7, 0.5, kayuTerang, -1.15, 0.43, 1.00, { seam: true }); // panel meja lapak
-      panelHS(g, 1.7, 0.5, kayuTerang, 1.15, 0.43, 1.00, { seam: true });
-      for (const sx of [-2.3, 2.3]) bracketHS(g, sx, 2.78, 0.95, { jangkau: 0.5, turun: 0.55 }); // bracket kanopi
+      // anyamanMejaLapak: muka meja gedek anyaman bambu berselang,
+      // alas dagangan los tradisional; gantunganKantongLapak: kantong
+      // belanja tergantung di ujung meja siap untuk pembeli.
+      for (let i = 0; i < 10; i++)
+        kotak(g, 0.34, 0.62, 0.05, i % 2 ? 0xc9a86a : 0xa9824f, -2.02 + i * 0.45, 0.43, 1.01);
+      for (const hy of [0.24, 0.43, 0.62])
+        kotak(g, 4.45, 0.07, 0.06, 0x8a6a3b, 0, hy, 1.02);
+      for (const sx of [-1, 1]) {
+        silinder(g, 0.02, 0.30, trimBesi, sx * 2.18, 0.72, 1.08, 6);
+        kotak(g, 0.30, 0.38, 0.16, sx < 0 ? 0xfacc15 : 0x38bdf8, sx * 2.18, 0.40, 1.10);
+      }
 
       // 4. Penempatan item dagangan 3D spesifik dari masing-masing file properti/pasar/*.js & properti/buah/*.js
       if (typeof buatProperti === 'function') {
