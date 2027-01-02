@@ -831,7 +831,7 @@ function buatControllerKarakter(opsi = {}) {
       }
 
       // Ambang pose lari RELATIF kecepatan konteks, bukan angka mati:
-      // kecepatan lari peta 3,1 dan etalase 3,2 tidak pernah melewati
+      // kecepatan lari lama peta 3,1 dan etalase 3,2 tidak pernah melewati
       // ambang lama 3,2, sehingga gerak selalu 'jalan' dan lean/siku
       // lari tidak pernah ter-render walau tombol LARI aktif.
       const ambangLari = ((konteks.kecepatanJalan ?? A.kecepatanJalan)

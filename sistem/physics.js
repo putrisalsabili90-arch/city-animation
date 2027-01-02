@@ -11,12 +11,12 @@ const ATURAN_PHYSICS = {
   },
   karakter: {
     massa: 68,
-    kecepatanJalan: 1.25, // selaras kadens langkah kaki chibi, bukan shuffle
-    kecepatanLari: 3.1,
+    kecepatanJalan: 3.2, // Jack: jalan kaki sangat lambat; fase gait berbasis jarak, kadens mengikuti
+    kecepatanLari: 6.4,
     kecepatanJongkok: 0.9,
     kecepatanTiarap: 1.5,
-    kecepatanJalanDunia: 1.05,
-    kecepatanLariDunia: 2.7,
+    kecepatanJalanDunia: 2.8,
+    kecepatanLariDunia: 5.8,
     kecepatanLompat: 9.2,
     kecepatanBerenang: 3.6,
     kecepatanBerenangCepat: 6.2,

@@ -61,7 +61,7 @@ tambahBangunan({
     const tp = b.tinggiPintu || 4.6;
     const tinggi = b.tinggiDinding || 7.2;
     const segDepan = (b.w - lp) / 2;
-    const krem = 0xe6e1d3;
+    const krem = 0x8fb0cf; // biru baja kepolisian: kontras dari pondasi krem 0xd5cfc1, tidak blend saat cahaya siang terang
     const biruPol = 0x1e3a8a;
     const lisPol = 0x2563eb;
     const emasPol = 0xd9a441;
@@ -115,6 +115,17 @@ tambahBangunan({
       kotak(g, lebarJen + 0.1, 0.12, t + 0.05, biruPol, xJen, 1.15, zd);
       kotak(g, lebarJen + 0.1, 0.12, t + 0.05, biruPol, xJen, tp, zd);
     }
+
+    // Skirting navy + pilaster biru khas kantor polisi: garis gelap tegas
+    // di kaki dinding memisahkan bangunan dari pondasi krem terang.
+    for (const s of [-1, 1]) {
+      const xcSkirt = s * (lp / 2 + segDepan / 2);
+      lodPolisi(kotak(g, segDepan, 0.62, 0.10, 0x16294d, xcSkirt, 0.31, b.d / 2 + 0.03));
+      lodPolisi(kotak(g, 0.34, tinggi, 0.12, biruPol, s * (b.w / 2 - 0.52), tinggi / 2, b.d / 2 + 0.03));
+      lodPolisi(kotak(g, 0.30, tinggi, 0.12, biruPol, s * (lp / 2 + 0.28), tinggi / 2, b.d / 2 + 0.03));
+      lodPolisi(kotak(g, 0.10, 0.62, b.d - 0.2, 0x16294d, s * (b.w / 2 + 0.03), 0.31, 0));
+    }
+    lodPolisi(kotak(g, b.w - 0.2, 0.62, 0.10, 0x16294d, 0, 0.31, -b.d / 2 - 0.03));
 
     const zPintu = b.d / 2 - t / 2;
     const tinggiAmbang = tinggi - tp;
@@ -196,9 +207,9 @@ tambahBangunan({
     for (let vent = 0; vent < 5; vent++)
       lodPolisi(kotak(g, 0.12, 0.85, 0.10, 0x8b98a8, 4.6 + vent * 0.55, tinggi + 0.85, -b.d / 2 + 0.20));
     // Papan nama band depan, teks utuh di bawah lencana
-    kotak(g, b.w + 0.4, 1.15, 0.45, 0xf4f1e6, 0, tinggi + 0.42, b.d / 2 - 0.02);
+    kotak(g, b.w + 0.4, 1.15, 0.45, biruPol, 0, tinggi + 0.42, b.d / 2 - 0.02);
     lodPolisi(kotak(g, b.w + 0.52, 0.10, 0.54, biruPol, 0, tinggi + 1.04, b.d / 2 - 0.02), 250);
-    tulisan(g, 'KANTOR POLISI', 12, '#1e3a8a', 0, tinggi + 0.42, b.d / 2 + 0.24);
+    tulisan(g, 'KANTOR POLISI', 12, '#ffffff', 0, tinggi + 0.42, b.d / 2 + 0.24);
 
     // lencanaPerisaiPolisi: mahkota atap berupa lencana perisai tegak —
     // perisai emas, bidang dalam biru kepolisian, bintang emas di tengah,
