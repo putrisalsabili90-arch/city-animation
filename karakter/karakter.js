@@ -570,28 +570,32 @@ function buatKarakter(THREE, opsi = {}) {
       const jenis=opsi.wardrobe?.bottom;
       const lebar=jenis===6?.15:jenis===7?.10:.125;
       const ujung=jenis===6?.14:jenis===7?.07:jenis===9?.075:.085;
-      // Tabung diperpanjang 0,08 melewati pergelangan masuk ke dalam sepatu
-      // dan bola sendi pinggul/lutut menutup celah saat ayun ekstrem, agar
-      // paha-betis-sepatu menyatu tanpa celah glitch.
-      const kain=anggotaNeon2027(THREE,paha,lutut,.44,.48,mat.celana,lebar,ujung);
-      const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.48,mat.kulit,.115,.082);
+      // Akar sambungan sepatu: tabung celana berakhir TEPAT di pivot
+      // pergelangan (0,40 dari lutut), bukan melewatinya mengikuti arah
+      // betis. Sepatu berputar di pivot yang sama, dan bola sendi
+      // pergelangan berpusat di pivot itu, jadi tidak ada rangka yang
+      // berpisah saat heel-strike/toe-off — tanpa kerah sepatu tinggi.
+      const kain=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.celana,lebar,ujung);
+      const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.kulit,.115,.082);
       const bolaPinggulKain=bola(paha,lebar*1.08,mat.celana,0,0,0);
       const bolaPinggulKulit=bola(paha,.125,mat.kulit,0,0,0);
       const bolaLututKain=bola(lutut,(lebar+ujung)*.52,mat.celana,0,0,0);
       const bolaLututKulit=bola(lutut,.10,mat.kulit,0,0,0);
-      // Manset celana menutup pergelangan kaki hingga masuk sepatu.
-      const mansetKaki=tabung(lutut,ujung+.02,ujung+.02,.24,mat.celana,0,-.40,0);
-      neon.pakaian.push(kain,bolaPinggulKain,bolaLututKain,mansetKaki);
-      neon.dasar.push(kulit,bolaPinggulKulit,bolaLututKulit);
+      const bolaPergelanganKain=bola(lutut,ujung+.015,mat.celana,0,-.40,0);
+      const bolaPergelanganKulit=bola(lutut,.095,mat.kulit,0,-.40,0);
+      // Manset celana pendek berakhir di pergelangan, masuk mulut sepatu.
+      const mansetKaki=tabung(lutut,ujung+.02,ujung+.02,.10,mat.celana,0,-.35,0);
+      neon.pakaian.push(kain,bolaPinggulKain,bolaLututKain,bolaPergelanganKain,mansetKaki);
+      neon.dasar.push(kulit,bolaPinggulKulit,bolaLututKulit,bolaPergelanganKulit);
       neon.pasang.bottom.push([kain,kulit]);
-      const bagianCelana=[kain,bolaPinggulKain,bolaLututKain,mansetKaki];
-      const bagianKulit=[kulit,bolaPinggulKulit,bolaLututKulit];
+      const bagianCelana=[kain,bolaPinggulKain,bolaLututKain,bolaPergelanganKain,mansetKaki];
+      const bagianKulit=[kulit,bolaPinggulKulit,bolaLututKulit,bolaPergelanganKulit];
       const pergelanganKaki=sendi(lutut,0,-.40,0);
       const jariKaki=sendi(pergelanganKaki,0,-.055,.16);
       const sepatu=kotak(pergelanganKaki,.21,.15,.26,mat.sepatu,0,-.045,.02);
-      // Kerah sepatu tinggi (rangka pergelangan) menelan manset celana:
-      // tumpang tindih besar di semua fase, tidak ada celah kulit/background.
-      tabung(sepatu,.108,.115,.36,mat.sepatu,0,.145,-.03);
+      // Kerah sepatu proporsi biasa: mulut sepatu mengelilingi bola sendi
+      // pergelangan, ujung celana masuk ke dalamnya.
+      tabung(sepatu,.105,.112,.12,mat.sepatu,0,.06,-.03);
       kotak(jariKaki,.20,.13,.12,mat.sepatu,0,.005,.05);
       const telapak=kotak(pergelanganKaki,.18,.11,.24,mat.kulit,0,-.055,.01);
       kotak(jariKaki,.17,.10,.10,mat.kulit,0,-.005,.04);
@@ -619,10 +623,12 @@ function buatKarakter(THREE, opsi = {}) {
     const lutut = sendi(paha, 0, -0.44, 0);
     const matTungkai = pakaianPantai ? mat.kulit : mat.celana;
     bola(lutut, 0.1, matTungkai, 0, 0, 0);
-    // Betis/celana diperpanjang melewati pergelangan masuk sepatu + manset
-    // menutup pergelangan, agar tidak ada celah betis-sepatu saat melangkah.
-    tabung(lutut, 0.1, 0.085, 0.48, matTungkai, 0, -0.24, 0);
-    if (!pakaianPantai) tabung(lutut, 0.105, 0.105, 0.24, mat.celana, 0, -0.40, 0);
+    // Betis/celana berakhir tepat di pivot pergelangan (0,40 dari lutut)
+    // dengan bola sendi berpusat di pivot itu; sepatu berputar di pivot
+    // yang sama sehingga sambungan tidak pernah berpisah rangka.
+    tabung(lutut, 0.1, 0.085, 0.40, matTungkai, 0, -0.20, 0);
+    bola(lutut, 0.095, matTungkai, 0, -0.40, 0); // bola sendi pergelangan
+    if (!pakaianPantai) tabung(lutut, 0.105, 0.105, 0.10, mat.celana, 0, -0.35, 0);
     // Bangun kedua mesh (telapak telanjang & sepatu) agar alas kaki bisa dilepas/dipakai otomatis (mis. di dalam Masjid)
     // Sendi pergelangan kaki + jari kaki: heel strike / toe-off nyata,
     // sepatu terbelah tumit (pergelangan) dan ujung (jari kaki).
@@ -631,7 +637,7 @@ function buatKarakter(THREE, opsi = {}) {
     const meshTelapak = kotak(pergelanganKaki, 0.18, 0.11, 0.24, mat.kulit, 0, -0.055, 0.01);
     const ujungTelapak = kotak(jariKaki, 0.17, 0.10, 0.10, mat.kulit, 0, -0.005, 0.04);
     const meshSepatu = kotak(pergelanganKaki, 0.21, 0.15, 0.26, mat.sepatu, 0, -0.045, 0.02);
-    tabung(meshSepatu, 0.108, 0.115, 0.36, mat.sepatu, 0, 0.145, -0.03); // kerah tinggi menelan manset
+    tabung(meshSepatu, 0.105, 0.112, 0.12, mat.sepatu, 0, 0.06, -0.03); // mulut sepatu biasa mengelilingi bola pergelangan
     const ujungSepatu = kotak(jariKaki, 0.20, 0.13, 0.12, mat.sepatu, 0, 0.005, 0.05);
     meshTelapak.visible = !!tanpaAlasKaki;
     ujungTelapak.visible = !!tanpaAlasKaki;

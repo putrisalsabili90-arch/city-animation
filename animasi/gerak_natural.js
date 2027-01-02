@@ -192,14 +192,16 @@ function _gnTanah(x, z, yAcuan) {
 }
 
 // IK 2-tulang kaki: target lokal karakter -> sudut paha/lutut.
-function _gnIKKaki(kaki, sisi, pinggulY, target) {
+function _gnIKKaki(kaki, sisi, pinggulY, target, kompRx) {
   const hipX = sisi * 0.14, hipY = pinggulY - 0.05;
   const dx = target.x - hipX, dy = target.y - hipY, dz = target.z;
   const L1 = _GN.L1Kaki, L2 = _GN.L2Kaki;
   const d = _gnJepit(Math.hypot(dy, dz), 0.2, L1 + L2 - 0.0005);
   const alfa = Math.atan2(dz, -dy);
   const beta = Math.acos(_gnJepit((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
-  kaki.paha.rotation.x = -(alfa + beta);
+  // kompRx = rotasi X pinggul (lean rantai): paha lokal dikurangi agar
+  // arah paha dunia tetap menuju titik tanam (foot locking utuh).
+  kaki.paha.rotation.x = -(alfa + beta) - (kompRx || 0);
   kaki.paha.rotation.z = Math.asin(_gnJepit(dx / Math.max(0.3, Math.hypot(dx, dy, dz)), -0.5, 0.5));
   kaki.lutut.rotation.x = Math.PI - Math.acos(_gnJepit((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
   kaki.lutut.rotation.z = 0;
@@ -450,23 +452,25 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
       // Lean dasar selalu condong ke depan kecil saat bergerak maju;
       // pengereman hanya menguranginya, tidak membaliknya ke belakang.
-      const leanDasar = lari ? 0.15 : 0.11; // jalan ~8 derajat: terbaca jelas dari samping
+      const leanDasar = lari ? 0.18 : 0.14; // jalan ~8 derajat satu rantai
       const leanMaju = _gnJepit(leanDasar + velMaju * 0.012 + _gnJepit(akselMaju, -3, 3) * 0.006,
-        velMaju < -0.4 ? -0.05 : (lari ? 0.14 : 0.12), lari ? 0.22 : 0.165);
+        velMaju < -0.4 ? -0.05 : (lari ? 0.17 : 0.13), lari ? 0.25 : 0.19);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
       const dadaRyTarget = -sinF * 0.19 * amp;
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 240, 27, dt);
-      s.badan.rotation.x = leanMaju - Math.atan(miringTanahX) * 0.3;
-      s.badan.rotation.y = dadaRy;
-      s.badan.rotation.z = -sinF * 0.02 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25;
-      // Rantai spine-dada: 55% rotasi torso di spine (badan), 45% di dada
-      // dengan lag pegas, agar torso melengkung berantai bukan papan kaku.
+      // Lean SATU rantai struktural pinggul -> badan -> dada (35/45/20):
+      // pelvis celana ikut miring, tidak ada kink pinggang yang terbaca
+      // rebah, dan tidak ada lapisan yang menimpa rotasi yang sama.
+      // IK kaki dikompensasi rotasi pinggul di tahap 2.
+      s.pinggul.rotation.x += leanMaju * 0.35;
+      st.pinggulRx = s.pinggul.rotation.x;
+      s.badan.rotation.x = leanMaju * 0.45 - Math.atan(miringTanahX) * 0.3;
+      s.badan.rotation.y = dadaRy * 0.55;
+      s.badan.rotation.z = (-sinF * 0.02 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25) * 0.6;
       if (s.dada && s.dada.rotation) {
-        const dadaRx = _gnPegas(st.lag, 'dadaRx', s.badan.rotation.x * 0.45, 180, 23, dt);
-        s.dada.rotation.set(dadaRx, dadaRy * 0.45, s.badan.rotation.z * 0.4);
-        s.badan.rotation.x *= 0.55;
-        s.badan.rotation.y *= 0.55;
-        s.badan.rotation.z *= 0.6;
+        const dadaRx = _gnPegas(st.lag, 'dadaRx', leanMaju * 0.20, 180, 23, dt);
+        s.dada.rotation.set(dadaRx, dadaRy * 0.45,
+          (-sinF * 0.02 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25) * 0.4);
       }
       // Selangka bergoyang berlawanan ayun lengan (shoulder girdle).
       for (const [lenganS, sisiS] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
@@ -491,7 +495,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
         const ayun = Math.cos(fKakiLawan * Math.PI * 2) * (lari ? 0.46 : 0.40) * amp * (i === 0 ? 1.06 : 0.92);
         return { x: sisi * (lari ? 0.40 : 0.43),
                  y: pingY + (lari ? 0.24 : 0.17) + Math.max(0, ayun) * 0.22,
-                 z: 0.04 + ayun };
+                 z: 0.12 + ayun }; // bahu maju oleh lean rantai
       });
       st.poseGait = {
         pingPos: s.pinggul.position ? { x: s.pinggul.position.x, y: s.pinggul.position.y, z: s.pinggul.position.z } : null,
@@ -510,7 +514,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       }
     }
   } else {
-    st.gait = null; st.targetTanganAyun = null; st.poseGait = null;
+    st.gait = null; st.targetTanganAyun = null; st.poseGait = null; st.pinggulRx = 0;
     st.kaki[0].stance = st.kaki[1].stance = false;
     if (diamSaja) {
       // Idle hidup: pindah berat, napas, overlapping kepala; lean dari aksel sisa.
@@ -650,8 +654,8 @@ function gerakNaturalSesudah(karakter, gerak) {
   // Foot IK gait (tanam dunia / siklus) — setelah smoothing agar tidak meluncur.
   const _terapkanIKKaki = () => {
     if (!st.targetKaki) return;
-    _gnIKKaki(s.kakiKiri, 1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[0]);
-    _gnIKKaki(s.kakiKanan, -1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[1]);
+    _gnIKKaki(s.kakiKiri, 1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[0], st.pinggulRx || 0);
+    _gnIKKaki(s.kakiKanan, -1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[1], st.pinggulRx || 0);
   };
   if (st.targetKaki) {
     _terapkanIKKaki();
@@ -782,8 +786,8 @@ function gerakNaturalSesudah(karakter, gerak) {
   // di atas tidak boleh menggeser titik tanam/genggaman.
   if (st.targetKaki) {
     const py = s.pinggul.position ? s.pinggul.position.y : pingY;
-    if (st.kaki[0].stance) _gnIKKaki(s.kakiKiri, 1, py, st.targetKaki[0]);
-    if (st.kaki[1].stance) _gnIKKaki(s.kakiKanan, -1, py, st.targetKaki[1]);
+    if (st.kaki[0].stance) _gnIKKaki(s.kakiKiri, 1, py, st.targetKaki[0], st.pinggulRx || 0);
+    if (st.kaki[1].stance) _gnIKKaki(s.kakiKanan, -1, py, st.targetKaki[1], st.pinggulRx || 0);
   }
   _terapkanIKTangan(true);
   // Heel-toe roll tidak dikaburkan smoothing pose.
@@ -791,7 +795,7 @@ function gerakNaturalSesudah(karakter, gerak) {
     const pasangan = [[s.kakiKiri, st.anklePose[0]], [s.kakiKanan, st.anklePose[1]]];
     for (const [kakiA, ap] of pasangan) {
       if (!kakiA || !ap) continue;
-      if (kakiA.pergelanganKaki) kakiA.pergelanganKaki.rotation.x = ap.ankle;
+      if (kakiA.pergelanganKaki) kakiA.pergelanganKaki.rotation.x = ap.ankle - (st.pinggulRx || 0); // telapak rata dunia
       if (kakiA.jariKaki) kakiA.jariKaki.rotation.x = ap.toe;
     }
   }
