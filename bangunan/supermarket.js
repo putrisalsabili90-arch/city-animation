@@ -1,3 +1,12 @@
+// Queue anti-templating #6: supermarket diidentifikasi sebagai toko
+// belanja mandiri — pelanggan mengambil troli, menyusuri lorong gondola,
+// mengambil produk segar/dingin, lalu membayar di kasir; stok masuk lewat
+// loading dock dan dijaga rantai dingin. Siluet uniknya lahir dari alur
+// itu: kanopi pintu berbentuk keranjang troli berkawat, tiga atap lengkung
+// lorong belanja, fasad kanan barcode harga, etalase segar kiri, label
+// promo raksasa, kondensor cold-storage di atap, dan roller door dock
+// belakang. Bukan blok helper seragam dan tanpa atap tumpuk.
+
 tambahBangunan({
   nama: 'Supermarket',
   tinggiPapan: 16,
@@ -77,7 +86,7 @@ tambahBangunan({
     tambahKolisi3D(x, 0.02, zp, 34.0, 0.15, 13.6, { kategori: 'lantai' });
     tambahKolisi3D(x, 0.05, zp - 5.55, 34.0, 0.20, 2.5, { kategori: 'lantai' });
   },
-  buat(g, b, { THREE, kotak, kotakKaca, tulisan, warna, daftarPintu, daftarAktor, panelHS, ventilasiHS, plinthHS, lisHS, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, benda, silinder, tulisan, warna, daftarPintu, daftarAktor }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.9;
@@ -159,29 +168,142 @@ tambahBangunan({
       lampu: lampuSensor
     });
 
-    // 5. Atap tinggi, fasad merek, kanopi pintu di atas kepala, dan lampu plafon interior
-    kotak(g, b.w + 0.4, 1.35, b.d + 0.4, warna.biru, 0, tinggi + 0.45, 0);
-    kotak(g, b.w + 0.2, 0.25, b.d + 0.2, warna.putih, 0, tinggi - 0.1, 0);
-    kotak(g, 7.6, 0.25, 2.2, warna.biru, 0, 5.45, b.d / 2 + 1.0);
-    kotak(g, 7.7, 0.12, 2.25, warna.merah, 0, 5.58, b.d / 2 + 1.0);
-    // Hard surface fasad: panel inset, ventilasi, plinth, lis parapet
-    for (const sx of [-1, 1]) {
-      panelHS(g, 2.6, 1.1, 0xe2e8f0, sx * (lp / 2 + 2.6), 0.95, b.d / 2 + 0.03, { seam: true });
-      ventilasiHS(g, 1.4, 0.7, sx * (lp / 2 + 2.6), tinggi - 1.15, b.d / 2 + 0.03);
+    // 5. Identitas supermarket: satu atap tiga lengkung lorong belanja.
+    // Tiap lengkung sejajar arah lorong gondola di dalam toko; fasetnya
+    // dibuat khusus di sini, bukan atap bertingkat generik.
+    const lodSuper = (o, jarak = 240) => {
+      if (o && !modeEtalase) { o.userData.jarakLOD = jarak; o.castShadow = false; }
+      return o;
+    };
+    kotak(g, b.w + 0.25, 0.28, b.d + 0.25, 0xdbeafe, 0, tinggi + 0.02, 0);
+    for (const xLorong of [-7.7, 0, 7.7]) {
+      for (let faset = -2; faset <= 2; faset++) {
+        const sudut = faset * 0.34;
+        const bidang = kotak(g, 1.72, 0.18, b.d + 0.55,
+          faset === 0 ? 0x3b82c4 : warna.biru,
+          xLorong + Math.sin(sudut) * 3.55,
+          tinggi + 0.72 + Math.cos(sudut) * 0.78, 0);
+        bidang.rotation.z = -sudut;
+        if (!modeEtalase && typeof daftarkanAtapTopdown === 'function') daftarkanAtapTopdown(bidang);
+      }
+      // Skylight sempit di puncak tiap lorong agar rak di bawahnya terang.
+      lodSuper(kotak(g, 0.72, 0.10, b.d - 2.2, 0xbfe3f2, xLorong, tinggi + 1.72, 0), 260);
     }
-    plinthHS(g, b.w - 1.2, 0, 0, b.d / 2 + 0.04);
-    lisHS(g, b.w - 0.6, warna.biru, 0, tinggi + 0.02, b.d / 2 + 0.24);
-    // Struktural: sudut bevel keliling, cornice 3 tingkat, atap bertingkat
-    // mundur, kolom portal masuk, sirip fasad + bukaan inset samping
-    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, warna.biru, { ukuran: 0.85 });
-    corniceHS(g, b.w + 0.4, b.d + 0.4, tinggi + 1.02, warna.biru, { warnaAtas: warna.putih });
-    atapBertingkatHS(g, b.w * 0.72, b.d * 0.66, tinggi + 1.72, warna.biru, { warnaAlt: 0xdbeafe });
+    // Gable depan mengikuti tiga lengkung: papan nama hanya di lengkung
+    // tengah, dua lengkung samping ditutup bidang segitiga rendah.
+    kotak(g, 8.6, 1.55, 0.42, warna.putih, 0, tinggi + 0.72, b.d / 2 + 0.10);
+    lodSuper(kotak(g, 8.85, 0.18, 0.52, warna.merah, 0, tinggi + 1.58, b.d / 2 + 0.10), 260);
+    tulisan(g, 'SUPERMARKET', 8.1, '#c0392b', 0, tinggi + 0.72, b.d / 2 + 0.34);
     for (const sx of [-1, 1]) {
-      kolomHS(g, sx * 3.55, b.d / 2 + 1.75, 5.45, warna.putih, { radius: 0.26, warnaBasis: warna.merah });
-      siripFasadHS(g, 6.4, tinggi - 1.6, sx * 8.1, tinggi / 2 + 0.3, b.d / 2 + 0.02, 5, warna.biru);
-      bukaanInsetHS(g, 3.2, 2.6, sx * (b.w / 2 + 0.02), 3.4, 0, { rotY: sx * Math.PI / 2, warnaBingkai: warna.biru });
+      const gable = kotak(g, 6.9, 0.95, 0.34, sx < 0 ? 0x2e9e5b : 0x1f2937,
+        sx * 7.7, tinggi + 0.48, b.d / 2 + 0.08);
+      lodSuper(gable, 260);
     }
-    tulisan(g, 'SUPERMARKET', 12, '#c0392b', 0, tinggi + 0.45, b.d / 2 + 0.24);
+    tulisan(g, 'SEGAR SETIAP HARI', 5.6, '#2e9e5b', -7.7, tinggi + 0.48, b.d / 2 + 0.28);
+
+    // Fasad kanan = barcode harga raksasa: garis hitam lebar tak beraturan
+    // di atas etalase kering, dengan nomor kode di bawahnya.
+    kotak(g, 7.0, 1.55, 0.14, 0xffffff, 7.7, 6.18, b.d / 2 + 0.10);
+    let xBarcode = 4.55;
+    for (const lebarGaris of [0.16, 0.42, 0.14, 0.24, 0.58, 0.15, 0.34, 0.14, 0.20, 0.48, 0.16, 0.28, 0.62, 0.15, 0.36]) {
+      lodSuper(kotak(g, lebarGaris, 1.12, 0.08, 0x111827, xBarcode + lebarGaris / 2, 6.34, b.d / 2 + 0.20));
+      xBarcode += lebarGaris + 0.13;
+    }
+    tulisan(g, '8 992026 020126', 4.8, '#ffffff', 7.7, 5.62, b.d / 2 + 0.20);
+
+    // Etalase segar kiri: peti buah bertumpuk terlihat di balik kaca,
+    // membedakan zona fresh dari zona kering berbarcode di kanan.
+    for (let peti = 0; peti < 3; peti++) {
+      const xPeti = -9.6 + peti * 2.15;
+      lodSuper(kotak(g, 1.85, 0.52, 0.95, 0x8a5a37, xPeti, 0.48, b.d / 2 - 0.85));
+      for (let buah = 0; buah < 4; buah++) {
+        const warnaBuah = [0xe0483e, 0xf59e0b, 0x84cc16, 0xfacc15][(peti + buah) % 4];
+        lodSuper(benda(g, new THREE.SphereGeometry(0.27, 10, 8), warnaBuah,
+          xPeti - 0.62 + buah * 0.42, 0.92, b.d / 2 - 0.85));
+      }
+    }
+    tulisan(g, 'MASUK', 1.7, '#2e9e5b', -3.65, 4.35, b.d / 2 + 0.08);
+    tulisan(g, 'KELUAR', 1.7, '#c0392b', 3.65, 4.35, b.d / 2 + 0.08);
+
+    // keranjangTroliKanopi: kanopi pintu adalah keranjang troli raksasa
+    // berkawat miring — alas grid, dinding kawat depan/samping, gagang
+    // merah di belakang atas, dan rangka kaki troli di dua sisi pintu.
+    const zKanopi = b.d / 2 + 1.0;
+    for (let kawat = -6; kawat <= 6; kawat++) {
+      lodSuper(kotak(g, 0.07, 0.07, 2.15, 0x9fb3c8, kawat * 0.58, 5.42, zKanopi));
+      const dindingDepan = kotak(g, 0.07, 1.05, 0.07, 0x9fb3c8, kawat * 0.62, 5.95, zKanopi + 1.18);
+      dindingDepan.rotation.x = -0.28;
+      lodSuper(dindingDepan);
+    }
+    for (let rel = 0; rel < 4; rel++) {
+      lodSuper(kotak(g, 7.7, 0.08, 0.08, 0xc7d5e4, 0, 5.58 + rel * 0.30, zKanopi + 1.02 + rel * 0.09));
+      lodSuper(kotak(g, 7.45, 0.08, 0.08, 0xc7d5e4, 0, 5.42, zKanopi - 0.95 + rel * 0.62));
+    }
+    for (const sx of [-1, 1]) {
+      for (let kawatSisi = 0; kawatSisi < 4; kawatSisi++) {
+        const sisi = kotak(g, 0.07, 1.0, 0.07, 0x9fb3c8,
+          sx * 3.72, 5.92, zKanopi - 0.82 + kawatSisi * 0.62);
+        sisi.rotation.x = -0.18;
+        lodSuper(sisi);
+      }
+      lodSuper(kotak(g, 0.10, 0.10, 2.3, 0xc7d5e4, sx * 3.78, 6.42, zKanopi + 0.12));
+      // Rangka kaki troli: tiang miring + roda kecil di luar koridor pintu.
+      const kakiTroli = silinder(g, 0.13, 5.45, 0x7d8fa3, sx * 3.62, 2.72, zKanopi + 0.78);
+      kakiTroli.rotation.x = 0.10;
+      const rodaTroli = silinder(g, 0.34, 0.18, 0x1f2937, sx * 3.62, 0.34, zKanopi + 1.02);
+      rodaTroli.rotation.z = Math.PI / 2;
+      lodSuper(rodaTroli);
+      lodSuper(silinder(g, 0.42, 0.22, warna.merah, sx * 3.62, 0.12, zKanopi + 0.72));
+    }
+    const gagangTroli = silinder(g, 0.14, 7.9, warna.merah, 0, 6.62, zKanopi - 0.98);
+    gagangTroli.rotation.z = Math.PI / 2;
+    lodSuper(gagangTroli, 260);
+    for (const sx of [-1, 1]) {
+      const lenganGagang = kotak(g, 0.12, 0.12, 1.05, 0x7d8fa3, sx * 3.82, 6.50, zKanopi - 0.48);
+      lenganGagang.rotation.x = 0.22;
+      lodSuper(lenganGagang);
+    }
+
+    // labelPromoAtap: label harga miring berlubang tali di lengkung kiri.
+    const bentukLabel = new THREE.Shape();
+    bentukLabel.moveTo(-1.65, -0.85); bentukLabel.lineTo(0.95, -0.85);
+    bentukLabel.lineTo(1.75, 0); bentukLabel.lineTo(0.95, 0.85);
+    bentukLabel.lineTo(-1.65, 0.85); bentukLabel.closePath();
+    const labelPromo = benda(g, new THREE.ExtrudeGeometry(bentukLabel,
+      { depth: 0.22, bevelEnabled: false }), 0xf2c230, -8.7, tinggi + 2.55, b.d / 2 - 0.55);
+    labelPromo.rotation.z = -0.16;
+    lodSuper(labelPromo, 270);
+    tulisan(g, 'PROMO', 2.35, '#f2c230', -8.85, tinggi + 2.55, b.d / 2 - 0.28);
+    lodSuper(benda(g, new THREE.TorusGeometry(0.30, 0.07, 8, 18), 0x8a5a37,
+      -7.15, tinggi + 2.62, b.d / 2 - 0.42), 270);
+
+    // Rantai dingin terlihat: dua unit kondensor cold-storage di atap
+    // belakang kanan, kipas bundar menghadap belakang.
+    for (const xKondensor of [5.4, 9.2]) {
+      lodSuper(kotak(g, 3.0, 1.55, 1.35, 0xb8c4cf, xKondensor, tinggi + 1.05, -b.d / 2 + 1.15), 250);
+      const kipas = silinder(g, 0.62, 0.16, 0x334155, xKondensor, tinggi + 1.08, -b.d / 2 + 0.42);
+      kipas.rotation.x = Math.PI / 2;
+      lodSuper(kipas, 250);
+      for (let bilah = 0; bilah < 3; bilah++) {
+        const daunKipas = kotak(g, 0.16, 1.05, 0.08, 0xe2e8f0,
+          xKondensor, tinggi + 1.08, -b.d / 2 + 0.31);
+        daunKipas.rotation.z = bilah * Math.PI / 3;
+        lodSuper(daunKipas, 250);
+      }
+    }
+
+    // Loading dock belakang: roller door bergaris, bumper karet, lampu
+    // dock kuning, dan garis hazard di apron — jalur stok, bukan fasad.
+    kotak(g, 5.6, 4.5, 0.22, 0x94a3b8, -5.8, 2.35, -b.d / 2 - 0.10);
+    for (let garisDock = 0; garisDock < 7; garisDock++)
+      lodSuper(kotak(g, 5.65, 0.10, 0.08, 0x64748b, -5.8, 0.55 + garisDock * 0.60, -b.d / 2 - 0.24));
+    tulisan(g, 'LOADING DOCK', 4.6, '#334155', -5.8, 5.15, -b.d / 2 - 0.24)
+      .rotation.y = Math.PI;
+    for (const sx of [-1, 1])
+      lodSuper(kotak(g, 0.75, 0.55, 0.35, 0x111827, -5.8 + sx * 2.25, 0.55, -b.d / 2 - 0.34));
+    lodSuper(kotak(g, 6.4, 0.16, 1.15, 0xf2c230, -5.8, 4.78, -b.d / 2 - 0.62));
+    lodSuper(silinder(g, 0.20, 0.34, 0xf2c230, -2.35, 4.35, -b.d / 2 - 0.35));
+
     const matPlafon = buatMaterialToon(THREE, { color: 0xfffdf5, emissive: 0x6b6149 });
     const geoPlafon = new THREE.BoxGeometry(2.8, 0.08, 0.45);
     for (const lx of [-6, 0, 6]) {

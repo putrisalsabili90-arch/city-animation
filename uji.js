@@ -140,12 +140,12 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pbrSrc.includes(tokPbr3)) galatBug.push('PBR v137 kehilangan ' + tokPbr3 + ' -> material tak terbaca lagi');
   }
   if (/pow\(max\(sceneSrgb/.test(fs.readFileSync('sistem/post_processing.js','utf8'))) galatBug.push('post gamma decode ganda kembali -> PBR crushed');
-  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 1.30')) galatBug.push('exposure linear v137 hilang dari post_processing');
+  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.95')) galatBug.push('exposure anti-washout v143 hilang dari post_processing');
   const pasarSrc2 = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarSrc2.includes('REMPAH & BUMBU') || !pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar padat (lapak baris antara) hilang');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
   const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
-  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 0.80']) {
+  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 0.92']) {
     if (!postSrc.includes(token)) galatBug.push('post-processing kehilangan ' + token + ' (bloom/ACES)');
   }
   if (!lightingSrc.includes('emissiveIntensity = nyala ? (malam ? 2.8')) galatBug.push('emissive HDR lampu/sign hilang -> bloom tidak terbaca');
@@ -166,7 +166,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     'function kolomHS', 'function bukaanInsetHS', 'function siripFasadHS', 'function massaChamferHS', 'Gevel segitiga']) {
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
-  for (const f of ['pasar', 'supermarket', 'warung', 'pusat_kota',
+  for (const f of ['pasar', 'warung', 'pusat_kota',
     'sekolah', 'masjid', 'pemadam_kebakaran', 'pom_bensin',
     'perumahan']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
@@ -184,7 +184,8 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     insinerator_sampah: 'duct filter miring', kantor_tukang_bangunan: 'perancah baja',
     pos_ronda: 'kentongan', rumah_sakit: 'jembatanPenghubungRS',
     pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal',
-    barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi'
+    barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi',
+    supermarket: 'keranjangTroliKanopi'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');

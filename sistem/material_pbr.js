@@ -17,13 +17,13 @@ const ATURAN_MATERIAL_PBR = {
     // env lama 0,2-0,4 membuat refleksi IBL tak terlihat; roughnessMap lama
     // bernilai ~roughness sehingga efektif roughness^2 dan variasinya
     // terkompresi. Kini peta = pengali di sekitar 1 (lihat buatTeksturPBR).
-    rumput: { roughness: 0.82, tileDunia: 24, metalness: 0.0, normalScale: 0.85, repeat: 28, bumpScale: 0.09, kontrasWarna: 0.30, envIntensity: 0.55, variasiRough: 0.35 },
-    aspal:  { roughness: 0.58, tileDunia: 10, metalness: 0.04, normalScale: 1.05, repeat: 12, bumpScale: 0.08, kontrasWarna: 0.34, envIntensity: 0.90, variasiRough: 0.55 },
-    beton:  { roughness: 0.62, tileDunia: 6, metalness: 0.04, normalScale: 0.65, repeat: 3,  bumpScale: 0.06, kontrasWarna: 0.26, envIntensity: 0.85, variasiRough: 0.50 },
-    bata:   { roughness: 0.72, tileDunia: 3, metalness: 0.0, normalScale: 0.90, repeat: 4,  bumpScale: 0.08, kontrasWarna: 0.30, envIntensity: 0.65, variasiRough: 0.40 },
-    genteng:{ roughness: 0.45, tileDunia: 4, metalness: 0.05, normalScale: 0.95, repeat: 5,  bumpScale: 0.08, kontrasWarna: 0.28, envIntensity: 1.00, variasiRough: 0.42 },
-    tanah:  { roughness: 0.90, tileDunia: 14, metalness: 0.0, normalScale: 0.95, repeat: 10, bumpScale: 0.10, kontrasWarna: 0.34, envIntensity: 0.35, variasiRough: 0.30 },
-    kayu:   { roughness: 0.55, tileDunia: 3, metalness: 0.0, normalScale: 0.58, repeat: 2,  bumpScale: 0.05, kontrasWarna: 0.24, envIntensity: 0.75, variasiRough: 0.45 },
+    rumput: { roughness: 0.82, tileDunia: 24, metalness: 0.0, normalScale: 0.85, repeat: 28, bumpScale: 0.09, kontrasWarna: 0.30, envIntensity: 0.28, variasiRough: 0.35 },
+    aspal:  { roughness: 0.58, tileDunia: 10, metalness: 0.04, normalScale: 1.05, repeat: 12, bumpScale: 0.08, kontrasWarna: 0.34, envIntensity: 0.42, variasiRough: 0.55 },
+    beton:  { roughness: 0.62, tileDunia: 6, metalness: 0.04, normalScale: 0.65, repeat: 3,  bumpScale: 0.06, kontrasWarna: 0.26, envIntensity: 0.38, variasiRough: 0.50 },
+    bata:   { roughness: 0.72, tileDunia: 3, metalness: 0.0, normalScale: 0.90, repeat: 4,  bumpScale: 0.08, kontrasWarna: 0.30, envIntensity: 0.35, variasiRough: 0.40 },
+    genteng:{ roughness: 0.45, tileDunia: 4, metalness: 0.05, normalScale: 0.95, repeat: 5,  bumpScale: 0.08, kontrasWarna: 0.28, envIntensity: 0.50, variasiRough: 0.42 },
+    tanah:  { roughness: 0.90, tileDunia: 14, metalness: 0.0, normalScale: 0.95, repeat: 10, bumpScale: 0.10, kontrasWarna: 0.34, envIntensity: 0.22, variasiRough: 0.30 },
+    kayu:   { roughness: 0.55, tileDunia: 3, metalness: 0.0, normalScale: 0.58, repeat: 2,  bumpScale: 0.05, kontrasWarna: 0.24, envIntensity: 0.40, variasiRough: 0.45 },
     logam:  { roughness: 0.30, tileDunia: 3, metalness: 0.90, normalScale: 0.38, repeat: 2,  bumpScale: 0.02, kontrasWarna: 0.16, envIntensity: 1.60, variasiRough: 0.32 },
     kulit:  { roughness: 0.85, tileDunia: 2, metalness: 0.0, normalScale: 0.85, repeat: 3,  bumpScale: 0.09, kontrasWarna: 0.28, envIntensity: 0.40, variasiRough: 0.30 },
     // Kaca dielektrik: metalness 0 + Physical clearcoat/reflectivity/ior
@@ -31,7 +31,7 @@ const ATURAN_MATERIAL_PBR = {
     kaca:   { roughness: 0.05, metalness: 0.0, normalScale: 0.08, repeat: 2,  bumpScale: 0.01, kontrasWarna: 0.06, envIntensity: 2.40, variasiRough: 0.08, fisik: true, clearcoat: 1.0, clearcoatRoughness: 0.03, reflectivity: 1.0, ior: 1.50, specularIntensity: 1.0 },
     // Cat mobil: base metalik flake + clearcoat bening mengkilap di atasnya.
     cat_mobil: { roughness: 0.34, metalness: 0.35, normalScale: 0.03, repeat: 1, bumpScale: 0.005, kontrasWarna: 0.01, envIntensity: 1.50, variasiRough: 0.20, fisik: true, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 0.9, ior: 1.46, specularIntensity: 1.0 },
-    plastik:{ roughness: 0.40, tileDunia: 2, metalness: 0.0, normalScale: 0.18, repeat: 2,  bumpScale: 0.02, kontrasWarna: 0.14, envIntensity: 0.85, variasiRough: 0.30 },
+    plastik:{ roughness: 0.40, tileDunia: 2, metalness: 0.0, normalScale: 0.18, repeat: 2,  bumpScale: 0.02, kontrasWarna: 0.14, envIntensity: 0.50, variasiRough: 0.30 },
     kain:   { roughness: 0.88, tileDunia: 2, metalness: 0.0, normalScale: 0.55, repeat: 6,  bumpScale: 0.05, kontrasWarna: 0.22, envIntensity: 0.35, variasiRough: 0.25 },
     keramik:{ roughness: 0.20, tileDunia: 3, metalness: 0.05, normalScale: 0.35, repeat: 4,  bumpScale: 0.03, kontrasWarna: 0.14, envIntensity: 1.10, variasiRough: 0.30, fisik: true, clearcoat: 0.65, clearcoatRoughness: 0.10, reflectivity: 0.8, ior: 1.46, specularIntensity: 0.9 },
     karet:  { roughness: 0.85, tileDunia: 2, metalness: 0.0, normalScale: 0.45, repeat: 3, bumpScale: 0.04, kontrasWarna: 0.20, envIntensity: 0.40, variasiRough: 0.28 },
@@ -347,8 +347,8 @@ function buatTeksturPBRProsedural(THREE, jenis = 'beton', opsi = {}) {
 
       // Detail modulasi albedo (AO celah, panel beton & butiran aspal terasa nyata tanpa mematikan warna dasar!)
       const kw = cfg.kontrasWarna || 0.16;
-      const mod = 1.0 + (h - 0.35) * kw * 3.2; // rata-rata height ~0,35; kontras v137
-      const aByte = Math.max(84, Math.min(255, Math.round(mod * 238))); // kontras detail terbaca, bukan putih polos
+      const mod = 1.0 + (h - 0.35) * kw * 4.0; // AO celah lebih dalam (v143 washout)
+      const aByte = Math.max(64, Math.min(255, Math.round(mod * 224))); // basis tidak putih polos
       dataAlbedoDetail[idx] = aByte;
       dataAlbedoDetail[idx + 1] = aByte;
       dataAlbedoDetail[idx + 2] = aByte;
@@ -546,6 +546,14 @@ function tingkatkanMaterialPBRDunia(THREE, root, opsi = {}) {
     const kendaraan = dalamKendaraan || /kendaraan|mobil|truk|motor|bus|helikopter|pesawat|roket|perahu|kapal|ambulan|pemadam/i.test(namaNode);
     if (node.isMesh && !node.isSprite && node.material && !Array.isArray(node.material)) {
       const m = node.material;
+      // Papan tanda canvas (Basic+map) digambar sRGB; tanpa encoding ia
+      // terbaca linear lalu terangkat gamma -> latar pucat, teks washout.
+      if (m.type === 'MeshBasicMaterial' && m.map && THREE.sRGBEncoding !== undefined &&
+          m.map.encoding !== THREE.sRGBEncoding && !(m.userData && m.userData.abaikanSRGB)) {
+        m.map.encoding = THREE.sRGBEncoding;
+        m.map.needsUpdate = true;
+        m.needsUpdate = true;
+      }
       const sudahPBR = m.userData && m.userData.pbrDitingkatkan;
       if (!sudahPBR && (m.type === 'MeshLambertMaterial' || m.type === 'MeshPhongMaterial' ||
           (m.type === 'MeshToonMaterial' && m.userData && m.userData.toonDunia) ||

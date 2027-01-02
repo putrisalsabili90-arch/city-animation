@@ -14,7 +14,7 @@ const ATURAN_JALAN_RAYA = {
   lebarBahu: 0.65,
   lebarTrotoar: 1.85,
   tinggiTrotoar: 0.065,
-  warnaTrotoar: 0xd6d3cd,
+  warnaTrotoar: 0x8d959d,
   warnaKanstin: 0x64748b,
   turunBahu: -0.18,
   warnaBahu: 0x7a8088,

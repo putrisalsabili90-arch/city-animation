@@ -170,7 +170,7 @@ tambahBangunan({
       kotak(g, 2.50, 0.02, 9.20, 0x991b1b, 0, 0.15, 0.90);
       kotak(g, 2.66, 0.015, 9.24, emasHex, 0, 0.145, 0.90);
       // Plafon lobi & strip lampu LED modern
-      kotak(g, w - 0.2, 0.22, d - 0.2, 0xf1f5f9, 0, hLobi - 0.11, 0);
+      kotak(g, w - 0.2, 0.22, d - 0.2, 0xaeb9c2, 0, hLobi - 0.11, 0);
       for (const lx of [-3.6, 0, 3.6]) kotak(g, 0.24, 0.05, 8.8, 0xfef9c3, lx, hLobi - 0.24, 0.4);
 
       kotak(g, w, hLobi, 0.36, bajaGelap, 0, hLobi / 2, -d / 2 + 0.18);

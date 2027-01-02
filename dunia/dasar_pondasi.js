@@ -7,19 +7,19 @@
 
 const ATURAN_PONDASI = {
   kota: {
-    warnaUtama: 0xd5cfc1,
+    warnaUtama: 0x9fa6ab,
     warnaKanstin: 0x8e959c,
     tebalKanstin: 0.22,
     radiusSudut: 2.2
   },
   alam: {
-    warnaUtama: 0xcab892,
+    warnaUtama: 0xa8946f,
     warnaKanstin: 0x8a7e67,
     tebalKanstin: 0.22,
     radiusSudut: 2.6
   },
   industri: {
-    warnaUtama: 0xaab1b9,
+    warnaUtama: 0x848d96,
     warnaKanstin: 0x727982,
     tebalKanstin: 0.24,
     radiusSudut: 1.8
