@@ -5,7 +5,7 @@
 // lampu rotator kuning/hijau berkedip, pintu belakang ganda berengsel + rel keranda dalam,
 // serta 4 roda berputar (userData.jenazah).
 
-tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, cincin, kanvas, panelHS, ventilasiHS }) => {
+tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, cincin, kanvas }) => {
   const hitam = opsi.warna || 0x1e242e;
   const abuTua = 0x2d3542;
   const perak = 0xdbe4ee;
@@ -57,8 +57,11 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
   for (const gy of [0.62, 0.72, 0.82]) {
     kotak(bodi, 1.24, 0.028, 0.10, perak, 0, gy, 2.96);
   }
-  // Hard surface Tahap 3: gril depan berslat ventilasi berbingkai krom
-  ventilasiHS(bodi, 1.10, 0.26, 0, 0.70, 2.94, { warnaBingkai: perak, warnaSlat: abuTua });
+  // Ornamen lengkung duka di gril: busur hijau-emas khas mobil jenazah masjid,
+  // bukan slat ventilasi generik — penanda khidmat dari depan.
+  const lengkungGrilDuka = cincin(bodi, 0.30, 0.035, 8, 20, hijau, 0, 0.72, 2.99, Math.PI);
+  lengkungGrilDuka.name = 'lengkungGrilDuka';
+  kotak(bodi, 0.05, 0.20, 0.04, emas, 0, 0.82, 3.00);
 
   // 2. Bodi bawah van aerodinamis & kap mesin miring (ExtrudeGeometry melengkung halus!)
   const bodiBawah = buatProfil([
@@ -128,10 +131,17 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
     kotak(bodi, 0.04, 0.82, 2.94, 0x334155, sx, 1.72, -1.20, kacaOpt);
     kotak(bodi, 0.06, 0.04, 3.96, perak, sx * 1.06, 1.28, -0.70); // lis krom bawah kaca
     kotak(bodi, 0.06, 0.04, 3.90, perak, sx * 1.06, 2.16, -0.74); // lis krom atas kaca
-    // Tirai kabin jenazah krem-emas lembut
-    for (const tz of [-0.30, -1.20, -2.10]) {
-      kotak(bodi, 0.03, 0.74, 0.22, 0xd6d3c4, sx * 0.94, 1.70, tz);
+    // Tirai lipit kabin jenazah: lipatan vertikal rapat krem-hijau untuk
+    // privasi jenazah, diikat tali rumbai emas di pilar C — bukan panel polos.
+    const tiraiLipitJenazah = new THREE.Group();
+    tiraiLipitJenazah.name = 'tiraiLipitJenazah';
+    bodi.add(tiraiLipitJenazah);
+    for (let i = 0; i < 18; i++) {
+      const tz = -2.58 + i * 0.155;
+      kotak(tiraiLipitJenazah, 0.025, 0.76, 0.085, i % 2 ? 0xd6d3c4 : 0xb7c9b2, sx * 0.95, 1.70, tz);
     }
+    const ikatTirai = cincin(tiraiLipitJenazah, 0.09, 0.018, 6, 12, emas, sx * 0.96, 1.58, -1.24);
+    if (ikatTirai.rotation) ikatTirai.rotation.y = Math.PI / 2;
     // Lis hijau tua islami + strip emas sepanjang bodi samping
     kotak(bodi, 0.04, 0.16, 5.44, hijau, sx * 1.12, 0.86, 0.02);
     kotak(bodi, 0.05, 0.035, 5.46, emas, sx * 1.125, 0.95, 0.02);
@@ -156,18 +166,56 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
     if (pl.rotation) pl.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
   }
 
-  // Hard surface Tahap 3: panel inset bawah bodi samping di antara roda
-  for (const sx of [-1, 1]) {
-    panelHS(bodi, 2.20, 0.24, abuTua, sx * 1.10, 0.60, 0,
-      { warnaBingkai: perak, tebalBingkai: 0.025, seam: true, baut: false }).rotation.y = sx * Math.PI / 2;
-  }
+  // Asimetri fungsi duka: sisi +X kompartemen perlengkapan (kain kafan,
+  // payung duka, bunga tabur) berlabel; sisi -X papan pengumuman duka
+  // keluarga yang bisa diganti tiap layanan. Bukan panel inset seragam.
+  const kompartemenDuka = new THREE.Group();
+  kompartemenDuka.name = 'kompartemenPerlengkapanDuka';
+  bodi.add(kompartemenDuka);
+  kotak(kompartemenDuka, 0.05, 0.34, 1.70, 0x14532d, 1.13, 0.62, -0.55);
+  kotak(kompartemenDuka, 0.06, 0.05, 0.30, perak, 1.15, 0.62, -0.55);
+  const labelDuka = kanvas(kompartemenDuka, 1.50, 0.20, '#14532d', (ctx, cw, ch) => {
+    ctx.fillStyle = '#fef9c3'; ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('PERLENGKAPAN DUKA', cw / 2, ch / 2);
+  }, 1.17, 0.62, -0.55, [300, 44]);
+  if (labelDuka.rotation) labelDuka.rotation.y = Math.PI / 2;
+  const papanPengumumanDuka = new THREE.Group();
+  papanPengumumanDuka.name = 'papanPengumumanDuka';
+  bodi.add(papanPengumumanDuka);
+  kotak(papanPengumumanDuka, 0.05, 0.42, 1.30, 0xf8fafc, -1.13, 0.66, -0.55);
+  kotak(papanPengumumanDuka, 0.06, 0.05, 1.34, hijau, -1.14, 0.89, -0.55);
+  const teksDuka = kanvas(papanPengumumanDuka, 1.16, 0.32, '#f8fafc', (ctx, cw, ch) => {
+    ctx.fillStyle = '#14532d'; ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('LAYANAN DUKA 24 JAM', cw / 2, ch / 2);
+  }, -1.17, 0.66, -0.55, [300, 64]);
+  if (teksDuka.rotation) teksDuka.rotation.y = -Math.PI / 2;
 
   // 4. Interior kabin belakang (lantai perak + rel luncur keranda + sekat supir)
   kotak(bodi, 2.04, 0.10, 3.06, perak, 0, 0.50, -1.24);
   for (const rx of [-0.42, 0.42]) {
     kotak(bodi, 0.08, 0.06, 2.82, 0x94a3b8, rx, 0.57, -1.22);
   }
+  // Roller luncur keranda + penahan ujung + tali pengikat: keranda
+  // digeser masuk dari pintu belakang tanpa diangkat penuh.
+  const relKerandaJenazah = new THREE.Group();
+  relKerandaJenazah.name = 'relKerandaJenazah';
+  bodi.add(relKerandaJenazah);
+  for (let i = 0; i < 7; i++) {
+    const rol = tabung(relKerandaJenazah, 0.045, 0.045, 0.92, 10, perak, 0, 0.60, -2.45 + i * 0.40);
+    if (rol.rotation) rol.rotation.z = Math.PI / 2;
+  }
+  kotak(relKerandaJenazah, 0.96, 0.16, 0.06, hijau, 0, 0.68, 0.08);
+  for (const tz of [-2.10, -0.70]) kotak(relKerandaJenazah, 1.00, 0.03, 0.09, 0x7c2d12, 0, 0.66, tz);
+  // Kursi lipat pengurus jenazah di samping keranda + sekat supir berjendela geser
+  const kursiPengurusJenazah = new THREE.Group();
+  kursiPengurusJenazah.name = 'kursiPengurusJenazah';
+  bodi.add(kursiPengurusJenazah);
+  kotak(kursiPengurusJenazah, 0.42, 0.07, 0.40, hijau, 0.78, 0.82, -0.20);
+  kotak(kursiPengurusJenazah, 0.42, 0.48, 0.07, hijau, 0.78, 1.10, -0.40);
   kotak(bodi, 2.06, 1.66, 0.10, abuTua, 0, 1.38, 0.34);
+  kotak(bodi, 0.80, 0.46, 0.04, 0x475569, 0, 1.72, 0.40, kacaOpt);
 
   // Slot keranda di dalam kabin (tampil saat membawa jenazah!)
   const slotKeranda = new THREE.Group();
@@ -181,9 +229,14 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
   kotak(pintuKiri, 0.97, 0.14, 0.09, hijau, 0.50, 0.34, 0);
   kotak(pintuKiri, 0.76, 0.60, 0.05, 0x475569, 0.50, 1.22, 0, kacaOpt);
   kotak(pintuKiri, 0.06, 0.18, 0.08, perak, 0.88, 0.80, -0.04);
-  // Hard surface Tahap 3: panel inset pintu belakang (ikut engsel)
-  panelHS(pintuKiri, 0.80, 0.32, abuTua, 0.50, 0.60, -0.02,
-    { warnaBingkai: perak, tebalBingkai: 0.025, baut: false }).rotation.y = Math.PI;
+  // Karangan bunga duka di pintu kiri (ikut engsel) + pegangan pengusung
+  const karanganBungaDuka = cincin(pintuKiri, 0.24, 0.055, 8, 18, 0x166534, 0.50, 0.58, -0.08);
+  karanganBungaDuka.name = 'karanganBungaDuka';
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    kotak(pintuKiri, 0.07, 0.07, 0.05, i % 2 ? 0xf8fafc : 0xfacc15,
+      0.50 + Math.cos(a) * 0.24, 0.58 + Math.sin(a) * 0.24, -0.10);
+  }
   bodi.add(pintuKiri);
 
   const pintuKanan = new THREE.Group();
@@ -192,9 +245,33 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
   kotak(pintuKanan, 0.97, 0.14, 0.09, hijau, -0.50, 0.34, 0);
   kotak(pintuKanan, 0.76, 0.60, 0.05, 0x475569, -0.50, 1.22, 0, kacaOpt);
   kotak(pintuKanan, 0.06, 0.18, 0.08, perak, -0.88, 0.80, -0.04);
-  panelHS(pintuKanan, 0.80, 0.32, abuTua, -0.50, 0.60, -0.02,
-    { warnaBingkai: perak, tebalBingkai: 0.025, baut: false }).rotation.y = Math.PI;
+  // Papan nama layanan di pintu kanan (ikut engsel), bukan panel seragam
+  const papanLayananDuka = kanvas(pintuKanan, 0.78, 0.30, '#14532d', (ctx, cw, ch) => {
+    ctx.fillStyle = '#fef9c3'; ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('LAYANAN DUKA', cw / 2, ch / 2);
+  }, -0.50, 0.58, -0.08, [240, 72]);
+  papanLayananDuka.name = 'papanLayananDuka';
+  if (papanLayananDuka.rotation) papanLayananDuka.rotation.y = Math.PI;
   bodi.add(pintuKanan);
+
+  // Kubah kecil hijau + bulan sabit di atap kabin jenazah dan kipas
+  // exhaust belakang: siluet masjid + sirkulasi kabin, khas layanan duka.
+  const kubahJenazah = new THREE.Group();
+  kubahJenazah.name = 'kubahMobilJenazah';
+  bodi.add(kubahJenazah);
+  tabung(kubahJenazah, 0.34, 0.40, 0.16, 14, hijau, 0, 2.50, -1.55);
+  const kubahAtas = tabung(kubahJenazah, 0.05, 0.34, 0.34, 14, hijau, 0, 2.74, -1.55);
+  kotak(kubahJenazah, 0.04, 0.22, 0.04, emas, 0, 2.98, -1.55);
+  const sabit = cincin(kubahJenazah, 0.11, 0.028, 6, 16, emas, 0, 3.14, -1.55, Math.PI * 1.45);
+  if (sabit.rotation) sabit.rotation.z = Math.PI * 0.78;
+  const exhaustKabinJenazah = tabung(bodi, 0.16, 0.20, 0.14, 12, abuTua, 0.62, 2.46, -2.45);
+  exhaustKabinJenazah.name = 'exhaustKabinJenazah';
+  // Pijakan belakang lebar anti-slip untuk pengusung + pegangan vertikal
+  const pijakanPengusung = kotak(bodi, 1.90, 0.07, 0.34, abuTua, 0, 0.34, -3.02);
+  pijakanPengusung.name = 'pijakanPengusungJenazah';
+  for (let i = 0; i < 9; i++) kotak(bodi, 0.10, 0.025, 0.30, perak, -0.80 + i * 0.20, 0.39, -3.02);
+  for (const sx of [-1.02, 1.02]) kotak(bodi, 0.05, 0.62, 0.05, perak, sx, 0.86, -2.94);
 
   // 6. Lightbar rotator duka aerodinamis (kuning - putih - hijau) di atap depan
   kotak(bodi, 1.38, 0.07, 0.26, abuTua, 0, 2.48, 0.82);
