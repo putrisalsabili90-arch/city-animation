@@ -11,10 +11,13 @@
 const AREA_DALAM_MASJID = {
   xPusat: -112,
   zPusat: -94,
-  xMin: -121.6,
-  xMax: -102.4,
-  zMin: -101.6,
-  zMax: -86.4
+  // Ruang sholat (20x16 di -112,-94) + serambi depan dan ambang samping:
+  // alas kaki lepas di semua pintu masuk (depan maupun samping), bukan
+  // hanya setelah melewati dinding ruang sholat.
+  xMin: -122.6,
+  xMax: -101.4,
+  zMin: -102.4,
+  zMax: -81.8
 };
 
 const SISTEM_MASJID = {
@@ -36,7 +39,9 @@ function aturAlasKakiKarakter(karakter, lepas) {
   if (!karakter || !karakter.userData || !karakter.userData.alasKaki) return false;
   const info = karakter.userData.alasKaki;
   const targetLepas = info.defaultTanpa ? true : !!lepas;
-  if (info.sedangLepas === targetLepas) return targetLepas;
+  // Selalu terapkan visibilitas (idempoten): wardrobe/weight-paint bisa
+  // mengembalikan sepatu terlihat sesudah status tercatat lepas, dan
+  // early-return lama membuat sepatu tetap dipakai di dalam masjid.
   info.sedangLepas = targetLepas;
   karakter.userData.tanpaAlasKaki = targetLepas;
   for (const m of (info.daftarSepatu || [])) { if (m) m.visible = !targetLepas; }

@@ -105,27 +105,55 @@ function _wpSendiIndukMesh(mesh, karakter, peta) {
 
 const _wpHalus = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
-// Bobot 2 sendi terkuat dari kandidat, berdasarkan jarak ke titik sendi.
-// Pangkat tinggi membuat vertex jauh dari sambungan praktis kaku (bobot 1
-// ke sendinya), dan hanya daerah dekat sendi tetangga yang berbaur.
-function _wpHitungBobot(px, py, pz, kandidat, posSendi) {
-  let terbaik = null, kedua = null;
-  for (const nama of kandidat) {
-    const p = posSendi[nama];
-    if (!p) continue;
-    const dx = px - p.x, dy = py - p.y, dz = pz - p.z;
-    const d2 = dx * dx + dy * dy + dz * dz;
-    const skor = 1 / Math.pow(d2 + 0.0012, 4);
-    if (!terbaik || skor > terbaik.skor) { kedua = terbaik; terbaik = { nama, skor }; }
-    else if (!kedua || skor > kedua.skor) kedua = { nama, skor };
+// Bobot berbasis SEGMEN tulang, bukan jarak ke titik sendi. Cara lama
+// (jarak titik, pangkat tinggi) menarik vertex yang dekat sendi tetangga
+// ke sendi itu walau vertex itu milik segmen lain: manset celana di
+// pergelangan jadi mengikuti pergelangan (bukan betis), sol/kerah sepatu
+// berbaur ke lutut/jari, hem berbaur pinggul penuh. Akibatnya saat gait
+// pakaian tembus dan sepatu terlepas dari celana/kaki. Kini vertex hanya
+// berbaur bila ia melewati bidang sendi induk ke arah induknya (proksimal)
+// atau melewati sendi anak (distal), dibatasi maks 45%, sehingga segmen
+// pakaian tetap menempel segmen tubuh yang ditutupinya. Sepatu kaku 100%
+// di pergelangan: ia benda keras, bukan kain.
+function _wpHitungBobot(px, py, pz, induk, posSendi, kaku) {
+  const rigid = [{ nama: induk, w: 1 }];
+  if (kaku || !posSendi[induk]) return rigid;
+  if (['pinggul', 'selangkaKiri', 'selangkaKanan',
+       'pergelanganKakiKiri', 'pergelanganKakiKanan',
+       'jariKakiKiri', 'jariKakiKanan'].includes(induk)) return rigid;
+  const rantai = _WP_RANTAI[induk] || [];
+  const indukPos = posSendi[induk];
+  const baur = [];
+  const tambahBaur = (nama, dari, ke) => {
+    // t = jarak bertanda melewati bidang sendi `dari` menuju `ke`.
+    let ax = ke.x - dari.x, ay = ke.y - dari.y, az = ke.z - dari.z;
+    const len = Math.hypot(ax, ay, az);
+    if (!(len > 1e-6)) return;
+    ax /= len; ay /= len; az /= len;
+    const t = (px - dari.x) * ax + (py - dari.y) * ay + (pz - dari.z) * az;
+    if (t <= 0) return;
+    const w = 0.45 * _wpHalus(t / 0.16);
+    if (w > 0.02) baur.push({ nama, w });
+  };
+  const orangTua = rantai[0];
+  if (orangTua && posSendi[orangTua]) {
+    tambahBaur(orangTua, indukPos, posSendi[orangTua]);
   }
-  if (!terbaik) return [{ nama: 'pinggul', w: 1 }];
-  if (!kedua) return [{ nama: terbaik.nama, w: 1 }];
-  const total = terbaik.skor + kedua.skor;
-  const w1 = terbaik.skor / total;
-  // Di bawah 2% anggap kaku agar deformasi tidak bergetar.
-  if (w1 > 0.98) return [{ nama: terbaik.nama, w: 1 }];
-  return [{ nama: terbaik.nama, w: w1 }, { nama: kedua.nama, w: 1 - w1 }];
+  // Anak tunggal saja (dada punya leher+selangka: dada kaku ke anak).
+  const anak = rantai.slice(1).filter(n => posSendi[n]);
+  if (anak.length === 1) {
+    tambahBaur(anak[0], posSendi[anak[0]],
+      { x: posSendi[anak[0]].x + (posSendi[anak[0]].x - indukPos.x),
+        y: posSendi[anak[0]].y + (posSendi[anak[0]].y - indukPos.y),
+        z: posSendi[anak[0]].z + (posSendi[anak[0]].z - indukPos.z) });
+  }
+  if (!baur.length) return rigid;
+  let totalBaur = baur.reduce((a, e) => a + e.w, 0);
+  if (totalBaur > 0.5) {
+    for (const e of baur) e.w *= 0.5 / totalBaur;
+    totalBaur = 0.5;
+  }
+  return [{ nama: induk, w: 1 - totalBaur }, ...baur];
 }
 
 function _wpWarnaBobot(w) {
@@ -162,7 +190,12 @@ function _wpKumpulkanMeshOutfit(karakter) {
     for (const g of ud.neon2027.pakaian) tambah(g);
   }
   if (ud.alasKaki && Array.isArray(ud.alasKaki.daftarSepatu)) {
-    for (const g of ud.alasKaki.daftarSepatu) tambah(g);
+    for (const g of ud.alasKaki.daftarSepatu) {
+      if (g && typeof g.traverse === 'function') {
+        g.traverse(o => { if (o && o.isMesh) o.userData._wpSepatuKaku = true; });
+      }
+      tambah(g);
+    }
   }
   // Buang garis tepi (outline BackSide): ia berbagi geometri dengan mesh
   // induknya dan mengikuti deformasi lewat geometri yang sama.
@@ -245,7 +278,7 @@ function siapkanWeightPaint(THREE, karakter) {
           ? [{ nama: induk, w: 1 - wAnak }, { nama: anak, w: wAnak }]
           : [{ nama: induk, w: 1 }];
       } else {
-        b = _wpHitungBobot(vTmp.x, vTmp.y, vTmp.z, kandidat, posSendi);
+        b = _wpHitungBobot(vTmp.x, vTmp.y, vTmp.z, induk, posSendi, !!(mesh.userData && mesh.userData._wpSepatuKaku));
       }
       bobot[i] = b;
       b.forEach((e, k) => {
@@ -387,6 +420,7 @@ function _wpTerapkanTampilan(THREE, karakter, aktif) {
   if (!_wpMatTampil) {
     _wpMatTampil = new THREE.MeshBasicMaterial({ vertexColors: true });
   }
+  wp.tampilAktif = !!aktif;
   const semua = [...wp.daftar, ..._wpSiapkanTampilObjekLain(THREE, karakter, wp)];
   for (const e of semua) {
     if (aktif) {
@@ -429,6 +463,11 @@ function perbaruiWeightPaintSemua(THREE, pemain, daftarAktor, posisiKamera) {
       if (dx * dx + dz * dz > WEIGHT_PAINT.jarakMaks * WEIGHT_PAINT.jarakMaks) return;
     }
     if (!siapkanWeightPaint(THREE, kar)) return;
+    // Sembuhkan sisa warna view (mis. telapak biru di masjid) bila view
+    // sudah OFF tetapi material bobot masih terpasang.
+    if (!WEIGHT_PAINT.aktif && kar.userData.weightPaint.tampilAktif) {
+      _wpTerapkanTampilan(THREE, kar, false);
+    }
     perbaruiWeightPaint(THREE, kar);
   };
   proses(pemain, true);

@@ -18,14 +18,22 @@ function anggotaNeon2027(THREE, pangkal, sendi, panjangA, panjangB, bahan, rA, r
   mesh.userData.anggotaNeonHalus=true;
   mesh.userData.anggotaNeonInfo={n,k,panjangA,panjangB};
   // Garis tepi tegas seperti anggota badan tukang cuanki: salinan
-  // BackSide geometri yang sama, diperbesar radial saja (x/z) agar
-  // panjang anggota tidak berubah. Berbagi geometri dinamis yang sama,
-  // jadi outline mengikuti tekukan sendi tanpa perhitungan tambahan.
+  // BackSide dengan radius cincin diperbesar per-vertex di perbarui().
+  // Cara lama (scale x/z 1,16 pada seluruh geometri) menggeser outline
+  // sejauh 16% jarak titik dari pangkal: saat anggota berayun, salinan
+  // hitamnya terpisah dari anggota dan tampil sebagai lengan/kaki sisi
+  // jauh hitam pekat menembus di belakang badan.
+  let posisiTepi=null;
   if(bahanTepi){
-    const tepiMesh=new THREE.Mesh(geo,bahanTepi);
-    tepiMesh.scale.set(1.16,1,1.16);
+    const geoTepi=new THREE.BufferGeometry();
+    posisiTepi=new THREE.Float32BufferAttribute(new Float32Array((n+1)*k*3),3);
+    geoTepi.setAttribute('position',posisiTepi);
+    geoTepi.setAttribute('normal',normal);
+    geoTepi.setIndex(indeks);
+    const tepiMesh=new THREE.Mesh(geoTepi,bahanTepi);
     tepiMesh.frustumCulled=false; tepiMesh.castShadow=false; tepiMesh.receiveShadow=false;
     grup.add(tepiMesh);
+    mesh.userData.tepiMesh=tepiMesh;
   }
   let lama=[NaN,NaN,NaN,NaN];
   const turun=new THREE.Vector3(0,-1,0);
@@ -55,10 +63,15 @@ function anggotaNeon2027(THREE, pangkal, sendi, panjangA, panjangB, bahan, rA, r
         const z=frame.clone().multiplyScalar(Math.cos(sudut)).addScaledVector(silang,Math.sin(sudut));
         const h=i*k+j;
         posisi.setXYZ(h,p.x+r*z.x,p.y+r*z.y,p.z+r*z.z);
+        if(posisiTepi){
+          const rt=r+0.014;
+          posisiTepi.setXYZ(h,p.x+rt*z.x,p.y+rt*z.y,p.z+rt*z.z);
+        }
         normal.setXYZ(h,z.x,z.y,z.z);
       }
     }
     posisi.needsUpdate=normal.needsUpdate=true;
+    if(posisiTepi)posisiTepi.needsUpdate=true;
   }
   mesh.onBeforeRender=perbarui;
   mesh.onBeforeShadow=perbarui;

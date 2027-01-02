@@ -591,12 +591,23 @@ function buatKarakter(THREE, opsi = {}) {
       // Kerah sepatu proporsi biasa: mulut sepatu mengelilingi bola sendi
       // pergelangan, ujung celana masuk ke dalamnya.
       tabung(sepatu,.105,.112,.12,mat.sepatu,0,.06,-.03);
-      kotak(jariKaki,.20,.13,.12,mat.sepatu,0,.005,.05);
+      const ujungSepatu=kotak(jariKaki,.20,.13,.12,mat.sepatu,0,.005,.05);
+      // Telapak telanjang utuh warna kulit: tumit + ujung jari + bola
+      // pergelangan kulit yang diperbesar menutup bola celana biru,
+      // agar kaki telanjang di masjid tidak terlihat biru (manset tetap
+      // hem celana di atasnya). Bola/manset kaku mengikuti betis
+      // (abaikanWeightPaint) agar tidak tertarik pergelangan saat gait.
       const telapak=kotak(pergelanganKaki,.18,.11,.24,mat.kulit,0,-.055,.01);
-      kotak(jariKaki,.17,.10,.10,mat.kulit,0,-.005,.04);
+      const ujungTelapak=kotak(jariKaki,.17,.10,.10,mat.kulit,0,-.005,.04);
+      bolaPergelanganKain.userData.abaikanWeightPaint=true;
+      mansetKaki.userData.abaikanWeightPaint=true;
+      sepatu.visible=ujungSepatu.visible=!tanpaAlasKaki;
+      bolaPergelanganKulit.scale.setScalar(1.18);
+      telapak.visible=ujungTelapak.visible=bolaPergelanganKulit.visible=!!tanpaAlasKaki;
       neon.pakaian.push(sepatu);neon.dasar.push(telapak);
       neon.pasang.shoes.push([sepatu,telapak]);
-      daftarSepatu.push(sepatu);daftarTelapak.push(telapak);
+      daftarSepatu.push(sepatu,ujungSepatu);
+      daftarTelapak.push(telapak,ujungTelapak,bolaPergelanganKulit);
       return {paha,lutut,pergelanganKaki,jariKaki,bagianCelana,bagianKulit};
     }
     const paha = sendi(pinggul, s * 0.14, -0.05, 0);
