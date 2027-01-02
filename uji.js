@@ -621,6 +621,23 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!kakekMamanUnikSrc.includes(token)) galatBug.push('siluet unik Kakek Maman kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(kakekMamanUnikSrc))
     galatBug.push('helper seragam kembali di Kakek Maman unik');
+  // Queue karakter Kang Ujang: pemancing lure/casting danau —
+  // flap leher topi legiun + patch ikan, kacamata polarisasi di
+  // brim, buff leher, jersey diagonal, tas tackle + kotak lure,
+  // tang split-ring, fish grip, spool leader, sarung tangan
+  // casting satu sisi, celana kargo pendek, sandal gunung;
+  // bukan pemancing bertopi lain beda warna saja.
+  const kangUjangUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_kang_ujang.js', 'utf8');
+  for (const token of ['flapLeherTopiKangUjang', 'patchIkanTopiKangUjang',
+    'kacamataPolarisasiKangUjang', 'buffLeherKangUjang',
+    'panelDiagonalJerseyKangUjang', 'tasTackleKangUjang',
+    'kotakLureKangUjang', 'tangSplitRingKangUjang',
+    'fishGripKangUjang', 'spoolLeaderKangUjang',
+    'sarungTanganCastingKangUjang', 'sakuKargoKangUjang',
+    'sandalGunungKangUjang', 'Kang Ujang (Pemancing)'])
+    if (!kangUjangUnikSrc.includes(token)) galatBug.push('siluet unik Kang Ujang kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(kangUjangUnikSrc))
+    galatBug.push('helper seragam kembali di Kang Ujang unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
