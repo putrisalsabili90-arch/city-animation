@@ -6,7 +6,7 @@ tambahAnimasi('jalan', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const fase = w * 6.4; // rad; satu siklus penuh = 2 langkah
   const ayunKaki = 0.58;
-  const ayunTangan = 0.70;
+  const ayunTangan = 0.52; // bahu ~28 derajat, tengah natural
 
   for (const [k, l, sisiLengan, geser] of [
     [s.kakiKiri, s.lenganKanan, -1, 0],
@@ -19,7 +19,7 @@ tambahAnimasi('jalan', (s, t = 0) => {
     // Lutut: hampir lurus selama stance (kaki menapak, a dari + ke -),
     // menekuk hanya pada fase swing (c > 0 saat kaki terangkat ke depan).
     const swing = Math.max(0, c);
-    k.lutut.rotation.x = 0.03 + swing * swing * 0.85;
+    k.lutut.rotation.x = 0.03 + swing * swing * 0.65;
     // Heel-toe roll: dorsifleksi saat heel strike, plantar saat toe-off.
     if (k.pergelanganKaki) {
       k.pergelanganKaki.rotation.x = -0.22 * Math.max(0, a) + 0.34 * Math.max(0, -a) * Math.max(0, -c + 0.4);
@@ -29,20 +29,20 @@ tambahAnimasi('jalan', (s, t = 0) => {
     // Lengan berlawanan kaki, rapat di sisi tubuh, siku menekuk saat tangan maju
     const maju = Math.max(0, a);
     l.bahu.rotation.set(-a * ayunTangan, sisiLengan * maju * 0.08, sisiLengan * 0.045);
-    l.siku.rotation.set(-0.30 - maju * 0.30, 0, -sisiLengan * 0.05); // siku menekuk saat tangan maju
+    l.siku.rotation.set(-0.32 - maju * 0.30, 0, -sisiLengan * 0.05); // siku menekuk saat tangan maju
   }
 
   const sinF = Math.sin(fase);
   // Bob vertikal: terendah saat double-support, tertinggi saat midstance.
   const bob = -Math.cos(fase * 2);
   if (s.pinggul.position && typeof s.pinggul.position.set === 'function') {
-    s.pinggul.position.set(sinF * 0.052, 0.94 + bob * 0.036, 0); // sway+bob pemindahan berat
+    s.pinggul.position.set(sinF * 0.036, 0.95 + bob * 0.026, 0); // sway+bob sedang
   } else {
     s.pinggul.position.y = 0.955 + bob * 0.026;
   }
   // Pelvic counter-yaw & tilt halus berlawanan bahu/dada
-  s.pinggul.rotation.set(0, -sinF * 0.13, sinF * 0.055);
-  s.badan.rotation.set(0.15 + bob * 0.008, sinF * 0.16, -sinF * 0.035); // condong maju ~6,6 derajat terbaca
+  s.pinggul.rotation.set(0, -sinF * 0.11, sinF * 0.04);
+  s.badan.rotation.set(0.11 + bob * 0.006, sinF * 0.13, -sinF * 0.025); // condong maju ~5 derajat
 
   // Stabilisasi pandangan kepala melalui sendi leher + kepala
   if (typeof aturTolehLeherKepala === 'function') {
