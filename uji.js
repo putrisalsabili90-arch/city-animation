@@ -606,6 +606,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!buWatiUnikSrc.includes(token)) galatBug.push('siluet unik Bu Wati kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(buWatiUnikSrc))
     galatBug.push('helper seragam kembali di Bu Wati unik');
+  // Queue karakter Kakek Maman: kakek pemancing danau bercaping —
+  // tambalan caping + tali dagu, rompi saku pelampung/senar, jam
+  // saku berantai, sarung kotak-kotak pangkuan bersila, tongkat
+  // bambu punggung, kotak kayu pelet pinggang, sandal kulit;
+  // bukan Pak Jono bercaping beda warna saja.
+  const kakekMamanUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_kakek_maman.js', 'utf8');
+  for (const token of ['tambalanCapingKakekMaman', 'taliDaguCapingKakekMaman',
+    'rompiPancingKakekMaman', 'pelampungCadanganKakekMaman',
+    'gulunganSenarKakekMaman', 'jamSakuRantaiKakekMaman',
+    'sarungKotakKakekMaman', 'tongkatBambuKakekMaman',
+    'kotakPeletKakekMaman', 'sandalKulitKakekMaman',
+    'Kakek Maman (Pemancing)'])
+    if (!kakekMamanUnikSrc.includes(token)) galatBug.push('siluet unik Kakek Maman kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(kakekMamanUnikSrc))
+    galatBug.push('helper seragam kembali di Kakek Maman unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');

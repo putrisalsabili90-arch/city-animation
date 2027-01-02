@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 344, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 39.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 343, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 40.
 
 ## Urutan kerja (prioritas)
 
@@ -70,6 +70,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 31. ~~Bodyguard~~ SELESAI-UNIK (queue karakter #31, 2027-01-02): identifikasi pengawal dekat Boss Raden di penthouse RYULAB CITY TOWER (Bodyguard 1/2 mengapit Boss, animasi kawal_bodyguard — kuda-kuda, tangan terkatup, kepala memindai, tangan kanan menyentuh earpiece) — bukan Boss jas navy dasi merah, bukan Security seragam dinas bertopi pet dan lencana; siluet dari perlengkapan pengawalan dekat asimetris — kabel spiral earpiece turun belakang rahang masuk kerah, tombol PTT bertitik merah terjepit lapel kiri berkabel pendek ke kerah, pin lapel emas berinti merah, jepit dasi perak melintang dasi hitam, kartu akses berfoto + strip merah tergantung klip pinggang kanan, radio HT berkisi speaker + LED TX + antena cambuk di pinggang belakang kiri, belahan vent tengah belakang jas + tutup saku flap pinggul, jam tangan tali hitam pergelangan kiri, kancing manset emas, garis setrika tajam depan celana. Berikutnya karakter: pemancing danau satu per satu (Bu Wati → Kakek Maman → Kang Ujang → Mas Arif → Mas Bagas → Mas Rizky → Mbak Nisa → Pak Bambang).
 
 32. ~~Bu Wati (Pemancing)~~ SELESAI-UNIK (queue karakter #32, 2027-01-02): identifikasi ibu-ibu pemancing tepi danau duduk bersila di tikar bawah payung magenta memegang joran (spot sudut 138°, koja di sisinya) — bukan Mbak Nisa berkuncir toska, bukan pemancing pria bertopi/caping beda warna; siluet dari kebiasaan mancing lama — tusuk konde emas berkepala bunga + untaian kuncup melati menembus cepol, tali kacamata manik-manik melengkung ke dada agar kacamata tidak jatuh ke danau, panel blus batik kawung krem (empat elips sogan-magenta) berkerah kebaya V + kancing emas menutup ritsleting jaket bawaan, stagen sogan + kain jarik berstrip parang menutup pangkuan saat bersila, tas anyaman pandan berselang di pinggul kiri berisi bungkus daun pisang + termos kecil bertali selempang menyilang dada, wadah umpan cacing tanah liat bertutup anyaman berlubang udara tergantung di pinggang kanan, gelang + cincin emas, sandal jepit bertali Y. Berikutnya karakter pemancing danau: Kakek Maman → Kang Ujang → Mas Arif → Mas Bagas → Mas Rizky → Mbak Nisa → Pak Bambang → Pak Herman → Pak Jono.
+
+33. ~~Kakek Maman (Pemancing)~~ SELESAI-UNIK (queue karakter #33, 2027-01-02): identifikasi kakek lansia botak berkumis-jenggot putih duduk bersila di tikar bawah payung slate memegang joran (spot sudut -160°, koja di sisinya) — bukan Pak Jono yang juga bercaping (dewasa jaket cokelat rambut pendek hitam), bukan pemancing muda bertopi pet; siluet dari kebiasaan pemancing tua — caping anyaman bertambal kain merah terjahit + tali dagu berpengencang kayu agar tidak terbang ditiup angin danau, rompi pancing slate tua bersaku tempel berisi dua pelampung cadangan merah-putih berantena + gulungan senar cadangan, jam saku emas berantai manik melengkung dari saku dada ke pinggang, sarung kotak-kotak cokelat bata bergaris tenun krem menutup pangkuan bersila bergulungan ikat pinggang, tongkat jalan bambu beruas bergagang lengkung + sepatu karet tersampir diagonal di punggung, kotak kayu umpan pelet berkait kuningan + sendok pelet tergantung di pinggang kanan, sandal kulit bertali silang + tali tumit. Berikutnya karakter pemancing danau: Kang Ujang → Mas Arif → Mas Bagas → Mas Rizky → Mbak Nisa → Pak Bambang → Pak Herman → Pak Jono.
 
 ## Bangunan
 
@@ -344,7 +346,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 36 | Aturan Warna Neon | `karakter/aturan_warna_neon.js` | INFRASTRUKTUR (bukan item visual) |
 | 37 | Bodyguard | `karakter/bodyguard.js` | SELESAI-UNIK |
 | 38 | Bu Wati (Pemancing) | `karakter/danau/pemancing_danau_bu_wati.js` | SELESAI-UNIK |
-| 39 | Kakek Maman (Pemancing) | `karakter/danau/pemancing_danau_kakek_maman.js` | ANTRE-IDENTIFIKASI |
+| 39 | Kakek Maman (Pemancing) | `karakter/danau/pemancing_danau_kakek_maman.js` | SELESAI-UNIK |
 | 40 | Kang Ujang (Pemancing) | `karakter/danau/pemancing_danau_kang_ujang.js` | ANTRE-IDENTIFIKASI |
 | 41 | Mas Arif (Pemancing) | `karakter/danau/pemancing_danau_mas_arif.js` | ANTRE-IDENTIFIKASI |
 | 42 | Mas Bagas (Pemancing) | `karakter/danau/pemancing_danau_mas_bagas.js` | ANTRE-IDENTIFIKASI |
