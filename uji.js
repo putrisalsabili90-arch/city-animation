@@ -847,6 +847,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!hansipUnikSrc.includes(token)) galatBug.push('siluet unik Hansip kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(hansipUnikSrc))
     galatBug.push('helper seragam kembali di Hansip unik');
+  // Queue karakter Banaspati: roh bola api Hutan Keramat — wajah
+  // tengkorak bara (alis arang, pupil merah, rongga hidung,
+  // seringai bertaring, lidah api menjulur, retakan pipi pijar),
+  // tanduk api asimetris, cakar api, kerak arang berjahitan pijar,
+  // ekor asap spiral; bukan Lampor/Kuyang/bola api generik.
+  const banaspatiUnikSrc = fs.readFileSync('karakter/hantu/banaspati.js', 'utf8');
+  for (const token of ['siluetBanaspati', 'alisArangBanaspati',
+    'pupilBaraBanaspati', 'retakPipiBanaspati', 'ronggaHidungBanaspati',
+    'seringaiBanaspati', 'taringAtasBanaspati', 'lidahJulurBanaspati',
+    'ruasLidahBanaspati', 'tandukApiBanaspati', 'cakarApiBanaspati',
+    'pangkalCakarBanaspati', 'kerakBanaspati', 'pelatKerakBanaspati',
+    'jahitanPijarBanaspati', 'ekorAsapBanaspati', 'Hutan Keramat'])
+    if (!banaspatiUnikSrc.includes(token)) galatBug.push('siluet unik Banaspati kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(banaspatiUnikSrc))
+    galatBug.push('helper seragam kembali di Banaspati unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
