@@ -56,6 +56,9 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 
 24. ~~JPO (Jembatan Penyeberangan)~~ SELESAI-UNIK (queue objek #24, 2027-01-02): identifikasi penyeberangan pejalan kaki di atas jalan raya 2 jalur — naik tangga L sejajar trotoar, berbelok di bordes, menyeberang dek, turun sisi seberang; blok helper seragam (flensaHS kaki/kerah kolom + lisHS tepi dek) dan pagar dek pelat solid dihapus; siluet dari kerja menyeberang aman — rangka truss Warren diagonal di luar pagar menahan bentang dan terbaca dari jalan, pagar jeruji terbuka ber-kick plate/rel tengah/handrail kuning (penyeberang melihat kendaraan), ubin pemandu tunanetra beralur memanjang dek + blok peringatan di bordes, nosing kuning di bibir 22 anak tangga, jalur dorong sepeda kanal U di sisi tangga, pegangan ganda dewasa + anak berbaluster vertikal, papan TINGGI BEBAS 4,8 m di fascia gelagar menghadap pengemudi dua arah, reflektor amber kolom terdekat badan jalan, sepatu kolom berangkur + gusset dua arah + kerah toska, atap polikarbonat pelana landai berbubungan + talang tepi + pipa air hujan menempel kolom, sambungan ekspansi di pertemuan dek-bordes. Geometri tangga 22 anak/bordes/dek/pagar dan kolisi di peta.js tidak berubah — tetap bisa dinaiki dan diseberangi; lampu LED otonom dipertahankan. Berikutnya objek: Pembatas Jalan → Rambu Parkir → Tempat Sampah → Trotoar → Kardus Logistik, lalu karakter.
 
+
+25. ~~Pembatas Jalan~~ SELESAI-UNIK (queue objek #25, 2027-01-02): identifikasi median pracetak pemisah 2 jalur — ban yang menyentuh kaki median diarahkan kembali ke lajur, kendaraan tidak menyeberang, pengemudi membaca median malam dari reflektor, air tidak menggenang di kaki median, segmen diangkat per potong, tanaman disiram tanpa petugas menyeberang; blok helper seragam (lis chamfer + baut seam) dihapus; siluet dari kerja median — profil Jersey muka miring dua sisi berpita kuning + batang tengah tegak, sambungan segmen pracetak bercelah gelap berpin baja melintang, ceruk cincin angkat crane di tiap segmen, mata kucing amber berumah gelap di muka miring menghadap lalu lintas dua arah, lubang drainase berjeruji di kaki median, hidung ujung menurun berstrip chevron merah-putih menghadap kendaraan datang, delineator fleksibel kuning berengsel pegas di alas karet berpita reflektif + tutup amber, bak tanaman berbibir beton berisi tanah/semak dua nada/bunga dengan selang irigasi tetes beremitter + kotak katup, pelat nomor segmen MEDIAN 07 dua sisi. Opsi panjang pemanggil lama dipertahankan. Berikutnya objek: Rambu Parkir → Tempat Sampah → Trotoar → Kardus Logistik, lalu karakter.
+
 ## Bangunan
 
 | # | Identifikasi | File | Status |
@@ -208,7 +211,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 261 | Papan Skor | `properti/fasilitas/papan_skor.js` | ANTRE-IDENTIFIKASI |
 | 262 | Parkiran Barbershop | `properti/fasilitas/parkiran_barbershop.js` | ANTRE-IDENTIFIKASI |
 | 263 | Payung Pantai | `properti/fasilitas/payung_pantai.js` | ANTRE-IDENTIFIKASI |
-| 264 | Pembatas Jalan | `properti/fasilitas/pembatas_jalan.js` | ANTRE-CEK-HELPER |
+| 264 | Pembatas Jalan | `properti/fasilitas/pembatas_jalan.js` | SELESAI-UNIK |
 | 265 | Perancah Bangunan | `properti/fasilitas/perancah_bangunan.js` | ANTRE-IDENTIFIKASI |
 | 266 | Perosotan Taman | `properti/fasilitas/perosotan_taman.js` | ANTRE-IDENTIFIKASI |
 | 267 | Plang Jalan | `properti/fasilitas/plang_jalan.js` | ANTRE-IDENTIFIKASI |

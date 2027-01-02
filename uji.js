@@ -491,6 +491,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!jpoUnikSrc.includes(token)) galatBug.push('siluet unik JPO kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(jpoUnikSrc))
     galatBug.push('helper seragam kembali di JPO unik');
+  // Queue objek Pembatas Jalan: median pracetak pemisah 2 jalur — profil
+  // Jersey mengembalikan ban ke lajur, sambungan segmen berpin baja,
+  // cincin angkat crane, mata kucing dua arah, drainase kaki median,
+  // hidung chevron menurun, delineator fleksibel berengsel pegas, bak
+  // tanaman beririgasi tetes, pelat nomor segmen; helper seragam
+  // lis/baut dilarang kembali.
+  const pembatasJalanUnikSrc = fs.readFileSync('properti/fasilitas/pembatas_jalan.js', 'utf8');
+  for (const token of ['profilJerseyMedian', 'sambunganSegmenPracetak',
+    'pinSambungMedian', 'lubangAngkatMedian', 'mataKucingMedian',
+    'lubangDrainaseMedian', 'hidungChevronMedian',
+    'delineatorFleksibelMedian', 'bakTanamanMedian',
+    'selangIrigasiMedian', 'nomorSegmenMedian', 'MEDIAN'])
+    if (!pembatasJalanUnikSrc.includes(token)) galatBug.push('siluet unik pembatas jalan kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pembatasJalanUnikSrc))
+    galatBug.push('helper seragam kembali di pembatas jalan unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
