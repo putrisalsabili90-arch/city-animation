@@ -592,6 +592,20 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!bodyguardUnikSrc.includes(token)) galatBug.push('siluet unik bodyguard kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(bodyguardUnikSrc))
     galatBug.push('helper seragam kembali di bodyguard unik');
+  // Queue karakter Bu Wati: ibu pemancing danau bercepol — tusuk
+  // konde melati, tali kacamata manik, blus batik kawung berkancing
+  // kebaya, stagen + kain jarik pangkuan bersila, tas anyaman bekal
+  // daun pisang + termos, wadah umpan cacing pinggang, gelang emas,
+  // sandal jepit; bukan pemancing lain beda warna saja.
+  const buWatiUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_bu_wati.js', 'utf8');
+  for (const token of ['tusukKondeMelatiBuWati', 'taliKacamataManikBuWati',
+    'panelBatikKawungBuWati', 'kerahKebayaBuWati', 'stagenPinggangBuWati',
+    'kainJarikPangkuanBuWati', 'tasAnyamanBekalBuWati', 'bungkusDaunBekalBuWati',
+    'taliSelempangTasBuWati', 'wadahUmpanCacingBuWati', 'gelangEmasBuWati',
+    'sandalJepitBuWati', 'Bu Wati (Pemancing)'])
+    if (!buWatiUnikSrc.includes(token)) galatBug.push('siluet unik Bu Wati kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(buWatiUnikSrc))
+    galatBug.push('helper seragam kembali di Bu Wati unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
