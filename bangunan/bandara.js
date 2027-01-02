@@ -476,10 +476,21 @@ tambahBangunan({
       const radar = kotak(g, 3.4, 0.16, 0.85, putih, 0, 20.55, 0);
       radar.rotation.y = 0.5;
       kotak(g, 3.4, 0.10, 0.18, merah, 0, 20.68, 0).rotation.y = 0.5;
+      const matBeaconAtc = new THREE.MeshLambertMaterial({ color: 0xff6b5e, emissive: 0x3a0d0d });
+      const posisiBeaconAtc = [];
       for (const [px, pz, t] of [[-2.6, -2.2, 2.6], [2.8, -1.8, 1.9], [2.4, 2.5, 1.5]]) {
         silinder(g, 0.045, t, baja, px, 19.6 + t / 2, pz, 6);
-        benda(g, new THREE.SphereGeometry(0.11, 8, 8), merah, px, 19.68 + t, pz);
+        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), matBeaconAtc);
+        beacon.position.set(px, 19.68 + t, pz); beacon.castShadow = false; g.add(beacon);
+        posisiBeaconAtc.push({ x: px, y: 19.68 + t, z: pz });
       }
+      // Beacon menyala merah HDR malam/sore (bloom) via lampu otonom;
+      // spawn ?spawn=atc kini jarak 60 agar beacon tidak terpotong.
+      if (typeof daftarkanLampuOtonom === 'function')
+        daftarkanLampuOtonom({ tipe: 'jembatan', grup: g, posisiLokal: posisiBeaconAtc,
+          panelMaterial: [matBeaconAtc], berkas: [], pendar: [],
+          warnaNyala: 0xff2a1a, warnaSore: 0xff4a2a, warnaMati: 0x3a0d0d,
+          warnaCahaya: 0xff5040, jarak: 22, intensitasMalam: 0.9, intensitasSore: 0.45 });
       tulisan(g, 'ATC TOWER', 4.6, '#16324f', 0, 15.25, 3.72);
     },
     apronBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, benda, tulisan, daftarAktor }) {

@@ -34,7 +34,7 @@ tambahBangunan({
       tambahKolisi3D(ox, 0.1, oz, ow, oh, od);
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, tulisan, warna, daftarPintu, daftarAktor }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.6;
     const tp = b.tinggiPintu || 4.6;
@@ -106,6 +106,18 @@ tambahBangunan({
       geserMax: 2.05,
       lampu: lampuSensor
     });
+
+    // Hard surface Tahap 1 batch 3: panel dado bawah kaca, ventilasi band
+    // atas, plinth fasad bercelah pintu, bracket kanopi, lis tepi kanopi
+    // (teks KANTOR POLISI di atap tidak tertutup).
+    for (const s of [-1, 1]) {
+      const xcHS = s * (lp / 2 + segDepan / 2);
+      panelHS(g, segDepan - 1.9, 0.72, krem, xcHS, 0.58, b.d / 2 + 0.03, { seam: true, warnaBingkai: biruPol });
+      ventilasiHS(g, 1.9, 0.80, xcHS, tp + 1.35, b.d / 2 + 0.03, { warnaBingkai: biruPol });
+      plinthHS(g, segDepan - 0.4, xcHS, 0.02, b.d / 2 + 0.10, { warna: biruPol, warnaAtas: lisPol });
+      bracketHS(g, s * 3.4, 4.80, b.d / 2 + 0.03, { jangkau: 2.05, turun: 0.85, warna: biruPol });
+    }
+    lisHS(g, 7.6, lisPol, 0, 4.90, b.d / 2 + 2.42, { tinggi: 0.12, dalam: 0.14, warnaAtas: warna.putih });
 
     // Atap, kanopi, lampu sirine hias atap, & papan KANTOR POLISI
     kotak(g, b.w + 0.4, 0.95, b.d + 0.4, 0x475569, 0, tinggi + 0.40, 0);

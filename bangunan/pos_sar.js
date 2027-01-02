@@ -111,7 +111,7 @@ tambahBangunan({
     tambahKolisi3D(x - 12.5, 0, z + 9.5, 0.35, 8, 0.35, { kategori: 'objek' });
     tambahKolisi3D(x + 9.2, 0, z + 10.5, 3.4, 1.6, 0.9, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior }) {
+  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
     const h = 6.2;
     const oranye = 0xf97316;
     const oranyeTua = 0xc2410c;
@@ -256,6 +256,21 @@ tambahBangunan({
     kotak(g, 0.28, 2.40, 5.40, putih, 0, h - 1.20, 3.70);
     kotakKaca(g, 0.10, 2.55, 4.90, kaca, 0.30, 0, 2.52, 3.70);
     kotak(g, 0.28, h - 2.70, 1.80, putih, 0, 2.70 + (h - 2.70) / 2, 0);
+
+    // Hard surface Tahap 1 batch 3: panel dado oranye segmen fasad,
+    // ventilasi band atas, plinth segmen (celah pintu komando/garasi
+    // bebas), bracket kanopi komando, lis fascia atap depan (signage
+    // POSKO TIM SAR di atasnya tidak tertutup).
+    for (const [sx, sw] of [[-8.10, 2.5], [-0.40, 3.6], [8.30, 2.3]]) {
+      panelHS(g, sw, 0.72, krem, sx, 0.62, 7.06, { seam: true, warnaBingkai: navy });
+      plinthHS(g, sw + 0.9, sx, 0.02, 7.12, { warna: navy, warnaAtas: oranye });
+    }
+    for (const vx of [-8.10, 8.30])
+      ventilasiHS(g, 1.6, 0.75, vx, 5.55, 7.03, { warnaBingkai: navy, warnaSlat: abu });
+    ventilasiHS(g, 2.2, 0.75, -0.40, 5.62, 7.03, { warnaBingkai: navy, warnaSlat: abu });
+    for (const bx of [-6.55, -2.65])
+      bracketHS(g, bx, 3.32, 7.03, { jangkau: 1.65, turun: 0.80, warna: navy });
+    lisHS(g, 21.0, navyGelap, 0, h + 0.18, 7.56, { tinggi: 0.13, dalam: 0.15, warnaAtas: oranye });
 
     // 3. Atap berlapis berparapet + signage rapi + unit atap
     kotak(g, 21.0, 0.42, 15.0, navyGelap, 0, h + 0.18, 0);          // slab overhang

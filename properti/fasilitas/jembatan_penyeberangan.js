@@ -1,6 +1,6 @@
 // Properti fasilitas: Jembatan Penyeberangan Orang (JPO) melintasi jalan raya 2 jalur
 // Tinggi bebas kolong > 4.8m agar seluruh kendaraan lewat bebas & tangga L-shape sejajar trotoar.
-tambahProperti('jembatanPenyeberangan', (g, opsi, { kotak, tabung, flensaHS, lisHS }) => {
+tambahProperti('jembatanPenyeberangan', (g, opsi, { THREE, benda, kotak, tabung, flensaHS, lisHS }) => {
   const bentang = opsi.bentang || 14.8;   // bentang melintasi jalan raya 10.4m + luar kanstin trotoar
   const lebarDek = opsi.lebar || 2.3;
   const tinggiDek = opsi.tinggi || 4.95;
@@ -70,4 +70,31 @@ tambahProperti('jembatanPenyeberangan', (g, opsi, { kotak, tabung, flensaHS, lis
       stringer.rotation.z = -arahX * kemiringan;
     }
   }
+
+  // 4. Lampu JPO otonom menyala malam/sore/hujan: panel LED emissive HDR
+  // di bawah atap sepanjang dek + di atas bordes kedua ujung, berkas
+  // volumetrik ke bawah, pendar lembut di lantai dek, dan PointLight
+  // pool via daftarkanLampuOtonom (panelMaterial di-HDR-kan lighting.js
+  // emissiveIntensity 2,8 malam -> halo bloom terbaca dari spawn).
+  const matLedJpo = new THREE.MeshLambertMaterial({ color: 0xfff5d4, emissive: 0x262d38 });
+  const berkasJpo = [], pendarJpo = [], posisiLampuJpo = [];
+  const titikLampuJpo = [-5.4, -1.8, 1.8, 5.4, -setengahSpan, setengahSpan];
+  for (const lz of titikLampuJpo) {
+    kotak(g, 0.44, 0.09, 1.24, baja, 0, tinggiDek + 2.30, lz); // rumah lampu
+    const panel = benda(g, new THREE.BoxGeometry(0.30, 0.04, 1.10), matLedJpo, 0, tinggiDek + 2.24, lz);
+    panel.castShadow = false;
+    posisiLampuJpo.push({ x: 0, y: tinggiDek + 1.85, z: lz });
+    if (typeof buatBerkasVolumetrik === 'function')
+      berkasJpo.push(buatBerkasVolumetrik(THREE, g, { x: 0, y: tinggiDek + 2.20, z: lz,
+        radiusDekat: 0.16, radiusJauh: 1.05, panjang: 2.05, warna: 0xffe4ad,
+        opacity: 0.13, kemiringan: Math.PI / 2 }));
+    if (typeof buatPendarTanahOtonom === 'function')
+      pendarJpo.push(buatPendarTanahOtonom(THREE, g, { x: 0, y: tinggiDek + 0.14, z: lz,
+        lebar: 2.0, panjang: 3.4, warna: 0xffd98e, opacity: 0.22 }));
+  }
+  if (typeof daftarkanLampuOtonom === 'function')
+    daftarkanLampuOtonom({ tipe: 'jembatan', grup: g, posisiLokal: posisiLampuJpo,
+      panelMaterial: [matLedJpo], berkas: berkasJpo, pendar: pendarJpo,
+      warnaNyala: 0xffe4a3, warnaSore: 0xffcb74, warnaMati: 0x262d38,
+      warnaCahaya: 0xffdca3, jarak: 15, intensitasMalam: 1.6, intensitasSore: 0.75 });
 }, { tipe: 'fasilitas' });

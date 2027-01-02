@@ -892,8 +892,14 @@ function buatSistemLighting(THREE, scene, renderer) {
         if (!ent._wpCache && Array.isArray(ent.posisiLokal)) {
           ent._wpCache = ent.posisiLokal.map(lp => _posisiDuniaObjek(ent.grup, lp.x || 0, lp.y || 0, lp.z || 0));
         }
-        const wp0 = ent._wpCache && ent._wpCache[0];
-        const distGrup = wp0 ? Math.hypot(wp0.x - fx, wp0.z - fz) : 0;
+        // Jarak grup = lampu TERDEKAT, bukan lampu pertama: jembatan
+        // panjang (TPA) dulu glow-nya mati total saat pemain jauh dari
+        // lampu pertama walau berdiri di samping lampu lain.
+        let distGrup = 0;
+        if (ent._wpCache && ent._wpCache.length) {
+          distGrup = Infinity;
+          for (const wp of ent._wpCache) distGrup = Math.min(distGrup, Math.hypot(wp.x - fx, wp.z - fz));
+        }
 
         if (Array.isArray(ent.panelMaterial)) {
           const hexEmissive = nyala

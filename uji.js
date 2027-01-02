@@ -167,6 +167,22 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   const indexSrc = fs.readFileSync('index.html', 'utf8');
   for (const token of ["'JPO (Jembatan Penyeberangan)', 'jpo'", "'Menara ATC (Bandara)', 'atc'", "_spawnAwal === 'jpo'", "_spawnAwal === 'atc'"])
     if (!indexSrc.includes(token)) galatBug.push('menu lokasi JPO/ATC hilang: ' + token);
+  // Batch 3: spawn JPO utara bebas bukit, ATC tidak crop, lampu JPO,
+  // glow dek jembatan, beacon ATC, hard surface pos SAR/pemadam/polisi
+  for (const token of ['x = 68.5, z = -18.6', 'jarak: 21, tinggi: 0.15', 'jarak: 60, tinggi: -0.02'])
+    if (!indexSrc.includes(token)) galatBug.push('framing spawn JPO/ATC hilang: ' + token);
+  const jpoSrc = fs.readFileSync('properti/fasilitas/jembatan_penyeberangan.js', 'utf8');
+  for (const token of ['matLedJpo', 'titikLampuJpo', "tipe: 'jembatan', grup: g, posisiLokal: posisiLampuJpo"])
+    if (!jpoSrc.includes(token)) galatBug.push('lampu JPO otonom hilang: ' + token);
+  for (const token of ['opacity: 0.26', 'intensitasMalam: 2.3', '[-12, 0, 12]'])
+    if (!jalanRayaSrc.includes(token)) galatBug.push('glow dek jembatan hilang: ' + token);
+  if (!fs.readFileSync('sistem/lighting.js', 'utf8').includes('lampu TERDEKAT'))
+    galatBug.push('jarak grup lampu terdekat hilang -> glow jembatan panjang mati');
+  if (!fs.readFileSync('bangunan/bandara.js', 'utf8').includes('matBeaconAtc'))
+    galatBug.push('beacon ATC emissive hilang');
+  for (const f of ['bangunan/pos_sar.js', 'bangunan/pemadam_kebakaran.js', 'bangunan/kantor_polisi.js'])
+    if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 3'))
+      galatBug.push('hard surface Tahap 1 batch 3 hilang di ' + f);
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

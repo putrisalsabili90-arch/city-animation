@@ -50,7 +50,7 @@ tambahBangunan({
     rintangan.push([x + 9.0, z - 9.4, 4.0, 4.0, meta]);
     tambahKolisi3D(x + 9.0, 0, z - 9.4, 4.0, 13.5, 4.0, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
     const h = 6.4;
     const merah = 0xdc2626;
     const merahTua = 0x991b1b;
@@ -154,6 +154,19 @@ tambahBangunan({
     kotak(g, 0.28, 2.55, 5.40, putih, 4.00, h - 1.275, 3.70);
     kotakKaca(g, 0.10, 2.60, 4.90, kaca, 0.30, 4.00, 2.55, 3.70);
     kotak(g, 0.28, h - 2.70, 1.80, putih, 4.00, 2.70 + (h - 2.70) / 2, 0);
+
+    // Hard surface Tahap 1 batch 3: panel pilar fasad di atas dado merah,
+    // ventilasi ambang bay, plinth segmen pilar (celah bay/pintu bebas),
+    // bracket kanopi komando, lis tepi atap depan (teks tidak tertutup).
+    for (const [sx, sw] of [[-9.65, 2.66], [-2.75, 1.86], [4.20, 2.76], [9.50, 2.96]]) {
+      panelHS(g, sw - 0.75, 1.55, putih, sx, 2.65, 7.03, { seam: true, warnaBingkai: merahTua });
+      plinthHS(g, sw - 0.25, sx, 0.02, 7.10, { warna: merahTua, warnaAtas: kuning });
+    }
+    for (const gx of [-6.0, 0.5])
+      ventilasiHS(g, 1.7, 0.80, gx, 5.85, 7.03, { warnaBingkai: merahTua, warnaSlat: 0x94a3b8 });
+    for (const bx of [5.5, 8.1])
+      bracketHS(g, bx, 2.90, 7.03, { jangkau: 1.05, turun: 0.70, warna: merahTua });
+    lisHS(g, 22.6, merahTua, 0, h + 0.02, 7.44, { tinggi: 0.13, dalam: 0.15, warnaAtas: kuning });
 
     // 3. Atap bertingkat merah & parapet + papan nama
     kotak(g, 22.8, 0.65, 14.8, merahTua, 0, h + 0.30, 0);

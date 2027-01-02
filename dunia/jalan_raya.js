@@ -114,15 +114,15 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
       posisiLokal.push({ x: hx, y: 4.95, z: hz });
       if (typeof buatBerkasVolumetrik === 'function')
         berkas.push(buatBerkasVolumetrik(THREE, gL, { x: hx, y: 5.18, z: hz, radiusDekat: 0.14,
-          radiusJauh: 2.3, panjang: 4.5, warna: 0xffe4ad, opacity: 0.10, kemiringan: Math.PI / 2 }));
+          radiusJauh: 3.1, panjang: 4.5, warna: 0xffe4ad, opacity: 0.17, kemiringan: Math.PI / 2 }));
       if (typeof buatPendarTanahOtonom === 'function')
-        pendar.push(buatPendarTanahOtonom(THREE, gL, { x: hx, y: 0.635, z: hz, lebar: 4.6,
-          panjang: 4.6, warna: 0xffd98e, opacity: 0.10 }));
+        pendar.push(buatPendarTanahOtonom(THREE, gL, { x: hx, y: 0.635, z: hz, lebar: 6.4,
+          panjang: 6.4, warna: 0xffd98e, opacity: 0.26 })); // pool glow dek malam (soft falloff, batas aman 0,26)
     }
     if (typeof daftarkanLampuOtonom === 'function')
       daftarkanLampuOtonom({ tipe: 'jembatan', grup: gL, posisiLokal, panelMaterial: [matLed],
         berkas, pendar, warnaNyala: 0xffe4a3, warnaSore: 0xffcb74, warnaMati: 0x262d38,
-        warnaCahaya: 0xffdca3, jarak: 19, intensitasMalam: 1.35, intensitasSore: 0.65 });
+        warnaCahaya: 0xffdca3, jarak: 24, intensitasMalam: 2.3, intensitasSore: 1.0 });
   };
   for (const xj of xJembatan) {
     const zj = fungsiSungai(xj), m = xj === 0 ? kayu : beton;
@@ -150,7 +150,7 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
       kotakHS(11.5, 0.28, 1.5, trotoarMat, xj, -0.52, zj + sz * 19.4);
     }
     markaDekVertikal(xj, zj);
-    lampuJembatan([-12, 12].flatMap(dz => [-1, 1].map(s =>
+    lampuJembatan([-12, 0, 12].flatMap(dz => [-1, 1].map(s => // + lampu tengah: celah 24m lama gelap
       ({ x: xj + s * 5.25, z: zj + dz, arahX: -s, arahZ: 0 }))));
   }
   // Jembatan horizontal melintasi anak sungai (mis. Jembatan Pemakaman dekat Pos Ronda)
@@ -192,10 +192,11 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
     const titikLampuH = [];
     if (jh.setengahPanjang <= 22) {
       titikLampuH.push({ x: jh.x - 9, z: jh.z - (jh.setengahLebar - 0.15), arahX: 0, arahZ: 1 },
-        { x: jh.x + 9, z: jh.z + (jh.setengahLebar - 0.15), arahX: 0, arahZ: -1 });
+        { x: jh.x, z: jh.z + (jh.setengahLebar - 0.15), arahX: 0, arahZ: -1 },
+        { x: jh.x + 9, z: jh.z - (jh.setengahLebar - 0.15), arahX: 0, arahZ: 1 });
     } else {
       let sisiL = -1;
-      for (let tx = -jh.setengahPanjang + 12; tx <= jh.setengahPanjang - 12; tx += 24) {
+      for (let tx = -jh.setengahPanjang + 12; tx <= jh.setengahPanjang - 12; tx += 18) {
         titikLampuH.push({ x: jh.x + tx, z: jh.z + sisiL * (jh.setengahLebar - 0.15), arahX: 0, arahZ: -sisiL });
         sisiL = -sisiL;
       }

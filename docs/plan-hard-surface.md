@@ -249,3 +249,35 @@ pos SAR, pemadam, kantor polisi, perumahan, pusat kota, barbershop,
 pom bensin, bengkel, TPA, pabrik, pos ronda, tambal ban, kantor tukang
 bangunan, peternakan, taman bermain, pemakaman, hutan keramat, pantai,
 danau pemancingan, sawah/kebun, kebun jagung, insinerator, daur ulang.
+
+## Perbaikan spawn/lampu + Tahap 1 batch 3 (2027-01-02)
+
+- Spawn JPO dipindah ke sisi utara rata (68,5/-18,6, tinggiPeta 0,00;
+  kamera timur laut 82,7/-33,8 jarak 21). Sisi selatan lama di bukit
+  y~4,9 menelan kaki tangga selatan dan menghalangi kamera; segmen
+  kamera→JPO kini maks h=0,03.
+- Spawn ATC jarak 34→60, tinggi -0,02: elevasi puncak beacon relatif
+  15,85° di dalam setengah-FOV vertikal 17,5° (margin 1,65°), jendela
+  kabin/radar/beacon tidak terpotong. Beacon antena kini emissive
+  merah HDR otonom malam/sore (bloom).
+- Lampu JPO (sebelumnya tidak ada): 6 panel LED emissive HDR di bawah
+  atap (4 dek + 2 bordes), berkas volumetrik, pendar lantai dek,
+  PointLight pool otonom.
+- Dek jembatan gelap malam: pool glow opacity 0,10→0,26 (soft
+  falloff), lebar 4,6→6,4, berkas 0,10→0,17, intensitas PointLight
+  1,35→2,3 jarak 24, lampu tengah ditambah (vertikal dz -12/0/12,
+  horizontal 3 titik, TPA tiap 18 m). Akar tambahan: `lighting.js`
+  menilai jarak grup dari lampu pertama sehingga glow jembatan
+  panjang mati total; kini dari lampu terdekat.
+- Hard surface Tahap 1 batch 3: pos SAR, pemadam kebakaran, kantor
+  polisi — panel dado/pilar fasad, ventilasi band atas/ambang bay,
+  plinth segmen bercelah pintu/bay, bracket kanopi, lis tepi
+  atap/kanopi; teks signage bebas, kolisi/siluet tetap.
+
+Cache-bust `?v=20270102bd` untuk jalan_raya, lighting,
+jembatan_penyeberangan, bandara, pos_sar, pemadam_kebakaran,
+kantor_polisi; `uji.js` mengunci batch ini. Berikutnya Tahap 1:
+bandara terminal, perumahan, pusat kota, barbershop, pom bensin,
+bengkel, TPA, pabrik, pos ronda, tambal ban, kantor tukang bangunan,
+peternakan, taman bermain, pemakaman, hutan keramat, pantai, danau
+pemancingan, sawah/kebun, kebun jagung, insinerator, daur ulang.
