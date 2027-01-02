@@ -1,5 +1,5 @@
 // Properti Bangku Taman Kayu & Rangka Besi (properti/fasilitas/bangku_taman.js)
-tambahProperti('bangkuTaman', (g, opsi, { kotak }) => {
+tambahProperti('bangkuTaman', (g, opsi, { kotak, bautHS, lisHS }) => {
   const kayu = opsi.warnaKayu ?? 0x8f5d38;
   const besi = opsi.warnaBesi ?? 0x1e293b;
   const w = opsi.w ?? 2.0;
@@ -17,5 +17,11 @@ tambahProperti('bangkuTaman', (g, opsi, { kotak }) => {
     const s = kotak(g, w, 0.12, 0.05, kayu, 0, dy, -0.22 - (dy - 0.68) * 0.18);
     s.rotation.x = -0.18;
   }
+  // Hard surface: baut bilah ke rangka + lis chamfer tepi depan dudukan
+  for (const sx of [-w / 2 + 0.22, w / 2 - 0.22]) {
+    for (const dz of [-0.15, 0.0, 0.15]) bautHS(g, sx, 0.485, dz, 0x94a3b8, 0.018).rotation.x = 0;
+    bautHS(g, sx, 0.85, -0.225, 0x94a3b8, 0.018);
+  }
+  lisHS(g, w, kayu, 0, 0.435, 0.235, { tinggi: 0.05, dalam: 0.06, warnaAtas: 0xb07a4a });
 }, { tipe: 'fasilitas' });
 

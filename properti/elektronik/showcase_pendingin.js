@@ -1,5 +1,5 @@
 ﻿// Properti showcase khusus supermarket: lemari pendingin minuman berongga transparan + isi minuman & penanda harga
-tambahProperti('showcasePendingin', (g, opsi, { THREE, kotak, tabung, kanvas }) => {
+tambahProperti('showcasePendingin', (g, opsi, { THREE, kotak, tabung, kanvas, panelHS, ventilasiHS, lisHS }) => {
   const putih = 0xf2efe6;
   const dalam = 0xe9f5fb;
   const biru = 0x2665a8;
@@ -25,6 +25,10 @@ tambahProperti('showcasePendingin', (g, opsi, { THREE, kotak, tabung, kanvas }) 
   for (let gx = -1.75; gx <= 1.05; gx += 0.28) {
     kotak(g, 0.06, 0.16, 0.05, 0x454f57, gx, 0.23, 0.70);             // kisi ventilasi kompresor
   }
+  // Hard surface: ventilasi kompresor berslat + panel servis samping + lis kick plate
+  ventilasiHS(g, 1.5, 0.24, -1.15, 0.23, 0.715, { warnaBingkai: gelap, warnaSlat: 0x454f57 });
+  panelHS(g, 0.9, 0.26, putih, 0.95, 0.23, 0.705, { seam: true, warnaBingkai: logam });
+  lisHS(g, 4.44, gelap, 0, 0.085, 0.70, { tinggi: 0.05, dalam: 0.07, warnaAtas: logam });
   kotak(g, 0.52, 0.18, 0.05, 0x161d22, 1.62, 0.24, 0.69);
   kanvas(g, 0.44, 0.12, '#0c1c16', (ctx, cw, ch) => {
     ctx.fillStyle = '#4ef29c';

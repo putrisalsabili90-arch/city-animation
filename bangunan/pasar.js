@@ -105,9 +105,20 @@ tambahBangunan({
           panjangBerkas: 2.8, radiusJauh: 1.90, kemiringan: 0.95, opacityBerkas: 0.44,
           jumlahPartikel: 36,
           indukPool: g,
-          pool: { x: 0.40, y: 0.27, z: 1.85, radius: 2.35, skalaZ: 0.78, opacity: 0.58 } // pool amber depan lapak: terbaca dari atas, tak tertutup kanopi
+          pool: { x: 0.40, y: 0.10, z: 1.85, radius: 2.60, skalaZ: 0.78, opacity: 0.24 } // soft falloff di pondasi y=0.08 (+0.02), opacity rendah
         });
         daftarkanLampuStatis(lenteraLapak, 0.35);
+        // Cahaya amber nyata (pool PointLight interior terdekat) agar
+        // hoodie/karakter & dagangan benar-benar kena amber malam,
+        // bukan hanya pool tanah + berkas. Halo bloom dari lensa/strip HDR.
+        if (!modeEtalase && typeof daftarkanLampuOtonom === 'function') {
+          daftarkanLampuOtonom({
+            tipe: 'interior', grup: g,
+            posisiLokal: [{ x: 1.81, y: 2.28, z: 1.01 }],
+            warnaCahaya: 0xffa64d, jarak: 9,
+            intensitasMalam: 1.55, intensitasSore: 0.70
+          });
+        }
       }
 
       // 3. Meja display dagangan di sisi depan (+Z) menghadap pembeli di koridor

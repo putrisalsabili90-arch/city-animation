@@ -1,5 +1,5 @@
 // Properti fasilitas: Pembatas jalan 2 jalur (kanstin beton berreflektor & tanaman tengah jalan)
-tambahProperti('pembatasJalan', (g, opsi, { kotak, tabung }) => {
+tambahProperti('pembatasJalan', (g, opsi, { kotak, tabung, lisHS, bautHS }) => {
   const panjang = opsi.panjang || 6.0;
   const beton = 0xcbd5e1;
   const dasar = 0x64748b;
@@ -18,6 +18,13 @@ tambahProperti('pembatasJalan', (g, opsi, { kotak, tabung }) => {
     const cz = -panjang * 0.5 + stepZ * (i + 0.5);
     const w = i % 2 === 0 ? kuning : hitam;
     kotak(g, 0.46, 0.10, stepZ * 0.88, w, 0, 0.28, cz);
+  }
+
+  // Hard surface: lis chamfer kedua sisi kanstin + baut seam antar segmen cat
+  for (const sx of [-1, 1]) {
+    const lis = lisHS(g, panjang - 0.1, dasar, sx * 0.24, 0.345, 0, { tinggi: 0.05, dalam: 0.07, warnaAtas: 0x94a3b8 });
+    lis.rotation.y = Math.PI / 2;
+    for (let i = 1; i < seg; i++) bautHS(g, sx * 0.235, 0.28, -panjang * 0.5 + stepZ * i, 0x334155, 0.02).rotation.y = sx * Math.PI / 2;
   }
 
   // 3. Tanaman penghias median + patok reflektor kecil di kedua ujung

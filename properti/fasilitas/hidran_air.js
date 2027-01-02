@@ -1,6 +1,6 @@
 // Properti Fasilitas Hidran Air Pemadam Kebakaran ('hidranAir')
 // Pilar hidran merah bertekanan tinggi lengkap tutup kubah, dua katup sambungan selang samping, & tuas atas.
-tambahProperti('hidranAir', (g, opsi, { kotak, tabung, bola }) => {
+tambahProperti('hidranAir', (g, opsi, { kotak, tabung, bola, flensaHS, rusukHS }) => {
   const merah = opsi.warna || 0xdc2626;
   const merahTua = 0x991b1b;
   const perak = 0xd8dee4;
@@ -20,6 +20,9 @@ tambahProperti('hidranAir', (g, opsi, { kotak, tabung, bola }) => {
     tabung(g, 0.065, 0.065, 0.16, 10, perak, sx * 0.19, 0.68, 0).rotation.z = Math.PI / 2;
     tabung(g, 0.075, 0.075, 0.05, 6, merahTua, sx * 0.27, 0.68, 0).rotation.z = Math.PI / 2;
   }
+  // Hard surface: flensa baut keliling di pondasi + rusuk badan
+  flensaHS(g, 0.26, merahTua, 0, 0.185, 0, { baut: 8 });
+  rusukHS(g, 0.24, 0.52, merahTua, 0, 0.54, 0.145, { jumlah: 5, tebal: 0.028, dalam: 0.03 });
   tabung(g, 0.08, 0.08, 0.14, 10, perak, 0, 0.64, 0.17).rotation.x = Math.PI / 2;
   kotak(g, 0.06, 0.06, 0.05, merahTua, 0, 0.64, 0.25);
 }, { tipe: 'fasilitas' });

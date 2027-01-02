@@ -93,3 +93,38 @@ berbingkai, pagar pembatas. Foliage alpha-cut Mogenox tetap jalur terpisah.
 3. Browser: siang + malam, dekat + jauh, DC/FPS sebelum-sesudah.
 4. Screenshot pembanding untuk Jack; verdict Jack sebelum lanjut kelompok
    berikutnya bila bentuk berubah besar.
+
+## Progres Tahap 2 — Objek/properti (batch 1, 2027-01-02)
+
+Helper di `buatAlatProperti` (`properti/properti.js`): `panelHS` (panel inset
+ber-baut + seam), `rusukHS` (rusuk vertikal peti/tong/bak), `flensaHS`
+(cakram + baut keliling), `lisHS` (lis chamfer + end cap), `ventilasiHS`
+(slat miring), `bracketHS` (pelat + lengan + diagonal), `bautHS`. Semua
+detail ber-`jarakLOD` 110–160 dan tidak castShadow.
+
+Penerapan batch 1: tiang lampu (flensa base, collar ring, panel akses kabel,
+gusset lengan), bangku taman (baut bilah, lis tepi dudukan), tempat sampah
+(panel depan, rusuk belakang, lis rim), pembatas jalan (lis chamfer dua
+sisi, baut seam segmen), kardus logistik/peti (rusuk sisi, pelindung sudut,
+panel seam), hidran air (flensa baut keliling, rusuk badan), showcase
+pendingin (ventilasi kompresor berslat, panel servis, lis kick plate).
+
+Berikutnya satu per satu per folder: `properti/peralatan` (gerobak bakso/
+mie/es krim, pikulan cuanki, kompresor, dongkrak), `properti/rumah_tangga`
+(rak gondola, troli, meja kasir, ranjang pasien), `properti/fasilitas`
+(gazebo, ayunan, loker, rak palet, tabung APAR, kerucut), `properti/pasar`
+(timbangan, keranjang), `properti/elektronik` (palang parkir, lampu lalu
+lintas, komputer, barber pole). Kendaraan tetap Tahap 3, karakter Tahap 4.
+
+### Perbaikan pool amber v126 (bersamaan batch ini)
+
+Pool tanah v126 cakram keras additive opacity 0,58, HDR ×1,9,
+`depthTest:false`, melayang y=0,27 (19 cm di atas pondasi pasar y=0,08).
+Diperbaiki: soft radial falloff tekstur halo Gaussian yang sama dengan
+`buatPendarTanahOtonom` (alpha → 0 di tepi), opacity dibatasi ≤0,26
+(pasar 0,24), tanpa HDR multiply, `depthTest:true` + polygonOffset,
+pool pasar y=0,10 (pondasi 0,08 + 0,02) radius 2,60. Halo bloom tetap
+terbaca dari lensa lentera HDR ×3,2 + strip/papan amber HDR, bukan pool.
+Hoodie kena amber: lapak mendaftarkan cahaya amber nyata
+`daftarkanLampuOtonom` interior (0xffa64d, jarak 9, intensitas malam
+1,55) sehingga pool PointLight terdekat menerangi karakter/dagangan.

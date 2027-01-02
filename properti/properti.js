@@ -354,7 +354,93 @@ function buatAlatProperti(THREE) {
     return benda(induk, geo(`plane:${w}:${h}`, () => new THREE.PlaneGeometry(w, h)), mat, x, y, z);
   }
 
-  return { THREE, bahan, benda, kotak, tabung, bola, kerucut, cincin, daun, kanvas };
+  // --- Hard surface modeling Tahap 2 objek/properti (docs/plan-hard-surface.md) ---
+  // Detail menempel di permukaan volume lama: siluet & kolisi tidak berubah,
+  // detail kecil ber-LOD (jarakLOD) dan tidak castShadow demi draw call.
+  const _hsLOD = (o, jarak = 130) => { if (o) { o.userData.jarakLOD = jarak; o.castShadow = false; } return o; };
+  function bautHS(i, x, y, z, warnaBaut = 0x475569, r = 0.022) {
+    const b = benda(i, geo(`bautHS:${r}`, () => new THREE.CylinderGeometry(r, r, 0.02, 6)), warnaBaut, x, y, z);
+    b.rotation.x = Math.PI / 2;
+    return _hsLOD(b, 110);
+  }
+  // Panel inset fasad +Z: pelat cekung + bingkai strip + baut sudut (+seam opsional)
+  function panelHS(i, w, h, warnaPanel, x, y, z, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); i.add(g);
+    const wB = opsi.warnaBingkai ?? 0x334155, t = opsi.tebalBingkai || Math.min(0.05, w * 0.12);
+    _hsLOD(kotak(g, w, h, 0.025, warnaPanel, 0, 0, 0));
+    for (const s of [-1, 1]) {
+      _hsLOD(kotak(g, w + t, t, 0.05, wB, 0, s * (h / 2 + t / 2 - 0.006), 0.012));
+      _hsLOD(kotak(g, t, h, 0.05, wB, s * (w / 2 + t / 2 - 0.006), 0, 0.012));
+    }
+    if (opsi.baut !== false) for (const sx of [-1, 1]) for (const sy of [-1, 1])
+      bautHS(g, sx * (w / 2 - 0.045), sy * (h / 2 - 0.045), 0.03, opsi.warnaBaut);
+    if (opsi.seam) _hsLOD(kotak(g, 0.02, h - 0.06, 0.035, wB, 0, 0, 0.015));
+    return g;
+  }
+  // Rusuk vertikal berulang di fasad +Z (peti, tong, bak, pintu panel)
+  function rusukHS(i, w, h, warnaRusuk, x, y, z, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); i.add(g);
+    const n = opsi.jumlah || Math.max(3, Math.round(w / 0.14));
+    for (let k = 0; k < n; k++) {
+      const rx = n === 1 ? 0 : -w / 2 + (k / (n - 1)) * w;
+      _hsLOD(kotak(g, opsi.tebal || 0.035, h, opsi.dalam || 0.04, warnaRusuk, rx, 0, 0));
+    }
+    return g;
+  }
+  // Flensa horizontal: cakram + cincin baut keliling (base tiang, tong, hidran)
+  function flensaHS(i, r, warnaFlensa, x, y, z, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); i.add(g);
+    _hsLOD(tabung(g, r, r * 1.04, opsi.tebal || 0.045, 18, warnaFlensa, 0, 0, 0), 150);
+    const n = opsi.baut || 6;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const b = tabung(g, 0.018, 0.018, 0.035, 6, opsi.warnaBaut ?? 0xcfd6dc, Math.cos(a) * r * 0.82, 0.03, Math.sin(a) * r * 0.82);
+      _hsLOD(b, 110);
+    }
+    return g;
+  }
+  // Lis/trim horizontal dengan chamfer atas + tutup ujung miring
+  function lisHS(i, w, warnaLis, x, y, z, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); i.add(g);
+    const h = opsi.tinggi || 0.07, d = opsi.dalam || 0.09;
+    _hsLOD(kotak(g, w, h, d, warnaLis, 0, 0, 0), 160);
+    const chamfer = kotak(g, w, h * 0.5, d * 0.6, opsi.warnaAtas ?? 0xe2e8f0, 0, h * 0.7, 0);
+    chamfer.rotation.x = 0.6; _hsLOD(chamfer, 160);
+    for (const s of [-1, 1]) {
+      const cap = kotak(g, 0.09, h, d, warnaLis, s * (w / 2 + 0.03), 0, 0);
+      cap.rotation.z = s * 0.6; _hsLOD(cap, 160);
+    }
+    return g;
+  }
+  // Ventilasi: rongga gelap + bingkai + slat miring berlapis (fasad +Z)
+  function ventilasiHS(i, w, h, x, y, z, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); i.add(g);
+    const wB = opsi.warnaBingkai ?? 0x334155;
+    _hsLOD(kotak(g, w, h, 0.03, 0x1f2937, 0, 0, -0.008));
+    for (const s of [-1, 1]) {
+      _hsLOD(kotak(g, w + 0.07, 0.05, 0.06, wB, 0, s * (h / 2 + 0.018), 0.012));
+      _hsLOD(kotak(g, 0.05, h, 0.06, wB, s * (w / 2 + 0.018), 0, 0.012));
+    }
+    const n = Math.max(3, Math.round(h / 0.09));
+    for (let k = 0; k < n; k++) {
+      const slat = kotak(g, w - 0.04, 0.028, 0.08, opsi.warnaSlat ?? 0x64748b, 0, -h / 2 + (k + 0.5) * (h / n), 0.018);
+      slat.rotation.x = -0.65; _hsLOD(slat, 120);
+    }
+    return g;
+  }
+  // Bracket L: pelat + lengan + diagonal gusset + baut (fasad +Z, lengan ke +Z)
+  function bracketHS(i, x, y, z, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); i.add(g);
+    const wB = opsi.warna || 0x334155, jangkau = opsi.jangkau || 0.45, turun = opsi.turun || 0.38;
+    _hsLOD(kotak(g, 0.07, turun + 0.1, 0.05, wB, 0, -turun / 2, 0.02), 140);
+    _hsLOD(kotak(g, 0.06, 0.06, jangkau, wB, 0, 0, jangkau / 2), 140);
+    const diag = kotak(g, 0.05, Math.hypot(jangkau, turun), 0.05, wB, 0, -turun / 2, jangkau / 2);
+    diag.rotation.x = Math.atan2(jangkau, turun); _hsLOD(diag, 140);
+    bautHS(g, 0, -0.05, 0.055); bautHS(g, 0, -turun + 0.04, 0.055);
+    return g;
+  }
+
+  return { THREE, bahan, benda, kotak, tabung, bola, kerucut, cincin, daun, kanvas, panelHS, rusukHS, flensaHS, lisHS, ventilasiHS, bracketHS, bautHS };
 }
 
 const _alatCache = new WeakMap();

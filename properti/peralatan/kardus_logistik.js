@@ -1,5 +1,5 @@
 // Properti Kardus Logistik Pabrik (properti/peralatan/kardus_logistik.js)
-tambahProperti('kardusLogistik', (g, opsi, { kotak }) => {
+tambahProperti('kardusLogistik', (g, opsi, { kotak, rusukHS, panelHS }) => {
   const w = opsi.w ?? 0.44;
   const h = opsi.h ?? 0.34;
   const d = opsi.d ?? 0.38;
@@ -13,5 +13,12 @@ tambahProperti('kardusLogistik', (g, opsi, { kotak }) => {
   kotak(g, w * 0.42, h * 0.34, 0.008, 0xf8fafc, -w * 0.14, h * 0.62, d / 2 + 0.003);
   kotak(g, w * 0.28, 0.026, 0.004, 0x1e293b, -w * 0.14, h * 0.56, d / 2 + 0.007);
   kotak(g, 0.06, 0.06, 0.008, 0x15803d, w * 0.28, h * 0.28, d / 2 + 0.003); // stempel teh hijau
+  // Hard surface peti: rusuk vertikal sisi + pelindung sudut + panel seam depan
+  for (const sx of [-1, 1]) {
+    const r = rusukHS(g, d * 0.8, h * 0.86, lakban, sx * (w / 2 + 0.004), h / 2, 0, { jumlah: 3, tebal: 0.028, dalam: 0.03 });
+    r.rotation.y = sx * Math.PI / 2;
+    kotak(g, 0.035, h * 0.92, 0.035, lakban, sx * w / 2, h / 2, d / 2); // pelindung sudut depan
+  }
+  panelHS(g, w * 0.8, h * 0.62, karton, 0, h * 0.44, d / 2 + 0.002, { baut: false, seam: true, warnaBingkai: lakban });
 }, { tipe: 'peralatan' });
 

@@ -1,6 +1,6 @@
 // Properti tiang lampu parkir & jalan LED: umpak beton berangkur, tiang tirus baja gelap, lengan lengkung,
 // serta panel LED, berkas sorot ke bawah, pendar aspal, & sumber PointLight otonom di malam hari
-tambahProperti('tiangLampu', (g, opsi, { THREE, benda, kotak, tabung }) => {
+tambahProperti('tiangLampu', (g, opsi, { THREE, benda, kotak, tabung, panelHS, flensaHS, bracketHS }) => {
   const duaLengan = !!opsi.duaLengan;
   const tinggi = opsi.tinggi || 5.2;
   const besi = opsi.warna || 0x2a3138;
@@ -17,6 +17,11 @@ tambahProperti('tiangLampu', (g, opsi, { THREE, benda, kotak, tabung }) => {
 
   // Tiang baja utama meruncing ke atas
   tabung(g, 0.065, 0.105, tinggi, 10, besi, 0, tinggi * 0.5 + 0.38, 0);
+  // Hard surface: flensa base ber-baut keliling, collar ring, panel akses kabel
+  flensaHS(g, 0.20, 0x1c2126, 0, 0.40, 0, { baut: 6 });
+  tabung(g, 0.115, 0.125, 0.09, 12, 0x1c2126, 0, 0.52, 0); // collar bawah
+  tabung(g, 0.075, 0.082, 0.07, 12, 0x1c2126, 0, tinggi + 0.30, 0); // collar atas
+  panelHS(g, 0.15, 0.36, 0x39424c, 0, 0.92, 0.098, { seam: true }); // panel akses kabel tiang
 
   const matLed = new THREE.MeshLambertMaterial({ color: 0xfff5d4, emissive: 0x262d38 });
   const geoPanelLed = new THREE.BoxGeometry(0.50, 0.025, 0.18);
@@ -28,6 +33,8 @@ tambahProperti('tiangLampu', (g, opsi, { THREE, benda, kotak, tabung }) => {
     const pangkalY = tinggi + 0.25;
     const lengan = kotak(g, 1.05, 0.075, 0.075, besi, arah * 0.48, pangkalY + 0.14, 0);
     lengan.rotation.z = arah * 0.24;
+    const gusset = bracketHS(g, arah * 0.07, pangkalY + 0.10, 0, { jangkau: 0.34, turun: 0.30, warna: besi });
+    gusset.rotation.y = arah > 0 ? Math.PI / 2 : -Math.PI / 2; // diagonal penyangga lengan
     // Rumah lampu LED tipis & panel cahaya emissive menghadap bawah
     kotak(g, 0.62, 0.09, 0.26, besi, arah * 0.98, pangkalY + 0.26, 0);
     benda(g, geoPanelLed, matLed, arah * 0.98, pangkalY + 0.21, 0);

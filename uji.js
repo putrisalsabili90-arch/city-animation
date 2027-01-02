@@ -124,6 +124,19 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   }
   if (!lightingSrc.includes('emissiveIntensity = nyala ? (malam ? 2.8')) galatBug.push('emissive HDR lampu/sign hilang -> bloom tidak terbaca');
   if (/uToneMode\.value = 2\.0/.test(postSrc)) galatBug.push('preset Performa melewati ACES filmic lagi (uToneMode=2)');
+  // Pool amber soft radial falloff (bukan cakram keras v126) + hoodie kena amber
+  for (const token of ['softRadialFalloff', 'Math.min(0.26', 'depthTest: true', 'polygonOffsetFactor: -2']) {
+    if (!senterSrc.includes(token)) galatBug.push('pool senter kehilangan ' + token + ' (soft falloff/opacity rendah)');
+  }
+  if (/pool\.material\.color.*multiplyScalar\(1\.9\)/.test(senterSrc)) galatBug.push('pool tanah HDR x1.9 kembali -> cakram oranye');
+  const pasarSrc = fs.readFileSync('bangunan/pasar.js', 'utf8');
+  if (!pasarSrc.includes('y: 0.10, z: 1.85, radius: 2.60, skalaZ: 0.78, opacity: 0.24')) galatBug.push('pool pasar tidak di pondasi y=0.08/opacity rendah lagi');
+  if (!pasarSrc.includes("warnaCahaya: 0xffa64d")) galatBug.push('cahaya amber nyata lapak hilang -> hoodie tidak kena amber');
+  // Hard surface Tahap 2 helper properti
+  const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
+  for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
+    if (!propertiSrc.includes(token)) galatBug.push('helper hard surface properti kehilangan ' + token);
+  }
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

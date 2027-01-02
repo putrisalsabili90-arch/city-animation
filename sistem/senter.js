@@ -303,21 +303,29 @@ function buatLampuPeran(THREE, opsi = {}) {
   // Genangan cahaya lembut di tanah (opsional, menempel induk terpisah
   // agar tetap rata di tanah walau badan/gerobak bergoyang)
   let pool = null;
+  const opacityPool = Math.min(0.26, opsi.pool && opsi.pool.opacity !== undefined ? opsi.pool.opacity : 0.20); // rendah: pendar, bukan cakram
   if (opsi.pool && opsi.indukPool) {
+    // Soft radial falloff: tekstur halo Gaussian (alpha -> 0 di tepi),
+    // sama seperti buatPendarTanahOtonom; tanpa tekstur (uji Node) plane
+    // tetap transparan rendah. depthTest true + polygonOffset agar
+    // menempel tanah tanpa tembus objek / z-fighting.
+    const texHalo = typeof _ambilCacheTekstur === 'function' ? _ambilCacheTekstur(THREE).halo : null;
+    const diameter = (opsi.pool.radius || 1.0) * 2;
     pool = new THREE.Mesh(
-      new THREE.CircleGeometry(opsi.pool.radius || 1.0, 24),
+      new THREE.PlaneGeometry(diameter, diameter),
       new THREE.MeshBasicMaterial({
-        color: warna, transparent: true, opacity: 0,
-        depthWrite: false, depthTest: false,
+        color: warna, map: texHalo || null, transparent: true, opacity: 0,
+        depthWrite: false, depthTest: true,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
         blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : 1
       })
     );
     pool.rotation.x = -Math.PI / 2;
     pool.position.set(opsi.pool.x || 0, opsi.pool.y !== undefined ? opsi.pool.y : 0.03, opsi.pool.z || 0);
     if (opsi.pool.skalaZ) pool.scale.set(1, opsi.pool.skalaZ, 1);
-    if (pool.material.color && pool.material.color.multiplyScalar) pool.material.color.multiplyScalar(1.9); // amber HDR terbaca di jalan
-    pool.renderOrder = 4;
+    pool.renderOrder = 2;
     pool.userData.abaikanWeightPaint = true;
+    pool.userData.softRadialFalloff = true;
     opsi.indukPool.add(pool);
   }
 
@@ -328,7 +336,7 @@ function buatLampuPeran(THREE, opsi = {}) {
     grup.visible = true; // model lampu tetap terlihat siang (mati), berkas yang padam
     if (berkas) berkas.visible = nyala;
     partikel.aturNyala(nyala);
-    if (pool) pool.material.opacity = nyala ? (opsi.pool.opacity || 0.20) : 0;
+    if (pool) pool.material.opacity = nyala ? opacityPool : 0;
     if (matLensa.color && typeof matLensa.color.setHex === 'function') {
       matLensa.color.setHex(nyala ? warna : 0x8a94a0);
       if (nyala && typeof matLensa.color.multiplyScalar === 'function') matLensa.color.multiplyScalar(3.2); // HDR lens -> bloom halo
@@ -351,7 +359,7 @@ function buatLampuPeran(THREE, opsi = {}) {
       if (jenis === 'lentera') {
         waktuKedip += dt || 0;
         const kedip = 0.92 + Math.sin(waktuKedip * 11.0) * 0.04 + Math.sin(waktuKedip * 23.7) * 0.04;
-        if (pool) pool.material.opacity = (opsi.pool.opacity || 0.20) * kedip;
+        if (pool) pool.material.opacity = opacityPool * kedip;
         kepala.rotation.z = Math.sin(waktuKedip * 1.6) * 0.035; // lentera bergoyang pelan
       }
       return true;
