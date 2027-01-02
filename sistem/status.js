@@ -177,6 +177,16 @@ function kumpulkanStatusRealtime(opsi = {}) {
       pos: `${_angkaRapi(pos.x)},${_angkaRapi(pos.z)}`,
       y: _angkaRapi(pos.y, 2)
     };
+    // Posisi tulang utama pada status bila rig/bone aktif.
+    if (typeof RIG_VISUAL !== 'undefined' && RIG_VISUAL.aktif
+        && typeof ambilPosisiTulang === 'function' && typeof THREE !== 'undefined') {
+      const dataTulang = ambilPosisiTulang(THREE, p);
+      if (dataTulang && dataTulang.tulang.pinggul && dataTulang.tulang.kepala) {
+        const pg = dataTulang.tulang.pinggul.dunia;
+        const kp = dataTulang.tulang.kepala.dunia;
+        nilai.tulang = `pinggul(${_angkaRapi(pg.x, 2)},${_angkaRapi(pg.y, 2)},${_angkaRapi(pg.z, 2)}) kepala(${_angkaRapi(kp.x, 2)},${_angkaRapi(kp.y, 2)},${_angkaRapi(kp.z, 2)})`;
+      }
+    }
     if (kend) nilai.naik = kend;
     const kes = _evaluasiKesehatanEntitas('kar_pemain', pos, 'pemain', { waktu, harusGerak: false });
     tambahEntri({

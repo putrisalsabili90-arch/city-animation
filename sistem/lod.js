@@ -220,7 +220,7 @@ function _setOutlineAktor(aktor, tampil) {
 // Pass visibilitas & outline LOD universal untuk SELURUH 154+ aktor (termasuk AI, Pantai, Danau, Hantu, Masjid, Bengkel, dll.)
 function perbaruiVisibilitasLODAktor(aktor, posisiKamera, opsi = {}) {
   if (!aktor || !aktor.userData) return true;
-  if (!ATURAN_LOD.aktif || opsi.wajibTampil || !posisiKamera) {
+  if (!ATURAN_LOD.aktif || opsi.wajibTampil || aktor.userData.pemainUtama || !posisiKamera) {
     if (aktor.userData._dikendalikanLOD) {
       aktor.visible = true;
       aktor.userData._dikendalikanLOD = false;
@@ -241,7 +241,10 @@ function perbaruiVisibilitasLODAktor(aktor, posisiKamera, opsi = {}) {
   if (!showOutline) _statAktorLOD.outlineMati++;
 
   const rJauh = preset.animJauh * sAdapt;
-  if (dSq > rJauh * rJauh) {
+  // Histeresis: aktor yang sudah tampil baru disembunyikan 8m lebih jauh,
+  // agar tidak berkedip/menghilang di batas jarak saat berjalan.
+  const rCull = aktor.visible === false ? rJauh : rJauh + ATURAN_LOD.histeresis;
+  if (dSq > rCull * rCull) {
     if (aktor.visible !== false) aktor.visible = false;
     aktor.userData._dikendalikanLOD = true;
     _statAktorLOD.cull++;
@@ -286,7 +289,7 @@ function perbaruiVisibilitasLODKendaraan(daftarKendaraan, posisiKamera, opsi = {
 function evaluasiLODAnimasiAktor(aktor, dt, opsi = {}) {
   const h = Number.isFinite(dt) && dt > 0 ? dt : 0.016;
   if (!aktor || !aktor.userData) return { update: true, dt: h, tier: 'penuh' };
-  const wajib = !!opsi.wajibTampil;
+  const wajib = !!opsi.wajibTampil || !!(aktor.userData && aktor.userData.pemainUtama);
   if (!ATURAN_LOD.aktif || wajib || !opsi.posisiKamera) {
     if (aktor.userData._dikendalikanLOD) {
       aktor.visible = true;
@@ -314,7 +317,8 @@ function evaluasiLODAnimasiAktor(aktor, dt, opsi = {}) {
   const rSedang = preset.animSedang * sAdapt;
   const rJauh = preset.animJauh * sAdapt;
 
-  if (dSq > rJauh * rJauh) {
+  const rCull = aktor.visible === false ? rJauh : rJauh + ATURAN_LOD.histeresis;
+  if (dSq > rCull * rCull) {
     aktor.visible = false;
     aktor.userData._dikendalikanLOD = true;
     _statAktorLOD.cull++;

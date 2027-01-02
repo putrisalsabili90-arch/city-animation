@@ -130,7 +130,12 @@ function buatKarakter(THREE, opsi = {}) {
 
   function bagian(induk, geo, m, x, y, z) {
     const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z); o.castShadow = true; induk.add(o);
+    o.position.set(x, y, z); o.castShadow = true;
+    // Mesh sendi bergerak: bounding sphere geometri lokal tidak mengikuti
+    // pose, frustum culling per-mesh bisa menghilangkan karakter saat
+    // berjalan. Visibilitas jauh tetap diatur LOD aktor (visible).
+    o.frustumCulled = false;
+    induk.add(o);
     if (
       m !== mat.kulit && m !== mat.mata && m !== mat.putih && m !== mat.mulut && m !== mat.rambut &&
       (m === mat.jaket || m === mat.celana || m === mat.garis || m === mat.sepatu || m === mat.aksen || m === mat.topi || m === mat.ransel || m === mat.merah)
@@ -148,6 +153,7 @@ function buatKarakter(THREE, opsi = {}) {
       g.scale.set(skala('x'), geo.type === 'CylinderGeometry' ? 1 : skala('y'), skala('z'));
       g.castShadow = false;
       g.receiveShadow = false;
+      g.frustumCulled = false;
       o.add(g);
       daftarOutline.push(g);
     }

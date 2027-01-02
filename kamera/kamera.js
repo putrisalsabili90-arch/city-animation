@@ -903,6 +903,20 @@ function buatPengontrolKamera(THREE, kamera, opsiAwal = {}) {
           const kelonggaran = mAktif.kelonggaranTanahMin ?? (state.diPeta ? A.lingkungan.kelonggaranTanahPeta : A.lingkungan.kelonggaranTanahDunia);
           const hKamera = konteks.tinggiTanah(px, pz);
           if (Number.isFinite(hKamera)) py = Math.max(py, hKamera + kelonggaran);
+          // Bukit di antara kamera dan karakter tidak boleh menelan
+          // karakter saat berjalan di lereng: sampel tanah sepanjang
+          // segmen fokus->kamera, naikkan kamera di atas punggungan.
+          if (state.diPeta && !state.ruanganAktif) {
+            for (let i = 1; i <= 6; i++) {
+              const u = i / 7;
+              const hSeg = konteks.tinggiTanah(fx + (px - fx) * u, fz + (pz - fz) * u);
+              if (!Number.isFinite(hSeg)) continue;
+              const ySegmen = fy + (py - fy) * u;
+              if (hSeg + kelonggaran > ySegmen) {
+                py += (hSeg + kelonggaran - ySegmen) / Math.max(u, 0.2);
+              }
+            }
+          }
         } else if (mAktif.kelonggaranTanahMin !== undefined) {
           py = Math.max(py, mAktif.kelonggaranTanahMin);
         }

@@ -245,6 +245,60 @@ function perbaruiRigVisualSemua(THREE, pemain, daftarAktor, posisiKamera) {
   }
 }
 
+// Posisi tulang untuk panel status: nama + posisi lokal & dunia (2 desimal),
+// berkelompok tengah/kiri/kanan, plus pose/kecepatan/fase gait karakter.
+const _RIG_KELOMPOK = [
+  ['Tengah', ['root', 'pinggul', 'spine', 'dada', 'leher', 'kepala']],
+  ['Kiri', ['selangkaKiri', 'bahuKiri', 'sikuKiri', 'pergelanganKiri',
+    'pahaKiri', 'lututKiri', 'pergelanganKakiKiri', 'jariKakiKiri']],
+  ['Kanan', ['selangkaKanan', 'bahuKanan', 'sikuKanan', 'pergelanganKanan',
+    'pahaKanan', 'lututKanan', 'pergelanganKakiKanan', 'jariKakiKanan']]
+];
+
+function ambilPosisiTulang(THREE, karakter) {
+  const sendi = _rigDaftarSendi(karakter);
+  if (!sendi) return null;
+  if (typeof karakter.updateMatrixWorld === 'function') karakter.updateMatrixWorld(true);
+  const hasil = {};
+  for (const nama of Object.keys(sendi)) {
+    const lokal = nama === 'root' ? { x: 0, y: 0, z: 0 }
+      : _rigPosLokal(karakter, sendi[nama], THREE);
+    const obj = sendi[nama];
+    let dunia;
+    if (obj && typeof obj.getWorldPosition === 'function' && THREE && THREE.Vector3) {
+      const v = obj.getWorldPosition(new THREE.Vector3());
+      dunia = { x: v.x, y: v.y, z: v.z };
+    } else {
+      const p = karakter.position || { x: 0, y: 0, z: 0 };
+      dunia = { x: p.x + lokal.x, y: p.y + lokal.y, z: p.z + lokal.z };
+    }
+    hasil[nama] = { lokal, dunia };
+  }
+  const gn = karakter.userData && karakter.userData.gerakNatural;
+  return {
+    tulang: hasil,
+    pose: (gn && gn.gerak) || '-',
+    kecepatan: gn && Number.isFinite(gn.kecepatan) ? gn.kecepatan : 0,
+    faseGait: gn && Number.isFinite(gn.fase) ? gn.fase : 0
+  };
+}
+
+function formatStatusTulang(THREE, karakter) {
+  const data = ambilPosisiTulang(THREE, karakter);
+  if (!data) return 'Rig: karakter tanpa sendi';
+  const f = v => (Number.isFinite(v) ? v.toFixed(2) : 'NaN');
+  const baris = [`Pose: ${data.pose} • Kecepatan: ${f(data.kecepatan)} m/s • Fase gait: ${f(data.faseGait)}`];
+  for (const [kelompok, daftar] of _RIG_KELOMPOK) {
+    baris.push(`— ${kelompok} —`);
+    for (const nama of daftar) {
+      const t = data.tulang[nama];
+      if (!t) continue;
+      baris.push(`${nama}: lokal(${f(t.lokal.x)}, ${f(t.lokal.y)}, ${f(t.lokal.z)}) dunia(${f(t.dunia.x)}, ${f(t.dunia.y)}, ${f(t.dunia.z)})`);
+    }
+  }
+  return baris.join('\n');
+}
+
 function sembunyikanRigVisual(pemain, daftarAktor) {
   const sembunyi = (kar) => {
     if (kar && kar.userData && kar.userData.rigVisual) {

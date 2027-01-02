@@ -41,6 +41,36 @@ const _GN = {
 };
 
 function _gnJepit(v, a, b) { return Math.max(a, Math.min(b, Number.isFinite(v) ? v : 0)); }
+
+// Penjaga NaN: pose/posisi NaN membuat mesh hilang dari render (bounding
+// sphere NaN ter-cull frustum). Pulihkan posisi baik terakhir dan nolkan
+// rotasi sendi yang tidak finite agar karakter tidak pernah menghilang.
+function _gnJagaNaN(karakter, s, st) {
+  const p = karakter && karakter.position;
+  if (p) {
+    if (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)) {
+      if (st) st.posBaik = { x: p.x, y: p.y, z: p.z };
+    } else if (st && st.posBaik) {
+      p.x = st.posBaik.x; p.y = st.posBaik.y; p.z = st.posBaik.z;
+      if (st) { st.vel = { x: 0, y: 0, z: 0 }; st.velHalus = { x: 0, y: 0, z: 0 }; }
+    } else { p.x = 0; p.y = 0; p.z = 0; }
+  }
+  if (karakter && karakter.rotation && !Number.isFinite(karakter.rotation.y)) karakter.rotation.y = 0;
+  const sendi = [s && s.pinggul, s && s.badan, s && s.dada, s && s.leher, s && s.kepala,
+    s && s.lenganKiri && s.lenganKiri.bahu, s && s.lenganKiri && s.lenganKiri.siku,
+    s && s.lenganKanan && s.lenganKanan.bahu, s && s.lenganKanan && s.lenganKanan.siku,
+    s && s.kakiKiri && s.kakiKiri.paha, s && s.kakiKiri && s.kakiKiri.lutut,
+    s && s.kakiKanan && s.kakiKanan.paha, s && s.kakiKanan && s.kakiKanan.lutut];
+  for (const j of sendi) {
+    if (!j || !j.rotation) continue;
+    for (const a of ['x', 'y', 'z']) if (!Number.isFinite(j.rotation[a])) j.rotation[a] = 0;
+  }
+  if (s && s.pinggul && s.pinggul.position) {
+    for (const a of ['x', 'y', 'z']) {
+      if (!Number.isFinite(s.pinggul.position[a])) s.pinggul.position[a] = a === 'y' ? 1 : 0;
+    }
+  }
+}
 function _gnHalus(x) { const c = _gnJepit(x, 0, 1); return c * c * (3 - 2 * c); }
 function _gnSelisihSudut(a, b) {
   let d = (a - b) % (Math.PI * 2);
@@ -166,7 +196,7 @@ function _gnIKKaki(kaki, sisi, pinggulY, target) {
   const hipX = sisi * 0.14, hipY = pinggulY - 0.05;
   const dx = target.x - hipX, dy = target.y - hipY, dz = target.z;
   const L1 = _GN.L1Kaki, L2 = _GN.L2Kaki;
-  const d = _gnJepit(Math.hypot(dy, dz), 0.2, L1 + L2 - 0.003);
+  const d = _gnJepit(Math.hypot(dy, dz), 0.2, L1 + L2 - 0.0005);
   const alfa = Math.atan2(dz, -dy);
   const beta = Math.acos(_gnJepit((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
   kaki.paha.rotation.x = -(alfa + beta);
@@ -205,6 +235,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
   const s = karakter && karakter.userData && karakter.userData.sendi;
   if (!s || !s.pinggul || !s.kakiKiri || !s.lenganKiri) return;
   const st = _gnState(karakter);
+  _gnJagaNaN(karakter, s, st);
   const dt = _gnJepit(Number.isFinite(dtMentah) && dtMentah > 0 ? dtMentah : 0.016, 0.001, 0.05);
   st.dt = dt;
   const pos = karakter.position || { x: 0, y: 0, z: 0 };
@@ -372,6 +403,8 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       }
     }
     st.targetKaki = target;
+    st.targetKakiTerakhir = target.map(tg => ({ x: tg.x, y: tg.y, z: tg.z }));
+    st.tutupIdle = 0;
     // Pergelangan kaki + jari kaki: heel strike (ujung naik saat tanam),
     // foot flat, heel rise, toe-off (jari menekuk, pergelangan plantar).
     for (let i = 0; i < 2; i++) {
@@ -490,12 +523,33 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       if (s.kepala) s.kepala.rotation.y += kepRy * 0.6;
       if (s.leher && s.leher.rotation) s.leher.rotation.y += kepRy * 0.4;
       if (g !== 'lambai') {
+        // Tangan rileks di samping pinggul, asimetris, ayun mikro napas.
         st.targetTanganAyun = [0, 1].map(i => {
           const sisi = i === 0 ? 1 : -1;
-          return { x: sisi * 0.43, y: (s.pinggul.position ? s.pinggul.position.y : 1) + 0.14,
-                   z: 0.07 + Math.sin(tt * 1.7 + i * 2.1) * 0.02 };
+          return { x: sisi * 0.40, y: (s.pinggul.position ? s.pinggul.position.y : 1) + 0.02 + (i === 0 ? 0.03 : 0),
+                   z: 0.09 + Math.sin(tt * 1.7 + i * 2.1) * 0.025 };
         });
       }
+      // Langkah kecil penutup: sisa pose gait (kaki tak sejajar, pinggul
+      // rendah) dirapatkan ke kaki sejajar rapat telapak rata selama
+      // ~0,4 detik dengan busur angkat kecil, bukan membeku di pose jalan.
+      const sejajar = [{ x: 0.13, y: 0.105, z: 0 }, { x: -0.13, y: 0.105, z: 0 }];
+      if (st.targetKakiTerakhir) {
+        st.tutupIdle = Math.min(1, (st.tutupIdle || 0) + dt / 0.4);
+        const u = _gnHalus(st.tutupIdle);
+        st.targetKaki = sejajar.map((sj, i) => {
+          const dari = st.targetKakiTerakhir[i] || sj;
+          return {
+            x: dari.x + (sj.x - dari.x) * u,
+            y: dari.y + (sj.y - dari.y) * u + Math.sin(u * Math.PI) * 0.05,
+            z: dari.z + (sj.z - dari.z) * u
+          };
+        });
+        if (st.tutupIdle >= 1) st.targetKakiTerakhir = null;
+      } else {
+        st.targetKaki = sejajar;
+      }
+      st.anklePose = [{ ankle: -0.01, toe: 0 }, { ankle: -0.01, toe: 0 }];
     } else if (!diUdara) {
       // Pose tugas khusus: mikro overlapping saja (napas + pindah berat),
       // pegangan tangan/kaki pose tidak disentuh.
@@ -734,6 +788,7 @@ function gerakNaturalSesudah(karakter, gerak) {
     }
   }
 
+  _gnJagaNaN(karakter, s, st);
   if (typeof tangkapPoseSendi === 'function') st.poseAkhir = tangkapPoseSendi(s);
 }
 
