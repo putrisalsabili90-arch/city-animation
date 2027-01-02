@@ -181,7 +181,7 @@ function pasangWardrobeLengkap(ctx){
       if(p.bottom===2||p.bottom===3)tabung(leg.lutut,.088,.088,.045,gelap,0,-.37,0);
     }
     if(p.shoes===-1){pasanganShoes[0].visible=false;pasanganShoes[1].visible=true;continue;}
-    pasanganShoes[0].visible=false; pasanganShoes[1].visible=true; // telapak telanjang siap tampil saat alas dilepas (masjid)
+    pasanganShoes[0].visible=false; pasanganShoes[1].visible=!!akar.userData.tanpaAlasKaki; // telapak hanya saat alas dilepas (masjid), bukan menembus tumit sepatu
     const alas=grup(leg.pergelanganKaki||leg.lutut), s=p.shoes; const oy=leg.pergelanganKaki?.40:0;
     // Daftarkan alas wardrobe sebagai sepatu yang bisa dilepas otomatis;
     // sepatu dasar neon digantikan alas ini agar tidak dobel saat keluar masjid.
@@ -200,7 +200,7 @@ function pasangWardrobeLengkap(ctx){
       if(s===5)strap.rotation.y=.5;
       if(s===9)kotak(alas,.21,.04,.05,aksen,0,-.405+oy,.21);
     }else{
-      ell(alas,mat.sepatu,0,-.425+oy,.07,.105,.085,.17);
+      ell(alas,mat.sepatu,0,-.425+oy,.055,.11,.09,.19); // tumit tertutup penuh, tidak ada celah kulit
       // Mulut sepatu proporsi biasa (boot sedikit lebih tinggi) mengelilingi
       // bola sendi pergelangan; ujung celana berakhir di pivot yang sama.
       const tinggiKerah=[2,8].includes(s)?.20:.12;

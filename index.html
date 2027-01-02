@@ -655,10 +655,10 @@
 <script src="vendor/three.min.js"></script>
 <script src="vendor/RGBELoader.js"></script>
 <script src="assets/hdri/kloppenheim_05_puresky_2k.js"></script>
-<script src="karakter/weight_paint.js?v=20270102aa"></script>
+<script src="karakter/weight_paint.js?v=20270102ab"></script>
 <script src="karakter/model_neon_2027.js?v=20270102aa"></script>
 <script src="karakter/aturan_warna_neon.js"></script>
-<script src="karakter/wardrobe.js?v=20270102y"></script>
+<script src="karakter/wardrobe.js?v=20270102ab"></script>
 <script src="karakter/karakter.js?v=20270102w"></script>
 <script src="karakter/rig_visual.js?v=20270102h"></script>
 <script src="karakter/tokoh.js"></script>
@@ -5559,9 +5559,21 @@
       planarReflectionAir.perbarui(renderer, scene, kamera, izinkanPlanar && !_adalahPerangkatHP);
     }
     if (typeof perbaruiWeightPaintSemua === 'function') {
-      perbaruiWeightPaintSemua(THREE, orang,
-        diPeta && typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : [],
+      // Di etalase pemain peta (orang) belum ada; karakter etalase adalah
+      // anak aktif yang punya sendi. Tanpa ini registry kosong (0 karakter).
+      const karEtalase = (!diPeta && aktif && aktif.children)
+        ? aktif.children.filter(c => c && c.userData && c.userData.sendi) : [];
+      perbaruiWeightPaintSemua(THREE, diPeta ? orang : (karEtalase[0] || orang),
+        diPeta && typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : karEtalase.slice(1),
         kamera && kamera.position);
+      if (typeof WEIGHT_PAINT !== 'undefined' && WEIGHT_PAINT.aktif &&
+          typeof perbaruiStatusWeightPaint === 'function') {
+        const skrgWP = Date.now();
+        if (skrgWP - (window._tStatusWP || 0) >= 250) {
+          window._tStatusWP = skrgWP;
+          perbaruiStatusWeightPaint();
+        }
+      }
     }
     if (typeof perbaruiRigVisualSemua === 'function' && typeof RIG_VISUAL !== 'undefined' && RIG_VISUAL.aktif) {
       perbaruiRigVisualSemua(THREE, orang,
