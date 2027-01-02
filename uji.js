@@ -532,6 +532,11 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (tempatSampahUnikSrc.includes(token)) galatBug.push('detail rame kembali di tempat sampah: ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(tempatSampahUnikSrc))
     galatBug.push('helper seragam kembali di tempat sampah unik');
+  // Label ANORGANIK tidak boleh meluber: font harus diukur dari kata
+  // terpanjang dengan margin, bukan ukuran tetap besar.
+  if (!tempatSampahUnikSrc.includes("measureText('ANORGANIK')") ||
+      tempatSampahUnikSrc.includes('bold 52px'))
+    galatBug.push('label ANORGANIK tempat sampah berisiko meluber lagi');
   // Queue objek Trotoar: ruang aman pejalan kaki — zona perabot berpori
   // terpisah dari zona bebas, kanstin pracetak bersegmen bereflektor,
   // talang + inlet drainase, jalur pemandu beralur + blok peringatan

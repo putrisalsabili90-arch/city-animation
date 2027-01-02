@@ -24,7 +24,10 @@ tambahProperti('tempatSampah', (g, opsi, { kotak, tabung, kanvas }) => {
       const lubangBotol = tabung(g, 0.065, 0.065, 0.02, 20, gelap, tx, 0.64, 0.195);
       lubangBotol.rotation.x = Math.PI / 2;
     }
-    // labelPilahTong: satu label besar terbaca, tanpa teks kecil.
+    // labelPilahTong: satu label terbaca, tanpa teks kecil. Ukuran
+    // font dihitung dari kata terpanjang (ANORGANIK) agar kedua label
+    // sama besar dan teks selalu muat di dalam bingkai putih dengan
+    // margin aman, tidak meluber keluar label/rangka tong.
     const gambarLabel = (ctx, cw, ch) => {
       ctx.fillStyle = organik ? '#14532d' : '#a16207';
       ctx.fillRect(0, 0, cw, ch);
@@ -32,9 +35,14 @@ tambahProperti('tempatSampah', (g, opsi, { kotak, tabung, kanvas }) => {
       ctx.strokeRect(10, 10, cw - 20, ch - 20);
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 52px sans-serif';
+      let ukuranFont = 40;
+      ctx.font = `bold ${ukuranFont}px sans-serif`;
+      while (ctx.measureText('ANORGANIK').width > cw - 64 && ukuranFont > 20) {
+        ukuranFont -= 2;
+        ctx.font = `bold ${ukuranFont}px sans-serif`;
+      }
       ctx.fillText(nama, cw / 2, ch / 2);
     };
-    kanvas(g, 0.38, 0.20, organik ? '#14532d' : '#a16207', gambarLabel, tx, 0.34, 0.195, [320, 168]);
+    kanvas(g, 0.36, 0.19, organik ? '#14532d' : '#a16207', gambarLabel, tx, 0.34, 0.195, [320, 168]);
   }
 }, { tipe: 'fasilitas' });
