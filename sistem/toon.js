@@ -5,13 +5,13 @@
 (function (T) {
   if (!T || (typeof location !== 'undefined' && /[?&]toon=0\b/.test(location.search))) return;
   var C = {                       // ubah di sini untuk menyetel gaya
-    step1: 0.60, step2: 0.30,     // batas base->bayangan1, bayangan1->bayangan2
-    feather: 0.03,                // kelembutan batas
+    step1: 0.80, step2: 0.40,     // batas base->bayangan1, bayangan1->bayangan2
+    feather: 0.012,                // kelembutan batas
     base: [1.06, 1.06, 1.06],
-    shade1: [0.74, 0.68, 0.80],
-    shade2: [0.46, 0.42, 0.62],
+    shade1: [0.66, 0.58, 0.76],
+    shade2: [0.40, 0.34, 0.56],
     highStep: 0.12, high: 0.22,   // High Color (Phong/Standard/Physical)
-    rimStep: 0.66, rim: 0.28      // Rim Light (Phong/Standard/Physical)
+    rimStep: 0.60, rim: 0.45      // Rim Light (Phong/Standard/Physical)
   };
   function f(x) { return x.toFixed(3); }
   function v(a) { return 'vec3(' + a.map(f).join(',') + ')'; }
@@ -42,4 +42,38 @@
     s.fragmentShader = s.fragmentShader.replace(akhir, kode(n !== 'lambert'));
     return true;
   });
+
+  // Outline inverted-hull (konsep UTS2): lebar memudar menurut jarak. Opsional: ?outline=1
+  T.pasangOutline = function (scene) {
+    if (typeof location === 'undefined' || !/[?&]outline=1\b/.test(location.search)) return;
+    var mat = new T.ShaderMaterial({
+      side: T.BackSide,
+      uniforms: { lebar: { value: 0.018 }, dekat: { value: 6 }, jauh: { value: 35 } },
+      vertexShader: 'uniform float lebar, dekat, jauh; void main(){' +
+        ' float d = length((modelViewMatrix * vec4(position,1.0)).xyz);' +
+        ' vec3 p = position + normalize(normal) * lebar * (1.0 - smoothstep(dekat, jauh, d));' +
+        ' gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.0); }',
+      fragmentShader: 'void main(){ gl_FragColor = vec4(0.09,0.06,0.07,1.0); }'
+    });
+    function pindai() {
+      var baru = [];
+      scene.traverse(function (o) {
+        var m = o.material, g = o.geometry;
+        if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.userData.sudahOutline) return;
+        if (!m || m.transparent || !(m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial)) return;
+        if (!g || !g.attributes || !g.attributes.normal) return;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        if (!(g.boundingSphere.radius < 2.5)) return;        // lewati medan, jalan, dinding besar
+        if (o.children.some(function (c) { return c.material && c.material.side === T.BackSide; })) return;
+        baru.push(o);
+      });
+      baru.forEach(function (o) {
+        var h = new T.Mesh(o.geometry, mat);
+        h.userData.sudahOutline = o.userData.sudahOutline = true;
+        h.raycast = function () {};
+        o.add(h);
+      });
+    }
+    setInterval(pindai, 2000);
+  };
 })(typeof THREE !== 'undefined' ? THREE : null);

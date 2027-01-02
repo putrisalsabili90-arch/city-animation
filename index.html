@@ -1387,6 +1387,7 @@
   panggung.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
+  if (THREE.pasangOutline) THREE.pasangOutline(scene);
   scene.background = new THREE.Color(0x172326);
   const kamera = new THREE.PerspectiveCamera(ATURAN_KAMERA.proyeksi.fov.orbit, ATURAN_KAMERA.proyeksi.rasioTarget, ATURAN_KAMERA.proyeksi.nearDasar, ATURAN_KAMERA.proyeksi.far);
   const pengontrolKamera = buatPengontrolKamera(THREE, kamera, { mode: 'orbit', sudut: 0.35, tinggi: 0.1, jarak: 6.5 });
