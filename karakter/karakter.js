@@ -247,10 +247,15 @@ function buatKarakter(THREE, opsi = {}) {
     }
   }
 
+  // Rantai spine-dada: badan = tulang belakang (pivot pinggang),
+  // dada = sendi dada terpisah (pivot setinggi dada) yang memikul
+  // selangka/lengan + leher/kepala, agar rotasi torso terdistribusi
+  // pinggul -> spine -> dada -> leher, bukan satu sendi kaku.
+  const dada = sendi(badan, 0, 0.34, 0);
   // Kepala, wajah, kelopak mata, alis, & mulut ber-rig (Face Rig)
-  const leher = sendi(badan, 0, 0.72, 0);
-  tabung(leher, 0.09, 0.09, 0.1, mat.kulit, 0, 0.04, 0);
-  const kepala = sendi(leher, 0, 0.44, 0);
+  const leher = sendi(dada, 0, 0.38, 0);
+  tabung(leher, 0.095, 0.105, 0.22, mat.kulit, 0, 0.08, 0);
+  const kepala = sendi(leher, 0, 0.40, 0);
   kepala.scale.set(1.2, 1.2, 1.2);                                   // kepala besar ala kartun
   bola(kepala, 0.34, mat.kulit, 0, 0, 0);
   // Gradien kulit kelopak sedikit lebih lembut agar tidak membentuk bayangan gelap di bawah mata
@@ -500,7 +505,7 @@ function buatKarakter(THREE, opsi = {}) {
   // Tangan: bahu -> siku. Kaki: paha -> lutut.
   function lengan(s) {
     if(opsi.modelNeon){
-      const bahu=sendi(badan,s*.4,.6,0),siku=sendi(bahu,0,-.34,0);
+      const selangka=sendi(dada,s*.16,.26,0),bahu=sendi(selangka,s*.24,0,0),siku=sendi(bahu,0,-.34,0);
       const kaus=opsi.potongan==='kaus';
       const kain=anggotaNeon2027(THREE,bahu,siku,.34,.27,kaus?mat.kulit:mat.jaket,kaus?.092:.105,kaus?.068:.075);
       const kulit=anggotaNeon2027(THREE,bahu,siku,.34,.27,mat.kulit,.092,.068);
@@ -526,9 +531,10 @@ function buatKarakter(THREE, opsi = {}) {
       for(let i=0;i<4;i++){const j=bola(telapak,.025,mat.kulit,(i-1.5)*.037,-.09,0);j.scale.y=1.7;jari.push(j);}
       const ibuJari=bola(telapak,.034,mat.kulit,-s*.075,-.035,.018);ibuJari.scale.y=1.4;
       telapak.userData={jari,ibuJari,sisi:s};
-      return {bahu,siku,telapak};
+      return {selangka,bahu,siku,telapak,pergelangan:telapak};
     }
-    const bahu = sendi(badan, s * (kekar ? 0.48 : 0.4), kekar ? 0.62 : 0.6, 0);
+    const selangka = sendi(dada, s * 0.16, kekar ? 0.28 : 0.26, 0);
+    const bahu = sendi(selangka, s * (kekar ? 0.32 : 0.24), 0, 0);
     bahu.rotation.z = s * (kekar ? 0.06 : 0.04);
     const matLengan = pakaianPantai ? mat.kulit : mat.jaket;
     bola(bahu, kekar ? 0.135 : 0.11, matLengan, 0, 0, 0);
@@ -548,7 +554,7 @@ function buatKarakter(THREE, opsi = {}) {
     }
     const ibuJari = bola(telapak, kekar ? 0.040 : 0.036, mat.kulit, -s * 0.075, 0.03, 0.025);
     telapak.userData = { jari, ibuJari, sisi: s };
-    return { bahu, siku, telapak };
+    return { selangka, bahu, siku, telapak, pergelangan: telapak };
   }
   const daftarSepatu = [];
   const daftarTelapak = [];
@@ -562,12 +568,16 @@ function buatKarakter(THREE, opsi = {}) {
       const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.kulit,.115,.082);
       neon.pakaian.push(kain);neon.dasar.push(kulit);
       neon.pasang.bottom.push([kain,kulit]);
-      const sepatu=kotak(lutut,.21,.15,.34,mat.sepatu,0,-.445,.06);
-      const telapak=kotak(lutut,.18,.11,.30,mat.kulit,0,-.455,.05);
+      const pergelanganKaki=sendi(lutut,0,-.40,0);
+      const jariKaki=sendi(pergelanganKaki,0,-.055,.16);
+      const sepatu=kotak(pergelanganKaki,.21,.15,.26,mat.sepatu,0,-.045,.02);
+      kotak(jariKaki,.20,.13,.12,mat.sepatu,0,.005,.05);
+      const telapak=kotak(pergelanganKaki,.18,.11,.24,mat.kulit,0,-.055,.01);
+      kotak(jariKaki,.17,.10,.10,mat.kulit,0,-.005,.04);
       neon.pakaian.push(sepatu);neon.dasar.push(telapak);
       neon.pasang.shoes.push([sepatu,telapak]);
       daftarSepatu.push(sepatu);daftarTelapak.push(telapak);
-      return {paha,lutut};
+      return {paha,lutut,pergelanganKaki,jariKaki};
     }
     const paha = sendi(pinggul, s * 0.14, -0.05, 0);
     if (gayaPakaian === 'celana_pendek') {
@@ -589,18 +599,26 @@ function buatKarakter(THREE, opsi = {}) {
     bola(lutut, 0.1, matTungkai, 0, 0, 0);
     tabung(lutut, 0.1, 0.085, 0.4, matTungkai, 0, -0.2, 0);
     // Bangun kedua mesh (telapak telanjang & sepatu) agar alas kaki bisa dilepas/dipakai otomatis (mis. di dalam Masjid)
-    const meshTelapak = kotak(lutut, 0.18, 0.11, 0.30, mat.kulit, 0, -0.455, 0.05);
-    const meshSepatu = kotak(lutut, 0.21, 0.15, 0.34, mat.sepatu, 0, -0.445, 0.06);
+    // Sendi pergelangan kaki + jari kaki: heel strike / toe-off nyata,
+    // sepatu terbelah tumit (pergelangan) dan ujung (jari kaki).
+    const pergelanganKaki = sendi(lutut, 0, -0.40, 0);
+    const jariKaki = sendi(pergelanganKaki, 0, -0.055, 0.16);
+    const meshTelapak = kotak(pergelanganKaki, 0.18, 0.11, 0.24, mat.kulit, 0, -0.055, 0.01);
+    const ujungTelapak = kotak(jariKaki, 0.17, 0.10, 0.10, mat.kulit, 0, -0.005, 0.04);
+    const meshSepatu = kotak(pergelanganKaki, 0.21, 0.15, 0.26, mat.sepatu, 0, -0.045, 0.02);
+    const ujungSepatu = kotak(jariKaki, 0.20, 0.13, 0.12, mat.sepatu, 0, 0.005, 0.05);
     meshTelapak.visible = !!tanpaAlasKaki;
+    ujungTelapak.visible = !!tanpaAlasKaki;
     meshSepatu.visible = !tanpaAlasKaki;
-    daftarTelapak.push(meshTelapak);
-    daftarSepatu.push(meshSepatu);
-    return { paha, lutut };
+    ujungSepatu.visible = !tanpaAlasKaki;
+    daftarTelapak.push(meshTelapak, ujungTelapak);
+    daftarSepatu.push(meshSepatu, ujungSepatu);
+    return { paha, lutut, pergelanganKaki, jariKaki };
   }
 
   akar.userData.adalahKarakter = true;
   akar.userData.abaikanPBR = true;
-  akar.userData.sendi = { pinggul, badan, leher, kepala,
+  akar.userData.sendi = { pinggul, badan, tulangBelakang: badan, dada, leher, kepala,
     lenganKiri: lengan(1), lenganKanan: lengan(-1), kakiKiri: kaki(1), kakiKanan: kaki(-1) };
 
   // Slot Smartphone terpasang di genggaman tangan kanan (layar menghadap ke mata karakter & punggung menempel di telapak)
@@ -870,7 +888,7 @@ function buatKarakter(THREE, opsi = {}) {
   if (punya('jubahLampor')) {
     // Lampor: keranda mayat berbungkus kain kafan/penutup hijau-hitam yang melayang + 4 lentera api gaib di sudut
     if (pinggul.children && pinggul.children[0]) pinggul.children[0].visible = false;
-    for (const ch of (badan.children || [])) { if (ch !== leher) ch.visible = false; }
+    for (const ch of (badan.children || [])) { if (ch !== dada) ch.visible = false; }
     for (const sL of [akar.userData.sendi.lenganKiri, akar.userData.sendi.lenganKanan]) {
       if (sL && sL.bahu) sL.bahu.visible = false;
     }
@@ -913,7 +931,7 @@ function buatKarakter(THREE, opsi = {}) {
   if (punya('apiBanaspati')) {
     // Banaspati: bola api hidup realistis melayang (inti pijar berlapis, kobaran sprite aditif, bara mengorbit, cahaya hangat, & partikel percikan/asap)
     if (pinggul.children && pinggul.children[0]) pinggul.children[0].visible = false;
-    for (const ch of (badan.children || [])) { if (ch !== leher) ch.visible = false; }
+    for (const ch of (badan.children || [])) { if (ch !== dada) ch.visible = false; }
     for (const sL of [akar.userData.sendi.lenganKiri, akar.userData.sendi.lenganKanan]) {
       if (sL && sL.bahu) sL.bahu.visible = false;
     }
@@ -1183,7 +1201,7 @@ function buatKarakter(THREE, opsi = {}) {
   if (punya('kuyang')) {
     // Kuyang: kepala ukuran besar normal (+ rambut panjang terurai) melayang tanpa badan dengan organ dalam menjuntai jelas
     if (pinggul.children && pinggul.children[0]) pinggul.children[0].visible = false;
-    for (const ch of (badan.children || [])) { if (ch !== leher) ch.visible = false; }
+    for (const ch of (badan.children || [])) { if (ch !== dada) ch.visible = false; }
     for (const sL of [akar.userData.sendi.lenganKiri, akar.userData.sendi.lenganKanan]) {
       if (sL && sL.bahu) sL.bahu.visible = false;
     }

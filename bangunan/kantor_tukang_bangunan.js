@@ -157,7 +157,13 @@ tambahBangunan({
     // 3. Atap industri, lis oranye-kuning, & papan nama KANTOR TUKANG BANGUNAN
     kotak(g, 20.8, 0.56, 12.8, biruBaja, 0, h + 0.26, 0);
     kotak(g, 21.0, 0.22, 13.0, kuning, 0, h + 0.60, 0);
-    tulisan(g, 'KANTOR TUKANG BANGUNAN', 13.6, '#b45309', 0, h + 1.42, 6.22);
+    // Papan nama atap dipasang DI DEPAN parapet (parapet depan z=6,28±0,14,
+    // puncak h+1,375) dengan papan backing + tiang penyangga, agar huruf
+    // bawah tidak terpotong fascia/parapet dari sudut pandang mana pun.
+    for (const px of [-4.6, 4.6]) kotak(g, 0.16, 1.55, 0.16, gelap, px, h + 1.30, 6.34);
+    kotak(g, 11.6, 2.20, 0.14, biruBaja, 0, h + 1.95, 6.44);
+    kotak(g, 11.6, 0.14, 0.18, kuning, 0, h + 3.08, 6.44);
+    tulisan(g, 'KANTOR TUKANG BANGUNAN', 11.0, '#b45309', 0, h + 1.95, 6.53);
     tulisan(g, 'CV KARYA KONSTRUKSI', 5.2, '#1e3a5f', -5.20, 3.35, 6.08);
     tulisan(g, 'GUDANG & ALAT COR', 4.6, '#1e293b', 3.70, 4.92, 6.08);
 
@@ -171,8 +177,22 @@ tambahBangunan({
       kotak(g, 1.5, 0.85, 1.1, abuBeton, ax, h + 1.05, -3.4);
       tabung(g, 0.34, 0.34, 0.10, gelap, ax, h + 1.52, -3.4, 12);
     }
-    tabung(g, 0.95, 0.95, 1.7, 0x2563eb, 8.2, h + 1.55, -3.6, 14);     // tangki air biru
-    tabung(g, 0.98, 0.98, 0.16, gelap, 8.2, h + 2.46, -3.6, 14);
+    // Tangki air biru di atas rangka dudukan baja (kaki + dudukan cincin +
+    // pipa turun) agar tidak terbaca drum melayang di belakang garis atap:
+    // dasar tangki h+0,70 menapak dudukan, kaki turun ke pelat atap h+0,71.
+    for (const [lx, lz] of [[7.55, -4.25], [8.85, -4.25], [7.55, -2.95], [8.85, -2.95]]) {
+      kotak(g, 0.12, 0.78, 0.12, gelap, lx, h + 1.02, lz);
+      kotak(g, 0.30, 0.08, 0.30, gelap, lx, h + 0.66, lz);
+    }
+    kotak(g, 1.55, 0.10, 0.12, gelap, 8.2, h + 0.92, -4.25);
+    kotak(g, 1.55, 0.10, 0.12, gelap, 8.2, h + 0.92, -2.95);
+    kotak(g, 0.12, 0.10, 1.55, gelap, 7.55, h + 1.24, -3.6);
+    kotak(g, 0.12, 0.10, 1.55, gelap, 8.85, h + 1.24, -3.6);
+    tabung(g, 1.02, 1.02, 0.14, gelap, 8.2, h + 1.38, -3.6, 14);      // dudukan cincin tangki
+    tabung(g, 0.95, 0.95, 1.7, 0x2563eb, 8.2, h + 2.28, -3.6, 14);    // tangki air biru
+    tabung(g, 0.98, 0.98, 0.16, gelap, 8.2, h + 3.19, -3.6, 14);
+    tabung(g, 0.07, 0.07, 1.55, abuBeton, 9.22, h + 1.55, -3.6, 8);   // pipa turun tangki
+    kotak(g, 0.55, 0.08, 0.08, abuBeton, 8.95, h + 2.28, -3.6);
     for (const sx of [-9.84, 9.84]) {                                  // mullion jendela samping
       for (const mz of [-2.6, -1.0, 0.6]) kotak(g, 0.14, 1.80, 0.09, gelap, sx, 3.1, mz);
       kotak(g, 0.14, 0.09, 3.9, gelap, sx, 3.1, -1.0);

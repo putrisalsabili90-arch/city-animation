@@ -266,6 +266,7 @@ function buatJaringanJalan(THREE, grup, { tinggiTanah, fungsiSungaiZ, bahan }) {
   function benda(geo, mat, x, y, z) {
     const o = new THREE.Mesh(geo, mat);
     o.position.set(x, y, z);
+    o.receiveShadow = true; // aspal/trotoar menerima bayangan normal
     grup.add(o);
     return o;
   }

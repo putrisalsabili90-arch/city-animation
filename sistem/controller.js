@@ -671,6 +671,11 @@ function buatControllerKarakter(opsi = {}) {
     let nx = karakter.position.x;
     let nz = karakter.position.z;
     let vx = 0, vz = 0;
+    // Ramp gerak akar: kecepatan vektor nyata berakselerasi, mengerem, dan
+    // berbelok bertahap (bukan seketika), agar gait/lean membaca percepatan
+    // yang masuk akal dan berhenti tidak memotong langkah mendadak.
+    if (!state.velGerakAkar) state.velGerakAkar = { x: 0, z: 0 };
+    let targetVx = 0, targetVz = 0;
 
     if (bergerak) {
       const sudutKamera = konteks.sudutKamera || 0;
@@ -699,10 +704,32 @@ function buatControllerKarakter(opsi = {}) {
         }
       }
 
-      nx += vx * laju * dt;
-      nz += vz * laju * dt;
-
-      if (typeof konteks.jepit === 'function') {
+      const kekuatanInput = autoJalan ? 1 : Math.max(0.25, input.kekuatan || 1);
+      targetVx = vx * laju * kekuatanInput;
+      targetVz = vz * laju * kekuatanInput;
+    }
+    {
+      const vel = state.velGerakAkar;
+      const dvx = targetVx - vel.x, dvz = targetVz - vel.z;
+      const dv = Math.hypot(dvx, dvz);
+      const kecepatanKini = Math.hypot(vel.x, vel.z);
+      const kecepatanTarget = Math.hypot(targetVx, targetVz);
+      // Akselerasi lebih lembut dari pengereman; belok tajam saat lari
+      // dibatasi gaya lateral agar arah berubah melengkung, bukan patah.
+      const batasAksel = !state.diTanah ? 3.2
+        : (kecepatanTarget < kecepatanKini - 0.05 ? 11.5 : (lari ? 8.5 : 7.0));
+      const maksDelta = batasAksel * dt;
+      if (dv > maksDelta && dv > 0) {
+        vel.x += dvx / dv * maksDelta;
+        vel.z += dvz / dv * maksDelta;
+      } else {
+        vel.x = targetVx; vel.z = targetVz;
+      }
+      if (Math.hypot(vel.x, vel.z) < 0.02 && !bergerak) { vel.x = 0; vel.z = 0; }
+      state.kecepatanGerakAkar = Math.hypot(vel.x, vel.z);
+      nx += vel.x * dt;
+      nz += vel.z * dt;
+      if (typeof konteks.jepit === 'function' && bergerak) {
         const j = konteks.jepit(nx, nz);
         nx = j.x;
         nz = j.z;
@@ -794,9 +821,13 @@ function buatControllerKarakter(opsi = {}) {
         state.sedangTiarap = false;
       }
 
-      if (bergerak) {
-        const targetHadap = Math.atan2(vx, vz);
-        karakter.rotation.y += selisihSudut(targetHadap, karakter.rotation.y) * Math.min(1, A.redamanPutar * dt);
+      if (bergerak || state.kecepatanGerakAkar > 0.4) {
+        const targetHadap = bergerak ? Math.atan2(vx, vz)
+          : Math.atan2(state.velGerakAkar.x, state.velGerakAkar.z);
+        const lajuPutarMaks = (lari ? 5.2 : 7.5) * dt;
+        const dHadap = selisihSudut(targetHadap, karakter.rotation.y);
+        karakter.rotation.y += Math.max(-lajuPutarMaks, Math.min(lajuPutarMaks,
+          dHadap * Math.min(1, A.redamanPutar * dt)));
       }
 
       const animJalanJongkok = (typeof DAFTAR_ANIMASI !== 'undefined' && DAFTAR_ANIMASI.jalan_jongkok) ? 'jalan_jongkok' : 'jongkok';
@@ -807,7 +838,7 @@ function buatControllerKarakter(opsi = {}) {
           ? (bergerak ? animJalanTiarap : 'tiarap')
           : (state.sedangJongkok
             ? (bergerak ? animJalanJongkok : 'jongkok')
-            : (bergerak ? (lari ? 'lari' : 'jalan') : (konteks.gerakCadangan || 'diam'))));
+            : ((bergerak || state.kecepatanGerakAkar > 0.45) ? (lari && state.kecepatanGerakAkar > 3.2 ? 'lari' : 'jalan') : (konteks.gerakCadangan || 'diam'))));
       const gerakAnimasi = (!state.diTanah && !fisAir.berenang) ? 'lompat' : gerakLantai;
       return {
         bergerak,

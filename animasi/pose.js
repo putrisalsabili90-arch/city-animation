@@ -112,31 +112,45 @@ function tangkapPoseSendi(s) {
     pinggulPos: { x: 0, y: 1, z: 0 },
     pinggulRot: { x: 0, y: 0, z: 0 },
     badanRot: { x: 0, y: 0, z: 0 },
+    dadaRot: { x: 0, y: 0, z: 0 },
     leherRot: { x: 0, y: 0, z: 0 },
     kepalaRot: { x: 0, y: 0, z: 0 },
+    lenganKiriSelangka: { x: 0, y: 0, z: 0 },
     lenganKiriBahu: { x: 0, y: 0, z: 0.04 },
     lenganKiriSiku: { x: 0, y: 0, z: 0 },
+    lenganKananSelangka: { x: 0, y: 0, z: 0 },
     lenganKananBahu: { x: 0, y: 0, z: -0.04 },
     lenganKananSiku: { x: 0, y: 0, z: 0 },
     kakiKiriPaha: { x: 0, y: 0, z: 0 },
     kakiKiriLutut: { x: 0, y: 0, z: 0 },
+    kakiKiriPergelangan: { x: 0, y: 0, z: 0 },
+    kakiKiriJari: { x: 0, y: 0, z: 0 },
     kakiKananPaha: { x: 0, y: 0, z: 0 },
-    kakiKananLutut: { x: 0, y: 0, z: 0 }
+    kakiKananLutut: { x: 0, y: 0, z: 0 },
+    kakiKananPergelangan: { x: 0, y: 0, z: 0 },
+    kakiKananJari: { x: 0, y: 0, z: 0 }
   };
   if (!s) return p;
   _salinVec3(p.pinggulPos, s.pinggul && s.pinggul.position, 0, 1, 0);
   _salinVec3(p.pinggulRot, s.pinggul && s.pinggul.rotation);
   _salinVec3(p.badanRot, s.badan && s.badan.rotation);
+  _salinVec3(p.dadaRot, s.dada && s.dada.rotation);
   _salinVec3(p.leherRot, s.leher && s.leher.rotation);
   _salinVec3(p.kepalaRot, s.kepala && s.kepala.rotation);
+  _salinVec3(p.lenganKiriSelangka, s.lenganKiri && s.lenganKiri.selangka && s.lenganKiri.selangka.rotation);
   _salinVec3(p.lenganKiriBahu, s.lenganKiri && s.lenganKiri.bahu && s.lenganKiri.bahu.rotation, 0, 0, 0.04);
   _salinVec3(p.lenganKiriSiku, s.lenganKiri && s.lenganKiri.siku && s.lenganKiri.siku.rotation);
+  _salinVec3(p.lenganKananSelangka, s.lenganKanan && s.lenganKanan.selangka && s.lenganKanan.selangka.rotation);
   _salinVec3(p.lenganKananBahu, s.lenganKanan && s.lenganKanan.bahu && s.lenganKanan.bahu.rotation, 0, 0, -0.04);
   _salinVec3(p.lenganKananSiku, s.lenganKanan && s.lenganKanan.siku && s.lenganKanan.siku.rotation);
   _salinVec3(p.kakiKiriPaha, s.kakiKiri && s.kakiKiri.paha && s.kakiKiri.paha.rotation);
   _salinVec3(p.kakiKiriLutut, s.kakiKiri && s.kakiKiri.lutut && s.kakiKiri.lutut.rotation);
+  _salinVec3(p.kakiKiriPergelangan, s.kakiKiri && s.kakiKiri.pergelanganKaki && s.kakiKiri.pergelanganKaki.rotation);
+  _salinVec3(p.kakiKiriJari, s.kakiKiri && s.kakiKiri.jariKaki && s.kakiKiri.jariKaki.rotation);
   _salinVec3(p.kakiKananPaha, s.kakiKanan && s.kakiKanan.paha && s.kakiKanan.paha.rotation);
   _salinVec3(p.kakiKananLutut, s.kakiKanan && s.kakiKanan.lutut && s.kakiKanan.lutut.rotation);
+  _salinVec3(p.kakiKananPergelangan, s.kakiKanan && s.kakiKanan.pergelanganKaki && s.kakiKanan.pergelanganKaki.rotation);
+  _salinVec3(p.kakiKananJari, s.kakiKanan && s.kakiKanan.jariKaki && s.kakiKanan.jariKaki.rotation);
   return p;
 }
 
@@ -153,23 +167,30 @@ function terapkanPoseSendi(s, p) {
     }
   }
   if (s.badan && s.badan.rotation) s.badan.rotation.set(p.badanRot.x, p.badanRot.y, p.badanRot.z);
+  if (s.dada && s.dada.rotation && p.dadaRot) s.dada.rotation.set(p.dadaRot.x, p.dadaRot.y, p.dadaRot.z);
   if (s.leher && s.leher.rotation) s.leher.rotation.set(p.leherRot.x, p.leherRot.y, p.leherRot.z);
   if (s.kepala && s.kepala.rotation) s.kepala.rotation.set(p.kepalaRot.x, p.kepalaRot.y, p.kepalaRot.z);
   if (s.lenganKiri) {
+    if (s.lenganKiri.selangka && p.lenganKiriSelangka) s.lenganKiri.selangka.rotation.set(p.lenganKiriSelangka.x, p.lenganKiriSelangka.y, p.lenganKiriSelangka.z);
     s.lenganKiri.bahu.rotation.set(p.lenganKiriBahu.x, p.lenganKiriBahu.y, p.lenganKiriBahu.z);
     s.lenganKiri.siku.rotation.set(p.lenganKiriSiku.x, p.lenganKiriSiku.y, p.lenganKiriSiku.z);
   }
   if (s.lenganKanan) {
+    if (s.lenganKanan.selangka && p.lenganKananSelangka) s.lenganKanan.selangka.rotation.set(p.lenganKananSelangka.x, p.lenganKananSelangka.y, p.lenganKananSelangka.z);
     s.lenganKanan.bahu.rotation.set(p.lenganKananBahu.x, p.lenganKananBahu.y, p.lenganKananBahu.z);
     s.lenganKanan.siku.rotation.set(p.lenganKananSiku.x, p.lenganKananSiku.y, p.lenganKananSiku.z);
   }
   if (s.kakiKiri) {
     s.kakiKiri.paha.rotation.set(p.kakiKiriPaha.x, p.kakiKiriPaha.y, p.kakiKiriPaha.z);
     s.kakiKiri.lutut.rotation.set(p.kakiKiriLutut.x, p.kakiKiriLutut.y, p.kakiKiriLutut.z);
+    if (s.kakiKiri.pergelanganKaki && p.kakiKiriPergelangan) s.kakiKiri.pergelanganKaki.rotation.set(p.kakiKiriPergelangan.x, p.kakiKiriPergelangan.y, p.kakiKiriPergelangan.z);
+    if (s.kakiKiri.jariKaki && p.kakiKiriJari) s.kakiKiri.jariKaki.rotation.set(p.kakiKiriJari.x, p.kakiKiriJari.y, p.kakiKiriJari.z);
   }
   if (s.kakiKanan) {
     s.kakiKanan.paha.rotation.set(p.kakiKananPaha.x, p.kakiKananPaha.y, p.kakiKananPaha.z);
     s.kakiKanan.lutut.rotation.set(p.kakiKananLutut.x, p.kakiKananLutut.y, p.kakiKananLutut.z);
+    if (s.kakiKanan.pergelanganKaki && p.kakiKananPergelangan) s.kakiKanan.pergelanganKaki.rotation.set(p.kakiKananPergelangan.x, p.kakiKananPergelangan.y, p.kakiKananPergelangan.z);
+    if (s.kakiKanan.jariKaki && p.kakiKananJari) s.kakiKanan.jariKaki.rotation.set(p.kakiKananJari.x, p.kakiKananJari.y, p.kakiKananJari.z);
   }
 }
 
@@ -194,16 +215,23 @@ function paduPoseHalus(karakter, target, dt, gerak = '') {
   _haluskanVec3(cache.pinggulPos, target.pinggulPos, faktor, false);
   _haluskanVec3(cache.pinggulRot, target.pinggulRot, faktor, true);
   _haluskanVec3(cache.badanRot, target.badanRot, faktor, true);
+  if (cache.dadaRot && target.dadaRot) _haluskanVec3(cache.dadaRot, target.dadaRot, faktor, true);
   _haluskanVec3(cache.leherRot, target.leherRot, faktor, true);
   _haluskanVec3(cache.kepalaRot, target.kepalaRot, faktor, true);
+  if (cache.lenganKiriSelangka && target.lenganKiriSelangka) _haluskanVec3(cache.lenganKiriSelangka, target.lenganKiriSelangka, faktor, true);
   _haluskanVec3(cache.lenganKiriBahu, target.lenganKiriBahu, faktor, true);
   _haluskanVec3(cache.lenganKiriSiku, target.lenganKiriSiku, faktor, true);
+  if (cache.lenganKananSelangka && target.lenganKananSelangka) _haluskanVec3(cache.lenganKananSelangka, target.lenganKananSelangka, faktor, true);
   _haluskanVec3(cache.lenganKananBahu, target.lenganKananBahu, faktor, true);
   _haluskanVec3(cache.lenganKananSiku, target.lenganKananSiku, faktor, true);
   _haluskanVec3(cache.kakiKiriPaha, target.kakiKiriPaha, faktor, true);
   _haluskanVec3(cache.kakiKiriLutut, target.kakiKiriLutut, faktor, true);
+  if (cache.kakiKiriPergelangan && target.kakiKiriPergelangan) _haluskanVec3(cache.kakiKiriPergelangan, target.kakiKiriPergelangan, faktor, true);
+  if (cache.kakiKiriJari && target.kakiKiriJari) _haluskanVec3(cache.kakiKiriJari, target.kakiKiriJari, faktor, true);
   _haluskanVec3(cache.kakiKananPaha, target.kakiKananPaha, faktor, true);
   _haluskanVec3(cache.kakiKananLutut, target.kakiKananLutut, faktor, true);
+  if (cache.kakiKananPergelangan && target.kakiKananPergelangan) _haluskanVec3(cache.kakiKananPergelangan, target.kakiKananPergelangan, faktor, true);
+  if (cache.kakiKananJari && target.kakiKananJari) _haluskanVec3(cache.kakiKananJari, target.kakiKananJari, faktor, true);
   karakter.userData.poseTerakhir = gerak;
   terapkanPoseSendi(s, cache);
 }

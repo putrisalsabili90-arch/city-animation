@@ -160,21 +160,25 @@ tambahProperti('mobilMolen', (g, opsi, { THREE, benda, kotak, tabung, kerucut, c
 
   // 3. Interior kabin lengkap (dasbor, spidometer, setir berputar, tuas, & 2 kursi)
   kotak(bodi, 2.04, 0.34, 0.44, interior, 0, 1.50, 2.98);
-  kotak(bodi, 0.42, 0.14, 0.05, 0x38bdf8, -0.52, 1.56, 2.76, { emissive: 0x0284c7 });
+  kotak(bodi, 0.42, 0.14, 0.05, 0x38bdf8, -0.68, 1.56, 2.76, { emissive: 0x0284c7 });
   kotak(bodi, 0.36, 0.16, 0.05, 0x22c55e, 0.02, 1.56, 2.76, { emissive: 0x15803d }); // panel kontrol molen
-  const batangSetir = tabung(bodi, 0.032, 0.038, 0.36, 8, gelap, -0.52, 1.48, 2.74);
+  const batangSetir = tabung(bodi, 0.032, 0.038, 0.36, 8, gelap, -0.68, 1.48, 2.74);
   batangSetir.rotation.x = Math.PI / 2 - 0.55;
   const setirGrup = new THREE.Group();
-  setirGrup.position.set(-0.52, 1.62, 2.62);
+  setirGrup.position.set(-0.68, 1.62, 2.62);
   setirGrup.rotation.x = 0.62;
   cincin(setirGrup, 0.18, 0.024, 8, 18, gelap, 0, 0, 0);
   kotak(setirGrup, 0.32, 0.03, 0.022, perak, 0, 0, 0);
   kotak(setirGrup, 0.036, 0.14, 0.022, perak, 0, -0.07, 0);
   bodi.add(setirGrup);
-  for (const sx of [-0.52, 0.52]) {
-    kotak(bodi, 0.54, 0.14, 0.52, jok, sx, 1.06, 2.28);
-    kotak(bodi, 0.52, 0.62, 0.12, jok, sx, 1.42, 2.02).rotation.x = -0.10;
-    kotak(bodi, 0.24, 0.16, 0.09, gelap, sx, 1.80, 1.98);
+  // Jok bench 3 orang (supir + 2 kru): kru ketiga duduk terlihat di tengah,
+  // bukan disembunyikan di belakang kursi penumpang.
+  kotak(bodi, 2.02, 0.10, 0.54, interior, 0, 0.97, 2.28); // rangka bawah bench
+  for (const sx of [-0.68, 0, 0.68]) {
+    kotak(bodi, 0.60, 0.15, 0.52, jok, sx, 1.07, 2.28);
+    kotak(bodi, 0.58, 0.62, 0.12, jok, sx, 1.43, 2.02).rotation.x = -0.10;
+    kotak(bodi, 0.26, 0.16, 0.09, gelap, sx, 1.81, 1.98);
+    kotak(bodi, 0.05, 0.55, 0.02, 0x111827, sx - 0.20, 1.42, 2.10).rotation.z = 0.35; // sabuk pengaman
   }
 
   // 4. Dua pintu kabin truk berengsel fungsional (membuka & menutup bersama jendela, gagang, tangga pijakan, & spion)
@@ -449,9 +453,10 @@ tambahProperti('mobilMolen', (g, opsi, { THREE, benda, kotak, tabung, kerucut, c
       { x: -1.04, z: -2.26, lebar: 0.42 },
       { x: 1.04, z: -2.26, lebar: 0.42 }
     ],
-    kursiSupir: { x: -0.52, y: 1.04, z: 2.36 },
+    kursiSupir: { x: -0.68, y: 1.04, z: 2.36 },
     kursiPenumpang: [
-      { x: 0.52, y: 1.04, z: 2.36 }
+      { x: 0, y: 1.04, z: 2.36 },
+      { x: 0.68, y: 1.04, z: 2.36 }
     ],
     skalaSupir: 0.56,
     offsetAmbang: 1.72,

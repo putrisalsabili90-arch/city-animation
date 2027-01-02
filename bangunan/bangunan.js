@@ -430,6 +430,12 @@ function buatAlatBangunan(THREE, opsi = {}) {
   function benda(i, geo, warna, x, y, z) {
     const o = new THREE.Mesh(geo, bahan(warna));
     o.position.set(x, y, z);
+    // Bayangan normal: benda buram menerima bayangan; yang cukup besar
+    // juga menjatuhkan bayangan (detail mungil dilewati demi performa).
+    o.receiveShadow = true;
+    if (geo && typeof geo.computeBoundingSphere === 'function' && !geo.boundingSphere) geo.computeBoundingSphere();
+    const rGeo = geo && geo.boundingSphere ? geo.boundingSphere.radius : 0;
+    o.castShadow = rGeo >= 0.16;
     i.add(o);
     return o;
   }
@@ -438,6 +444,10 @@ function buatAlatBangunan(THREE, opsi = {}) {
     const o = new THREE.Mesh(geoKotak, bahan(warna));
     o.scale.set(w, h, d);
     o.position.set(x, y, z);
+    o.receiveShadow = true;
+    // Lempeng lantai/apron sangat tipis tidak menjatuhkan bayangan;
+    // dinding/atap/perabot menjatuhkan bayangan normal ke tanah.
+    o.castShadow = h >= 0.14 && Math.max(w, d) >= 0.20;
     i.add(o);
     return o;
   }

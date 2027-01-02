@@ -309,12 +309,12 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (matahari.shadow.mapSize && typeof matahari.shadow.mapSize.set === 'function') {
       matahari.shadow.mapSize.set(2048, 2048);
     }
-    if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00045;
-    if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.025;
+    if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00030;
+    if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.04;
     if ('radius' in matahari.shadow) matahari.shadow.radius = 3.8;
     if (matahari.shadow.camera) {
       matahari.shadow.camera.near = 1;
-      matahari.shadow.camera.far = 140;
+      matahari.shadow.camera.far = 190;
     }
   }
   if (scene && typeof scene.add === 'function') {
@@ -741,7 +741,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (renderer && 'toneMappingExposure' in renderer) {
       renderer.toneMappingExposure = namaWaktu === 'malam' || namaWaktu === 'dini_hari' ? 1.02 : 1.0;
     }
-    const jarakBayangan = opsi.diPeta ? 28 : (opsi.diDunia ? 18 : 6);
+    const jarakBayangan = opsi.diPeta ? 42 : (opsi.diDunia ? 18 : 6); // frustum cukup lebar agar bayangan bangunan/truk utuh, bukan hanya aktor dekat
     _aturFrustumBayangan(jarakBayangan);
 
     // Snap koordinat bayangan ke grid texel aktual (1024/2048) agar bayangan tanah bebas shimmering

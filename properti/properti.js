@@ -282,6 +282,16 @@ function buatAlatProperti(THREE) {
     const m = typeof warna === 'object' ? warna : bahan(warna, opsiMat);
     const o = new THREE.Mesh(geometri, m);
     o.position.set(x, y, z);
+    // Bayangan normal kendaraan/properti: material buram menerima dan
+    // (bila cukup besar) menjatuhkan bayangan; kaca/berkas/papan basic
+    // transparan tidak, agar tidak ada bayangan hitam palsu.
+    const buram = m && !m.transparent && !m.isMeshBasicMaterial;
+    o.receiveShadow = !!buram;
+    if (geometri && typeof geometri.computeBoundingSphere === 'function' && !geometri.boundingSphere) {
+      geometri.computeBoundingSphere();
+    }
+    const rGeo = geometri && geometri.boundingSphere ? geometri.boundingSphere.radius : 0;
+    o.castShadow = !!buram && rGeo >= 0.15;
     induk.add(o);
     return o;
   }
@@ -289,6 +299,7 @@ function buatAlatProperti(THREE) {
   function kotak(induk, w, h, d, warna, x = 0, y = 0, z = 0, opsiMat) {
     const o = benda(induk, geoKotak, warna, x, y, z, opsiMat);
     o.scale.set(w, h, d);
+    if (o.castShadow) o.castShadow = h >= 0.10 && Math.max(w, d) >= 0.16;
     return o;
   }
 

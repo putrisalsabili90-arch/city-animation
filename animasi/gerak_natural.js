@@ -143,7 +143,7 @@ function _gnState(karakter) {
       normal: { x: 0, z: 0 }, normalTimer: 0, tanahY: p.y || 0,
       antisipasi: 0, mendarat: 0, dampakMendarat: 0, vySebelum: 0,
       inersia: null, poseAkhir: null,
-      lag: { badanRy: 0, badanRyV: 0, kepalaRx: 0, kepalaRxV: 0, kepalaRy: 0, kepalaRyV: 0,
+      lag: { badanRy: 0, badanRyV: 0, dadaRx: 0, dadaRxV: 0, kepalaRx: 0, kepalaRxV: 0, kepalaRy: 0, kepalaRyV: 0,
              sikuKiri: 0, sikuKiriV: 0, sikuKanan: 0, sikuKananV: 0 },
       ragdoll: {}, ragdollBobot: 0
     };
@@ -367,6 +367,26 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       }
     }
     st.targetKaki = target;
+    // Pergelangan kaki + jari kaki: heel strike (ujung naik saat tanam),
+    // foot flat, heel rise, toe-off (jari menekuk, pergelangan plantar).
+    for (let i = 0; i < 2; i++) {
+      const kakiA = i === 0 ? s.kakiKiri : s.kakiKanan;
+      if (!kakiA || !kakiA.pergelanganKaki) continue;
+      const f = (st.fase + i * 0.5) % 1;
+      let ankleRx = 0, toeRx = 0;
+      if (f < fraksiStance) {
+        const u = f / fraksiStance;
+        ankleRx = u < 0.18 ? -0.38 * (1 - u / 0.18)          // heel strike: dorsifleksi
+          : (u > 0.72 ? 0.55 * ((u - 0.72) / 0.28) : 0.06 * Math.sin(u * Math.PI)); // heel rise -> toe-off plantar
+        toeRx = u > 0.72 ? -0.65 * ((u - 0.72) / 0.28) : 0;
+      } else {
+        const u = (f - fraksiStance) / (1 - fraksiStance);
+        ankleRx = 0.30 * (1 - u) - 0.18 * Math.sin(u * Math.PI); // swing: lepas plantar lalu dorsifleksi clearance
+        toeRx = -0.25 * (1 - u);
+      }
+      kakiA.pergelanganKaki.rotation.x = ankleRx * amp;
+      if (kakiA.jariKaki) kakiA.jariKaki.rotation.x = toeRx * amp;
+    }
 
     // Pinggul: bob 2x siklus, sway lateral, counter-rotation, surface normal.
     const sinF = Math.sin(st.fase * Math.PI * 2);
@@ -388,13 +408,31 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
 
     if (gaitPenuh) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
-      const leanMaju = _gnJepit(0.03 + kec * 0.028 + akselMaju * 0.022, -0.06, 0.30);
+      const leanMaju = _gnJepit(velMaju * 0.030 + _gnJepit(akselMaju, -3, 3) * 0.016, lari ? -0.10 : -0.07, lari ? 0.20 : 0.14);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
       const dadaRyTarget = -sinF * 0.115 * amp;
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 90, 15, dt);
       s.badan.rotation.x = leanMaju - Math.atan(miringTanahX) * 0.3;
       s.badan.rotation.y = dadaRy;
       s.badan.rotation.z = -sinF * 0.02 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25;
+      // Rantai spine-dada: 55% rotasi torso di spine (badan), 45% di dada
+      // dengan lag pegas, agar torso melengkung berantai bukan papan kaku.
+      if (s.dada && s.dada.rotation) {
+        const dadaRx = _gnPegas(st.lag, 'dadaRx', s.badan.rotation.x * 0.45, 70, 13, dt);
+        s.dada.rotation.set(dadaRx, dadaRy * 0.45, s.badan.rotation.z * 0.4);
+        s.badan.rotation.x *= 0.55;
+        s.badan.rotation.y *= 0.55;
+        s.badan.rotation.z *= 0.6;
+      }
+      // Selangka bergoyang berlawanan ayun lengan (shoulder girdle).
+      for (const [lenganS, sisiS] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
+        if (lenganS && lenganS.selangka && lenganS.selangka.rotation) {
+          lenganS.selangka.rotation.set(
+            Math.sin((st.fase + (sisiS > 0 ? 0.5 : 0)) * Math.PI * 2) * 0.05 * amp,
+            0,
+            sisiS * (0.03 + Math.cos(st.fase * Math.PI * 2) * 0.025 * amp));
+        }
+      }
       // Kepala distabilkan melawan rotasi dada (overlapping lag).
       const kepRy = _gnPegas(st.lag, 'kepalaRy', -dadaRy * 0.55, 55, 12, dt);
       const kepRx = _gnPegas(st.lag, 'kepalaRx', -leanMaju * 0.45 - bob * 0.02, 55, 12, dt);
@@ -406,8 +444,8 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       st.targetTanganAyun = [0, 1].map(i => {
         const sisi = i === 0 ? 1 : -1;
         const fKakiLawan = (st.fase + (i === 0 ? 0.5 : 0)) % 1;
-        const ayun = Math.sin(fKakiLawan * Math.PI * 2) * (lari ? 0.42 : 0.30) * amp;
-        return { x: sisi * (lari ? 0.40 : 0.43), y: pingY + (lari ? 0.10 : 0.02), z: ayun };
+        const ayun = Math.cos(fKakiLawan * Math.PI * 2) * (lari ? 0.40 : 0.30) * amp;
+        return { x: sisi * (lari ? 0.39 : 0.42), y: pingY + (lari ? 0.22 : 0.16), z: 0.04 + ayun };
       });
     } else {
       // Gait kaki saja: lengan/torso pose tugas dipertahankan, lean beban saja.
@@ -437,8 +475,8 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       if (g !== 'lambai') {
         st.targetTanganAyun = [0, 1].map(i => {
           const sisi = i === 0 ? 1 : -1;
-          return { x: sisi * 0.44, y: (s.pinggul.position ? s.pinggul.position.y : 1) + 0.0,
-                   z: 0.03 + Math.sin(tt * 1.7 + i * 2.1) * 0.015 };
+          return { x: sisi * 0.43, y: (s.pinggul.position ? s.pinggul.position.y : 1) + 0.14,
+                   z: 0.07 + Math.sin(tt * 1.7 + i * 2.1) * 0.02 };
         });
       }
     } else if (!diUdara) {
@@ -502,9 +540,11 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
 // ---------------------------------------------------------------------------
 // Tahap 2 (setelah penghalusan): IK kaki/tangan, inertialization, ragdoll.
 // ---------------------------------------------------------------------------
-const _GN_KANAL = ['pinggulRot', 'badanRot', 'leherRot', 'kepalaRot',
-  'lenganKiriBahu', 'lenganKiriSiku', 'lenganKananBahu', 'lenganKananSiku',
-  'kakiKiriPaha', 'kakiKiriLutut', 'kakiKananPaha', 'kakiKananLutut'];
+const _GN_KANAL = ['pinggulRot', 'badanRot', 'dadaRot', 'leherRot', 'kepalaRot',
+  'lenganKiriSelangka', 'lenganKiriBahu', 'lenganKiriSiku',
+  'lenganKananSelangka', 'lenganKananBahu', 'lenganKananSiku',
+  'kakiKiriPaha', 'kakiKiriLutut', 'kakiKiriPergelangan', 'kakiKiriJari',
+  'kakiKananPaha', 'kakiKananLutut', 'kakiKananPergelangan', 'kakiKananJari'];
 
 function gerakNaturalSesudah(karakter, gerak) {
   const s = karakter && karakter.userData && karakter.userData.sendi;

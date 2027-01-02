@@ -19,9 +19,11 @@ function poseNetral(s) {
   }
   s.pinggul.rotation.set(0, 0, 0);
   s.badan.rotation.set(0, 0, 0);
+  if (s.dada && s.dada.rotation) s.dada.rotation.set(0, 0, 0);
   if (s.leher && s.leher.rotation) s.leher.rotation.set(0, 0, 0);
   s.kepala.rotation.set(0, 0, 0);
   for (const [l, sisi] of [[s.lenganKiri, 1], [s.lenganKanan, -1]]) {
+    if (l.selangka && l.selangka.rotation) l.selangka.rotation.set(0, 0, 0);
     l.bahu.rotation.set(0, 0, sisi * 0.04);
     l.siku.rotation.set(0, 0, 0);
     if (l.telapak && l.telapak.rotation) l.telapak.rotation.set(0, 0, 0);
@@ -29,6 +31,8 @@ function poseNetral(s) {
   for (const k of [s.kakiKiri, s.kakiKanan]) {
     k.paha.rotation.set(0, 0, 0);
     k.lutut.rotation.set(0, 0, 0);
+    if (k.pergelanganKaki && k.pergelanganKaki.rotation) k.pergelanganKaki.rotation.set(0, 0, 0);
+    if (k.jariKaki && k.jariKaki.rotation) k.jariKaki.rotation.set(0, 0, 0);
   }
 }
 

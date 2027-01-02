@@ -340,6 +340,14 @@
       </div>
       <div id="statusFaceRig" class="statusKecil">Mimik: Netral • Kedip Auto • Mulut Diam</div>
     </details>
+    <details class="bagian" id="panelRigBone">
+      <summary class="judulBagian">Rig &amp; Bone Karakter</summary>
+      <div class="barisTombol">
+        <button id="tombolRigVisual" type="button" aria-pressed="false">Tampilkan Rig/Bone: OFF</button>
+      </div>
+      <div class="statusKecil">Root-pinggul-spine-dada-leher-kepala, selangka-bahu-siku-pergelangan-telapak, paha-lutut-pergelangan kaki-jari kaki. Kiri cyan, kanan merah muda, tengah kuning, cincin oranye = controller IK, belah ketupat hijau = pole target.</div>
+      <div id="statusRigVisual" class="statusKecil">Rig: mati</div>
+    </details>
     <details class="bagian" id="panelKameraPov">
       <summary class="judulBagian">Kamera &amp; POV</summary>
       <div id="wadahModeKamera"></div>
@@ -622,7 +630,8 @@
 <script src="karakter/model_neon_2027.js"></script>
 <script src="karakter/aturan_warna_neon.js"></script>
 <script src="karakter/wardrobe.js"></script>
-<script src="karakter/karakter.js?v=20270102a"></script>
+<script src="karakter/karakter.js?v=20270102f"></script>
+<script src="karakter/rig_visual.js?v=20270102f"></script>
 <script src="karakter/tokoh.js"></script>
 <script src="karakter/pemuda.js"></script>
 
@@ -763,9 +772,9 @@
 <script src="gaya_rambut/gaya_rambut.js"></script>
 <script src="gaya_rambut/botak.js"></script>
 <script src="gaya_rambut/semula.js"></script>
-<script src="animasi/animasi.js?v=20270102d"></script>
-<script src="animasi/pose.js"></script>
-<script src="animasi/gerak_natural.js?v=20270102e"></script>
+<script src="animasi/animasi.js?v=20270102f"></script>
+<script src="animasi/pose.js?v=20270102f"></script>
+<script src="animasi/gerak_natural.js?v=20270102f"></script>
 <script src="animasi/diam.js"></script>
 <script src="animasi/jalan.js"></script>
 <script src="animasi/lari.js"></script>
@@ -914,7 +923,7 @@
 <script src="dunia/jalan_raya.js"></script>
 <script src="dunia/jalan_setapak.js"></script>
 <script src="dunia/dasar_pondasi.js"></script>
-<script src="dunia/jalan.js"></script>
+<script src="dunia/jalan.js?v=20270102f"></script>
 <script src="dunia/jalan/tol_utara.js"></script>
 <script src="dunia/jalan/raya_utama.js"></script>
 <script src="dunia/jalan/raya_utara.js"></script>
@@ -943,21 +952,21 @@
 <script src="sistem/proporsi.js"></script>
 <script src="sistem/physics.js"></script>
 <script src="sistem/lod.js?v=20270101o"></script>
-<script src="sistem/render_optimasi.js?v=20270101o"></script>
+<script src="sistem/render_optimasi.js?v=20270102f"></script>
 <script src="sistem/material_pbr.js"></script>
 <script src="sistem/water_shader.js?v=20270101a"></script>
 <script src="sistem/volumetric_fog.js?v=20270102a"></script>
 <script src="sistem/aturan_warna_ekosistem.js"></script>
 <script src="sistem/post_processing.js"></script>
 <script src="sistem/dslr_cinematography.js"></script>
-<script src="sistem/waktu.js"></script>
+<script src="sistem/waktu.js?v=20270102f"></script>
 <script src="sistem/cuaca.js"></script>
 <script src="sistem/vfx/vfx_cuaca_global.js"></script>
 <script src="sistem/sampah.js"></script>
 <script src="dunia/matahari.js?v=20270102a"></script>
 <script src="dunia/bulan.js?v=20270102a"></script>
 <script src="dunia/awan.js?v=20270102a"></script>
-<script src="sistem/lighting.js?v=20270102a"></script>
+<script src="sistem/lighting.js?v=20270102f"></script>
 <script src="sistem/senter.js?v=20270101r"></script>
 <script src="sistem/inventory.js?v=20270101r"></script>
 <script src="sistem/notifikasi.js?v=20270101a"></script>
@@ -966,7 +975,7 @@
 <script src="dunia/selokan.js"></script>
 <script src="dunia/peta.js"></script>
 <script src="dunia/daun.js"></script>
-<script src="properti/properti.js"></script>
+<script src="properti/properti.js?v=20270102f"></script>
 <script src="properti/buah/buah.js"></script>
 <script src="properti/buah/apel.js"></script>
 <script src="properti/buah/jeruk.js"></script>
@@ -1024,7 +1033,7 @@
 <script src="properti/kendaraan/mobil_polisi.js"></script>
 <script src="properti/kendaraan/mobil_polisi_lalulintas.js"></script>
 <script src="properti/kendaraan/mobil_pemadam.js"></script>
-<script src="properti/kendaraan/mobil_molen.js?v=20270102a"></script>
+<script src="properti/kendaraan/mobil_molen.js?v=20270102f"></script>
 <script src="properti/kendaraan/mobil_sar.js?v=20270101ab"></script>
 <script src="properti/kendaraan/helikopter_sar.js?v=20270102a"></script>
 <script src="properti/kendaraan/perahu_sar.js?v=20270101ab"></script>
@@ -1243,7 +1252,7 @@
 <script src="sistem/tambal_ban.js"></script>
 <script src="sistem/tukang_parkir.js"></script>
 <script src="sistem/kendaraan_kru.js?v=20270102a"></script>
-<script src="sistem/tukang_bangunan.js?v=20270102c"></script>
+<script src="sistem/tukang_bangunan.js?v=20270102f"></script>
 <script src="sistem/evakuasi_kebakaran.js"></script>
 <script src="sistem/kebakaran.js"></script>
 <script src="sistem/outfit_duka.js"></script>
@@ -1252,7 +1261,7 @@
 <script src="sistem/pedagang_keliling.js?v=20270102d"></script>
 <script src="sistem/katalog_proyek.js"></script>
 <script src="kamera/kamera_ruangan.js"></script>
-<script src="bangunan/bangunan.js?v=20270101aa"></script>
+<script src="bangunan/bangunan.js?v=20270102f"></script>
 <script src="bangunan/model_prosedural.js?v=20270101t"></script>
 <script src="bangunan/pusat_kota.js?v=20270101an"></script>
 <script src="bangunan/perumahan.js"></script>
@@ -1272,7 +1281,7 @@
 <script src="bangunan/pom_bensin.js"></script>
 <script src="bangunan/pabrik.js"></script>
 <script src="bangunan/pemadam_kebakaran.js"></script>
-<script src="bangunan/kantor_tukang_bangunan.js?v=20270102a"></script>
+<script src="bangunan/kantor_tukang_bangunan.js?v=20270102f"></script>
 <script src="bangunan/pemakaman.js"></script>
 <script src="bangunan/pos_sar.js?v=20270101ae"></script>
 <script src="bangunan/sawah_kebun_sayur.js"></script>
@@ -1298,7 +1307,7 @@
 <script src="karakter/hewan/capung.js"></script>
 <script src="sistem/perilaku_capung.js"></script>
 <script src="sistem/jetpack.js?v=20270101a"></script>
-<script src="sistem/controller.js?v=20270102a"></script>
+<script src="sistem/controller.js?v=20270102f"></script>
 <script src="sistem/smartphone_controller_web.js"></script>
 <script>
 (function () {
@@ -4363,6 +4372,22 @@
     grupFonemWajah.append(b);
     tombolFonem.set(kode, b);
   });
+  const tombolRigVisual = document.getElementById('tombolRigVisual');
+  const statusRigVisual = document.getElementById('statusRigVisual');
+  if (tombolRigVisual) {
+    tombolRigVisual.onclick = () => {
+      const aktif = typeof aturRigVisual === 'function'
+        ? aturRigVisual(!(typeof RIG_VISUAL !== 'undefined' && RIG_VISUAL.aktif)) : false;
+      tombolRigVisual.textContent = aktif ? 'Tampilkan Rig/Bone: ON' : 'Tampilkan Rig/Bone: OFF';
+      tombolRigVisual.setAttribute('aria-pressed', aktif);
+      if (statusRigVisual) statusRigVisual.textContent = aktif
+        ? 'Rig: tampil real-time pada player & NPC dekat kamera'
+        : 'Rig: mati';
+      if (!aktif && typeof sembunyikanRigVisual === 'function') {
+        sembunyikanRigVisual(orang, typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : []);
+      }
+    };
+  }
   tombolBicaraWajah.onclick = () => {
     stateFaceRig.berbicara = !stateFaceRig.berbicara;
     if (stateFaceRig.berbicara) stateFaceRig.fonemBicara = null;
@@ -4956,7 +4981,12 @@
           const tinggiLompat = controller.perbaruiFisikaLompat(dt, 1);
           const lariAktif = controller.sedangLari() || gerak === 'lari';
           const jalanAktif = gerak === 'jalan' || gerak === 'lari';
-          let laju = jalanAktif ? (lariAktif ? 14 : 4) : 0;
+          let lajuTarget = jalanAktif ? (lariAktif ? 14 : 4) : 0;
+          // Ramp akselerasi/pengereman auto-jalan agar tidak seketika.
+          if (typeof window.__lajuAutoHalus !== 'number') window.__lajuAutoHalus = 0;
+          const batasRamp = (lajuTarget < window.__lajuAutoHalus ? 11.5 : 7.5) * dt;
+          window.__lajuAutoHalus += Math.max(-batasRamp, Math.min(batasRamp, lajuTarget - window.__lajuAutoHalus));
+          let laju = window.__lajuAutoHalus;
           const modeAktif = ATURAN_KAMERA.mode[pengontrolKamera.state.mode] || ATURAN_KAMERA.mode.orbit;
           const hadap = modeAktif.kemudiKarakter ? (pengontrolKamera.state.sudut + Math.PI) : orang.rotation.y;
           const permSekarang = evaluasiPermukaanFisik(orang.position.x, orang.position.z, { pijakanDasar: tinggiTanahNyataPeta });
@@ -5464,6 +5494,11 @@
         ? true
         : (modePlanarAir === 'off' ? false : (ATURAN_LOD.presetAktif === 'ultra' || ATURAN_LOD.presetAktif === 'tinggi'));
       planarReflectionAir.perbarui(renderer, scene, kamera, izinkanPlanar && !_adalahPerangkatHP);
+    }
+    if (typeof perbaruiRigVisualSemua === 'function' && typeof RIG_VISUAL !== 'undefined' && RIG_VISUAL.aktif) {
+      perbaruiRigVisualSemua(THREE, orang,
+        diPeta && typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : [],
+        kamera && kamera.position);
     }
     terapkanLuarAngkasa(dt);
     const waktuHariRender = (sistemLighting && typeof sistemLighting.ambilWaktu === 'function') ? sistemLighting.ambilWaktu() : 'siang';
@@ -6032,8 +6067,22 @@
       _pastikanDiPetaUntukAksi();
       if (typeof ambilTargetKameraKonstruksi === 'function' && orang && orang.position) {
         const tgt = ambilTargetKameraKonstruksi();
-        const yF = typeof tinggiPermukaanPeta === 'function' ? (tinggiPermukaanPeta(tgt.x, tgt.z + 9) ?? 0.2) : 0.2;
-        orang.position.set(tgt.x, Math.max(0.2, yF), tgt.z + 9);
+        // Berhenti DI LUAR truk: pemain di tenggara pelataran (bukan segaris
+        // di depan kabin), kamera mode objek berpusat di antara kantor
+        // (148,104) dan molen parkir (144,116) dengan jarak cukup agar
+        // kantor + truk utuh terlihat dan kamera tidak menembus kabin.
+        // Keluar dari etalase ditangani _pastikanDiPetaUntukAksi di atas.
+        const px = tgt.x + 9.5, pz = tgt.z + 11.5;
+        const yF = typeof tinggiPermukaanPeta === 'function' ? (tinggiPermukaanPeta(px, pz) ?? 0.2) : 0.2;
+        orang.position.set(px, Math.max(0.2, yF), pz);
+        orang.rotation.y = Math.atan2((tgt.x - 2) - px, (tgt.z - 6) - pz);
+        if (pengontrolKamera && typeof pengontrolKamera.fokusKeObjek === 'function') {
+          pengontrolKamera.fokusKeObjek(
+            { x: tgt.x + 1.5, y: 3.4, z: tgt.z - 5.5, w: 26, h: 9.5, d: 24 },
+            { diPeta: true, jarak: 40, tinggi: 0.30, sudut: 0.32, instan: true }
+          );
+          if (typeof sinkronMenuKamera === 'function') sinkronMenuKamera();
+        }
         _tulisPesanLayanan(`🚛 Kamera menuju ${tgt.label} (tekan [E] di pintu kabin untuk mengendarai Mobil Molen).`, '#fde68a');
       }
     };

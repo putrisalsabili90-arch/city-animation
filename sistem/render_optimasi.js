@@ -27,7 +27,7 @@ const ATURAN_RENDER_OPTIMASI = {
   jarakBayanganAktorMaks: {
     ultra: 48,
     tinggi: 38,
-    seimbang: 28,
+    seimbang: 42,
     performa: 16
   },
   dprAdaptifAktif: true,
