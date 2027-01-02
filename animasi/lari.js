@@ -14,8 +14,8 @@ tambahAnimasi('lari', (s, t = 0) => {
     k.paha.rotation.x = -a * ayun;
     k.lutut.rotation.x = Math.max(0, c) * 0.85 + Math.max(0, -a) * 0.12 + 0.08;
 
-    l.bahu.rotation.set(-a * 0.62, sisiLengan * Math.max(0, a) * 0.10, sisiLengan * 0.055); // bahu ~42 derajat
-    l.siku.rotation.set(-0.85 - Math.max(0, a) * 0.16 + Math.max(0, -a) * 0.20, 0, -sisiLengan * 0.05);
+    l.bahu.rotation.set(-a * 0.80, sisiLengan * Math.max(0, a) * 0.10, sisiLengan * 0.055); // bahu ~42 derajat
+    l.siku.rotation.set(-0.95 - Math.max(0, a) * 0.16 + Math.max(0, -a) * 0.20, 0, -sisiLengan * 0.05);
   }
 
   const sinF = Math.sin(fase);
@@ -26,7 +26,7 @@ tambahAnimasi('lari', (s, t = 0) => {
     s.pinggul.position.y = 1.0 + cosAbs * 0.09 - 0.03;
   }
   s.pinggul.rotation.set(0.02, -sinF * 0.10, sinF * 0.032);
-  s.badan.rotation.set(0.20 + cosAbs * 0.015, sinF * 0.15, -sinF * 0.02); // condong ~10 derajat
+  s.badan.rotation.set(0.24 + cosAbs * 0.015, sinF * 0.15, -sinF * 0.02); // condong ~10 derajat
 
   if (typeof aturTolehLeherKepala === 'function') {
     aturTolehLeherKepala(s, -0.14, -sinF * 0.09, -sinF * 0.012);

@@ -353,12 +353,12 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     // Langkah dari target kadens (~1,65 siklus/dtk jalan, ~1,9 lari):
     // langkah = kec/(2*kadens), dibatasi jangkauan kaki pendek chibi
     // (rentang stance 2*fraksiStance*langkah harus muat di IK kaki).
-    let langkah = _gnJepit(kec / (lari ? 3.4 : 3.0), 0.34, lari ? 0.66 : 0.47); // langkah tengah natural
+    let langkah = _gnJepit(kec / (lari ? 3.2 : 2.8), 0.36, lari ? 0.72 : 0.52); // langkah tengah natural
     if (berbeban) langkah *= 0.78;
     if (g === 'jalan_jongkok') langkah *= 0.62;
     const siklus = langkah * 2;
     if (nyata) st.fase = (st.fase + (jarak / skala) / siklus) % 1;
-    else st.fase = ((Number.isFinite(t) ? t : 0) * (lari ? 1.78 : 1.02)) % 1;
+    else st.fase = ((Number.isFinite(t) ? t : 0) * (lari ? 2.05 : 1.18)) % 1; // etalase di tempat: kadens terbaca
     const amp = _gnJepit(0.70 + kec * 0.15, 0.72, 1) * (berbeban ? 0.8 : 1);
     const fraksiStance = lari ? 0.42 : _gnJepit(0.66 - kec * 0.03, 0.56, 0.62);
     st.gait = { fase: st.fase, amp, lari, kec, nyata, langkah, fraksiStance };
@@ -376,7 +376,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       } else { // swing: ayun ke depan dengan busur angkat
         const u = (f - fraksiStance) / (1 - fraksiStance);
         zLokal = langkah * fraksiStance * (-1 + 2 * _gnHalus(u));
-        yLokal = 0.11 + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.22 : 0.175) * amp; // clearance swing tengah, lutut menekuk natural
+        yLokal = 0.11 + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.24 : 0.185) * amp; // clearance swing tengah, lutut menekuk natural
       }
       target.push({ x: sisi * 0.16, y: yLokal, z: zLokal * (i === 0 ? 1.04 : 0.96), f, sisi });
     }
@@ -415,7 +415,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
           dunia = {
             x: dari.x + (tujuanX - dari.x) * sm,
             y: dari.y + ((_gnTanah(tujuanX, tujuanZ, pos.y || 0) + 0.11 * skala) - dari.y) * sm
-              + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.21 : 0.17) * amp * skala, // clearance dunia tengah
+              + Math.sin(Math.pow(u,0.8) * Math.PI) * (lari ? 0.23 : 0.18) * amp * skala, // clearance dunia tengah
             z: dari.z + (tujuanZ - dari.z) * sm
           };
         }
@@ -443,12 +443,12 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       let ankleRx = 0, toeRx = 0;
       if (f < fraksiStance) {
         const u = f / fraksiStance;
-        ankleRx = u < 0.22 ? -0.34 * (1 - _gnHalus(u / 0.22)) // heel strike -> foot flat
-          : (u > 0.70 ? 0.32 * _gnHalus((u - 0.70) / 0.30) : 0.05 * Math.sin(u * Math.PI)); // heel rise -> toe-off
-        toeRx = u > 0.70 ? -0.35 * _gnHalus((u - 0.70) / 0.30) : 0;
+        ankleRx = u < 0.22 ? -0.20 * (1 - _gnHalus(u / 0.22)) // heel strike -> foot flat
+          : (u > 0.70 ? 0.20 * _gnHalus((u - 0.70) / 0.30) : 0.05 * Math.sin(u * Math.PI)); // heel rise -> toe-off
+        toeRx = u > 0.70 ? -0.22 * _gnHalus((u - 0.70) / 0.30) : 0;
       } else {
         const u = (f - fraksiStance) / (1 - fraksiStance);
-        ankleRx = 0.18 * (1 - _gnHalus(Math.min(1, u / 0.25))) - 0.08 * Math.sin(u * Math.PI) - 0.16 * _gnHalus(Math.max(0, (u - 0.75) / 0.25)); // toe-off lepas, lalu dorsifleksi siap heel strike
+        ankleRx = 0.10 * (1 - _gnHalus(Math.min(1, u / 0.25))) - 0.04 * Math.sin(u * Math.PI) - 0.10 * _gnHalus(Math.max(0, (u - 0.75) / 0.25)); // toe-off lepas, lalu dorsifleksi siap heel strike
         toeRx = -0.15 * (1 - u);
       }
       kakiA.pergelanganKaki.rotation.x = ankleRx * amp;
@@ -461,7 +461,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     const sinF = Math.sin(st.fase * Math.PI * 2);
     const bob = -Math.cos(st.fase * Math.PI * 4); // -1 double-support, +1 midstance
     const jongkok = g === 'jalan_jongkok';
-    const pingY = (jongkok ? 0.72 : (lari ? 0.94 : 0.95)) + bob * (lari ? 0.042 : 0.026) * amp // bob sedang terbaca; pinggul cukup rendah agar langkah dalam jangkauan IK
+    const pingY = (jongkok ? 0.72 : (lari ? 0.95 : 0.955)) + bob * (lari ? 0.050 : 0.030) * amp // bob sedang terbaca; pinggul cukup rendah agar langkah dalam jangkauan IK
       - (berbeban ? 0.02 : 0);
     if (s.pinggul.position) {
       s.pinggul.position.x = sinF * (lari ? 0.024 : 0.036) * amp; // sway sedang ke kaki tumpu
@@ -479,9 +479,9 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
       // Lean dasar selalu condong ke depan kecil saat bergerak maju;
       // pengereman hanya menguranginya, tidak membaliknya ke belakang.
-      const leanDasar = lari ? 0.175 : 0.095; // jalan ~6-7 derajat, lari ~11-12: tengah natural
+      const leanDasar = lari ? 0.24 : 0.13; // jalan ~6-7 derajat, lari ~11-12: tengah natural
       const leanMaju = _gnJepit(leanDasar + velMaju * 0.006 + _gnJepit(akselMaju, -3, 3) * 0.004,
-        velMaju < -0.4 ? -0.03 : (lari ? 0.16 : 0.08), lari ? 0.24 : 0.13);
+        velMaju < -0.4 ? -0.03 : (lari ? 0.21 : 0.11), lari ? 0.28 : 0.16);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
       const dadaRyTarget = -sinF * (lari ? 0.23 : 0.22) * amp; // counter-rotation tengah
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 550, 39, dt); // pegas tengah halus, tidak menyentak
@@ -703,11 +703,11 @@ function gerakNaturalSesudah(karakter, gerak) {
         // Maju = negatif rotation.x. Lengan kiri maju saat kaki kanan
         // menanam (fase 0,5), kanan sebaliknya: berlawanan kaki.
         const maju = (sisi > 0 ? -1 : 1) * Math.cos(ab.fase * Math.PI * 2);
-        const amplitudo = (ab.lari ? 0.68 : 0.55) * ab.amp * (sisi > 0 ? 1.04 : 0.96); // bahu jalan ~28, lari ~42 derajat ter-render
+        const amplitudo = (ab.lari ? 0.80 : 0.62) * ab.amp * (sisi > 0 ? 1.04 : 0.96); // bahu jalan ~28, lari ~42 derajat ter-render
         bahuTarget = -0.05 - maju * amplitudo;
         // Siku menekuk lebih saat lengan maju & bergerak cepat ke depan.
         const lajuMaju = Math.max(0, (sisi > 0 ? 1 : -1) * Math.sin(ab.fase * Math.PI * 2));
-        sikuTarget = -((ab.lari ? 0.85 : 0.36) + Math.max(0, maju) * (ab.lari ? 0.28 : 0.34)
+        sikuTarget = -((ab.lari ? 0.95 : 0.40) + Math.max(0, maju) * (ab.lari ? 0.30 : 0.36)
           + lajuMaju * 0.12) * ab.amp;
       }
       // Pegas bahu cukup kaku mengikuti gait, siku lebih lunak = lag.

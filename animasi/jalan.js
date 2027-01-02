@@ -6,7 +6,7 @@ tambahAnimasi('jalan', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const fase = w * 6.4; // rad; satu siklus penuh = 2 langkah
   const ayunKaki = 0.58;
-  const ayunTangan = 0.52; // bahu ~28 derajat, tengah natural
+  const ayunTangan = 0.62; // bahu ~28 derajat, tengah natural
 
   for (const [k, l, sisiLengan, geser] of [
     [s.kakiKiri, s.lenganKanan, -1, 0],
@@ -42,7 +42,7 @@ tambahAnimasi('jalan', (s, t = 0) => {
   }
   // Pelvic counter-yaw & tilt halus berlawanan bahu/dada
   s.pinggul.rotation.set(0, -sinF * 0.11, sinF * 0.04);
-  s.badan.rotation.set(0.11 + bob * 0.006, sinF * 0.13, -sinF * 0.025); // condong maju ~5 derajat
+  s.badan.rotation.set(0.14 + bob * 0.006, sinF * 0.13, -sinF * 0.025); // condong maju ~5 derajat
 
   // Stabilisasi pandangan kepala melalui sendi leher + kepala
   if (typeof aturTolehLeherKepala === 'function') {
