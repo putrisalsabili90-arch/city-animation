@@ -506,6 +506,10 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
     const ud = node.userData || {};
     // Grup bangunan/interior BUKAN dinamis: wariskan jarak + identitasnya.
     let { dinamis, jarakGrup, bangunan, interior } = warisan;
+    // Node di dalam grup tersembunyi (mis. penanda debug jalan
+    // visible=false) TIDAK boleh ikut merge: hasil merge selalu
+    // terlihat, jadi pin debug hijau muncul melayang di peta besar.
+    const tersembunyi = warisan.tersembunyi || node.visible === false;
     if (ud.adalahBangunanPeta) bangunan = ud.namaBangunan || bangunan || 'bangunan';
     if (ud.grupInteriorLOD) interior = true;
     if (node.isGroup && Number.isFinite(ud.jarakLOD) && (ud.adalahBangunanPeta || ud.grupInteriorLOD)) {
@@ -528,7 +532,7 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
         geo.attributes && geo.attributes.position &&
         geo.attributes.position.array instanceof Float32Array &&
         !(geo.morphAttributes && geo.morphAttributes.position) &&
-        node.visible !== false && !ud.tanpaMerge && !ud.abaikanMerge;
+        !tersembunyi && !ud.tanpaMerge && !ud.abaikanMerge;
       if (layak) {
         const jarakMesh = Number.isFinite(ud.jarakLOD) ? ud.jarakLOD : Infinity;
         kandidat.push({
@@ -538,7 +542,7 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
       } else hasil.dilewati++;
     }
     if (Array.isArray(node.children)) {
-      const w = { dinamis, jarakGrup, bangunan, interior };
+      const w = { dinamis, jarakGrup, bangunan, interior, tersembunyi };
       for (const c of node.children) jalan(c, w);
     }
   };

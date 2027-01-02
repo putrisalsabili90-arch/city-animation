@@ -131,6 +131,8 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!lightingSrc.includes('glow amber kota') || !lightingSrc.includes('cvEnv')) galatBug.push('env kontras fresnel hilang dari lighting.js');
   const renderOptSrc = fs.readFileSync('sistem/render_optimasi.js', 'utf8');
   if (!renderOptSrc.includes('function gabungMeshStatis')) galatBug.push('merge mesh statis hilang -> DC ribuan lagi');
+  if (!renderOptSrc.includes('warisan.tersembunyi || node.visible === false')) galatBug.push('merge statis mengabaikan grup tersembunyi lagi -> pin debug jalan (bola hijau) melayang di peta');
+  if (!fs.readFileSync('dunia/jalan.js', 'utf8').includes('grupPenanda.userData.tanpaMerge = true')) galatBug.push('penanda debug jalan kehilangan tanpaMerge -> bola hijau melayang lagi');
   const htmlSrcMerge = fs.readFileSync('index.html', 'utf8');
   if (!htmlSrcMerge.includes('gabungMeshStatis(THREE, peta.grup')) galatBug.push('merge statis tidak dipanggil di peta besar');
   // Audit v137: merge menembus grup bangunan/interior + bake vertex color

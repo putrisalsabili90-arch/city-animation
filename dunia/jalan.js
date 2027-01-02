@@ -336,6 +336,9 @@ function buatJaringanJalan(THREE, grup, { tinggiTanah, fungsiSungaiZ, bahan }) {
 function buatPlangDanPenandaJalan(THREE, grup, { tinggiTanah, bahan }) {
   const grupPenanda = new THREE.Group();
   grupPenanda.visible = false;
+  // Penanda debug simpul jalan: jangan pernah di-merge statis,
+  // hasil merge selalu terlihat (bola hijau melayang di tikungan).
+  grupPenanda.userData.tanpaMerge = true;
   grup.add(grupPenanda);
 
   if (typeof document === 'undefined' || !DAFTAR_JALAN.length) return grupPenanda;
@@ -446,6 +449,7 @@ function buatPlangDanPenandaJalan(THREE, grup, { tinggiTanah, bahan }) {
       const [vx, vz] = def.titik[k];
       const yV = Math.max(tinggiTanah(vx, vz), 0) + cfg.angkat;
       const pin = new THREE.Mesh(geoTitik, matTitik);
+      pin.userData.tanpaMerge = true;
       pin.position.set(vx, yV + 1.2, vz);
       grupPenanda.add(pin);
       const tagSimpul = buatSpritePenanda(`${def.id} [${k}]`, `[${vx}, ${vz}]`, warnaLatarJenis[def.jenis] || '#0e6b43');
