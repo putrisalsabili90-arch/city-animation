@@ -638,6 +638,24 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!kangUjangUnikSrc.includes(token)) galatBug.push('siluet unik Kang Ujang kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(kangUjangUnikSrc))
     galatBug.push('helper seragam kembali di Kang Ujang unik');
+  // Queue karakter Mas Arif: pemancing feeder/racikan danau —
+  // visor terbuka, clip-on polarisasi terangkat, celemek umpan
+  // saku sekat botol essence, stopwatch gigitan, sendok takar,
+  // kartu rangkaian kail, cetakan + keranjang feeder, lateks
+  // satu sisi, handuk bahu, training bergaris, boots karet;
+  // bukan pemancing biru lain beda warna saja.
+  const masArifUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_mas_arif.js', 'utf8');
+  for (const token of ['visorMasArif', 'clipOnPolarisasiMasArif',
+    'sakuCatatanMasArif', 'celemekUmpanMasArif',
+    'sakuSekatCelemekMasArif', 'setBotolEssenceMasArif',
+    'stopwatchMasArif', 'handukBahuMasArif', 'sendokTakarMasArif',
+    'kartuRangkaianKailMasArif', 'cetakanFeederMasArif',
+    'keranjangFeederMasArif', 'sarungTanganLateksMasArif',
+    'garisTrainingMasArif', 'bootsKaretMasArif',
+    'Mas Arif (Pemancing)'])
+    if (!masArifUnikSrc.includes(token)) galatBug.push('siluet unik Mas Arif kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(masArifUnikSrc))
+    galatBug.push('helper seragam kembali di Mas Arif unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
