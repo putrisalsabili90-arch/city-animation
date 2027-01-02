@@ -14,7 +14,7 @@ const ATURAN_JALAN_RAYA = {
   lebarBahu: 0.65,
   lebarTrotoar: 1.85,
   tinggiTrotoar: 0.065,
-  warnaTrotoar: 0x8d959d,
+  warnaTrotoar: 0xd6d3cd,
   warnaKanstin: 0x64748b,
   turunBahu: -0.18,
   warnaBahu: 0x7a8088,
@@ -53,7 +53,7 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
   // (kayu/beton ditebak dari warna oleh tingkatkanMaterialPBRDunia).
   const bahanJembatan = w => (typeof buatMaterialToon === 'function'
     ? buatMaterialToon(THREE, { color: w }) : bahan(w));
-  const kayu = bahanJembatan(0x8a5a37), beton = bahanJembatan(0xb9bcbf), trotoarMat = bahanJembatan(0x8d959d);
+  const kayu = bahanJembatan(0x8a5a37), beton = bahanJembatan(0xb9bcbf), trotoarMat = bahanJembatan(0xd6d3cd);
   // Hard surface Tahap 5 dunia: girder I-beam + railing berpanel + plinth
   // abutment + sambungan dilatasi; menempel volume lama, kolisi/siluet tetap,
   // detail ber-LOD 190 dan tidak castShadow demi draw call.

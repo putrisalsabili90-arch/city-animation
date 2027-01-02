@@ -116,15 +116,18 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   const potongBerkas = lightingSrc.slice(lightingSrc.indexOf('function buatBerkasVolumetrik'), lightingSrc.indexOf('function buatHaloRem'));
   if (/side:\s*THREE\.DoubleSide/.test(potongBerkas)) galatBug.push('buatBerkasVolumetrik DoubleSide lagi -> kerucut cahaya opak');
   const pbrSrc = fs.readFileSync('sistem/material_pbr.js', 'utf8');
-  for (const tokPbr of ['pbr_menyeluruh', 'new THREE.MeshStandardMaterial', 'envPBR', 'normalMap', 'roughnessMap', '_adalahSubtreeKarakter', "modePBR: 'toon_karakter'"]) {
-    if (!pbrSrc.includes(tokPbr)) galatBug.push('PBR menyeluruh kehilangan ' + tokPbr + ' di material_pbr.js');
+  // BASELINE VISUAL RILIS v1.0.0 (Jack: rilis pertama bagus, sesudahnya
+  // hancur oleh PBR menyeluruh/templating): traversal hanya Lambert sisa,
+  // toon bangunan/properti/kendaraan/karakter utuh, tanpa konversi
+  // sRGB->linear, env rata 0,12, post decode pow2.2 + exposure 0,96 +
+  // saturasi 1,22. Kunci agar arah v136-v145 tidak kembali.
+  for (const tokPbr of ['baselineV1', 'new THREE.MeshStandardMaterial', 'envPBR', 'normalMap', 'roughnessMap', '_adalahSubtreeKarakter', "modePBR: 'toon_karakter'", "m.type === 'MeshLambertMaterial'"]) {
+    if (!pbrSrc.includes(tokPbr)) galatBug.push('baseline v1 kehilangan ' + tokPbr + ' di material_pbr.js');
   }
-  if (!lightingSrc.includes('mat.userData.envPBR')) galatBug.push('lighting.js memaksa envMapIntensity rata lagi -> PBR env mati');
-  // PBR terbaca (audit v136): Physical clearcoat/fresnel kaca+cat, env
-  // kontras, roughness variasi nyata, merge statis DC, pasar padat, malam.
-  for (const tokPbr2 of ['MeshPhysicalMaterial', 'clearcoat', 'envIntensity: 2.40', 'envIntensity: 1.50', 'variasiRough', 'rPuncak']) {
-    if (!pbrSrc.includes(tokPbr2)) galatBug.push('PBR terbaca kehilangan ' + tokPbr2);
+  if (pbrSrc.includes('convertSRGBToLinear') || pbrSrc.includes('MeshPhysicalMaterial') || pbrSrc.includes('toonDunia) ||')) {
+    galatBug.push('konversi PBR menyeluruh kembali -> kota pucat/terlalu terang lagi');
   }
+  if (!lightingSrc.includes('const target = 0.12')) galatBug.push('envMapIntensity baseline v1 (0,12 rata) hilang -> warna toon tercuci env');
   if (!lightingSrc.includes('glow amber kota') || !lightingSrc.includes('cvEnv')) galatBug.push('env kontras fresnel hilang dari lighting.js');
   const renderOptSrc = fs.readFileSync('sistem/render_optimasi.js', 'utf8');
   if (!renderOptSrc.includes('function gabungMeshStatis')) galatBug.push('merge mesh statis hilang -> DC ribuan lagi');
@@ -136,11 +139,11 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   for (const tokMerge of ['_kunciKelasMaterial', 'uvDuniaPerMeter', 'adalahBangunanPeta = true', 'grupInteriorLOD = true', '_tierJarakLOD']) {
     if (!renderOptSrc.includes(tokMerge)) galatBug.push('merge v137 kehilangan ' + tokMerge + ' -> DC 7k lagi');
   }
-  for (const tokPbr3 of ['convertSRGBToLinear', 'uvDuniaPerMeter', 'tileDunia', '* 15.0']) {
-    if (!pbrSrc.includes(tokPbr3)) galatBug.push('PBR v137 kehilangan ' + tokPbr3 + ' -> material tak terbaca lagi');
-  }
-  if (/pow\(max\(sceneSrgb/.test(fs.readFileSync('sistem/post_processing.js','utf8'))) galatBug.push('post gamma decode ganda kembali -> PBR crushed');
-  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.80')) galatBug.push('exposure anti-washout v144 hilang dari post_processing');
+  if (!/pow\(max\(sceneSrgb, vec3\(0\.0\)\), vec3\(2\.2\)\)/.test(fs.readFileSync('sistem/post_processing.js','utf8'))) galatBug.push('decode gamma baseline v1 hilang dari post -> warna pucat');
+  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.96')) galatBug.push('exposure baseline v1 (0,96) hilang dari post_processing');
+  const warnaSrc = fs.readFileSync('sistem/aturan_warna_ekosistem.js','utf8');
+  if (!warnaSrc.includes('saturasiNatural: 1.22') || !warnaSrc.includes('kontrasNatural: 1.10')) galatBug.push('grading warna baseline v1 hilang -> warna pucat');
+  if (!waktuSrc.includes('hemiKuat: 0.64') || !waktuSrc.includes('matahariKuat: 0.84')) galatBug.push('cahaya siang baseline v1 hilang dari waktu.js');
   if (!renderOptSrc.includes('seimbang: 1,\n    performa: 1')) galatBug.push('shadow cadence >1 kembali -> bayangan hilang/basi v144');
   if (!fs.readFileSync('bangunan/supermarket.js','utf8').includes('b.d / 2 + 0.72')) galatBug.push('papan SUPERMARKET kembali di belakang tepi atap -> terpotong');
   // Contact shadow aktor/kendaraan/pemain (audit browser v145): blob
@@ -172,14 +175,14 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!glbSrc.includes('toon_kendaraan') || glbSrc.includes('new THREE.MeshStandardMaterial(opsi)')) {
     galatBug.push('GLB Motor Cub kembali Standard PBR -> warna asli tercuci pink');
   }
-  if (!waktuSrc.includes('matahariKuat: 0.98') || waktuSrc.includes('matahariKuat: 1.34')) {
+  if (waktuSrc.includes('matahariKuat: 1.34')) {
     galatBug.push('matahari siang keras kembali -> cahaya washout jauh dari toon shader');
   }
   const pasarSrc2 = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarSrc2.includes('REMPAH & BUMBU') || !pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar padat (lapak baris antara) hilang');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
   const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
-  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 1.0']) {
+  for (const token of ['toneACES', '_shaderBrightPassFragment', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.72', 'malam ? 1.45', 'bloomThreshold: 0.98']) {
     if (!postSrc.includes(token)) galatBug.push('post-processing kehilangan ' + token + ' (bloom/ACES)');
   }
   if (!lightingSrc.includes('emissiveIntensity = nyala ? (malam ? 2.8')) galatBug.push('emissive HDR lampu/sign hilang -> bloom tidak terbaca');
@@ -6688,8 +6691,8 @@ ctx.TR.bersihkanTrafficAI();
     throw new Error('12ai: buatTeksturPBRProsedural gagal menghasilkan paket tekstur aspal');
   }
   const mPbr = PBR.buatMaterialPBRProsedural(THREE, 'kayu', { color: 0x8b5a2b });
-  if (!mPbr || !mPbr.userData || mPbr.userData.jenisPBR !== 'kayu' || mPbr.userData.modePBR !== 'pbr_menyeluruh') {
-    throw new Error('12ai: buatMaterialPBRProsedural gagal menghasilkan PBR kayu menyeluruh');
+  if (!mPbr || !mPbr.userData || mPbr.userData.jenisPBR !== 'kayu' || mPbr.userData.modePBR !== 'standard_prosedural') {
+    throw new Error('12ai: buatMaterialPBRProsedural gagal menghasilkan material baseline v1');
   }
 
   // 2. Water Shader (Gerstner, Fresnel, Beer-Lambert, Caustics) & sumber GLSL lengkap

@@ -2,8 +2,8 @@
 // Diterapkan sesudah scene dirender agar karakter, kendaraan, vegetasi, jalan,
 // bangunan, properti, dan langit memakai satu respons warna yang konsisten.
 const ATURAN_WARNA_EKOSISTEM = Object.freeze({
-  saturasiNatural: 1.08, // toon lembut, warna asli tidak neon/pink
-  kontrasNatural: 1.04,
-  saturasiPerforma: 1.18,
+  saturasiNatural: 1.22, // baseline rilis v1.0.0
+  kontrasNatural: 1.10,
+  saturasiPerforma: 1.30,
   kontrasPerforma: 1.10
 });

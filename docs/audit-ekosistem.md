@@ -349,3 +349,22 @@ Visual/DC/FPS browser wajib induk: DC pasar/pusat/topdown, kontras
 siang (tidak washout/crushed), malam bloom amber tetap terbaca,
 detail normal/roughness fasad+aspal dekat, signage/warna bangunan
 tidak berubah identitas, interior+bangunan jauh tetap cull benar.
+
+## Tahap 14 — Pulihkan baseline visual rilis v1.0.0 (Jack: rilis pertama bagus, sekarang hancur)
+Audit diff v1.0.0..HEAD sistem visual: yang menghancurkan bukan fitur
+fungsional, melainkan pipeline v136-v145: (1) traversal PBR menyeluruh
+mengonversi toon bangunan/properti/kendaraan -> Standard/Physical +
+detailMap bata/beton + env tinggi; (2) albedo convertSRGBToLinear +
+decode gamma post dihapus + exposure/saturasi diubah -> kota pucat
+terlalu terang; (3) hemi/sun/sky fase digeser dari v1; (4) albedo
+tanah/plaza/trotoar/rumput digelapkan untuk mengompensasi washout;
+(5) outlineMax Seimbang 52->30.
+Pemulihan tanpa menghapus fitur sesudahnya (geometri unik queue,
+spawn, lampu malam, contact shadow, merge statis tetap): traversal
+kembali cakupan v1 (hanya Lambert sisa; toon+outline utuh), material
+eksplisit v1 (tanpa konversi sRGB, env rendah, slope/roughness/detail
+v1), post v1 (decode pow2.2, exposure 0,96, bloom threshold 0,98/
+malam 0,72, bloom malam x1,45, RT 8-bit), grading v1 (saturasi 1,22
+kontras 1,10, performa 1,30), fase cahaya/langit v1, env rata 0,12,
+albedo tanah/plaza/trotoar/rumput v1, outlineMax Seimbang 52.
+Cache-bust ?v=20270102bu. Kunci uji.js dibalik ke baseline v1.

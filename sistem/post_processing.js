@@ -40,8 +40,8 @@ const ATURAN_POST_FX = {
   aktif: true,
   toneMapper: 'aces', // 'aces' | 'agx' (hanya SATU operator aktif!)
   presetGrading: 'natural',
-  exposure: 0.80, // toon lembut (Jack v145: cahaya terlalu terang, jauh dari toon shader)
-  bloomThreshold: 0.85, // emissive LDR (lampu/sun disc <=1) tetap tertangkap siang
+  exposure: 0.96, // baseline rilis v1.0.0
+  bloomThreshold: 0.98, // baseline rilis v1.0.0
   halation: 0.04,
   chromaticAberration: 0.0008
 };
@@ -170,12 +170,13 @@ function _shaderCompositeFragment() {
         sceneSrgb = texture2D(tScene, vUv).rgb;
       }
 
-      // Audit v137: rtScene ber-encoding Linear (default WebGLRenderTarget),
-      // jadi scene SUDAH linear HDR. Decode pow(2.2) lama adalah gamma
-      // ganda: midtone 0,5 -> 0,22, variasi specular/roughness PBR
-      // terkuadratkan hilang dan bayangan crushed. Jangan decode lagi.
-      vec3 sceneLin = max(sceneSrgb, vec3(0.0));
-      vec3 bloomLin = max(texture2D(tBloom, vUv).rgb, vec3(0.0));
+      // Baseline rilis v1.0.0: decode sRGB -> Linear sebelum HDR Bloom &
+      // Tone Mapping. Seluruh warna penulis (hex toon/Lambert, tanpa
+      // konversi sRGB->linear di material) dirancang untuk pipeline ini;
+      // menghapus decode (v137) + mengonversi albedo membuat kota pucat
+      // dan terlalu terang. Pulihkan persis v1.
+      vec3 sceneLin = pow(max(sceneSrgb, vec3(0.0)), vec3(2.2));
+      vec3 bloomLin = pow(max(texture2D(tBloom, vUv).rgb, vec3(0.0)), vec3(2.2));
 
       // Emissive Bloom + subtle warm optical halation di ruang HDR Linear
       vec3 hdr = sceneLin + bloomLin * uBloomStrength + bloomLin * vec3(1.0, 0.44, 0.22) * uHalation;
@@ -267,7 +268,7 @@ function buatPostProcessingHDR(THREE, renderer) {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     depthBuffer: true,
-    type: hdrDidukung ? THREE.HalfFloatType : THREE.UnsignedByteType
+    type: THREE.UnsignedByteType // baseline v1: clamp 8-bit sebelum decode gamma
   });
 
   let rtScene = buatRT(256, 256);
@@ -379,7 +380,7 @@ function buatPostProcessingHDR(THREE, renderer) {
 
     // 2. Bright-pass threshold untuk Emissive Bloom
     matBright.uniforms.tDiffuse.value = rtScene.texture;
-    matBright.uniforms.uThreshold.value = malam ? 0.50 : (senja ? 0.72 : ATURAN_POST_FX.bloomThreshold); // amber 0xff9a3d lum~0.66 wajib tertangkap
+    matBright.uniforms.uThreshold.value = malam ? 0.72 : (senja ? 0.86 : ATURAN_POST_FX.bloomThreshold); // baseline v1
     meshQuad.material = matBright;
     renderer.setRenderTarget(rtBloomA);
     renderer.render(sceneQuad, camQuad);
@@ -403,8 +404,8 @@ function buatPostProcessingHDR(THREE, renderer) {
     u.tScene.value = rtScene.texture;
     u.tBloom.value = rtBloomA.texture;
     u.uTime.value = Number(opsi.waktu) || 0;
-    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure * (malam ? 1.0 : (senja ? 0.98 : 1.0)); // malam efektif 0,80: amber terbaca tanpa crushed
-    u.uBloomStrength.value = gr.bloom * (malam ? 2.60 : (senja ? 1.55 : 0.85)) * (gradingPerforma ? 0.85 : 1.0); // halo lampu/sign terbaca malam
+    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure; // baseline v1
+    u.uBloomStrength.value = gr.bloom * (malam ? 1.45 : (senja ? 1.2 : 0.85)); // baseline v1
     u.uHalation.value = senja || malam ? ATURAN_POST_FX.halation * 1.3 : ATURAN_POST_FX.halation;
     u.uToneMode.value = toneMapper === 'agx' ? 1.0 : 0.0;
     u.uLift.value.set(gr.lift[0], gr.lift[1], gr.lift[2]);
@@ -414,7 +415,7 @@ function buatPostProcessingHDR(THREE, renderer) {
     // sudah dibayar, bloom 1/4 resolusi); yang dimatikan hanya grain,
     // vignette, chromatic aberration. Saturasi performa dipertahankan.
     u.uSaturation.value = gradingPerforma && typeof ATURAN_WARNA_EKOSISTEM !== 'undefined'
-      ? ATURAN_WARNA_EKOSISTEM.saturasiPerforma : gr.saturasi * (malam ? 0.88 : 1.0); // neon outfit tidak menyala malam
+      ? ATURAN_WARNA_EKOSISTEM.saturasiPerforma : gr.saturasi; // baseline v1
     u.uContrast.value = gradingPerforma && typeof ATURAN_WARNA_EKOSISTEM !== 'undefined'
       ? ATURAN_WARNA_EKOSISTEM.kontrasPerforma : gr.kontras;
     u.uVignette.value = gradingPerforma ? 0.0 : gr.vignette;

@@ -3,8 +3,8 @@ tambahProperti('trotoarJalan', (g, opsi, { kotak, tabung, lisHS, flensaHS }) => 
   const panjang = opsi.panjang || 6.0;
   const lebar = opsi.lebar || 2.0;
   const kanstin = 0x64748b;
-  const ubinUtama = 0x8d959d; // pavement kontras malam, pool amber terbaca
-  const ubinGaris = 0x646d75;
+  const ubinUtama = 0xd6d3cd;
+  const ubinGaris = 0xbab5ac;
   const jalurPemandu = 0xfacc15;
 
   // Pelat trotoar tinggi + kanstin pembatas terhadap badan jalan aspal

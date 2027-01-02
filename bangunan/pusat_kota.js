@@ -170,7 +170,7 @@ tambahBangunan({
       kotak(g, 2.50, 0.02, 9.20, 0x991b1b, 0, 0.15, 0.90);
       kotak(g, 2.66, 0.015, 9.24, emasHex, 0, 0.145, 0.90);
       // Plafon lobi & strip lampu LED modern
-      kotak(g, w - 0.2, 0.22, d - 0.2, 0xaeb9c2, 0, hLobi - 0.11, 0);
+      kotak(g, w - 0.2, 0.22, d - 0.2, 0xf1f5f9, 0, hLobi - 0.11, 0);
       for (const lx of [-3.6, 0, 3.6]) kotak(g, 0.24, 0.05, 8.8, 0xfef9c3, lx, hLobi - 0.24, 0.4);
 
       kotak(g, w, hLobi, 0.36, bajaGelap, 0, hLobi / 2, -d / 2 + 0.18);
@@ -733,8 +733,8 @@ tambahBangunan({
     },
 
     plazaKota(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut }) {
-      kotak(g, 46, 0.10, 34, 0x5d6f81, 0, 0.05, -2.0); // granit lebih gelap: plaza tak menyala malam
-      kotak(g, 18, 0.02, 16, 0x435468, 0, 0.11, 0);
+      kotak(g, 46, 0.10, 34, 0xcbd5e1, 0, 0.05, -2.0); // granit lebih gelap: plaza tak menyala malam
+      kotak(g, 18, 0.02, 16, 0x94a3b8, 0, 0.11, 0);
       // Air Mancur Plaza Bertingkat Marmer & Pancaran Air Beranimasi Real-Time (gantikan silinder + 4 kotak cyan!)
       if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.airMancurPlaza) {
         buatProperti('airMancurPlaza', THREE, g, { x: 0, y: 0.11, z: 0, skala: 1.0, tanpaLOD: true });
@@ -746,7 +746,7 @@ tambahBangunan({
       // 4 Pohon Bercabang Realistis Berdaun Alpha-Cutout di planter batu plaza (gantikan bola bulat hijau!)
       for (const [px, pz] of [[-8.5, -5.5], [8.5, -5.5], [-8.5, 5.5], [8.5, 5.5]]) {
         kotak(g, 1.88, 0.34, 1.88, 0x64748b, px, 0.28, pz);
-        kotak(g, 2.04, 0.10, 2.04, 0x9aa9ba, px, 0.48, pz); // coping granit redup malam
+        kotak(g, 2.04, 0.10, 2.04, 0xdbe2e8, px, 0.48, pz); // coping granit redup malam
         kotak(g, 1.62, 0.06, 1.62, 0x4b3621, px, 0.47, pz); // tanah gembur
         if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.pohonJalan) {
           buatProperti('pohonJalan', THREE, g, { x: px, y: 0.36, z: pz, skalaTinggi: 1.05, putarY: px * 0.4 + pz * 0.3, tanpaLOD: modeEtalase });

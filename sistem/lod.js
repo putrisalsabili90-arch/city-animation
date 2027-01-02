@@ -11,7 +11,7 @@
 const PRESET_LOD = {
   ultra:    { id: 'ultra',    label: 'Ultra',    skalaJarak: 1.30, maxDpr: 2.0,  bayangan: true,  outlineMax: 85, animPenuh: 75, animSedang: 150, animJauh: 240, faceRigMax: 52 },
   tinggi:   { id: 'tinggi',   label: 'Tinggi',   skalaJarak: 1.00, maxDpr: 1.5,  bayangan: true,  outlineMax: 65, animPenuh: 62, animSedang: 132, animJauh: 210, faceRigMax: 44 },
-  seimbang: { id: 'seimbang', label: 'Seimbang', skalaJarak: 0.60, maxDpr: 1.15, bayangan: true,  outlineMax: 30, animPenuh: 42, animSedang: 90, animJauh: 140, faceRigMax: 28 }, // audit ?v=120 FPS20/DC7k
+  seimbang: { id: 'seimbang', label: 'Seimbang', skalaJarak: 0.60, maxDpr: 1.15, bayangan: true,  outlineMax: 52, animPenuh: 42, animSedang: 90, animJauh: 140, faceRigMax: 28 }, // audit ?v=120 FPS20/DC7k
   performa: { id: 'performa', label: 'Performa', skalaJarak: 0.50, maxDpr: 1.0,  bayangan: true, outlineMax: 22, animPenuh: 30, animSedang: 70,  animJauh: 115, faceRigMax: 18 }
 };
 

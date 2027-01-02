@@ -312,9 +312,9 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (matahari.shadow.mapSize && typeof matahari.shadow.mapSize.set === 'function') {
       matahari.shadow.mapSize.set(2048, 2048);
     }
-    if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00015;
+    if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00045; // baseline v1
     if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.02; // v145: 0,06 justru peter-panning, contact shadow kaki/ban hilang
-    if ('radius' in matahari.shadow) matahari.shadow.radius = 2.2;
+    if ('radius' in matahari.shadow) matahari.shadow.radius = 3.8; // baseline v1
     if (matahari.shadow.camera) {
       matahari.shadow.camera.near = 1;
       matahari.shadow.camera.far = 190;
@@ -523,10 +523,9 @@ function buatSistemLighting(THREE, scene, renderer) {
           const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
           for (const mat of mats) {
             if ('envMapIntensity' in mat) {
-              // PBR menyeluruh: hormati envMapIntensity per jenis bahan
-              // (logam/kaca/cat tinggi, beton/kain rendah); 0,12 hanya
-              // untuk material tanpa penanda PBR.
-              const target = (mat.userData && mat.userData.envPBR !== undefined) ? mat.userData.envPBR : 0.12;
+              // Baseline v1: envMapIntensity rata 0,12 (IBL hanya aksen;
+              // env per-bahan tinggi v136 mencuci warna toon jadi pucat).
+              const target = 0.12;
               if (mat.envMapIntensity !== target) {
                 mat.envMapIntensity = target;
                 mat.needsUpdate = true;

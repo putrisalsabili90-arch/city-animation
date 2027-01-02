@@ -82,11 +82,11 @@ tambahBangunan({
       const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor, panelHS, bracketHS, kolomHS, corniceHS, sudutBevelHS } = alat;
       const kayuGelap = 0x5c3a21;
       const kayuTerang = 0x8f5d38;
-      const keramik = 0xaeb9c2;
+      const keramik = 0xf1f5f9;
       const trimBesi = 0x334155;
 
       // 1. Lantai keramik los pasar + pagar rendah samping & belakang
-      kotak(g, 5.36, 0.08, 2.36, 0x93a3b1, 0, 0.04, 0); // lantai kontras, tidak pale malam
+      kotak(g, 5.36, 0.08, 2.36, 0xe2e8f0, 0, 0.04, 0); // lantai kontras, tidak pale malam
       kotak(g, 5.28, 0.72, 0.14, keramik, 0, 0.38, -1.08);
       for (const sx of [-1, 1]) {
         kotak(g, 0.14, 0.72, 2.18, keramik, sx * 2.55, 0.38, 0);

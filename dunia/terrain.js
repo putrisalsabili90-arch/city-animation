@@ -258,7 +258,7 @@ function ambilWarnaTerrain(x, z, h, opsi = {}) {
   if (tebing) return 0x6f6a60;
   if (h > ATURAN_TERRAIN.batasSaljuPuncak) return 0xf1f4f4;
   if (h > ATURAN_TERRAIN.batasKakiBatu) return 0x7d7a6f;
-  return 0x4a7a34;
+  return 0x5f8f42;
 }
 
 // Bangun jaring 3D permukaan terrain & lapisan air sungai/danau untuk Peta besar
@@ -348,9 +348,9 @@ function buatJaringTerrainPeta(THREE, grup, opsi = {}) {
         float grain = tNoise(wpT.xz * 4.2);
 
         // 1. Variasi rumput tropis alami (tanpa hijau neon datar!)
-        vec3 grassDeep = vec3(0.07, 0.16, 0.045);
-        vec3 grassMid  = vec3(0.13, 0.26, 0.07);
-        vec3 grassDry  = vec3(0.22, 0.29, 0.09);
+        vec3 grassDeep = vec3(0.11, 0.24, 0.07);
+        vec3 grassMid  = vec3(0.20, 0.37, 0.10);
+        vec3 grassDry  = vec3(0.32, 0.40, 0.14);
         vec3 grassCol = mix(grassDeep, grassMid, smoothstep(0.22, 0.72, macro));
         grassCol = mix(grassCol, grassDry, smoothstep(0.56, 0.88, mid) * 0.48);
         grassCol *= (0.78 + micro * 0.28 + (grain - 0.5) * 0.18);
@@ -382,7 +382,7 @@ function buatJaringTerrainPeta(THREE, grup, opsi = {}) {
         float dBeach = length(dpBeach) + (macro - 0.5) * 0.24 + (mid - 0.5) * 0.14;
         float isBeach = 1.0 - smoothstep(0.66, 1.06, dBeach);
         maskSand = max(maskSand, isBeach * (1.0 - smoothstep(1.2, 3.6, wpT.y)));
-        vec3 whiteBeachCol = mix(vec3(0.55, 0.48, 0.36), vec3(0.72, 0.66, 0.52), micro) * mix(1.0, 0.72, wetShore);
+        vec3 whiteBeachCol = mix(vec3(0.84, 0.78, 0.65), vec3(0.95, 0.91, 0.81), micro) * mix(1.0, 0.72, wetShore);
         sandCol = mix(sandCol, whiteBeachCol, isBeach * 0.90);
 
         vec3 finalBiome = mix(grassCol, rockCol, maskRock);
