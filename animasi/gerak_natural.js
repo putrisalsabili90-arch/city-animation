@@ -194,9 +194,9 @@ function _gnTanah(x, z, yAcuan) {
 }
 
 // IK 2-tulang kaki: target lokal karakter -> sudut paha/lutut.
-function _gnIKKaki(kaki, sisi, pinggulY, target, kompRx) {
+function _gnIKKaki(kaki, sisi, pinggulY, target, kompRx, pinggulZ) {
   const hipX = sisi * 0.14, hipY = pinggulY - 0.05;
-  const dx = target.x - hipX, dy = target.y - hipY, dz = target.z;
+  const dx = target.x - hipX, dy = target.y - hipY, dz = target.z - (pinggulZ || 0);
   const L1 = _GN.L1Kaki, L2 = _GN.L2Kaki;
   const d = _gnJepit(Math.hypot(dy, dz), 0.2, L1 + L2 - 0.0005);
   const alfa = Math.atan2(dz, -dy);
@@ -477,7 +477,9 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     if (s.pinggul.position) {
       s.pinggul.position.x = sinF * (lari ? 0.024 : 0.036) * amp; // sway sedang ke kaki tumpu
       s.pinggul.position.y = pingY;
-      s.pinggul.position.z = lari ? 0.04 : 0.02; // pinggul di atas kaki tumpu, tidak tertinggal di belakang
+      // Translasi lean dibagi pinggul+badan: total kepala sama, tapi hem
+      // baju (badan) tidak bergeser jauh dari pelvis celana (pinggul).
+      s.pinggul.position.z = lari ? 0.13 : 0.07;
     }
     const miringTanahX = (st.normal.x * majuX + st.normal.z * majuZ);   // tanjakan
     const miringTanahZ = (st.normal.x * kananX + st.normal.z * kananZ); // kemiringan samping
@@ -506,7 +508,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // Geser rantai torso ke depan: tudung bola raksasa (r~0,47) membuat
       // garis punggung tetap vertikal walau lean rotasi 15 derajat, jadi
       // lean harus juga translasi badan (kaki IK tidak ikut bergeser).
-      if (s.badan.position) s.badan.position.z = lari ? 0.20 : 0.10;
+      if (s.badan.position) s.badan.position.z = lari ? 0.07 : 0.03; // sisa translasi; mayoritas di pinggul agar outfit menyatu
       s.badan.rotation.y = dadaRy * 0.55;
       s.badan.rotation.z = (-sinF * 0.025 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25) * 0.6;
       if (s.dada && s.dada.rotation) {
@@ -690,8 +692,8 @@ function gerakNaturalSesudah(karakter, gerak) {
   // Foot IK gait (tanam dunia / siklus) — setelah smoothing agar tidak meluncur.
   const _terapkanIKKaki = () => {
     if (!st.targetKaki) return;
-    _gnIKKaki(s.kakiKiri, 1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[0], st.pinggulRx || 0);
-    _gnIKKaki(s.kakiKanan, -1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[1], st.pinggulRx || 0);
+    _gnIKKaki(s.kakiKiri, 1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[0], st.pinggulRx || 0, s.pinggul.position ? s.pinggul.position.z : 0);
+    _gnIKKaki(s.kakiKanan, -1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[1], st.pinggulRx || 0, s.pinggul.position ? s.pinggul.position.z : 0);
   };
   if (st.targetKaki) {
     _terapkanIKKaki();

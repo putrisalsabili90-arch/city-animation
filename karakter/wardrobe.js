@@ -181,8 +181,14 @@ function pasangWardrobeLengkap(ctx){
       if(p.bottom===2||p.bottom===3)tabung(leg.lutut,.088,.088,.045,gelap,0,-.37,0);
     }
     if(p.shoes===-1){pasanganShoes[0].visible=false;pasanganShoes[1].visible=true;continue;}
-    pasanganShoes[0].visible=pasanganShoes[1].visible=false;
+    pasanganShoes[0].visible=false; pasanganShoes[1].visible=true; // telapak telanjang siap tampil saat alas dilepas (masjid)
     const alas=grup(leg.pergelanganKaki||leg.lutut), s=p.shoes; const oy=leg.pergelanganKaki?.40:0;
+    // Daftarkan alas wardrobe sebagai sepatu yang bisa dilepas otomatis;
+    // sepatu dasar neon digantikan alas ini agar tidak dobel saat keluar masjid.
+    if(akar.userData.alasKaki){
+      if(!akar.userData.alasKaki._wardrobe) { akar.userData.alasKaki.daftarSepatu.length=0; akar.userData.alasKaki._wardrobe=true; }
+      akar.userData.alasKaki.daftarSepatu.push(alas);
+    }
     const sol=warna(WARNA_SEPATU[p.shoeColor]??0x7139bc);sol.color.multiplyScalar(.45);
     ell(alas,sol,0,-.485+oy,.07,.115,.045,.19);
     if(s===4||s===5||s===9){

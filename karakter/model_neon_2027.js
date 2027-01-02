@@ -89,7 +89,7 @@ function bentukNeon2027(ctx) {
     [[-.17,.29,.20],[-.13,.30,.21],[-.08,.32,.23],[.20,.32,.23],[.46,.38,.25],[.60,.38,.22],[.69,.17,.14]]:
     potongan==='kaus'?
     [[-.15,.29,.20],[-.12,.30,.21],[.10,.30,.21],[.34,.33,.22],[.55,.37,.22],[.62,.32,.19],[.68,.16,.13]]:
-    [[-.17,.30,.22],[-.12,.33,.23],[.02,.34,.24],[.23,.33,.23],
+    [[-.26,.31,.235],[-.17,.30,.22],[-.12,.33,.23],[.02,.34,.24],[.23,.33,.23],
     [.45,.37,.25],[.59,.39,.24],[.67,.32,.20],[.72,.18,.15]];
   selubung(hoodie,profil,mat.jaket);
   // Pelvis celana menjembatani ujung bawah torso dan pangkal kedua paha,
@@ -97,7 +97,7 @@ function bentukNeon2027(ctx) {
   const pinggulNeon=akar.userData.sendi && akar.userData.sendi.pinggul;
   if(pinggulNeon){
     const pelvisKulit=bola(pinggulNeon,1,mat.kulit,0,-.03,0); pelvisKulit.scale.set(.285,.155,.205);
-    const pelvisCelana=bola(pinggulNeon,1,mat.celana,0,-.03,0); pelvisCelana.scale.set(.30,.165,.22);
+    const pelvisCelana=bola(pinggulNeon,1,mat.celana,0,-.03,0); pelvisCelana.scale.set(.30,.165,.235);
     dasar.push(pelvisKulit); pakaian.push(pelvisCelana);
   }
   const garis=(induk,pts,r,bahan)=>{
