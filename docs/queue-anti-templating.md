@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 17.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 19, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 18.
 
 ## Urutan kerja (prioritas)
 
@@ -24,6 +24,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 7. ~~Sekolah~~ SELESAI-UNIK (queue #7, 2027-01-02): identifikasi kampus berbentuk U — belajar (Kelas A/B/C + perpustakaan), pimpinan/guru di tengah, UKS/toilet sayap barat, halaman upacara + tiang bendera di selatan; blok helper seragam batch 2 + struktural dan atap bertingkat tumpuk di slab dihapus; siluet dari fungsi sekolah — satu atap pelana genteng panjang bergevel segitiga + lubang angin bulat, dormer ventilasi hanya di atas dua ruang kelas, menara jam + lonceng kuningan di sumbu tengah di atas Kepsek/Guru, papan SEKOLAH di fascia tritisan, skirting hijau tua per segmen dinding, papan mading di selasar, kanopi selasar miring; sayap UKS/toilet mono-pitch miring ke halaman, sayap Kelas C/perpus pelana memanjang utara-selatan. Berikutnya 8. Pom bensin → 9. Pemadam kebakaran.
 8. ~~Pom bensin~~ SELESAI-UNIK (queue #8, 2027-01-02): identifikasi SPBU drive-through — 3 pulau dispenser, kanopi lajur, totem harga, minimarket/toilet belakang; blok template kanopi dihapus; siluet dari fungsi pengisian — satu kanopi, tetes BBM tegak di atap, papan gantung nomor pulau 1/2/3, chevron lantai arah lajur, totem dua baris harga Pertalite/Pertamax. Berikutnya 9. Pemadam kebakaran.
 9. ~~Pemadam kebakaran~~ SELESAI-UNIK (queue #9, 2027-01-02): identifikasi markas Damkar 113 — armada keluar secepatnya, komando dispatch siaga 24 jam, selang basah dikeringkan tergantung; blok helper seragam batch 3 + struktural dan atap tumpuk dihapus; siluet dari fungsi markas — 2 bay sectional merah bernomor BAY 1/2 berderet jendela atas + kubah sirine ambang + louver buang asap + chevron hazard apron, papan SIAGA 24 JAM di sayap komando, satu dak parapet asli berlencana api tegak di kiri papan nama, skylight miring di atas tiap bay, tangki air cadangan horizontal di dak, antena radio komando, dan menara selang terbuka berbraces dengan tiga selang tergantung mengering + kabin pantau kaca beratap limas. ANTRE-TEMPLATE habis; berikutnya ANTRE-CEK-HELPER bangunan sisa satu per satu (Masjid → Pasar → Perumahan → Pusat kota → Warung), lalu kendaraan → objek → karakter, lalu ANTRE-IDENTIFIKASI.
+
+10. ~~Masjid~~ SELESAI-UNIK (queue cek-helper #10, 2027-01-02): identifikasi rumah ibadah — lepas alas kaki di serambi, wudhu pelataran barat, shalat ber-shaf menghadap kiblat (mihrab+mimbar), bedug + menara adzan; blok helper seragam batch 2 + struktural (panel/plinth/bracket/lis/ventilasi/bevel/cornice/kolom dobel tiang serambi/bukaan inset di atas jendela samping) dihapus; siluet dari fungsi ibadah — kisi geometris mashrabiya belah ketupat hijau-emas di jendela fasad, lengkung runcing membingkai pintu utama, kapital muqarnas bertingkat + usuk kayu terbuka serambi, ambang strip lepas alas kaki, papan JADWAL SHALAT berdiri di serambi, merlon parapet bertingkat keliling dak, 12 jendela lengkung leher kubah utama, celah tangga menara bergeser mengikuti tangga putar (selatan+timur), balustrade balkon muadzin terbuka menggantikan balok emas solid, bukaan lengkung lentera menara. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Pasar → Perumahan → Pusat kota → Warung.
 
 ## Bangunan
 
@@ -41,7 +43,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 10 | Kantor tukang bangunan | `bangunan/kantor_tukang_bangunan.js` | SELESAI-UNIK |
 | 11 | Kebun jagung | `bangunan/kebun_jagung.js` | ANTRE-IDENTIFIKASI |
 | 12 | Lapangan | `bangunan/lapangan.js` | ANTRE-IDENTIFIKASI |
-| 13 | Masjid | `bangunan/masjid.js` | ANTRE-CEK-HELPER |
+| 13 | Masjid | `bangunan/masjid.js` | SELESAI-UNIK |
 | 14 | Model Prosedural | `bangunan/model_prosedural.js` | INFRASTRUKTUR (bukan item visual) |
 | 15 | Pabrik | `bangunan/pabrik.js` | SELESAI-UNIK |
 | 16 | Pabrik Daur Ulang | `bangunan/pabrik_daur_ulang.js` | SELESAI-UNIK |

@@ -1,7 +1,14 @@
 // Bangunan Masjid ('Masjid') tepat di belakang Pos Ronda (-112, -94)
-// Dilengkapi ruang sholat interior berkarpet shaf hijau, mihrab, kubah zamrud utama + 4 kubah sudut
-// berbulan sabit emas, menara adzan bertingkat, papan MASJID AL-IKHLAS, properti bedugMasjid,
-// mimbarMasjid, & tempatWudhu, serta 5 karakter: Ustadz, Haji, Muadzin, Marbot, dan Jamaah.
+// Identifikasi queue anti-templating: rumah ibadah — jamaah lepas alas kaki
+// di serambi, wudhu di pelataran barat, shalat berjamaah ber-shaf menghadap
+// kiblat (-Z: mihrab + mimbar), bedug & menara adzan memanggil jamaah.
+// Siluet lahir dari fungsi itu: kubah zamrud utama + 4 kubah sudut berbulan
+// sabit, kisi geometris jendela fasad, kapital muqarnas tiang serambi,
+// merlon parapet atap, jendela lengkung leher kubah, celah tangga menara,
+// papan jadwal shalat di serambi. Tanpa blok helper seragam HS.
+// Dilengkapi ruang sholat interior berkarpet shaf hijau, mihrab, papan
+// MASJID AL-IKHLAS, properti bedugMasjid, mimbarMasjid, & tempatWudhu,
+// serta 5 karakter: Ustadz, Haji, Muadzin, Marbot, dan Jamaah.
 tambahBangunan({
   nama: 'Masjid',
   tinggiPapan: 20,
@@ -18,8 +25,11 @@ tambahBangunan({
     // Menara adzan masjid di sudut timur laut & tempat wudhu di pelataran barat
     tambahKolisi3D(x + 12.2, 0, z - 6.2, 3.6, 17.5, 3.6, { kategori: 'bangunan' });
     tambahKolisi3D(x - 13.0, 0, z + 3.5, 4.5, 2.8, 2.4, { kategori: 'objek' });
+    // Papan jadwal shalat berdiri di serambi (lokal x 3.4, z 9.8)
+    tambahKolisi3D(x + 3.4, 0, z + 9.8, 2.3, 1.95, 0.3, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior }) {
+    const lodMasjid = (o) => { if (!modeEtalase && o) o.userData.jarakLOD = 210; return o; };
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.6;
@@ -114,30 +124,90 @@ tambahBangunan({
     for (const px of [-8.2, -3.2, 3.2, 8.2]) {
       silinder(g, 0.24, 5.0, putih, px, 2.55, zDepan + 3.8, 12);
       kotak(g, 0.68, 0.35, 0.68, emas, px, 0.24, zDepan + 3.8);
+      // kapitalMuqarnasSerambi: kepala tiang bertingkat menyempit ke bawah
+      // (stalaktit muqarnas khas masjid), bukan kolom generik tempelan
+      const kapitalMuqarnasSerambi = [[0.86, 4.82, 0], [0.70, 4.62, Math.PI / 4], [0.54, 4.44, 0]];
+      for (const [uk, ky, rot] of kapitalMuqarnasSerambi) {
+        const kap = lodMasjid(kotak(g, uk, 0.20, uk, ky > 4.7 ? hijau : emas, px, ky, zDepan + 3.8));
+        kap.rotation.y = rot;
+      }
+      lodMasjid(silinder(g, 0.30, 0.16, hijau, px, 0.52, zDepan + 3.8, 12)); // cincin kaki tiang
+    }
+    // Usuk kayu terbuka di bawah kanopi serambi, sejajar arah masuk jamaah
+    for (let ux = -9.6; ux <= 9.61; ux += 1.6) {
+      lodMasjid(kotak(g, 0.14, 0.16, 4.0, 0x5c3a21, ux, 4.88, zDepan + 2.2));
     }
     tulisan(g, 'MASJID AL-IKHLAS', 11.2, '#14532d', 0, 6.45, zDepan + 4.35);
-    // Hard surface Tahap 1 batch 2: panel dado fasad, plinth, lis serambi,
-    // bracket kanopi, panel + ventilasi menara (teks/pintu/jendela bebas)
+
+    // kisiBintangMasjid: kisi geometris Islam (mashrabiya) di jendela fasad
+    // depan — peneduh + privasi ruang sholat, pola belah ketupat hijau-emas
+    // di atas kaca, sejajar shaf di dalamnya. Pintu utama bebas kisi.
     for (const s of [-1, 1]) {
-      const xcHS = s * (lp / 2 + segDepan / 2);
-      panelHS(g, 3.2, 0.72, hijau, xcHS, 1.52, zDepan + 0.22, { seam: true, warnaBingkai: emas });
-      plinthHS(g, segDepan - 0.5, xcHS, 0.02, zDepan + 0.30, { warna: hijauTua, warnaAtas: emas });
-      bracketHS(g, s * 5.6, 4.92, zDepan + 0.22, { jangkau: 1.5, turun: 0.85, warna: hijauTua });
+      const xcK = s * (lp / 2 + segDepan / 2);
+      const lebarKaca = Math.max(2.2, segDepan - 2.6);
+      for (let kx = -lebarKaca / 2 + 0.42; kx <= lebarKaca / 2 - 0.4; kx += 0.84) {
+        lodMasjid(kotak(g, 0.09, 3.0, 0.08, hijauTua, xcK + kx, 3.6, zDepan + 0.14));
+      }
+      for (const ky of [2.85, 3.6, 4.35]) {
+        lodMasjid(kotak(g, lebarKaca, 0.09, 0.08, hijauTua, xcK, ky, zDepan + 0.14));
+      }
+      for (const dx of [-1.68, -0.84, 0, 0.84, 1.68]) {
+        for (const dy of [3.22, 3.98]) {
+          const belah = lodMasjid(kotak(g, 0.34, 0.34, 0.07, emas, xcK + dx, dy, zDepan + 0.16));
+          belah.rotation.z = Math.PI / 4;
+        }
+      }
     }
-    lisHS(g, b.w + 1.2, hijauTua, 0, 4.90, zDepan + 4.32, { tinggi: 0.12, dalam: 0.14, warnaAtas: emas });
-    panelHS(g, 1.7, 1.9, hijau, 12.2, 2.75, -6.2 + 1.62, { seam: true, warnaBingkai: emas });
-    ventilasiHS(g, 1.3, 0.95, 12.2, 9.15, -6.2 + 1.62, { warnaBingkai: hijauTua, warnaSlat: emas });
+    // Lengkung runcing (pointed arch) membingkai pintu utama di bawah
+    // kanopi serambi: tiang sisi + dua batang miring bertemu di kunci emas
+    for (const s of [-1, 1]) {
+      lodMasjid(kotak(g, 0.30, tp, 0.22, hijau, s * (lp / 2 + 0.28), tp / 2, zDepan + 0.24));
+      const batang = lodMasjid(kotak(g, lp / 2 + 0.55, 0.18, 0.20, hijau, s * (lp / 4 + 0.14), tp + 0.14, zDepan + 0.24));
+      batang.rotation.z = -s * 0.13;
+    }
+    lodMasjid(kotak(g, 0.24, 0.28, 0.22, emas, 0, tp + 0.16, zDepan + 0.24)); // kunci lengkung pintu
+    // Ambang lepas alas kaki: strip marmer hijau-emas melintang di depan
+    // pintu utama — batas serambi (beralas kaki) ke ruang sholat (tanpa)
+    kotak(g, lp + 1.2, 0.05, 0.55, hijau, 0, 0.15, zDepan + 0.55);
+    kotak(g, lp + 1.2, 0.055, 0.10, emas, 0, 0.155, zDepan + 0.88);
+    // Papan jadwal shalat berdiri di serambi, di samping jalur masuk
+    for (const sx of [-0.95, 0.95]) kotak(g, 0.12, 1.15, 0.12, 0x5c3a21, 3.4 + sx, 0.58, zDepan + 2.0);
+    kotak(g, 2.3, 0.95, 0.10, hijauTua, 3.4, 1.48, zDepan + 2.0);
+    tulisan(g, 'JADWAL SHALAT', 2.15, '#14532d', 3.4, 1.48, zDepan + 2.07);
 
     // 3. Atap datar + Kubah Utama Zamrud besar + 4 Kubah Sudut + Bulan Sabit Emas
-    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, hijau, { ukuran: 0.85, warnaCap: emas });
-    corniceHS(g, b.w + 0.8, b.d + 0.8, tinggi + 0.55, hijauTua, { warnaAtas: emas });
-    for (const px of [-8.2, -3.2, 3.2, 8.2]) kolomHS(g, px, zDepan + 3.8, 5.2, putih, { radius: 0.30, warnaBasis: emas });
-    for (const sx of [-1, 1]) bukaanInsetHS(g, 4.6, 3.4, sx * (b.w / 2 + 0.02), 3.6, 0, { rotY: sx * Math.PI / 2, warnaBingkai: hijauTua });
-    sudutBevelHS(g, 3.2, 11.5, 3.2, 5.75, hijau, { ukuran: 0.45, x: 12.2, z: -6.2, warnaCap: emas });
+    // merlonParapetMasjid: gigi parapet bertingkat khas masjid mengelilingi
+    // tepi dak (pengganti cornice generik), hijau tua berujung emas
+    const merlonParapetMasjid = (mx2, mz2) => {
+      lodMasjid(kotak(g, 0.62, 0.55, 0.30, hijauTua, mx2, tinggi + 1.05, mz2));
+      lodMasjid(kotak(g, 0.34, 0.34, 0.30, emas, mx2, tinggi + 1.48, mz2));
+    };
+    for (let mx2 = -9.2; mx2 <= 9.21; mx2 += 1.84) {
+      merlonParapetMasjid(mx2, b.d / 2 + 0.32);
+      merlonParapetMasjid(mx2, -b.d / 2 - 0.32);
+    }
+    for (let mz2 = -6.4; mz2 <= 6.41; mz2 += 1.83) {
+      for (const sx of [-1, 1]) {
+        lodMasjid(kotak(g, 0.30, 0.55, 0.62, hijauTua, sx * (b.w / 2 + 0.32), tinggi + 1.05, mz2));
+        lodMasjid(kotak(g, 0.30, 0.34, 0.34, emas, sx * (b.w / 2 + 0.32), tinggi + 1.48, mz2));
+      }
+    }
     kotak(g, b.w + 0.8, 0.6, b.d + 0.8, putih, 0, tinggi + 0.3, 0);
     kotak(g, b.w + 1.0, 0.32, b.d + 1.0, hijau, 0, tinggi + 0.72, 0);
     // Leher kubah & kubah utama setengah bola
     silinder(g, 4.4, 1.3, krem, 0, tinggi + 1.4, 0, 20);
+    // jendelaLeherKubah: 12 jendela lengkung keliling leher kubah —
+    // cahaya masuk dari atas ke ruang sholat, bingkai hijau ambang emas
+    for (let ji = 0; ji < 12; ji++) {
+      const sudutJ = ji * Math.PI / 6;
+      const jx = Math.sin(sudutJ) * 4.42, jz = Math.cos(sudutJ) * 4.42;
+      const bingkaiJ = lodMasjid(kotak(g, 0.72, 1.02, 0.10, hijau, jx, tinggi + 1.42, jz));
+      bingkaiJ.rotation.y = sudutJ;
+      const kacaJ = lodMasjid(kotakKaca(g, 0.52, 0.84, 0.12, warna.kaca, 0.5, jx, tinggi + 1.42, jz));
+      kacaJ.rotation.y = sudutJ;
+      const ambangJ = lodMasjid(kotak(g, 0.80, 0.10, 0.16, emas, jx, tinggi + 0.88, jz));
+      ambangJ.rotation.y = sudutJ;
+    }
     benda(g, new THREE.SphereGeometry(4.6, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), bahan(hijau), 0, tinggi + 2.0, 0);
     tabung(g, 0.08, 0.14, 1.8, emas, 0, tinggi + 7.3, 0, 8);
     benda(g, new THREE.TorusGeometry(0.45, 0.09, 8, 16, Math.PI * 1.45), bahan(emas), 0, tinggi + 8.3, 0);
@@ -163,9 +233,36 @@ tambahBangunan({
         kotak(g, 0.34, 11.5, 0.34, putih, mx + cx, 5.75, mz + cz); // pilaster sudut menara
       }
     }
+    // celahTanggaMenara: jendela celah sempit mengikuti tangga putar di
+    // dalam menara (posisi bergeser tiap tingkat), muka selatan + timur
+    const celahTanggaMenara = [[-0.75, 2.7], [0.15, 5.9], [0.80, 8.9]];
+    for (const [geserC, yC] of celahTanggaMenara) {
+      lodMasjid(kotak(g, 0.56, 1.24, 0.12, hijau, mx + geserC, yC, mz + 1.62));
+      lodMasjid(kotakKaca(g, 0.38, 1.06, 0.14, warna.kaca, 0.5, mx + geserC, yC, mz + 1.63));
+      lodMasjid(kotak(g, 0.12, 1.24, 0.56, hijau, mx + 1.62, yC + 0.7, mz - geserC));
+      lodMasjid(kotakKaca(g, 0.14, 1.06, 0.38, warna.kaca, 0.5, mx + 1.63, yC + 0.7, mz - geserC));
+    }
     kotak(g, 4.1, 0.45, 4.1, hijauTua, mx, 11.6, mz);
-    kotak(g, 4.1, 0.75, 4.1, emas, mx, 12.1, mz); // pagar balkon menara
+    // pagarBalkonMenara: balustrade terbuka keliling balkon muadzin
+    // (rel atas/bawah + tiang kecil), bukan balok emas solid
+    for (const s of [-1, 1]) {
+      lodMasjid(kotak(g, 4.1, 0.12, 0.14, emas, mx, 12.52, mz + s * 1.98));
+      lodMasjid(kotak(g, 4.1, 0.10, 0.12, hijauTua, mx, 11.92, mz + s * 1.98));
+      lodMasjid(kotak(g, 0.14, 0.12, 4.1, emas, mx + s * 1.98, 12.52, mz));
+      lodMasjid(kotak(g, 0.12, 0.10, 4.1, hijauTua, mx + s * 1.98, 11.92, mz));
+      for (let bp = -1.65; bp <= 1.66; bp += 0.55) {
+        lodMasjid(kotak(g, 0.09, 0.56, 0.09, putih, mx + bp, 12.22, mz + s * 1.98));
+        lodMasjid(kotak(g, 0.09, 0.56, 0.09, putih, mx + s * 1.98, 12.22, mz + bp));
+      }
+    }
     silinder(g, 1.35, 3.4, putih, mx, 13.7, mz, 12);
+    // Bukaan lengkung lentera menara di bawah kubah kecil
+    for (let li = 0; li < 8; li++) {
+      const sudutL = li * Math.PI / 4;
+      const lx2 = mx + Math.sin(sudutL) * 1.37, lz2 = mz + Math.cos(sudutL) * 1.37;
+      const bukaL = lodMasjid(kotakKaca(g, 0.46, 1.5, 0.10, warna.kaca, 0.5, lx2, 13.85, lz2));
+      bukaL.rotation.y = sudutL;
+    }
     benda(g, new THREE.SphereGeometry(1.48, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), bahan(hijau), mx, 15.35, mz);
     tabung(g, 0.05, 0.08, 1.4, emas, mx, 17.4, mz, 6);
     // 4 Corong TOA pengeras suara adzan di balkon menara
