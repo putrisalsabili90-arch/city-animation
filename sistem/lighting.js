@@ -402,7 +402,7 @@ function buatSistemLighting(THREE, scene, renderer) {
       // cakram+halo HDRI sampai setara langit/awan; satu-satunya matahari
       // tampak dan sumber cahaya arah kini mesh dinamis yang sama.
       const _pusatMatahariHdri = { u: 0.59954, v: 0.085456 };
-      const _radiusMatahariHdri = { u: 0.167, v: 0.0889 }; // feather ~16°
+      const _radiusMatahariHdri = { u: 0.23, v: 0.125 }; // feather lebar agar tidak ada bercak tetesan
       const _jarakMatahariHdri = (x, y) => {
         let du = x / parsed.width - _pusatMatahariHdri.u;
         du -= Math.round(du);
@@ -479,9 +479,17 @@ function buatSistemLighting(THREE, scene, renderer) {
         const _pyHdri = Math.floor(q / 4 / parsed.width);
         const _dHdri = _jarakMatahariHdri(_pxHdri, _pyHdri);
         if (_dHdri < 1) {
-          const _fHdri = _halusHdri(1, 0.5, _dHdri);
-          const _awanHdri = Math.min(awan, 0.14);
-          const _biruHdri = [0.10 + _awanHdri * 0.82, 0.48 + _awanHdri * 0.40, 0.86 + _awanHdri * 0.12];
+          // Inpaint halus: samakan dengan gradien langit setempat menurut
+          // ketinggian (bukan biru jenuh datar yang jadi bercak tetesan),
+          // pertahankan sedikit luminansi awan agar tidak ada lubang.
+          const _fHdri = _halusHdri(1, 0.15, _dHdri);
+          const _tY = Math.max(0, Math.min(1, y / 0.5));
+          const _awanHdri = Math.min(awan, 0.30);
+          const _biruHdri = [
+            0.20 + _tY * 0.42 + _awanHdri * 0.45,
+            0.50 + _tY * 0.30 + _awanHdri * 0.32,
+            0.84 + _tY * 0.10 + _awanHdri * 0.10
+          ];
           biru = biru.map((v, i) => v * (1 - _fHdri) + _biruHdri[i] * _fHdri);
         }
         target[q] = Math.round(255 * (mapped[0] * (1 - bagianLangit) + biru[0] * bagianLangit));
@@ -539,10 +547,18 @@ function buatSistemLighting(THREE, scene, renderer) {
       cv.height = 256;
       const g = cv.getContext('2d');
       if (!g) return;
+      const campurHex = (a, b, t) => {
+        const r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+        const gg = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+        const bb = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+        return `rgb(${r},${gg},${bb})`;
+      };
       const grad = g.createLinearGradient(0, 0, 0, 256);
       grad.addColorStop(0.0, hexToCss(cZen));
-      grad.addColorStop(0.43, hexToCss(cHor));
-      grad.addColorStop(0.53, hexToCss(cGnd));
+      grad.addColorStop(0.30, campurHex(cZen, cHor, 0.45));
+      grad.addColorStop(0.46, hexToCss(cHor));
+      grad.addColorStop(0.52, campurHex(cHor, cGnd, 0.55));
+      grad.addColorStop(0.58, hexToCss(cGnd));
       grad.addColorStop(1.0, hexToCss(cGnd));
       g.fillStyle = grad;
       g.fillRect(0, 0, 512, 256);
@@ -552,7 +568,7 @@ function buatSistemLighting(THREE, scene, renderer) {
       const seedFase = ({ dini_hari: 11, sunrise: 23, pagi: 37, siang: 41, sore: 53, sunset: 67, malam: 79 })[fase] || 31;
       let seedAwan = seedFase + (hujan ? 101 : 0) + (luar ? 7 : 0);
       const acakAwan = () => ((seedAwan = (seedAwan * 16807) % 2147483647) - 1) / 2147483646;
-      const warnaAwan = (fase === 'malam' || fase === 'dini_hari') ? [174, 198, 232] : [255, 255, 255];
+      const warnaAwan = ({ dini_hari: [120, 145, 190], sunrise: [255, 226, 205], pagi: [255, 255, 255], siang: [255, 255, 255], sore: [255, 238, 214], sunset: [255, 205, 175], malam: [130, 155, 200] })[fase] || [255, 255, 255];
       const jumlahGumpal = hujan ? 19 : 24;
       for (let i = 0; i < jumlahGumpal; i++) {
         const cx = acakAwan() * 512;
@@ -564,7 +580,7 @@ function buatSistemLighting(THREE, scene, renderer) {
           const y = cy - acakAwan() * lebar * 0.24;
           const rx = lebar * (0.22 + acakAwan() * 0.15);
           const ry = rx * (0.48 + acakAwan() * 0.2);
-          const a = hujan ? 0.40 : 0.68;
+          const a = hujan ? 0.34 : ((fase === 'malam' || fase === 'dini_hari') ? 0.30 : 0.55);
           const puff = g.createRadialGradient(x, y, rx * 0.12, x, y, rx);
           puff.addColorStop(0, `rgba(${warnaAwan[0]},${warnaAwan[1]},${warnaAwan[2]},${a})`);
           puff.addColorStop(0.72, `rgba(${warnaAwan[0]},${warnaAwan[1]},${warnaAwan[2]},${a * 0.85})`);

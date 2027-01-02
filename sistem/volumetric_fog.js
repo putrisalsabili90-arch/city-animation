@@ -14,13 +14,13 @@ const ATURAN_VOLUMETRIC_FOG = {
   jumlahLightShaft: 6,
   jumlahLapisanKabut: 5,
   warnaSkyPerFase: {
-    dini_hari: { zenith: 0x050b1c, horizon: 0x162a52, shaft: 0x5879b0, kuatShaft: 0.04, kuatKabut: 0.14 },
-    sunrise:   { zenith: 0x1e4078, horizon: 0xff9b62, shaft: 0xffbe7b, kuatShaft: 0.22, kuatKabut: 0.18 },
-    pagi:      { zenith: 0x2474c9, horizon: 0xc2e2fc, shaft: 0xfff0cc, kuatShaft: 0.14, kuatKabut: 0.10 },
-    siang:     { zenith: 0x1866c4, horizon: 0x9cd1f5, shaft: 0xfff8e2, kuatShaft: 0.08, kuatKabut: 0.045 },
-    sore:      { zenith: 0x255b99, horizon: 0xffbc75, shaft: 0xffcb8a, kuatShaft: 0.18, kuatKabut: 0.12 },
-    sunset:    { zenith: 0x1d1f4f, horizon: 0xff6b3d, shaft: 0xff9654, kuatShaft: 0.26, kuatKabut: 0.18 },
-    malam:     { zenith: 0x040a1a, horizon: 0x142647, shaft: 0x6282b8, kuatShaft: 0.04, kuatKabut: 0.12 }
+    dini_hari: { zenith: 0x10203f, horizon: 0x243d66, shaft: 0x5879b0, kuatShaft: 0.04, kuatKabut: 0.14 },
+    sunrise:   { zenith: 0x7d9fc6, horizon: 0xf6c79c, shaft: 0xffcf9e, kuatShaft: 0.16, kuatKabut: 0.18 },
+    pagi:      { zenith: 0x6db1e6, horizon: 0xd9effc, shaft: 0xfff0cc, kuatShaft: 0.14, kuatKabut: 0.10 },
+    siang:     { zenith: 0x4f9fe0, horizon: 0xc7e6f8, shaft: 0xfff8e2, kuatShaft: 0.08, kuatKabut: 0.045 },
+    sore:      { zenith: 0x74a3cc, horizon: 0xf7d3a2, shaft: 0xffd9a8, kuatShaft: 0.14, kuatKabut: 0.12 },
+    sunset:    { zenith: 0x55639f, horizon: 0xf2a26e, shaft: 0xffab72, kuatShaft: 0.18, kuatKabut: 0.18 },
+    malam:     { zenith: 0x14294e, horizon: 0x213a63, shaft: 0x6282b8, kuatShaft: 0.04, kuatKabut: 0.12 }
   }
 };
 
@@ -148,7 +148,7 @@ function buatSistemVolumetricFog(THREE, induk) {
 
           // Mie solar aureole + soft horizon aerial glow
           float sunDot = max(dot(d, sDir), 0.0);
-          float mieHalo = pow(sunDot, 8.0) * 0.28 + pow(sunDot, 64.0) * 0.42 + pow(sunDot, 320.0) * 0.85;
+          float mieHalo = pow(sunDot, 8.0) * 0.16 + pow(sunDot, 64.0) * 0.26 + pow(sunDot, 320.0) * 0.45;
           sky += uSunColor * mieHalo * clamp(uDayFactor, 0.08, 1.0);
 
           // Awan Cumulus & Cirrus volumetrik berbasis proyeksi langit (melayang halus!)

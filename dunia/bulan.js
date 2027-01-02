@@ -14,9 +14,9 @@ const ATURAN_BULAN = {
   elevasiMaksDerajat: 68,
   jarakPeta: 300,
   jarakDunia: 84,
-  radiusPiringanPeta: 13.5,
+  radiusPiringanPeta: 9.5,
   radiusPiringanDunia: 3.9,
-  jumlahBintang: 110
+  jumlahBintang: 170
 };
 
 const _cacheTexBulan = new WeakMap();
@@ -27,41 +27,53 @@ function _ambilTeksturBulan(THREE) {
     _cacheTexBulan.set(THREE, { permukaan: null, halo: null });
     return _cacheTexBulan.get(THREE);
   }
-  // 1. Tekstur permukaan bulan dengan maria gelap & kawah halus
+  // 1. Tekstur permukaan bulan: maria gelap besar + kawah bertepi terang
+  //    agar teksturnya terbaca jelas dari kejauhan (bukan bola putih polos).
   const cB = document.createElement('canvas');
-  cB.width = 128; cB.height = 128;
+  cB.width = 256; cB.height = 128;
   const gB = cB.getContext('2d');
-  if (gB && typeof gB.createImageData === 'function') {
-    const img = gB.createImageData(128, 128);
-    const d = img.data;
-    const kawah = [
-      { x: 0.36, y: 0.38, r: 0.19, k: -0.20 },
-      { x: 0.62, y: 0.44, r: 0.22, k: -0.22 },
-      { x: 0.48, y: 0.65, r: 0.14, k: -0.16 },
-      { x: 0.28, y: 0.62, r: 0.11, k: -0.14 },
-      { x: 0.72, y: 0.28, r: 0.12, k: -0.15 },
-      { x: 0.52, y: 0.26, r: 0.08, k: 0.08 }
+  if (gB) {
+    gB.fillStyle = '#dfe6ee'; gB.fillRect(0, 0, 256, 128);
+    let benihB = 90210;
+    const acakB = () => (benihB = (benihB * 16807) % 2147483647) / 2147483647;
+    // Maria: bercak basalt gelap kebiruan-abu (sisi dekat bulan).
+    const maria = [
+      [0.30, 0.34, 0.15], [0.44, 0.28, 0.12], [0.55, 0.40, 0.16],
+      [0.38, 0.52, 0.11], [0.62, 0.58, 0.10], [0.24, 0.55, 0.08],
+      [0.70, 0.34, 0.07], [0.48, 0.68, 0.09]
     ];
-    for (let y = 0; y < 128; y++) {
-      for (let x = 0; x < 128; x++) {
-        const u = x / 127, v = y / 127;
-        let lum = 0.90 + 0.04 * Math.sin(u * 19 + v * 13);
-        for (let i = 0; i < kawah.length; i++) {
-          const kw = kawah[i];
-          const dist = Math.hypot(u - kw.x, v - kw.y) / kw.r;
-          if (dist < 1) lum += kw.k * Math.cos(dist * Math.PI * 0.5);
-        }
-        lum = Math.max(0.55, Math.min(1, lum));
-        const idx = (y * 128 + x) * 4;
-        d[idx] = Math.round(226 * lum);
-        d[idx + 1] = Math.round(236 * lum);
-        d[idx + 2] = Math.round(252 * lum);
-        d[idx + 3] = 255;
+    for (const [mx, my, mr] of maria) {
+      for (let k = 0; k < 26; k++) {
+        const a = acakB() * Math.PI * 2, rr = Math.sqrt(acakB()) * mr;
+        const x = (mx + Math.cos(a) * rr) * 256, y = (my + Math.sin(a) * rr * 0.8) * 128;
+        const rad = (0.02 + acakB() * 0.05) * 256;
+        const grad = gB.createRadialGradient(x, y, 0, x, y, rad);
+        grad.addColorStop(0, 'rgba(96,110,132,0.55)');
+        grad.addColorStop(1, 'rgba(96,110,132,0)');
+        gB.fillStyle = grad;
+        gB.beginPath(); gB.arc(x, y, rad, 0, Math.PI * 2); gB.fill();
       }
     }
-    gB.putImageData(img, 0, 0);
+    // Kawah: lingkaran gelap bertepi terang di sisi cahaya.
+    for (let i = 0; i < 90; i++) {
+      const x = acakB() * 256, y = 14 + acakB() * 100, r = 1.2 + acakB() * 4.2;
+      gB.fillStyle = 'rgba(120,132,150,0.50)';
+      gB.beginPath(); gB.arc(x, y, r, 0, Math.PI * 2); gB.fill();
+      gB.strokeStyle = 'rgba(255,255,255,0.65)';
+      gB.lineWidth = 1;
+      gB.beginPath(); gB.arc(x, y, r, Math.PI * 0.9, Math.PI * 1.7); gB.stroke();
+      if (x < 6) { gB.beginPath(); gB.arc(x + 256, y, r, 0, Math.PI * 2); gB.fill(); }
+      if (x > 250) { gB.beginPath(); gB.arc(x - 256, y, r, 0, Math.PI * 2); gB.fill(); }
+    }
+    // Butiran regolit halus.
+    for (let i = 0; i < 1400; i++) {
+      const x = acakB() * 256, y = acakB() * 128;
+      gB.fillStyle = acakB() > 0.5 ? 'rgba(255,255,255,0.20)' : 'rgba(140,152,170,0.20)';
+      gB.fillRect(x, y, 1.4, 1.4);
+    }
   }
   const permukaan = new THREE.CanvasTexture(cB);
+  if (THREE.sRGBEncoding !== undefined) permukaan.encoding = THREE.sRGBEncoding;
   permukaan.needsUpdate = true;
 
   // 2. Halo cahaya bulan perak-biru lembut
@@ -133,11 +145,11 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
   grup.add(grupBulan);
 
   const matBulan = new THREE.MeshBasicMaterial({
-    color: 0xe8f1ff,
+    color: 0xffffff,
     map: tex.permukaan || undefined,
     fog: false
   });
-  const bolaBulan = new THREE.Mesh(new THREE.SphereGeometry(rPiringan, 18, 14), matBulan);
+  const bolaBulan = new THREE.Mesh(new THREE.SphereGeometry(rPiringan, 40, 28), matBulan);
   bolaBulan.castShadow = false;
   bolaBulan.receiveShadow = false;
   grupBulan.add(bolaBulan);
@@ -156,7 +168,7 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
       blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     haloBulan = new THREE.Sprite(matHalo);
-    haloBulan.scale.set(rPiringan * 5.2, rPiringan * 5.2, 1);
+    haloBulan.scale.set(rPiringan * 3.6, rPiringan * 3.6, 1);
     haloBulan.castShadow = false;
     haloBulan.receiveShadow = false;
     grupBulan.add(haloBulan);
@@ -167,7 +179,7 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
   grup.add(kubahBintang);
   let benih = 91823;
   const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
-  const geoBintang = new THREE.BoxGeometry(1.15, 1.15, 1.15);
+  const geoBintang = new THREE.BoxGeometry(0.5, 0.5, 0.5);
   const matBintang = new THREE.MeshBasicMaterial({ color: 0xeef6ff, transparent: true, opacity: 0.85, fog: false });
   const jmlBintang = opsi.jumlahBintang || ATURAN_BULAN.jumlahBintang;
   const bintangInstanced = typeof THREE.InstancedMesh === 'function' && typeof THREE.Object3D === 'function';
@@ -179,7 +191,7 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
       const phi = 0.16 + acak() * (Math.PI * 0.38);
       const r = jarak * 0.96;
       bantuB.position.set(Math.cos(theta) * Math.cos(phi) * r, Math.sin(phi) * r, Math.sin(theta) * Math.cos(phi) * r);
-      const sk = 0.55 + acak() * 1.15;
+      const sk = 0.5 + acak() * 1.1;
       bantuB.scale.set(sk, sk, sk);
       bantuB.rotation.set(0, theta, 0);
       bantuB.updateMatrix();
@@ -230,7 +242,7 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
       const faktorTerang = modeGelap ? 1.0 : 0.42;
       const faktorHorizonBulan = Math.max(0, Math.min(1, (pos.elevasiDerajat - 1.5) / 13));
       const halusHorizonBulan = faktorHorizonBulan * faktorHorizonBulan * (3 - 2 * faktorHorizonBulan);
-      if (matHalo) matHalo.opacity = 0.58 * faktorTerang * (hujan ? 0.25 : 1.0) * halusHorizonBulan;
+      if (matHalo) matHalo.opacity = 0.34 * faktorTerang * (hujan ? 0.25 : 1.0) * halusHorizonBulan;
       if (haloBulan) haloBulan.visible = halusHorizonBulan > 0.01;
     }
 

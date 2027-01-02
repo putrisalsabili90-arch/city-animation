@@ -14,15 +14,15 @@ const ATURAN_MATAHARI = {
   elevasiMaksDerajat: 78,   // matahari tropis Indonesia mendekati zenit siang hari
   jarakPeta: 310,
   jarakDunia: 88,
-  radiusPiringanPeta: 16.5,
+  radiusPiringanPeta: 10.5,
   radiusPiringanDunia: 4.8,
   warnaPerFase: {
     dini_hari: { inti: 0xff6a2a, halo: 0xe64a19, kuatHalo: 0.0 },
-    sunrise: { inti: 0xffc069, halo: 0xff7b39, kuatHalo: 0.92 },
-    pagi: { inti: 0xfff0b8, halo: 0xffd58a, kuatHalo: 0.72 },
-    siang: { inti: 0xfffef0, halo: 0xfff2c2, kuatHalo: 0.64 },
-    sore: { inti: 0xffcf7a, halo: 0xff9f4a, kuatHalo: 0.80 },
-    sunset: { inti: 0xff783c, halo: 0xe63b2e, kuatHalo: 0.96 },
+    sunrise: { inti: 0xffd9a8, halo: 0xffab6e, kuatHalo: 0.55 },
+    pagi: { inti: 0xfff3c8, halo: 0xffe0a8, kuatHalo: 0.48 },
+    siang: { inti: 0xfffef4, halo: 0xfff6d8, kuatHalo: 0.42 },
+    sore: { inti: 0xffe0a3, halo: 0xffbe78, kuatHalo: 0.50 },
+    sunset: { inti: 0xffb877, halo: 0xff8f57, kuatHalo: 0.60 },
     malam: { inti: 0xff5a2a, halo: 0xb91c1c, kuatHalo: 0.0 }
   }
 };
@@ -41,23 +41,23 @@ function _ambilTexPermukaanMatahari(THREE) {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   if (g) {
-    g.fillStyle = '#ffb347'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ffe3a1'; g.fillRect(0, 0, W, H);
     let benih = 77123;
     const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
     // Granulasi plasma: ribuan sel terang/gelap + bintik matahari.
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 1800; i++) {
       const x = acak() * W, y = acak() * H, r = 1 + acak() * 5;
       const terang = acak() > 0.42;
-      g.fillStyle = terang ? 'rgba(255,236,170,0.55)' : 'rgba(232,110,20,0.45)';
+      g.fillStyle = terang ? 'rgba(255,248,214,0.35)' : 'rgba(244,178,92,0.22)';
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       if (x < 8) { g.beginPath(); g.arc(x + W, y, r, 0, Math.PI * 2); g.fill(); }
       if (x > W - 8) { g.beginPath(); g.arc(x - W, y, r, 0, Math.PI * 2); g.fill(); }
     }
-    for (let i = 0; i < 9; i++) {
-      const x = acak() * W, y = H * (0.25 + acak() * 0.5), r = 2.5 + acak() * 5;
-      g.fillStyle = 'rgba(120,45,5,0.75)';
+    for (let i = 0; i < 4; i++) {
+      const x = acak() * W, y = H * (0.25 + acak() * 0.5), r = 1.5 + acak() * 2.5;
+      g.fillStyle = 'rgba(196,124,52,0.38)';
       g.beginPath(); g.ellipse(x, y, r * 1.5, r, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(255,180,80,0.5)';
+      g.fillStyle = 'rgba(255,214,140,0.30)';
       g.beginPath(); g.ellipse(x, y, r * 2.1, r * 1.5, 0, 0, Math.PI * 2); g.globalCompositeOperation = 'destination-over'; g.fill();
       g.globalCompositeOperation = 'source-over';
     }
@@ -153,7 +153,7 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
   // Lidah api/prominensa di tepi piringan agar terbaca bintang hidup.
   if (typeof THREE.TorusGeometry === 'function') {
     const matApi = new THREE.MeshBasicMaterial({
-      color: 0xff8a2a, transparent: true, opacity: 0.55,
+      color: 0xffb066, transparent: true, opacity: 0.22,
       depthWrite: false, fog: false
     });
     let benihApi = 4157;
@@ -175,12 +175,12 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
   const matKorona = new THREE.MeshBasicMaterial({
     color: 0xffd98a,
     transparent: true,
-    opacity: 0.20,
+    opacity: 0.12,
     depthWrite: false,
     depthTest: true,
     fog: false
   });
-  const korona = new THREE.Mesh(new THREE.SphereGeometry(rPiringan * 1.30, 24, 16), matKorona);
+  const korona = new THREE.Mesh(new THREE.SphereGeometry(rPiringan * 1.18, 24, 16), matKorona);
   korona.frustumCulled = false;
   korona.castShadow = false;
   korona.receiveShadow = false;
@@ -200,13 +200,16 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     halo = new THREE.Sprite(matHalo);
-    halo.scale.set(rPiringan * 3.6, rPiringan * 3.6, 1);
+    halo.scale.set(rPiringan * 4.6, rPiringan * 4.6, 1);
     halo.frustumCulled = false;
     halo.castShadow = false;
     halo.receiveShadow = false;
     grup.add(halo);
   }
 
+  // Lidah api hanya untuk tampilan bola api dari dekat.
+  const daftarLidahApi = grup.children.filter((c) => c !== inti && c !== korona && c !== halo);
+  let _petaApiAktif = null;
   let statusTerakhir = hitungPosisiMatahari(12.25, jarak);
 
   function perbarui(jamDesimal = 12.25, fase = 'siang', opsiU = {}) {
@@ -231,22 +234,47 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
         (fokus.z || 0) + pos.posisi.z
       );
       inti.rotation.y += 0.0006; // rotasi permukaan perlahan
-      const faktorHorizon = pos.elevasiDerajat < 16 ? 1.24 : 1.0;
+      // Dari kejauhan (permukaan) matahari hanya cahaya terang: cakram
+      // putih-kuning polos + halo, tanpa bintik/tekstur api. Makin tinggi
+      // fokus (jetpack/roket ke luar angkasa) makin dekat ke matahari:
+      // tekstur bola api, korona, dan lidah api baru terlihat.
+      const tDekat = Math.max(0, Math.min(1, (tinggiFokus - 350) / 1400));
+      const faktorDekat = tDekat * tDekat * (3 - 2 * tDekat);
+      const petaApi = faktorDekat > 0.35;
+      if (petaApi !== _petaApiAktif) {
+        _petaApiAktif = petaApi;
+        matInti.map = petaApi ? (texPermukaan || null) : null;
+        matInti.needsUpdate = true;
+      }
+      for (const lidah of daftarLidahApi) lidah.visible = faktorDekat > 0.05;
+      var faktorDekatMatahari = faktorDekat;
+      const faktorHorizon = pos.elevasiDerajat < 16 ? 1.12 : 1.0;
       const sk = skalaMode * faktorHorizon;
       grup.scale.set(sk, sk, sk);
-      if (matInti.color && typeof matInti.color.setHex === 'function') matInti.color.setHex(warna.inti);
+      if (matInti.color && typeof matInti.color.setHex === 'function') {
+        // Jauh: nyaris putih terang; dekat: warna api fase waktu.
+        const jauh = { r: 1.0, g: 0.98, b: 0.90 };
+        const dekatC = { r: ((warna.inti >> 16) & 255) / 255, g: ((warna.inti >> 8) & 255) / 255, b: (warna.inti & 255) / 255 };
+        const f = faktorDekatMatahari || 0;
+        if (typeof matInti.color.setRGB === 'function') {
+          matInti.color.setRGB(
+            jauh.r + (dekatC.r - jauh.r) * f,
+            jauh.g + (dekatC.g - jauh.g) * f,
+            jauh.b + (dekatC.b - jauh.b) * f);
+        } else matInti.color.setHex(warna.inti);
+      }
       if (matKorona.color && typeof matKorona.color.setHex === 'function') matKorona.color.setHex(warna.halo);
       const faktorHorizonMatahari = Math.max(0, Math.min(1, (pos.elevasiDerajat - 1.5) / 13));
       const halusHorizon = faktorHorizonMatahari * faktorHorizonMatahari * (3 - 2 * faktorHorizonMatahari);
-      matKorona.opacity = (hujan ? 0.08 : 0.20) * halusHorizon;
+      matKorona.opacity = (hujan ? 0.05 : 0.12 + 0.16 * (faktorDekatMatahari || 0)) * halusHorizon;
       if (matHalo) {
         if (matHalo.color && typeof matHalo.color.setHex === 'function') matHalo.color.setHex(warna.halo);
-        matHalo.opacity = (warna.kuatHalo || 0.7) * (hujan ? 0.28 : 1.0) * halusHorizon;
+        matHalo.opacity = (warna.kuatHalo || 0.7) * (hujan ? 0.28 : 1.0) * halusHorizon * (1 - 0.45 * (faktorDekatMatahari || 0));
       }
       if (halo) halo.visible = halusHorizon > 0.01;
       korona.visible = halusHorizon > 0.01;
     }
-    statusTerakhir = { ...pos, fase, tampil, hujan, jarakEfektif, posisiDunia: { x: grup.position.x, y: grup.position.y, z: grup.position.z } };
+    statusTerakhir = { ...pos, fase, tampil, hujan, jarakEfektif, faktorDekatMatahari: (typeof faktorDekatMatahari === 'number' ? faktorDekatMatahari : 0), posisiDunia: { x: grup.position.x, y: grup.position.y, z: grup.position.z } };
     return statusTerakhir;
   }
 

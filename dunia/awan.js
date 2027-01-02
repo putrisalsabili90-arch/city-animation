@@ -21,13 +21,13 @@ const ATURAN_AWAN = {
     cirrusMaks: 124
   },
   warnaPerFase: {
-    dini_hari: { atas: 0x1e2c48, bawah: 0x111a2e, opacity: 0.72 },
-    sunrise: { atas: 0xffd2b3, bawah: 0xe6846e, opacity: 0.88 },
+    dini_hari: { atas: 0x3a4f78, bawah: 0x27395c, opacity: 0.70 },
+    sunrise: { atas: 0xffe6d2, bawah: 0xe0b49c, opacity: 0.88 },
     pagi: { atas: 0xf7fbff, bawah: 0xdbeafe, opacity: 0.90 },
     siang: { atas: 0xffffff, bawah: 0xe2eef8, opacity: 0.92 },
-    sore: { atas: 0xffe4bd, bawah: 0xe5a474, opacity: 0.90 },
-    sunset: { atas: 0xffa675, bawah: 0xc2545d, opacity: 0.92 },
-    malam: { atas: 0x2c4268, bawah: 0x18253d, opacity: 0.76 }
+    sore: { atas: 0xfff1da, bawah: 0xe3c2a4, opacity: 0.90 },
+    sunset: { atas: 0xffc9a8, bawah: 0xa88aa6, opacity: 0.90 },
+    malam: { atas: 0x41598a, bawah: 0x2c4066, opacity: 0.74 }
   },
   warnaHujanSiang: { atas: 0x6b7785, bawah: 0x434d59, opacity: 0.96 },
   warnaHujanMalam: { atas: 0x1b2434, bawah: 0x0f1622, opacity: 0.95 }
@@ -46,14 +46,14 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
   let benih = modeDunia ? 41927 : 83291;
   const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
 
-  const matAtas = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false });
-  const matBawah = new THREE.MeshLambertMaterial({ color: 0xe2eef8, transparent: true, opacity: 0.90, depthWrite: false });
+  const matAtas = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false });
+  const matBawah = new THREE.MeshBasicMaterial({ color: 0xe2eef8, transparent: true, opacity: 0.90, depthWrite: false });
   const matCirrus = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false, depthTest: true });
 
   const geoPuff = typeof THREE.IcosahedronGeometry === 'function'
     ? new THREE.IcosahedronGeometry(1.0, 1)
     : new THREE.SphereGeometry(1.0, 8, 6);
-  const geoCirrus = new THREE.BoxGeometry(1.0, 0.16, 0.34);
+  const geoCirrus = typeof THREE.IcosahedronGeometry === 'function' ? new THREE.IcosahedronGeometry(1.0, 1) : new THREE.SphereGeometry(1.0, 10, 6);
 
   const daftarAwan = [];
   const skalaDasar = modeDunia ? 0.34 : 1.0;
@@ -157,9 +157,9 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
           ox: lx * cosR + lz * sinR,
           oy: ly,
           oz: -lx * sinR + lz * cosR,
-          sx: panjang * (0.7 + s * 0.12),
-          sy: 1,
-          sz: panjang * 0.28,
+          sx: panjang * (0.42 + s * 0.07),
+          sy: 0.55,
+          sz: panjang * 0.13,
           rotY
         });
         puffsCirrus.push(1);
@@ -168,7 +168,7 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
         m.castShadow = false;
         m.receiveShadow = false;
         m.position.set(lx, ly, lz);
-        m.scale.set(panjang * (0.7 + s * 0.12), 1, panjang * 0.28);
+        m.scale.set(panjang * (0.42 + s * 0.07), 0.55, panjang * 0.13);
         klaster.add(m);
       }
     }
@@ -233,7 +233,7 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
     if (matCirrus.color && typeof matCirrus.color.setHex === 'function') matCirrus.color.setHex(pal.atas);
     matAtas.opacity = pal.opacity;
     matBawah.opacity = Math.min(0.96, pal.opacity * 0.96);
-    matCirrus.opacity = hujan ? 0.18 : (gelap ? 0.24 : 0.46);
+    matCirrus.opacity = hujan ? 0.12 : (gelap ? 0.16 : 0.28);
 
     const kecAngin = (hujan ? ATURAN_AWAN.kecepatanAnginHujan : ATURAN_AWAN.kecepatanAnginCerah) * (modeDunia ? 0.32 : 1.0);
     const ax = ATURAN_AWAN.arahAngin.x * kecAngin;
