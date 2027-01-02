@@ -313,7 +313,7 @@ function buatSistemLighting(THREE, scene, renderer) {
       matahari.shadow.mapSize.set(2048, 2048);
     }
     if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00015;
-    if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.06; // v144: cegah peter-panning bayangan lepas dari kaki benda
+    if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.02; // v145: 0,06 justru peter-panning, contact shadow kaki/ban hilang
     if ('radius' in matahari.shadow) matahari.shadow.radius = 2.2;
     if (matahari.shadow.camera) {
       matahari.shadow.camera.near = 1;

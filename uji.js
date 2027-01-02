@@ -140,14 +140,46 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pbrSrc.includes(tokPbr3)) galatBug.push('PBR v137 kehilangan ' + tokPbr3 + ' -> material tak terbaca lagi');
   }
   if (/pow\(max\(sceneSrgb/.test(fs.readFileSync('sistem/post_processing.js','utf8'))) galatBug.push('post gamma decode ganda kembali -> PBR crushed');
-  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.86')) galatBug.push('exposure anti-washout v144 hilang dari post_processing');
+  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.80')) galatBug.push('exposure anti-washout v144 hilang dari post_processing');
   if (!renderOptSrc.includes('seimbang: 1,\n    performa: 1')) galatBug.push('shadow cadence >1 kembali -> bayangan hilang/basi v144');
   if (!fs.readFileSync('bangunan/supermarket.js','utf8').includes('b.d / 2 + 0.72')) galatBug.push('papan SUPERMARKET kembali di belakang tepi atap -> terpotong');
+  // Contact shadow aktor/kendaraan/pemain (audit browser v145): blob
+  // kontak + castShadow asli per mesh + kendaraan/pemain masuk culling
+  // + normalBias kecil (0,06 = peter-panning) + papan pasar depan balok.
+  for (const tokBlob of ['bayanganKontakBlob', '_castShadowAsli', '_pastikanBlobKontak',
+    'opsi.kendaraan', 'opsi.pemain', '_posisiDuniaEntitas']) {
+    if (!renderOptSrc.includes(tokBlob)) galatBug.push('contact shadow v145 kehilangan ' + tokBlob);
+  }
+  if (!lightingSrc.includes('normalBias = 0.02') || lightingSrc.includes('normalBias = 0.06')) {
+    galatBug.push('normalBias kembali besar -> contact shadow kaki/ban hilang (peter-panning)');
+  }
+  const pasarDepanSrc = fs.readFileSync('bangunan/pasar.js', 'utf8');
+  if (!pasarDepanSrc.includes('papanPasarDepanBalok') ||
+      !pasarDepanSrc.includes("tulisan(g, 'PASAR TRADISIONAL', 7.9, '#14532d', 0, 5.65, 1.76)")) {
+    galatBug.push('papan PASAR TRADISIONAL kembali di belakang balok/cornice -> terpotong');
+  }
+  if (!htmlSrcMerge.includes('kendaraan: diPeta') || !htmlSrcMerge.includes('pemainSembunyiBlob')) {
+    galatBug.push('kendaraan/pemain tidak diteruskan ke sebelumRender -> contact shadow hilang lagi');
+  }
+  // Kendaraan toon polos (screenshot Jack v145): mobil bertekstur bata +
+  // motor Cub pink karena deteksi kendaraan hanya regex nama node dan
+  // GLB Standard PBR. Kunci deteksi userData + toon_kendaraan + GLB toon
+  // + lighting toon lembut (matahari siang <1, exposure 0,80).
+  for (const tokKdr of ['ud.kendaraan', "ud.tipe === 'kendaraan'", 'toon_kendaraan']) {
+    if (!pbrSrc.includes(tokKdr)) galatBug.push('cat kendaraan toon polos kehilangan ' + tokKdr + ' -> mobil bata/motor pink lagi');
+  }
+  const glbSrc = fs.readFileSync('sistem/glb_loader.js', 'utf8');
+  if (!glbSrc.includes('toon_kendaraan') || glbSrc.includes('new THREE.MeshStandardMaterial(opsi)')) {
+    galatBug.push('GLB Motor Cub kembali Standard PBR -> warna asli tercuci pink');
+  }
+  if (!waktuSrc.includes('matahariKuat: 0.98') || waktuSrc.includes('matahariKuat: 1.34')) {
+    galatBug.push('matahari siang keras kembali -> cahaya washout jauh dari toon shader');
+  }
   const pasarSrc2 = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarSrc2.includes('REMPAH & BUMBU') || !pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar padat (lapak baris antara) hilang');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
   const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
-  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 0.92']) {
+  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 1.0']) {
     if (!postSrc.includes(token)) galatBug.push('post-processing kehilangan ' + token + ' (bloom/ACES)');
   }
   if (!lightingSrc.includes('emissiveIntensity = nyala ? (malam ? 2.8')) galatBug.push('emissive HDR lampu/sign hilang -> bloom tidak terbaca');

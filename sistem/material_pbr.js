@@ -508,8 +508,14 @@ function _tebakJenisMaterialPBR(mesh, mat, dalamKendaraan = false) {
 }
 
 function tingkatkanMaterialPBRDunia(THREE, root, opsi = {}) {
-  // PBR MENYELURUH: semua permukaan dunia (bangunan, objek/properti,
-  // kendaraan, jalan, terrain, vegetasi) menjadi MeshStandardMaterial
+  // PBR MENYELURUH: permukaan dunia (bangunan, objek/properti, jalan,
+  // terrain, vegetasi) menjadi MeshStandardMaterial. KENDARAAN BUKAN PBR:
+  // Jack (screenshot v145) mobil putih bertekstur bata/beton dan motor
+  // Cub merah/hijau/biru/kuning tercuci jadi pink karena grup kendaraan
+  // tak bernama (deteksi lama hanya regex nama node) sehingga cat toon
+  // kendaraan dikonversi detailMap beton/bata + env PBR. Kini subtree
+  // kendaraan dideteksi dari userData.kendaraan/tipe dan catnya
+  // dikembalikan polos toon (warna asli, tanpa peta prosedural/env).
   // dengan roughness/metalness per jenis bahan, normal/roughness/bump
   // prosedural, dan envMapIntensity untuk IBL scene.environment (PMREM
   // di lighting.js). Yang TIDAK disentuh (toon yang diminta Jack):
@@ -543,7 +549,9 @@ function tingkatkanMaterialPBRDunia(THREE, root, opsi = {}) {
     const ud = node.userData;
     if (ud && (ud.adalahLangit || ud.tipeVfx || ud.adalahPermukaanAir || ud.abaikanPBR || ud.abaikanToon)) return;
     const namaNode = String(node.name || '') + ' ' + String((ud && (ud.tipe || ud.role)) || '');
-    const kendaraan = dalamKendaraan || /kendaraan|mobil|truk|motor|bus|helikopter|pesawat|roket|perahu|kapal|ambulan|pemadam/i.test(namaNode);
+    const kendaraan = dalamKendaraan ||
+      !!(ud && (ud.kendaraan || ud.tipe === 'kendaraan' || ud.motorCub)) ||
+      /kendaraan|mobil|truk|motor|bus|helikopter|pesawat|roket|perahu|kapal|ambulan|pemadam/i.test(namaNode);
     if (node.isMesh && !node.isSprite && node.material && !Array.isArray(node.material)) {
       const m = node.material;
       // Papan tanda canvas (Basic+map) digambar sRGB; tanpa encoding ia
@@ -555,7 +563,44 @@ function tingkatkanMaterialPBRDunia(THREE, root, opsi = {}) {
         m.needsUpdate = true;
       }
       const sudahPBR = m.userData && m.userData.pbrDitingkatkan;
-      if (!sudahPBR && (m.type === 'MeshLambertMaterial' || m.type === 'MeshPhongMaterial' ||
+      if (kendaraan && m.type !== 'MeshBasicMaterial' && !m.isShaderMaterial) {
+        // Cat kendaraan polos toon: pertahankan warna/map asli penulis
+        // (atlas GLB Cub, plat, kaca), buang normal/roughness/bump/
+        // detailMap prosedural dan env PBR yang membuat mobil bertekstur
+        // bata dan motor tercuci pink. Basic (sign/berkas/VFX) utuh.
+        if (m.type === 'MeshToonMaterial' && !sudahPBR) {
+          m.userData = Object.assign({}, m.userData, { modePBR: 'toon_kendaraan', toonKendaraan: true });
+        } else {
+          const kunciToon = 'toon_kendaraan_' + kunciMaterial(m, 'kendaraan');
+          let toonK = cacheMat.get(kunciToon);
+          if (!toonK) {
+            const warnaAsli = m.color && typeof m.color.clone === 'function' ? m.color.clone() : null;
+            if (warnaAsli && m.userData && m.userData.warnaLinear &&
+                typeof warnaAsli.convertLinearToSRGB === 'function') warnaAsli.convertLinearToSRGB();
+            toonK = buatMaterialToon(THREE, {
+              color: warnaAsli || (m.color && typeof m.color.getHex === 'function' ? m.color.getHex() : 0xffffff),
+              map: sudahPBR ? undefined : (m.map || undefined),
+              emissiveMap: m.emissiveMap || undefined, alphaMap: m.alphaMap || undefined,
+              vertexColors: Boolean(m.vertexColors),
+              emissive: m.emissive && typeof m.emissive.getHex === 'function' ? m.emissive.getHex() : 0,
+              emissiveIntensity: m.emissiveIntensity,
+              transparent: Boolean(m.transparent), opacity: m.opacity, side: m.side,
+              alphaTest: m.alphaTest, depthWrite: m.depthWrite, depthTest: m.depthTest,
+              blending: m.blending, visible: m.visible,
+              polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor,
+              polygonOffsetUnits: m.polygonOffsetUnits
+            });
+            if (toonK) {
+              toonK.name = m.name || '';
+              toonK.userData = Object.assign({}, toonK.userData,
+                { modePBR: 'toon_kendaraan', toonKendaraan: true });
+              cacheMat.set(kunciToon, toonK);
+              unik++;
+            }
+          }
+          if (toonK) { node.material = toonK; ditingkatkan++; catat('toon_kendaraan'); }
+        }
+      } else if (!sudahPBR && (m.type === 'MeshLambertMaterial' || m.type === 'MeshPhongMaterial' ||
           (m.type === 'MeshToonMaterial' && m.userData && m.userData.toonDunia) ||
           m.type === 'MeshStandardMaterial' || m.type === 'MeshPhysicalMaterial')) {
         const jenis = _tebakJenisMaterialPBR(node, m, kendaraan) ||

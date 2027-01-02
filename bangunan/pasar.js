@@ -64,13 +64,18 @@ tambahBangunan({
       // Balok lintang gerbang tinggi di atas kepala (y = 4.65..6.15 -> aman tanpa benturan)
       kotak(g, 15.2, 0.42, 0.68, toska, 0, 4.82, 0);
       kotak(g, 15.6, 0.22, 2.15, atapHijau, 0, 5.20, 0);
-      kotak(g, 8.6, 1.05, 0.48, batu, 0, 5.65, 0);
-      kotak(g, 8.8, 0.18, 0.60, atapHijau, 0, 6.24, 0);
       // Struktural: kolom berkapital di pilar + cornice bertingkat + puncak chamfer
       for (const px of [-6.8, 6.8]) kolomHS(g, px, 0.55, 4.55, krem, { radius: 0.30, warnaBasis: toska });
       corniceHS(g, 15.6, 2.15, 5.28, toska, { warnaAtas: krem });
       massaChamferHS(g, 3.4, 0.55, 1.1, 0, 6.30, 0, atapHijau);
-      tulisan(g, 'PASAR TRADISIONAL', 8.2, '#14532d', 0, 5.65, 0.26);
+      // papanPasarDepanBalok (audit browser v145): papan dulu di z=0
+      // (muka 0,24) di BELAKANG balok atap (muka 1,08) dan cornice
+      // bertingkat (muka tier atas 1,68) sehingga teks terpotong bar
+      // cornice. Papan kini di depan balok/cornice, ditopang 2 bracket.
+      for (const sx of [-1, 1]) kotak(g, 0.18, 0.18, 1.50, toska, sx * 3.2, 5.65, 0.75);
+      kotak(g, 8.6, 1.05, 0.48, batu, 0, 5.65, 1.48);
+      kotak(g, 8.8, 0.18, 0.60, atapHijau, 0, 6.24, 1.48);
+      tulisan(g, 'PASAR TRADISIONAL', 7.9, '#14532d', 0, 5.65, 1.76);
     },
 
     lapak(g, b, alat) {
@@ -110,8 +115,11 @@ tambahBangunan({
         kolomHS(g, sx * 2.48, sz * 1.02, 2.95, trimBesi, { radius: 0.13, warnaBasis: kayuGelap });
       corniceHS(g, 5.5, 2.5, 2.78, trimBesi, { warnaAtas: 0xf8fafc });
       sudutBevelHS(g, 4.55, 0.78, 1.02, 0.43, kayuTerang, { ukuran: 0.30, z: 0.48 });
-      // Papan nama spesifik tiap los pedagang di fasad atas
-      const papanLapak = tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.36); if (papanLapak.material.color && papanLapak.material.color.multiplyScalar) papanLapak.material.color.multiplyScalar(1.9); // sign HDR bloom
+      // Papan nama tiap los di DEPAN balok lis/cornice lapak (muka
+      // cornice tier-1 z=1,68 dulu memotong baris atas papan di z=1,36),
+      // digantung 2 strut dari tepi atap depan.
+      for (const sx of [-1, 1]) kotak(g, 0.06, 0.06, 0.40, trimBesi, sx * 1.4, 2.92, 1.56);
+      const papanLapak = tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.74); if (papanLapak.material.color && papanLapak.material.color.multiplyScalar) papanLapak.material.color.multiplyScalar(1.9); // sign HDR bloom
 
       // Lampu gantung warm di bawah atap kanopi lapak
       const matAmber = THREE.MeshBasicMaterial ? new THREE.MeshBasicMaterial({ color: 0xff9a3d }) : null; if (matAmber && matAmber.color.multiplyScalar) matAmber.color.multiplyScalar(3.0); // HDR amber -> bloom

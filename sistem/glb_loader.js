@@ -1,7 +1,8 @@
 // Loader GLB minimal (binary glTF 2.0) karena vendor three tidak membawa
 // GLTFLoader. Mendukung: buffer BIN, accessor posisi/normal/uv/indeks,
-// material PBR (baseColorFactor, baseColorTexture embedded dari bufferView,
-// metallic, roughness, emissive, doubleSided), sampler wrap/filter,
+// material toon polos (baseColorFactor, baseColorTexture embedded dari
+// bufferView, emissive, doubleSided; metallic/roughness GLB sengaja
+// diabaikan agar warna asli Cub tidak tercuci env PBR jadi pink),
 // node dengan translation/rotation(quaternion)/scale/matrix.
 // Varian warna tekstur: material bernama "TeksturC70_0X_<warna>" dipilih
 // per instans oleh buatSalinan(hex) (merah/hijau/biru/kuning).
@@ -132,14 +133,29 @@ function uraiGLB(arrayBuffer, THREE) {
       opsi.transparent = true;
       opsi.opacity = fc[3];
     }
-    let mat;
-    if (typeof THREE.MeshStandardMaterial === 'function') {
-      mat = new THREE.MeshStandardMaterial(opsi);
-    } else {
+    // GLB ini hanya Motor Cub (kendaraan): toon polos seperti karakter,
+    // tekstur atlas + varian warna asli dipertahankan, tanpa env/metallic
+    // PBR yang mencuci merah/hijau/biru/kuning jadi pink (screenshot v145).
+    let mat = null;
+    if (typeof buatMaterialToon === 'function') {
+      mat = buatMaterialToon(THREE, {
+        color: opsi.color, map: opsi.map || undefined, side: opsi.side,
+        transparent: opsi.transparent, opacity: opsi.opacity
+      });
+    }
+    if (!mat && typeof THREE.MeshToonMaterial === 'function') {
+      mat = new THREE.MeshToonMaterial({
+        color: opsi.color, map: opsi.map || null, side: opsi.side,
+        transparent: !!opsi.transparent, opacity: opsi.opacity ?? 1
+      });
+    }
+    if (!mat) {
       mat = new THREE.MeshLambertMaterial({
         color: opsi.color, side: opsi.side, map: opsi.map || null
       });
     }
+    mat.userData = Object.assign({}, mat.userData,
+      { modePBR: 'toon_kendaraan', toonKendaraan: true });
     if (def && def.emissiveFactor && mat.emissive) {
       const e = def.emissiveFactor;
       mat.emissive = new THREE.Color(e[0], e[1], e[2]);

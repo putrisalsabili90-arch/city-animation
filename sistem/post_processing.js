@@ -40,7 +40,7 @@ const ATURAN_POST_FX = {
   aktif: true,
   toneMapper: 'aces', // 'aces' | 'agx' (hanya SATU operator aktif!)
   presetGrading: 'natural',
-  exposure: 0.86, // v144: washout sisa + bayangan tertelan; 0,95 masih memutihkan pavement siang
+  exposure: 0.80, // toon lembut (Jack v145: cahaya terlalu terang, jauh dari toon shader)
   bloomThreshold: 0.85, // emissive LDR (lampu/sun disc <=1) tetap tertangkap siang
   halation: 0.04,
   chromaticAberration: 0.0008
@@ -403,7 +403,7 @@ function buatPostProcessingHDR(THREE, renderer) {
     u.tScene.value = rtScene.texture;
     u.tBloom.value = rtBloomA.texture;
     u.uTime.value = Number(opsi.waktu) || 0;
-    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure * (malam ? 0.92 : (senja ? 0.98 : 1.0)); // malam 0,87 efektif: amber terbaca tanpa crushed/washout
+    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure * (malam ? 1.0 : (senja ? 0.98 : 1.0)); // malam efektif 0,80: amber terbaca tanpa crushed
     u.uBloomStrength.value = gr.bloom * (malam ? 2.60 : (senja ? 1.55 : 0.85)) * (gradingPerforma ? 0.85 : 1.0); // halo lampu/sign terbaca malam
     u.uHalation.value = senja || malam ? ATURAN_POST_FX.halation * 1.3 : ATURAN_POST_FX.halation;
     u.uToneMode.value = toneMapper === 'agx' ? 1.0 : 0.0;

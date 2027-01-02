@@ -981,21 +981,21 @@
 <script src="sistem/proporsi.js?v=20270102aq"></script>
 <script src="sistem/physics.js?v=20270102aq"></script>
 <script src="sistem/lod.js?v=20270102au"></script>
-<script src="sistem/render_optimasi.js?v=20270102br"></script>
-<script src="sistem/material_pbr.js?v=20270102bq"></script>
+<script src="sistem/render_optimasi.js?v=20270102bs"></script>
+<script src="sistem/material_pbr.js?v=20270102bt"></script>
 <script src="sistem/water_shader.js?v=20270102aq"></script>
 <script src="sistem/volumetric_fog.js?v=20270102aq"></script>
-<script src="sistem/aturan_warna_ekosistem.js?v=20270102bq"></script>
-<script src="sistem/post_processing.js?v=20270102br"></script>
+<script src="sistem/aturan_warna_ekosistem.js?v=20270102bt"></script>
+<script src="sistem/post_processing.js?v=20270102bt"></script>
 <script src="sistem/dslr_cinematography.js?v=20270102aq"></script>
-<script src="sistem/waktu.js?v=20270102br"></script>
+<script src="sistem/waktu.js?v=20270102bt"></script>
 <script src="sistem/cuaca.js?v=20270102aq"></script>
 <script src="sistem/vfx/vfx_cuaca_global.js?v=20270102aq"></script>
 <script src="sistem/sampah.js?v=20270102aq"></script>
 <script src="dunia/matahari.js?v=20270102aq"></script>
 <script src="dunia/bulan.js?v=20270102aq"></script>
 <script src="dunia/awan.js?v=20270102aq"></script>
-<script src="sistem/lighting.js?v=20270102br"></script>
+<script src="sistem/lighting.js?v=20270102bs"></script>
 <script src="sistem/senter.js?v=20270102ba"></script>
 <script src="sistem/inventory.js?v=20270102aq"></script>
 <script src="sistem/notifikasi.js?v=20270102aq"></script>
@@ -1069,7 +1069,7 @@
 <script src="properti/kendaraan/motor_parkir.js?v=20270102aq"></script>
 <script src="properti/kendaraan/motor_hansip.js?v=20270102aq"></script>
 <script src="properti/kendaraan/skuter_matic.js?v=20270102aq"></script>
-<script src="sistem/glb_loader.js?v=20270102aq"></script>
+<script src="sistem/glb_loader.js?v=20270102bt"></script>
 <script src="properti/kendaraan/motor_cub.js?v=20270102aq"></script>
 <script src="properti/kendaraan/pesawat_terbang.js?v=20270102aq"></script>
 <script src="properti/kendaraan/helikopter.js?v=20270102aq"></script>
@@ -1295,7 +1295,7 @@
 <script src="bangunan/pusat_kota.js?v=20270102bq"></script>
 <script src="bangunan/perumahan.js?v=20270102bf"></script>
 <script src="bangunan/warung.js?v=20270102bf"></script>
-<script src="bangunan/pasar.js?v=20270102bh"></script>
+<script src="bangunan/pasar.js?v=20270102bs"></script>
 <script src="bangunan/barbershop.js?v=20270102bn"></script>
 <script src="bangunan/supermarket.js?v=20270102br"></script>
 <script src="bangunan/rumah_sakit.js?v=20270102bk"></script>
@@ -5625,7 +5625,10 @@
         dt,
         diPeta,
         fokus: fokusRender,
-        aktor: diPeta && typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : null
+        aktor: diPeta && typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : null,
+        kendaraan: diPeta && typeof DAFTAR_KENDARAAN !== 'undefined' ? DAFTAR_KENDARAAN : null,
+        pemain: diPeta ? orang : null,
+        pemainSembunyiBlob: !!(controller && controller.state && controller.state.sedangMengemudi)
       });
     }
     if (diPeta && planarReflectionAir && planarReflectionAir.aktif) {

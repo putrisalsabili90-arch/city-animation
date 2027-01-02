@@ -105,15 +105,86 @@ function bekukanMatriksStatis(root) {
   return jumlahBeku;
 }
 
+// Contact blob (audit browser v145): shadow map 1024px di frustum 72m =
+// texel ~7cm, bayangan kontak kaki/ban karakter & kendaraan hilang
+// tertelan PCFSoft + normalBias. Blob elips radial lembut di bawah
+// aktor/kendaraan/pemain menjamin pijakan terbaca siang maupun malam
+// (matahari.castShadow mati malam/topdown), tanpa draw call bayangan.
+let _geoBlobKontak = null;
+let _matBlobKontak = null;
+function _pastikanBlobKontak(entitas, lebar, panjang) {
+  if (!entitas || typeof entitas.add !== 'function' ||
+      typeof THREE === 'undefined' || typeof THREE.Mesh !== 'function' ||
+      typeof THREE.PlaneGeometry !== 'function' ||
+      typeof THREE.MeshBasicMaterial !== 'function') return null;
+  if (entitas.userData && entitas.userData._blobKontak) return entitas.userData._blobKontak;
+  if (!_geoBlobKontak) _geoBlobKontak = new THREE.PlaneGeometry(1, 1);
+  if (!_matBlobKontak) {
+    let texHalo = null;
+    try {
+      if (typeof _ambilCacheTekstur === 'function') texHalo = _ambilCacheTekstur(THREE).halo;
+    } catch (_) { texHalo = null; }
+    _matBlobKontak = new THREE.MeshBasicMaterial({
+      color: 0x0b1410, map: texHalo || null, transparent: true, opacity: 0.36,
+      depthWrite: false, depthTest: true,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      side: THREE.DoubleSide !== undefined ? THREE.DoubleSide : 2
+    });
+  }
+  const blob = new THREE.Mesh(_geoBlobKontak, _matBlobKontak);
+  blob.name = 'bayanganKontakBlob';
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.set(0, 0.03, 0);
+  blob.scale.set(lebar, panjang, 1);
+  blob.castShadow = false;
+  blob.receiveShadow = false;
+  blob.renderOrder = 2;
+  blob.userData = { bayanganKontak: true, tanpaMerge: true, abaikanMerge: true };
+  entitas.add(blob);
+  if (!entitas.userData) entitas.userData = {};
+  entitas.userData._blobKontak = blob;
+  return blob;
+}
+
+function _posisiDuniaEntitas(entitas) {
+  // Posisi dunia penuh (rantai induk), bukan hanya induk langsung:
+  // aktor bersarang di subgrup bangunan dulu terhitung salah jarak
+  // sehingga castShadow-nya dimatikan walau terlihat dekat pemain.
+  try {
+    if (typeof THREE !== 'undefined' && typeof THREE.Vector3 === 'function' &&
+        typeof entitas.getWorldPosition === 'function') {
+      const v = new THREE.Vector3();
+      entitas.getWorldPosition(v);
+      if (Number.isFinite(v.x) && Number.isFinite(v.z)) return v;
+    }
+  } catch (_) { /* jatuh ke hitung manual */ }
+  let x = 0, y = 0, z = 0, cur = entitas;
+  while (cur) {
+    if (cur.position) { x += cur.position.x || 0; y += cur.position.y || 0; z += cur.position.z || 0; }
+    cur = cur.parent;
+  }
+  return { x, y, z };
+}
+
 function _aturCastShadowAktor(aktor, aktif) {
   if (!aktor) return;
-  if (aktor.userData && aktor.userData._castShadowAktif === aktif) return;
   if (aktor.userData) aktor.userData._castShadowAktif = aktif;
+  // Tanpa early-return cache: mesh yang ditambah belakangan (senter NPC,
+  // alat tangan, wardrobe) dulu tidak pernah diatur karena status aktor
+  // dianggap sudah sama. Traversal hanya tiap interval cek (0,45 dtk).
+  // Nilai asli builder dipertahankan per mesh (_castShadowAsli): kaca,
+  // outline BackSide, berkas/VFX, sign basic, dan detail HS kecil tidak
+  // dipaksa castShadow; badan/kaki/ban yang memang cast tetap cast.
   const setRec = (node) => {
     if (!node) return;
     if (node.isMesh || node.geometry) {
-      const adalahOutline = node.material && node.material.side === 1; // THREE.BackSide = 1
-      node.castShadow = !adalahOutline && aktif;
+      const ud = node.userData || (node.userData = {});
+      if (ud._castShadowAsli === undefined) ud._castShadowAsli = !!node.castShadow;
+      const m = node.material;
+      const terlarang = ud.bayanganKontak || ud.tipeVfx || ud.adalahVfx || ud.bahanBerkas ||
+        (m && !Array.isArray(m) && (m.transparent || m.isMeshBasicMaterial || m.side === 1));
+      const target = !!aktif && ud._castShadowAsli && !terlarang;
+      if (node.castShadow !== target) node.castShadow = target;
     }
     if (Array.isArray(node.children)) {
       for (let i = 0; i < node.children.length; i++) setRec(node.children[i]);
@@ -258,30 +329,64 @@ function buatPengelolaOptimasiRender(renderer, sistemLighting, opsiInit = {}) {
       shadowPassTotal++;
     }
 
-    // 3. Distance-based Shadow Culling untuk ratusan aktor NPC (matikan castShadow di luar frustum bayangan)
-    if (opsi.diPeta && Array.isArray(opsi.aktor) && fokus) {
+    // 3. Distance-based Shadow Culling aktor NPC + kendaraan + pemain
+    // (audit v145: kendaraan & pemain dulu TIDAK masuk daftar ini sama
+    // sekali, jadi castShadow-nya tak pernah dipulihkan/diatur dan
+    // contact shadow-nya hilang; kini ketiganya diatur + diberi blob).
+    if (opsi.diPeta && fokus &&
+        (Array.isArray(opsi.aktor) || Array.isArray(opsi.kendaraan) || opsi.pemain)) {
       akumCekAktor += dt;
       if (akumCekAktor >= ATURAN_RENDER_OPTIMASI.intervalCekAktorDetik) {
         akumCekAktor = 0;
         const jarakMaks = bayanganOn ? (ATURAN_RENDER_OPTIMASI.jarakBayanganAktorMaks[presetKini] ?? 28) : 0;
-        const jSq = jarakMaks * jarakMaks;
         const fx = fokus.x || 0, fz = fokus.z || 0;
-        let aktifCnt = 0;
-        for (let i = 0; i < opsi.aktor.length; i++) {
-          const ak = opsi.aktor[i];
-          if (!ak || !ak.position) continue;
-          if (!bayanganOn || !ak.visible) {
-            _aturCastShadowAktor(ak, false);
-            continue;
+        const prosesEntitas = (entitas, jenis) => {
+          if (!entitas || !entitas.position) return false;
+          const tampil = entitas.visible !== false;
+          let dekat = jenis === 'pemain';
+          if (!dekat && jarakMaks > 0) {
+            const wp = _posisiDuniaEntitas(entitas);
+            const batas = jenis === 'kendaraan' ? jarakMaks + 10 : jarakMaks;
+            dekat = ((wp.x - fx) * (wp.x - fx) + (wp.z - fz) * (wp.z - fz)) <= batas * batas;
           }
-          const ind = ak.parent && ak.parent.position ? ak.parent.position : null;
-          const ax = (ind && Number.isFinite(ind.x) ? ind.x : 0) + (Number.isFinite(ak.position.x) ? ak.position.x : 0);
-          const az = (ind && Number.isFinite(ind.z) ? ind.z : 0) + (Number.isFinite(ak.position.z) ? ak.position.z : 0);
-          const dekat = ((ax - fx) * (ax - fx) + (az - fz) * (az - fz)) <= jSq;
-          _aturCastShadowAktor(ak, dekat);
-          if (dekat) aktifCnt++;
+          const castAktif = bayanganOn && tampil && dekat;
+          _aturCastShadowAktor(entitas, castAktif);
+          const kd = entitas.userData && entitas.userData.kendaraan;
+          const bolehBlob = jenis !== 'kendaraan' ||
+            !(kd && (kd.jenis === 'helikopter' || kd.jenis === 'pesawat' ||
+                     kd.jenis === 'roket' || kd.jenis === 'perahu'));
+          if (bolehBlob) {
+            let blob = entitas.userData && entitas.userData._blobKontak;
+            if (!blob && castAktif) {
+              blob = jenis === 'kendaraan'
+                ? _pastikanBlobKontak(entitas, ((kd && kd.lebar) || 2) * 1.14, ((kd && kd.panjang) || 4.3) * 1.05)
+                : _pastikanBlobKontak(entitas, 1.2, 0.95);
+            }
+            if (blob) {
+              const diKendaraan = jenis === 'aktor' &&
+                typeof apakahAktorDiKendaraan === 'function' && apakahAktorDiKendaraan(entitas);
+              blob.visible = castAktif && !diKendaraan &&
+                !(jenis === 'pemain' && opsi.pemainSembunyiBlob);
+            }
+          }
+          return castAktif;
+        };
+        let aktifCnt = 0;
+        if (Array.isArray(opsi.aktor)) {
+          for (let i = 0; i < opsi.aktor.length; i++) {
+            if (prosesEntitas(opsi.aktor[i], 'aktor')) aktifCnt++;
+          }
         }
+        if (Array.isArray(opsi.kendaraan)) {
+          for (let i = 0; i < opsi.kendaraan.length; i++) prosesEntitas(opsi.kendaraan[i], 'kendaraan');
+        }
+        if (opsi.pemain) prosesEntitas(opsi.pemain, 'pemain');
         aktorBayanganAktif = aktifCnt;
+        if (_matBlobKontak) {
+          const gelap = (typeof STATUS_GELAP_OTOMATIS !== 'undefined' &&
+            Number.isFinite(STATUS_GELAP_OTOMATIS.faktor)) ? STATUS_GELAP_OTOMATIS.faktor : 0;
+          _matBlobKontak.opacity = 0.36 - 0.16 * Math.min(1, Math.max(0, gelap));
+        }
       }
     }
   }
