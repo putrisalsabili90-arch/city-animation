@@ -394,6 +394,46 @@ function buatSistemLighting(THREE, scene, renderer) {
       const buffer = bytes.buffer;
       const parsed = new THREE.RGBELoader().parse(buffer);
       if (!parsed || !parsed.data || !parsed.width || !parsed.height) throw new Error('Data HDRI tidak valid');
+      // HDRI Kloppenheim memuat matahari bakarnya sendiri di u=0,5995,
+      // v=0,0855 (azimut 35,8°, elevasi 74,6°), sedangkan mesh matahari
+      // dinamis siang berada di azimut 101,5°, elevasi 65,3°. Tanpa
+      // penekanan ini latar/IBL menggambar matahari kedua yang tidak
+      // sejajar cakram+halo mesh dan DirectionalLight. Batasi luminansi
+      // cakram+halo HDRI sampai setara langit/awan; satu-satunya matahari
+      // tampak dan sumber cahaya arah kini mesh dinamis yang sama.
+      const _pusatMatahariHdri = { u: 0.59954, v: 0.085456 };
+      const _radiusMatahariHdri = { u: 0.167, v: 0.0889 }; // feather ~16°
+      const _jarakMatahariHdri = (x, y) => {
+        let du = x / parsed.width - _pusatMatahariHdri.u;
+        du -= Math.round(du);
+        const dv = y / parsed.height - _pusatMatahariHdri.v;
+        return Math.hypot(du / _radiusMatahariHdri.u, dv / _radiusMatahariHdri.v);
+      };
+      const _halusHdri = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const _x0Hdri = Math.floor((_pusatMatahariHdri.u - _radiusMatahariHdri.u) * parsed.width);
+      const _x1Hdri = Math.ceil((_pusatMatahariHdri.u + _radiusMatahariHdri.u) * parsed.width);
+      const _y1Hdri = Math.min(parsed.height - 1, Math.ceil((_pusatMatahariHdri.v + _radiusMatahariHdri.v) * parsed.height));
+      for (let y = 0; y <= _y1Hdri; y++) {
+        for (let xx = _x0Hdri; xx <= _x1Hdri; xx++) {
+          const x = ((xx % parsed.width) + parsed.width) % parsed.width;
+          const d = _jarakMatahariHdri(x, y);
+          if (d >= 1) continue;
+          const p = (y * parsed.width + x) * 4;
+          const exp = parsed.data[p + 3];
+          if (!exp) continue;
+          const skala = Math.pow(2, exp - 136);
+          const lum = (0.2126 * parsed.data[p] + 0.7152 * parsed.data[p + 1] + 0.0722 * parsed.data[p + 2]) * skala;
+          const batas = 1.1 + (1 - _halusHdri(1, 0.5, d)) * 7;
+          if (lum <= batas) continue;
+          let faktorSkala = batas / lum;
+          let expBaru = exp;
+          while (faktorSkala < 0.5 && expBaru > 0) { expBaru--; faktorSkala *= 2; }
+          parsed.data[p] = Math.round(parsed.data[p] * faktorSkala);
+          parsed.data[p + 1] = Math.round(parsed.data[p + 1] * faktorSkala);
+          parsed.data[p + 2] = Math.round(parsed.data[p + 2] * faktorSkala);
+          parsed.data[p + 3] = expBaru;
+        }
+      }
       _hdrSkyTexture = new THREE.DataTexture(parsed.data, parsed.width, parsed.height, parsed.format, parsed.type);
       _hdrSkyTexture.encoding = THREE.RGBEEncoding;
       _hdrSkyTexture.mapping = THREE.EquirectangularReflectionMapping;
@@ -432,7 +472,18 @@ function buatSistemLighting(THREE, scene, renderer) {
         const bagianLangit = 1 - smooth(0.47, 0.55, y);
         const lumDisplay = 0.2126 * mapped[0] + 0.7152 * mapped[1] + 0.0722 * mapped[2];
         const awan = smooth(0.42, 0.76, lumDisplay);
-        const biru = [0.10 + awan * 0.82, 0.48 + awan * 0.40, 0.86 + awan * 0.12];
+        let biru = [0.10 + awan * 0.82, 0.48 + awan * 0.40, 0.86 + awan * 0.12];
+        // Sisa halo HDRI di latar juga diratakan ke biru langit, agar
+        // tidak tersisa cakram putih kedua di samping mesh matahari.
+        const _pxHdri = (q / 4) % parsed.width;
+        const _pyHdri = Math.floor(q / 4 / parsed.width);
+        const _dHdri = _jarakMatahariHdri(_pxHdri, _pyHdri);
+        if (_dHdri < 1) {
+          const _fHdri = _halusHdri(1, 0.5, _dHdri);
+          const _awanHdri = Math.min(awan, 0.14);
+          const _biruHdri = [0.10 + _awanHdri * 0.82, 0.48 + _awanHdri * 0.40, 0.86 + _awanHdri * 0.12];
+          biru = biru.map((v, i) => v * (1 - _fHdri) + _biruHdri[i] * _fHdri);
+        }
         target[q] = Math.round(255 * (mapped[0] * (1 - bagianLangit) + biru[0] * bagianLangit));
         target[q + 1] = Math.round(255 * (mapped[1] * (1 - bagianLangit) + biru[1] * bagianLangit));
         target[q + 2] = Math.round(255 * (mapped[2] * (1 - bagianLangit) + biru[2] * bagianLangit));
@@ -482,7 +533,6 @@ function buatSistemLighting(THREE, scene, renderer) {
       const cZen = luar ? (hujan ? 0x536273 : (palWaktu.langitBg || envPal.zenith)) : 0x2f3f48;
       const cHor = luar ? (hujan ? 0x808e9e : envPal.horizon) : 0x627782;
       const cGnd = luar ? (fase === 'malam' || fase === 'dini_hari' ? 0x0b121c : 0x354d2b) : 0x232b30;
-      const cSun = luar && !hujan ? envPal.shaft : 0xdde6ee;
 
       const cv = document.createElement('canvas');
       cv.width = 512;
@@ -530,14 +580,10 @@ function buatSistemLighting(THREE, scene, renderer) {
         }
       }
 
-      // Pendaran matahari & awan lembut pada reflection map kaca/logam/mobil
-      const sunY = fase === 'sunset' || fase === 'sunrise' ? 112 : (fase === 'malam' || fase === 'dini_hari' ? 62 : 48);
-      const rg = g.createRadialGradient(296, sunY, 3, 296, sunY, 68);
-      rg.addColorStop(0.0, hexToCss(cSun));
-      rg.addColorStop(0.4, hexToCss(cHor));
-      rg.addColorStop(1.0, 'rgba(255,255,255,0)');
-      g.fillStyle = rg;
-      g.fillRect(208, 0, 176, 192);
+      // Tanpa pendaran matahari lukisan di panorama cadangan: posisinya
+      // tetap, sedangkan mesh matahari bergerak mengikuti jam, sehingga
+      // lukisan itu menjadi matahari kedua. Cakram+halo mesh dan cahaya
+      // arah dinamis adalah satu-satunya matahari yang tampak.
 
       const eqTex = new THREE.CanvasTexture(cv);
       if (THREE.EquirectangularReflectionMapping !== undefined) eqTex.mapping = THREE.EquirectangularReflectionMapping;

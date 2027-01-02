@@ -490,9 +490,12 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     if (s.pinggul.position) {
       s.pinggul.position.x = sinF * (lari ? 0.024 : 0.036) * amp; // sway sedang ke kaki tumpu
       s.pinggul.position.y = pingY;
-      // Translasi lean dibagi pinggul+badan: total kepala sama, tapi hem
-      // baju (badan) tidak bergeser jauh dari pelvis celana (pinggul).
-      s.pinggul.position.z = lari ? 0.13 : 0.07;
+      // Seluruh translasi lean di pinggul, bukan dibagi ke badan:
+      // offset badan memajukan hem hoodie dari pelvis celana, margin
+      // belakang hem hanya .015-.025 sehingga saat lari pelvis biru
+      // menonjol tembus hem belakang. Total translasi kepala tetap
+      // .10 jalan / .20 lari, hem dan pelvis kini satu rangka.
+      s.pinggul.position.z = lari ? 0.20 : 0.10;
     }
     const miringTanahX = (st.normal.x * majuX + st.normal.z * majuZ);   // tanjakan
     const miringTanahZ = (st.normal.x * kananX + st.normal.z * kananZ); // kemiringan samping
@@ -521,7 +524,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // Geser rantai torso ke depan: tudung bola raksasa (r~0,47) membuat
       // garis punggung tetap vertikal walau lean rotasi 15 derajat, jadi
       // lean harus juga translasi badan (kaki IK tidak ikut bergeser).
-      if (s.badan.position) s.badan.position.z = lari ? 0.07 : 0.03; // sisa translasi; mayoritas di pinggul agar outfit menyatu
+      if (s.badan.position) s.badan.position.z = 0; // translasi lean seluruhnya di pinggul; hem tidak meninggalkan pelvis belakang
       s.badan.rotation.y = dadaRy * 0.55;
       s.badan.rotation.z = (-sinF * 0.025 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25) * 0.6;
       if (s.dada && s.dada.rotation) {

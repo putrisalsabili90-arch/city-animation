@@ -117,14 +117,14 @@ function bentukNeon2027(ctx) {
   // agar pangkal paha tidak terpisah dari badan saat ayun ekstrem.
   const pinggulNeon=akar.userData.sendi && akar.userData.sendi.pinggul;
   if(pinggulNeon){
-    // Pelvis diturunkan dan digeser sedikit ke belakang, rz diperkecil
-    // (.235 -> .21, muka di z=.20): sebelumnya muka pelvis melewati
-    // hem hoodie (rz .22-.23) dan tampil sebagai bercak biru tembus
-    // di depan. Kini hem menutup pelvis dengan margin >= .025 di
-    // semua ketinggian tumpang-tindih, pelvis tetap menjembatani paha
-    // di bawah hem (dasar y=-.21, di bawah hem hoodie y=-.18).
-    const pelvisKulit=bola(pinggulNeon,1,mat.kulit,0,-.05,-.01); pelvisKulit.scale.set(.275,.15,.195);
-    const pelvisCelana=bola(pinggulNeon,1,mat.celana,0,-.05,-.01); pelvisCelana.scale.set(.29,.16,.21);
+    // Pelvis diturunkan, rz .195 berpusat z=-.005: muka z=.19,
+    // belakang z=-.20. Sebelumnya pusat z=-.01 rz .21 membuat
+    // belakang z=-.22, margin hem belakang hanya .015-.025 dan saat
+    // lari pelvis biru tembus hem belakang. Kini margin depan dan
+    // belakang sama-sama aman, pelvis tetap menjembatani paha di
+    // bawah hem (dasar y=-.21).
+    const pelvisKulit=bola(pinggulNeon,1,mat.kulit,0,-.05,-.005); pelvisKulit.scale.set(.275,.15,.185);
+    const pelvisCelana=bola(pinggulNeon,1,mat.celana,0,-.05,-.005); pelvisCelana.scale.set(.29,.16,.195);
     dasar.push(pelvisKulit); pakaian.push(pelvisCelana);
   }
   const garis=(induk,pts,r,bahan)=>{
