@@ -195,3 +195,15 @@ berkas 0,24, pool radius 1,50 opacity 0,26, lampu gantung amber;
 FPS peta 20/DC 7k → preset Seimbang skala 0,85→0,72, outline 52→38,
 anim/faceRig dipangkas, auto-FPS lebih cepat (<38, 2,5 dtk, −0,12),
 frustum bayangan peta 42→36. Visual/FPS browser wajib dicek induk.
+
+### Tahap 5 — dieksekusi (belum commit, cache-bust as)
+Browser ?v=121 pasar malam terang seperti siang, amber tak terlihat,
+DC 8629 FPS 20. Akar: palet malam hemi 0,42 = siang + bulan 0,42 +
+isi 0,14 (total 0,98 vs siang 1,59) dan exposure post sama 0,96;
+amber toon teredam cahaya + berkas/pool dilemahkan tahap 4. Perbaikan:
+malam total cahaya 0,98→0,44, dini hari 0,86→0,37, exposure post
+malam ×0,74/senja ×0,90, lantai etalase malam diturunkan; strip amber
+lapak unlit 0xff9a3d, berkas lentera 0,38, pool 0,40. DC: Seimbang
+skala 0,72→0,60, DPR 1,25→1,15, outline/anim/faceRig dipangkas,
+jarak LOD bangunan 285→230 (landmark 320), frustum bayangan 36→28,
+castShadow hanya benda besar. Visual/FPS/DC browser wajib dicek induk.

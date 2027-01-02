@@ -765,9 +765,9 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (langit.groundColor && typeof langit.groundColor.setHex === 'function') {
       langit.groundColor.setHex(p.hemiTanah);
     }
-    langit.intensity = luar ? p.hemiKuat : Math.max(p.hemiKuat, 0.34); // etalase redup malam, tetap terbaca
+    langit.intensity = luar ? p.hemiKuat : (malamGelap ? Math.max(p.hemiKuat, 0.20) : Math.max(p.hemiKuat, 0.34));
     _aturWarna(matahari, p.matahariWarna);
-    matahari.intensity = luar ? p.matahariKuat : Math.max(p.matahariKuat, 0.22);
+    matahari.intensity = luar ? p.matahariKuat : (malamGelap ? Math.max(p.matahariKuat, 0.16) : Math.max(p.matahariKuat, 0.22));
     _aturWarna(cahayaIsi, p.isiWarna);
     cahayaIsi.intensity = luar ? p.isiKuat : Math.min(p.isiKuat, 0.08);
 
@@ -820,7 +820,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (renderer && 'toneMappingExposure' in renderer) {
       renderer.toneMappingExposure = namaWaktu === 'malam' || namaWaktu === 'dini_hari' ? 0.94 : 1.0; // karakter neon tidak menyala malam
     }
-    const jarakBayangan = opsi.diPeta ? 36 : (opsi.diDunia ? 18 : 6); // frustum rapat: draw call bayangan turun
+    const jarakBayangan = opsi.diPeta ? 28 : (opsi.diDunia ? 18 : 6); // frustum rapat: draw call bayangan turun
     _aturFrustumBayangan(jarakBayangan);
 
     // Snap koordinat bayangan ke grid texel aktual (1024/2048) agar bayangan tanah bebas shimmering

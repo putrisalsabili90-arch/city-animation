@@ -370,7 +370,7 @@ function buatPostProcessingHDR(THREE, renderer) {
       u.tScene.value = rtScene.texture;
       u.tBloom.value = rtBloomA.texture;
       u.uTime.value = Number(opsi.waktu) || 0;
-      u.uExposure.value = 1.0;
+      u.uExposure.value = malam ? 0.74 : (senja ? 0.90 : 1.0);
       u.uBloomStrength.value = 0.0;
       u.uHalation.value = 0.0;
       u.uToneMode.value = 2.0;
@@ -415,7 +415,7 @@ function buatPostProcessingHDR(THREE, renderer) {
     u.tScene.value = rtScene.texture;
     u.tBloom.value = rtBloomA.texture;
     u.uTime.value = Number(opsi.waktu) || 0;
-    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure;
+    u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure * (malam ? 0.74 : (senja ? 0.90 : 1.0)); // malam gelap, amber/lampu menonjol
     u.uBloomStrength.value = gr.bloom * (malam ? 1.45 : (senja ? 1.2 : 0.85));
     u.uHalation.value = senja || malam ? ATURAN_POST_FX.halation * 1.3 : ATURAN_POST_FX.halation;
     u.uToneMode.value = toneMapper === 'agx' ? 1.0 : 0.0;

@@ -487,7 +487,7 @@ function buatAlatBangunan(THREE, opsi = {}) {
     o.receiveShadow = true;
     if (geo && typeof geo.computeBoundingSphere === 'function' && !geo.boundingSphere) geo.computeBoundingSphere();
     const rGeo = geo && geo.boundingSphere ? geo.boundingSphere.radius : 0;
-    o.castShadow = rGeo >= 0.30; // audit performa: bayangan hanya benda cukup besar
+    o.castShadow = rGeo >= 0.45; // audit performa: bayangan hanya benda cukup besar
     i.add(o);
     return o;
   }
@@ -499,7 +499,7 @@ function buatAlatBangunan(THREE, opsi = {}) {
     o.receiveShadow = true;
     // Lempeng lantai/apron sangat tipis tidak menjatuhkan bayangan;
     // dinding/atap/perabot menjatuhkan bayangan normal ke tanah.
-    o.castShadow = h >= 0.35 && Math.max(w, d) >= 0.45;
+    o.castShadow = h >= 0.60 && Math.max(w, d) >= 0.80;
     i.add(o);
     return o;
   }
@@ -862,7 +862,7 @@ function buatBangunan(THREE, grup) {
       g.userData.namaBangunan = b._namaBangunan;
       g.userData.adalahBangunanPeta = true;
       const adalahLandmark = b._namaBangunan === 'Pusat kota' || b._namaBangunan === 'Masjid' || b._namaBangunan === 'Bandara' || b._namaBangunan === 'Rumah sakit';
-      g.userData.jarakLOD = adalahLandmark ? 380 : 285;
+      g.userData.jarakLOD = adalahLandmark ? 320 : 230;
       if (!GRUP_BANGUNAN_PETA[b._namaBangunan]) GRUP_BANGUNAN_PETA[b._namaBangunan] = [];
       GRUP_BANGUNAN_PETA[b._namaBangunan].push(g);
     }
