@@ -400,7 +400,7 @@ tambahBangunan({
         }
       }
     },
-    menaraAtc(g, b, { THREE, kotak, kotakKaca, silinder, benda, tulisan }) {
+    menaraAtc(g, b, { THREE, kotak, kotakKaca, silinder, benda, tulisan, panelHS, ventilasiHS, plinthHS, lisHS }) {
       const putih = 0xe8edf2;
       const navy = 0x16324f;
       const baja = 0x2f3e4e;
@@ -419,6 +419,14 @@ tambahBangunan({
         kotakKaca(g, 0.12, 1.3, 1.5, kaca, 0.5, sx > 0 ? 3.44 : -3.44, 2.2, 0);
       }
       tulisan(g, 'MENARA ATC', 4.4, '#16324f', 0, 3.35, 3.52);
+      // Hard surface Tahap 5 dunia: plinth podium, ventilasi samping,
+      // panel akses batang, lis balkon (teks tidak tertutup)
+      plinthHS(g, 6.6, 0, 0.02, 3.48, { warna: baja });
+      const ventAtc = ventilasiHS(g, 1.1, 0.8, 3.44, 1.05, -1.8);
+      ventAtc.rotation.y = Math.PI / 2;
+      const panelBatang = panelHS(g, 1.15, 1.7, 0xd7dee6, 0, 8.0, 2.15, { seam: true });
+      panelBatang.rotation.x = -0.045;
+      lisHS(g, 7.2, baja, 0, 14.96, 3.68, { tinggi: 0.10, dalam: 0.12 });
       // Batang menara meruncing (prisma 4 sisi) + rusuk sudut + celah jendela.
       const batang = benda(g, new THREE.CylinderGeometry(2.55, 3.25, 11.0, 4), putih, 0, 9.55, 0);
       batang.rotation.y = Math.PI / 4;

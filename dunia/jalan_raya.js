@@ -54,6 +54,14 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
   const bahanJembatan = w => (typeof buatMaterialToon === 'function'
     ? buatMaterialToon(THREE, { color: w }) : bahan(w));
   const kayu = bahanJembatan(0x8a5a37), beton = bahanJembatan(0xb9bcbf), trotoarMat = bahanJembatan(0x8d959d);
+  // Hard surface Tahap 5 dunia: girder I-beam + railing berpanel + plinth
+  // abutment + sambungan dilatasi; menempel volume lama, kolisi/siluet tetap,
+  // detail ber-LOD 190 dan tidak castShadow demi draw call.
+  const bajaHS = bahanJembatan(0x475569), bajaTerangHS = bahanJembatan(0x94a3b8);
+  const kotakHS = (w, h, d, mat, x, y, z) => {
+    const o = benda(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+    o.userData.jarakLOD = 190; o.castShadow = false; return o;
+  };
   for (const xj of xJembatan) {
     const zj = fungsiSungai(xj), m = xj === 0 ? kayu : beton;
     benda(new THREE.BoxGeometry(10.8, 0.5, 38.4), m, xj, 0.35, zj);
@@ -66,6 +74,18 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
         catatKolisi(xj + s * 5.25, 0.35, zj, 0.44, 1.35, 38.4, { kategori: 'bangunan' });
         catatKolisi(xj + s * 4.1, -4.35, zj, 1.1, 4.5, 1.5, { kategori: 'bangunan' });
       }
+      // Girder I longitudinal di bawah dek + rel atas/tengah railing inset
+      kotakHS(0.16, 0.62, 38.0, bajaHS, xj + s * 3.4, -0.18, zj);
+      kotakHS(0.44, 0.10, 38.0, bajaTerangHS, xj + s * 3.4, -0.52, zj);
+      kotakHS(0.36, 0.09, 38.4, bajaTerangHS, xj + s * 5.25, 1.64, zj);
+      kotakHS(0.06, 0.10, 38.0, bajaHS, xj + s * 5.06, 1.12, zj);
+      for (let pz = -16; pz <= 16; pz += 6.4) kotakHS(0.10, 0.92, 0.10, bajaHS, xj + s * 5.06, 1.12, zj + pz);
+    }
+    for (let pz = -15; pz <= 15; pz += 7.5) kotakHS(7.2, 0.34, 0.18, bajaHS, xj, -0.30, zj + pz); // cross beam
+    for (const sz of [-1, 1]) {
+      kotakHS(10.9, 0.07, 0.22, bajaHS, xj, 0.635, zj + sz * 18.6); // dilatasi ujung dek
+      kotakHS(11.2, 0.55, 1.1, beton, xj, -0.12, zj + sz * 19.4); // plinth abutment
+      kotakHS(11.5, 0.28, 1.5, trotoarMat, xj, -0.52, zj + sz * 19.4);
     }
   }
   // Jembatan horizontal melintasi anak sungai (mis. Jembatan Pemakaman dekat Pos Ronda)
@@ -91,6 +111,17 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
       if (catatKolisi) {
         catatKolisi(jh.x, 0.35, jh.z + s * (jh.setengahLebar - 0.15), pjg, 1.35, 0.44, { kategori: 'bangunan' });
       }
+      kotakHS(pjg - 0.4, 0.62, 0.16, bajaHS, jh.x, -0.18, jh.z + s * (jh.setengahLebar - 1.9));
+      kotakHS(pjg - 0.4, 0.10, 0.44, bajaTerangHS, jh.x, -0.52, jh.z + s * (jh.setengahLebar - 1.9));
+      kotakHS(pjg, 0.09, 0.36, bajaTerangHS, jh.x, 1.64, jh.z + s * (jh.setengahLebar - 0.15));
+      kotakHS(pjg - 0.4, 0.10, 0.06, bajaHS, jh.x, 1.12, jh.z + s * (jh.setengahLebar - 0.34));
+      const langkahPos = Math.max(6.4, pjg / 14);
+      for (let px = -pjg / 2 + 3; px <= pjg / 2 - 3; px += langkahPos)
+        kotakHS(0.10, 0.92, 0.10, bajaHS, jh.x + px, 1.12, jh.z + s * (jh.setengahLebar - 0.34));
+    }
+    for (const sx of [-1, 1]) {
+      kotakHS(0.22, 0.07, lbr, bajaHS, jh.x + sx * (pjg / 2 - 0.7), 0.635, jh.z);
+      kotakHS(1.1, 0.55, lbr + 0.3, beton, jh.x + sx * (pjg / 2 + 0.3), -0.12, jh.z);
     }
   }
 
@@ -367,6 +398,21 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
             titikOffset(i, kA, naikTr + 0.025), titikOffset(i + 1, kA, naikTr + 0.025),
             titikOffset(i, kB, naikTr + 0.025), titikOffset(i + 1, kB, naikTr + 0.025)
           );
+          // Hard surface Tahap 5: chamfer terang tepi kanstin + nat ubin trotoar berkala
+          const cA = s < 0 ? -(setengah + 0.16) : setengah + 0.09;
+          const cB = s < 0 ? -(setengah + 0.09) : setengah + 0.16;
+          segiEmpat(0x9aa7b4, offset - 0.9,
+            titikOffset(i, cA, naikTr + 0.038), titikOffset(i + 1, cA, naikTr + 0.038),
+            titikOffset(i, cB, naikTr + 0.038), titikOffset(i + 1, cB, naikTr + 0.038)
+          );
+          if (i % 4 === 0) {
+            const natPt = geser => {
+              const a = titikOffset(i, geser, naikTr + 0.012), b = titikOffset(i + 1, geser, naikTr + 0.012);
+              return [a[0] + (b[0] - a[0]) * 0.06, a[1] + (b[1] - a[1]) * 0.06, a[2] + (b[2] - a[2]) * 0.06];
+            };
+            segiEmpat(0x646d75, offset - 0.7,
+              titikOffset(i, inA, naikTr + 0.012), titikOffset(i, inB, naikTr + 0.012), natPt(inA), natPt(inB));
+          }
         }
       }
 

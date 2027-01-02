@@ -152,6 +152,11 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   }
   if (!fs.readFileSync('karakter/wardrobe.js', 'utf8').includes('Hard surface Tahap 4')) galatBug.push('hard surface Tahap 4 wardrobe hilang');
   if (!senterSrc.includes('Hard surface Tahap 4')) galatBug.push('hard surface Tahap 4 senter hilang');
+  // Hard surface Tahap 5 dunia batch prioritas tidak boleh terlepas
+  for (const f of ['dunia/jalan_raya.js', 'properti/fasilitas/jembatan_penyeberangan.js',
+    'properti/fasilitas/trotoar_jalan.js', 'properti/fasilitas/rambu_parkir.js', 'bangunan/bandara.js']) {
+    if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 5')) galatBug.push('hard surface Tahap 5 hilang di ' + f);
+  }
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

@@ -194,3 +194,32 @@ Cache-bust `?v=20270102ba` untuk `karakter/karakter.js`,
 Berikutnya: alat tangan lain (sapu, selang, pentungan), topi dinas/
 kasual, tas pinggang, stetoskop, celemek — tetap aksesori saja, cek
 weight paint + clipping jalan/lari/duduk di browser tiap batch.
+
+## Progres Tahap 5 — Dunia/lingkungan (batch prioritas, 2027-01-02)
+
+Siluet/kolisi/rute tidak berubah; detail jembatan ber-`jarakLOD` 190,
+tidak castShadow; chamfer/nat jalan memakai `segiEmpat` tergabung
+(tanpa draw call baru).
+
+- Jembatan sungai vertikal + horizontal (Pemakaman/TPA): girder I-beam
+  longitudinal (web + flensa bawah terang), cross beam, rel atas terang
+  + strip tengah + tiang railing inset di parapet, sambungan dilatasi
+  ujung dek, plinth abutment dua tingkat.
+- Jalan raya: chamfer terang tepi kanstin + nat ubin trotoar berkala
+  (marka timbul sudah ada).
+- JPO: flensa baut kaki + collar kolom, flensa girder bawah dek,
+  strip panel railing, lis chamfer tepi dek, stringer baja tangga.
+- Trotoar prop: lis chamfer kanstin + flensa baut bollard.
+- Rambu parkir: flensa baut tiang, clamp bracket, bingkai tepi papan
+  (teks bebas), panel servis belakang umpak.
+- Menara ATC: plinth podium, ventilasi samping berslat, panel akses
+  batang ber-seam, lis balkon (teks MENARA ATC/ATC TOWER bebas).
+
+Cache-bust `?v=20270102bb` untuk `dunia/jalan_raya.js`,
+`properti/fasilitas/jembatan_penyeberangan.js`,
+`properti/fasilitas/trotoar_jalan.js`,
+`properti/fasilitas/rambu_parkir.js`, `bangunan/bandara.js`;
+`uji.js` mengunci Tahap 5 di kelimanya. Berikutnya: dermaga/perahu
+tambat, tiang listrik (belum ada objeknya — perlu inventaris kabel),
+pagar pembatas kawasan, rambu lalu lintas lain, selokan bergrating.
+Foliage alpha-cut Mogenox tetap jalur terpisah.

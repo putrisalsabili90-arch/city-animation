@@ -1,6 +1,6 @@
 // Properti fasilitas: Jembatan Penyeberangan Orang (JPO) melintasi jalan raya 2 jalur
 // Tinggi bebas kolong > 4.8m agar seluruh kendaraan lewat bebas & tangga L-shape sejajar trotoar.
-tambahProperti('jembatanPenyeberangan', (g, opsi, { kotak, tabung }) => {
+tambahProperti('jembatanPenyeberangan', (g, opsi, { kotak, tabung, flensaHS, lisHS }) => {
   const bentang = opsi.bentang || 14.8;   // bentang melintasi jalan raya 10.4m + luar kanstin trotoar
   const lebarDek = opsi.lebar || 2.3;
   const tinggiDek = opsi.tinggi || 4.95;
@@ -18,6 +18,9 @@ tambahProperti('jembatanPenyeberangan', (g, opsi, { kotak, tabung }) => {
     for (const sx of [-1, 1]) {
       kotak(g, 0.52, 0.30, 0.52, 0x64748b, sx * (lebarDek * 0.45), 0.15, sz * setengahSpan);
       tabung(g, 0.16, 0.18, tinggiDek, 10, baja, sx * (lebarDek * 0.45), tinggiDek * 0.5, sz * setengahSpan);
+      // Hard surface Tahap 5 dunia: flensa baut kaki kolom + collar atas
+      flensaHS(g, 0.30, 0x475569, sx * (lebarDek * 0.45), 0.33, sz * setengahSpan, { baut: 6 });
+      flensaHS(g, 0.24, 0x475569, sx * (lebarDek * 0.45), tinggiDek - 0.55, sz * setengahSpan, { baut: 4 });
     }
   }
 
@@ -27,6 +30,11 @@ tambahProperti('jembatanPenyeberangan', (g, opsi, { kotak, tabung }) => {
   for (const sx of [-1, 1]) {
     kotak(g, 0.10, 1.05, bentang + 0.4, baja, sx * (lebarDek * 0.48), tinggiDek + 0.62, 0);
     kotak(g, 0.12, 0.09, bentang + 0.4, kuningPengaman, sx * (lebarDek * 0.48), tinggiDek + 1.15, 0);
+    // Hard surface Tahap 5: flensa girder bawah dek + strip panel railing inset
+    kotak(g, 0.30, 0.09, bentang + 0.4, 0x94a3b8, sx * (lebarDek * 0.42), tinggiDek - 0.38, 0);
+    kotak(g, 0.04, 0.09, bentang + 0.2, 0x94a3b8, sx * (lebarDek * 0.48 - 0.07), tinggiDek + 0.62, 0);
+    const lisDek = lisHS(g, bentang + 0.3, aksenToska, sx * (lebarDek * 0.52 + 0.07), tinggiDek - 0.02, 0, { tinggi: 0.06, dalam: 0.08 });
+    lisDek.rotation.y = Math.PI / 2;
   }
   for (let p = -bentang * 0.42; p <= bentang * 0.42 + 0.1; p += 2.6) {
     for (const sx of [-1, 1]) {
@@ -57,6 +65,9 @@ tambahProperti('jembatanPenyeberangan', (g, opsi, { kotak, tabung }) => {
     for (const rZ of [-lebarDek * 0.38, lebarDek * 0.38]) {
       const rail = kotak(g, lenRail, 0.08, 0.08, kuningPengaman, arahX * (lebarDek * 0.55 + panjangTangga * 0.5), tinggiDek * 0.5 + 0.88, zBordes + rZ);
       rail.rotation.z = -arahX * kemiringan;
+      // Hard surface Tahap 5: stringer baja bawah anak tangga
+      const stringer = kotak(g, lenRail, 0.22, 0.07, baja, arahX * (lebarDek * 0.55 + panjangTangga * 0.5), tinggiDek * 0.5 - 0.22, zBordes + rZ);
+      stringer.rotation.z = -arahX * kemiringan;
     }
   }
 }, { tipe: 'fasilitas' });

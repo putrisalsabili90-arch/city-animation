@@ -1,5 +1,5 @@
 // Properti rambu penanda parkir (P mobil/motor) & wheel stop pembatas ban kendaraan
-tambahProperti('rambuParkir', (g, opsi, { kotak, tabung, kanvas }) => {
+tambahProperti('rambuParkir', (g, opsi, { kotak, tabung, kanvas, flensaHS, panelHS }) => {
   const judul = opsi.teks || 'PARKIR';
   const sub = opsi.sub || 'PENGUNJUNG';
   const tiang = 0xd2d8de;
@@ -29,4 +29,12 @@ tambahProperti('rambuParkir', (g, opsi, { kotak, tabung, kanvas }) => {
   kanvas(g, 0.66, 0.66, '#1e5ca8', gambarRambu, 0, 2.34, 0.024, [192, 192]);
   const sisiBelakang = kanvas(g, 0.66, 0.66, '#1e5ca8', gambarRambu, 0, 2.34, -0.024, [192, 192]);
   sisiBelakang.rotation.y = Math.PI;
+  // Hard surface Tahap 5 dunia: flensa baut dasar tiang, clamp bracket papan,
+  // bingkai tepi rambu (di luar teks), panel servis belakang umpak
+  flensaHS(g, 0.16, 0x475569, 0, 0.215, 0, { baut: 4 });
+  kotak(g, 0.10, 0.30, 0.10, 0x475569, 0, 1.86, -0.06);
+  for (const sx of [-1, 1]) kotak(g, 0.045, 0.76, 0.055, 0xd2d8de, sx * 0.375, 2.34, 0);
+  for (const sy of [-1, 1]) kotak(g, 0.80, 0.045, 0.055, 0xd2d8de, 0, 2.34 + sy * 0.375, 0);
+  const panelUmpak = panelHS(g, 0.26, 0.12, 0x7c8794, 0, 0.10, -0.215, { baut: false });
+  panelUmpak.rotation.y = Math.PI;
 });
