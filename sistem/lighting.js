@@ -290,11 +290,17 @@ function buatSistemLighting(THREE, scene, renderer) {
 
   const presetAwal = _gabungPalet();
 
-  // Aktifkan PCFSoftShadowMap; toneMapping dikelola tunggal oleh postProcessingHDR (atau fallback ACESFilmic jika bypass)
+  // bayanganCelKeras: BasicShadowMap = satu tap biner, tepi bayangan
+  // tegas satu nada cel seperti outline toon. PCFSoft lama mengaburkan
+  // tepi ~3 texel jadi gradien abu soft-shadow (screenshot heli Jack),
+  // radius 3,8 ikut memperlebar kernel titik/spot. Ketajaman tangga
+  // texel dijaga resolusi shadow preset (render_optimasi) + snap grid
+  // texel di perbarui(), bukan dengan blur. toneMapping dikelola
+  // tunggal oleh postProcessingHDR (atau fallback ACESFilmic jika bypass)
   if (renderer) {
     if (renderer.shadowMap) {
       renderer.shadowMap.enabled = true;
-      if (THREE.PCFSoftShadowMap !== undefined) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (THREE.BasicShadowMap !== undefined) renderer.shadowMap.type = THREE.BasicShadowMap;
     }
     if (THREE.NoToneMapping !== undefined && 'toneMapping' in renderer) {
       renderer.toneMapping = THREE.NoToneMapping;
@@ -314,7 +320,7 @@ function buatSistemLighting(THREE, scene, renderer) {
     }
     if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00045; // baseline v1
     if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.02; // v145: 0,06 justru peter-panning, contact shadow kaki/ban hilang
-    if ('radius' in matahari.shadow) matahari.shadow.radius = 3.8; // baseline v1
+    if ('radius' in matahari.shadow) matahari.shadow.radius = 1; // bayanganCelKeras: radius minimum, tanpa pelebaran kernel
     if (matahari.shadow.camera) {
       matahari.shadow.camera.near = 1;
       matahari.shadow.camera.far = 190;

@@ -1,7 +1,9 @@
 // ============================================================================
 // PENGELOLA OPTIMASI RENDER WEBGL & FPS ADAPTIF (sistem/render_optimasi.js)
-// - Mengatur resolusi Shadow Map adaptif per preset LOD (Performa 512px,
-//   Seimbang 1024px, Tinggi/Ultra 2048px) serta Shadow Map Frame-Cadence
+// - Mengatur resolusi Shadow Map adaptif per preset LOD (Performa 1024px,
+//   Seimbang/Tinggi/Ultra 2048px; bayangan cel keras BasicShadowMap
+//   butuh texel kecil agar tepi tegasnya tidak bertangga kasar: frustum
+//   peta 72m / 2048 = texel 3,5cm) serta Shadow Map Frame-Cadence
 //   (`shadowMap.autoUpdate = false` pada preset hemat agar tidak me-render
 //   ulang seluruh shadow pass 60x/detik bila fokus tidak berpindah jauh).
 // - Culling `castShadow` aktor yang berada di luar frustum bayangan (> 28m)
@@ -15,8 +17,8 @@ const ATURAN_RENDER_OPTIMASI = {
   shadowMapPerPreset: {
     ultra: 2048,
     tinggi: 2048,
-    seimbang: 1024,
-    performa: 512
+    seimbang: 2048,
+    performa: 1024
   },
   // v144: cadence >1 (autoUpdate=false) membuat shadow map basi/hilang di
   // browser nyata (multi-pass post/planar mengonsumsi needsUpdate dan
@@ -105,27 +107,25 @@ function bekukanMatriksStatis(root) {
   return jumlahBeku;
 }
 
-// Contact blob (audit browser v145): shadow map 1024px di frustum 72m =
-// texel ~7cm, bayangan kontak kaki/ban karakter & kendaraan hilang
-// tertelan PCFSoft + normalBias. Blob elips radial lembut di bawah
-// aktor/kendaraan/pemain menjamin pijakan terbaca siang maupun malam
+// Contact blob (audit browser v145): bayangan kontak kaki/ban karakter
+// & kendaraan bisa hilang tertelan normalBias. Elips di bawah aktor/
+// kendaraan/pemain menjamin pijakan terbaca siang maupun malam
 // (matahari.castShadow mati malam/topdown), tanpa draw call bayangan.
+// bayanganKontakCel: geometri lingkaran diskalakan elips, tepi tegas
+// satu nada cel — BUKAN tekstur halo Gaussian lama yang tepinya
+// memudar soft-blur dan terbaca bukan toon (screenshot heli Jack).
 let _geoBlobKontak = null;
 let _matBlobKontak = null;
 function _pastikanBlobKontak(entitas, lebar, panjang) {
   if (!entitas || typeof entitas.add !== 'function' ||
       typeof THREE === 'undefined' || typeof THREE.Mesh !== 'function' ||
-      typeof THREE.PlaneGeometry !== 'function' ||
+      typeof THREE.CircleGeometry !== 'function' ||
       typeof THREE.MeshBasicMaterial !== 'function') return null;
   if (entitas.userData && entitas.userData._blobKontak) return entitas.userData._blobKontak;
-  if (!_geoBlobKontak) _geoBlobKontak = new THREE.PlaneGeometry(1, 1);
+  if (!_geoBlobKontak) _geoBlobKontak = new THREE.CircleGeometry(0.5, 40);
   if (!_matBlobKontak) {
-    let texHalo = null;
-    try {
-      if (typeof _ambilCacheTekstur === 'function') texHalo = _ambilCacheTekstur(THREE).halo;
-    } catch (_) { texHalo = null; }
     _matBlobKontak = new THREE.MeshBasicMaterial({
-      color: 0x0b1410, map: texHalo || null, transparent: true, opacity: 0.36,
+      color: 0x0b1410, transparent: true, opacity: 0.30,
       depthWrite: false, depthTest: true,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       side: THREE.DoubleSide !== undefined ? THREE.DoubleSide : 2
@@ -385,7 +385,7 @@ function buatPengelolaOptimasiRender(renderer, sistemLighting, opsiInit = {}) {
         if (_matBlobKontak) {
           const gelap = (typeof STATUS_GELAP_OTOMATIS !== 'undefined' &&
             Number.isFinite(STATUS_GELAP_OTOMATIS.faktor)) ? STATUS_GELAP_OTOMATIS.faktor : 0;
-          _matBlobKontak.opacity = 0.36 - 0.16 * Math.min(1, Math.max(0, gelap));
+          _matBlobKontak.opacity = 0.30 - 0.12 * Math.min(1, Math.max(0, gelap)); // elips solid cel: lebih ringan dari halo lama agar tidak jadi noda hitam
         }
       }
     }

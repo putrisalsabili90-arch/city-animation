@@ -18,7 +18,7 @@ class O { constructor(){ this.position=new V(); this.rotation=new V(); this.scal
   updateMatrix(){} }
 class IM extends O { constructor(g,m,c){ super(); this.geometry=g; this.material=m; this.count=c; this.isInstancedMesh=true; this.instanceMatrix={needsUpdate:false}; this.instanceColor={needsUpdate:false}; mesh++; }
   setMatrixAt(){} setColorAt(){} }
-const THREE={Group:O,Object3D:O,InstancedMesh:IM,Mesh:class extends O{constructor(g,m){super();this.geometry=g;this.material=m;this.isMesh=true;mesh++;}},Vector3:V,FrontSide:0,BackSide:1,DoubleSide:2,NormalBlending:1,AdditiveBlending:2,PCFSoftShadowMap:2,NoToneMapping:0,ACESFilmicToneMapping:4,sRGBEncoding:3001};
+const THREE={Group:O,Object3D:O,InstancedMesh:IM,Mesh:class extends O{constructor(g,m){super();this.geometry=g;this.material=m;this.isMesh=true;mesh++;}},Vector3:V,FrontSide:0,BackSide:1,DoubleSide:2,NormalBlending:1,AdditiveBlending:2,BasicShadowMap:0,PCFShadowMap:1,PCFSoftShadowMap:2,NoToneMapping:0,ACESFilmicToneMapping:4,sRGBEncoding:3001};
 for (const n of ['MeshToonMaterial','MeshBasicMaterial','SpriteMaterial','DataTexture','CanvasTexture','BufferGeometry','BoxGeometry','SphereGeometry','IcosahedronGeometry','CylinderGeometry','ConeGeometry','PlaneGeometry','TorusGeometry','CircleGeometry']) THREE[n]=G;
 THREE.Float32BufferAttribute = class { constructor(arr, itemSize){ this.array=arr; this.itemSize=itemSize; this.count=Math.floor(((arr&&arr.length)||0)/(itemSize||1)); } setXYZ(){} };
 THREE.Sprite = class extends O { constructor(m){super();this.material=m;} };
@@ -179,6 +179,22 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   }
   if (!lightingSrc.includes('normalBias = 0.02') || lightingSrc.includes('normalBias = 0.06')) {
     galatBug.push('normalBias kembali besar -> contact shadow kaki/ban hilang (peter-panning)');
+  }
+  // Bayangan cel keras (screenshot heli Jack): PCFSoft + radius 3,8 +
+  // blob halo Gaussian membuat bayangan soft-blur bukan toon. Kunci
+  // BasicShadowMap biner + radius 1 + elips kontak geometri tegas +
+  // shadow Seimbang 2048 (texel 3,5cm, tepi tegas tidak bertangga).
+  if (!lightingSrc.includes('bayanganCelKeras') ||
+      !lightingSrc.includes('renderer.shadowMap.type = THREE.BasicShadowMap') ||
+      lightingSrc.includes('type = THREE.PCFSoftShadowMap') ||
+      !lightingSrc.includes('matahari.shadow.radius = 1')) {
+    galatBug.push('bayangan kembali soft-blur: lighting harus BasicShadowMap + radius 1 (bayanganCelKeras)');
+  }
+  if (!renderOptSrc.includes('bayanganKontakCel') ||
+      !renderOptSrc.includes('new THREE.CircleGeometry(0.5, 40)') ||
+      renderOptSrc.includes('_ambilCacheTekstur(THREE).halo') ||
+      !renderOptSrc.includes('seimbang: 2048')) {
+    galatBug.push('blob kontak kembali halo soft / shadow Seimbang turun -> tepi bayangan cel hilang');
   }
   const pasarDepanSrc = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarDepanSrc.includes('papanPasarDepanBalok') ||
@@ -1739,10 +1755,10 @@ if (!gabungUji || gabungUji.langitBg === wkUji.aturan.sore.langitBg || gabungUji
   throw new Error('penggabungan cuaca.js dan waktu.js tidak berjalan');
 }
 const adeganUjiLampu = new THREE.Group();
-const rendererTiruan = { shadowMap: { enabled: false, type: 0 }, toneMapping: 0 };
+const rendererTiruan = { shadowMap: { enabled: false, type: -1 }, toneMapping: 0 };
 const sistemCahayaUji = ctx.LT.buatSistemLighting(THREE, adeganUjiLampu, rendererTiruan);
-if (rendererTiruan.shadowMap.type !== THREE.PCFSoftShadowMap) {
-  throw new Error('lighting.js gagal mengaktifkan PCFSoftShadowMap');
+if (rendererTiruan.shadowMap.type !== THREE.BasicShadowMap) {
+  throw new Error('lighting.js gagal mengaktifkan BasicShadowMap (bayangan cel keras)');
 }
 ctx.LT.bersihkanLampuOtonom();
 ctx.buatProperti('tiangLampu', THREE, adeganUjiLampu, { x: 118.6, y: 0, z: -23.5, duaLengan: true });
@@ -6529,8 +6545,8 @@ ctx.TR.bersihkanTrafficAI();
   };
   const optAF = RO.buatPengelolaOptimasiRender(rendererAF, lightingAF);
   optAF.terapkanPreset('seimbang', true);
-  if (mapSizeAF !== 1024 || rendererAF.shadowMap.autoUpdate !== true) {
-    throw new Error(`12af: preset seimbang gagal atur shadow 1024px & autoUpdate=true (v144): size=${mapSizeAF} auto=${rendererAF.shadowMap.autoUpdate}`);
+  if (mapSizeAF !== 2048 || rendererAF.shadowMap.autoUpdate !== true) {
+    throw new Error(`12af: preset seimbang gagal atur shadow 2048px & autoUpdate=true (bayangan cel): size=${mapSizeAF} auto=${rendererAF.shadowMap.autoUpdate}`);
   }
   const akDekatAF = ctx.buatKarakter(THREE, ctx.T[0]); akDekatAF.position.set(3, 0, 2);
   const akJauhAF = ctx.buatKarakter(THREE, ctx.T[0]); akJauhAF.position.set(70, 0, 70);
@@ -6559,7 +6575,7 @@ ctx.TR.bersihkanTrafficAI();
   if (ctx.KAT.DAFTAR_FILE_PROYEK.length < 605) {
     throw new Error('12af: jumlah file katalog_proyek.js kurang dari 605: ' + ctx.KAT.DAFTAR_FILE_PROYEK.length);
   }
-  console.log(`12af OK: Pohon 3D organik (cemara ${gDauCem.userData.jumlahSegitiga} tris, rindang ${gDauRin.userData.jumlahSegitiga} tris), InstancedMesh awan/bintang/sungai/hutan, Spatial Grid (${statGrid.jumlahSel} sel), & Optimasi Render (Shadow 1024px tiap frame, dilewati ${stOptAF.shadowPassDilewati} pass) lulus! file: ${ctx.KAT.DAFTAR_FILE_PROYEK.length}`);
+  console.log(`12af OK: Pohon 3D organik (cemara ${gDauCem.userData.jumlahSegitiga} tris, rindang ${gDauRin.userData.jumlahSegitiga} tris), InstancedMesh awan/bintang/sungai/hutan, Spatial Grid (${statGrid.jumlahSel} sel), & Optimasi Render (Shadow 2048px tiap frame, dilewati ${stOptAF.shadowPassDilewati} pass) lulus! file: ${ctx.KAT.DAFTAR_FILE_PROYEK.length}`);
 }
 
 // 12ag. Uji Smartphone Virtual Controller Web (sistem/smartphone_controller_web.js)
@@ -6807,12 +6823,12 @@ ctx.TR.bersihkanTrafficAI();
     throw new Error('12ai: kontrol toneMapper/presetGrading post_processing.js gagal');
   }
 
-  // 5. Satu tone mapper tunggal (renderer NoToneMapping saat Post-FX HDR aktif!) + PCFSoftShadowMap + Volumetric Fog + ambilInfoRender
-  const rLightAI = { shadowMap: { enabled: false, type: 0 }, toneMapping: -1, toneMappingExposure: 1 };
+  // 5. Satu tone mapper tunggal (renderer NoToneMapping saat Post-FX HDR aktif!) + BasicShadowMap cel + Volumetric Fog + ambilInfoRender
+  const rLightAI = { shadowMap: { enabled: false, type: -1 }, toneMapping: -1, toneMappingExposure: 1 };
   const sLightAI = new THREE.Group();
   const sisLAI = ctx.LT.buatSistemLighting(THREE, sLightAI, rLightAI);
-  if (rLightAI.toneMapping !== THREE.NoToneMapping || rLightAI.shadowMap.type !== THREE.PCFSoftShadowMap || !sisLAI.sistemVolumetric) {
-    throw new Error('12ai: lighting.js harus pakai NoToneMapping (single tone mapper di Post-FX) + PCFSoftShadowMap + sistemVolumetric');
+  if (rLightAI.toneMapping !== THREE.NoToneMapping || rLightAI.shadowMap.type !== THREE.BasicShadowMap || !sisLAI.sistemVolumetric) {
+    throw new Error('12ai: lighting.js harus pakai NoToneMapping (single tone mapper di Post-FX) + BasicShadowMap cel + sistemVolumetric');
   }
   if (typeof ppObj.ambilInfoRender !== 'function') {
     throw new Error('12ai: post_processing.js harus menyediakan ambilInfoRender() untuk telemetri DC/Tris akurat');
