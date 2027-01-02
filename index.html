@@ -349,6 +349,33 @@
       <div id="statusRigVisual" class="statusKecil">Rig: mati</div>
       <pre id="statusTulangRig" class="statusKecil" style="white-space:pre-wrap;font-family:monospace;font-size:11px;line-height:1.45;margin:4px 0 0">Posisi tulang: nyalakan Rig/Bone</pre>
     </details>
+    <details class="bagian" id="panelWeightPaint">
+      <summary class="judulBagian">Weight Paint Outfit, Celana &amp; Sepatu</summary>
+      <div class="barisTombol">
+        <button id="tombolWeightPaint" type="button" aria-pressed="false">Weight Paint View: OFF</button>
+      </div>
+      <div class="statusKecil">Bobot vertex per sendi (linear blend skinning) pada outfit, celana, dan sepatu agar sambungan pinggul, lutut, siku, dan pergelangan menekuk halus dan tidak tembus saat jalan, lari, dan duduk. View menampilkan warna bobot semua karakter dekat kamera beserta objek terkaitnya.</div>
+      <select id="pilihTulangWeightPaint" aria-label="Pilih tulang weight paint" style="width:100%;padding:4px 6px;border-radius:6px;border:1px solid var(--tepis);background:var(--tombol);color:var(--teks);font-size:11px;margin:4px 0;">
+        <option value="semua">Semua tulang (warna sendi dominan)</option>
+        <option value="pinggul">Pinggul</option>
+        <option value="badan">Badan / Spine</option>
+        <option value="dada">Dada</option>
+        <option value="kepala">Kepala</option>
+        <option value="bahuKiri">Bahu Kiri</option>
+        <option value="sikuKiri">Siku Kiri</option>
+        <option value="bahuKanan">Bahu Kanan</option>
+        <option value="sikuKanan">Siku Kanan</option>
+        <option value="pahaKiri">Paha Kiri</option>
+        <option value="lututKiri">Lutut Kiri</option>
+        <option value="pergelanganKakiKiri">Pergelangan Kaki Kiri</option>
+        <option value="pahaKanan">Paha Kanan</option>
+        <option value="lututKanan">Lutut Kanan</option>
+        <option value="pergelanganKakiKanan">Pergelangan Kaki Kanan</option>
+      </select>
+      <div style="height:10px;border-radius:5px;background:linear-gradient(90deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000);margin:2px 0;"></div>
+      <div class="statusKecil" style="display:flex;justify-content:space-between;"><span>0 (tidak ikut)</span><span>0,5</span><span>1 (penuh)</span></div>
+      <div id="statusWeightPaint" class="statusKecil">Weight paint: mati</div>
+    </details>
     <details class="bagian" id="panelKameraPov">
       <summary class="judulBagian">Kamera &amp; POV</summary>
       <div id="wadahModeKamera"></div>
@@ -628,7 +655,8 @@
 <script src="vendor/three.min.js"></script>
 <script src="vendor/RGBELoader.js"></script>
 <script src="assets/hdri/kloppenheim_05_puresky_2k.js"></script>
-<script src="karakter/model_neon_2027.js?v=20270102y"></script>
+<script src="karakter/weight_paint.js?v=20270102aa"></script>
+<script src="karakter/model_neon_2027.js?v=20270102aa"></script>
 <script src="karakter/aturan_warna_neon.js"></script>
 <script src="karakter/wardrobe.js?v=20270102y"></script>
 <script src="karakter/karakter.js?v=20270102w"></script>
@@ -4390,6 +4418,39 @@
       }
     };
   }
+  const tombolWeightPaint = document.getElementById('tombolWeightPaint');
+  const pilihTulangWeightPaint = document.getElementById('pilihTulangWeightPaint');
+  const statusWeightPaintEl = document.getElementById('statusWeightPaint');
+  const perbaruiStatusWeightPaint = () => {
+    if (!statusWeightPaintEl) return;
+    const aktif = typeof WEIGHT_PAINT !== 'undefined' && WEIGHT_PAINT.aktif;
+    if (!aktif) { statusWeightPaintEl.textContent = 'Weight paint: mati'; return; }
+    const s = typeof statusWeightPaint === 'function' ? statusWeightPaint() : null;
+    statusWeightPaintEl.textContent = s
+      ? `Weight paint: ON (${WEIGHT_PAINT.tulang}) • ${s.karakter} karakter • ${s.mesh} mesh outfit/celana/sepatu • ${s.vertex} vertex, ${s.berbaur} berbaur antar-sendi`
+      : 'Weight paint: ON';
+  };
+  if (tombolWeightPaint) {
+    tombolWeightPaint.onclick = () => {
+      const tulang = pilihTulangWeightPaint ? pilihTulangWeightPaint.value : 'semua';
+      const aktif = typeof aturWeightPaint === 'function'
+        ? aturWeightPaint(THREE, !(typeof WEIGHT_PAINT !== 'undefined' && WEIGHT_PAINT.aktif), tulang) : false;
+      tombolWeightPaint.textContent = aktif ? 'Weight Paint View: ON' : 'Weight Paint View: OFF';
+      tombolWeightPaint.setAttribute('aria-pressed', aktif);
+      perbaruiStatusWeightPaint();
+    };
+  }
+  if (pilihTulangWeightPaint) {
+    pilihTulangWeightPaint.onchange = () => {
+      if (typeof WEIGHT_PAINT !== 'undefined' && WEIGHT_PAINT.aktif &&
+          typeof aturWeightPaint === 'function') {
+        aturWeightPaint(THREE, true, pilihTulangWeightPaint.value);
+      } else if (typeof WEIGHT_PAINT !== 'undefined') {
+        WEIGHT_PAINT.tulang = pilihTulangWeightPaint.value;
+      }
+      perbaruiStatusWeightPaint();
+    };
+  }
   tombolBicaraWajah.onclick = () => {
     stateFaceRig.berbicara = !stateFaceRig.berbicara;
     if (stateFaceRig.berbicara) stateFaceRig.fonemBicara = null;
@@ -5496,6 +5557,11 @@
         ? true
         : (modePlanarAir === 'off' ? false : (ATURAN_LOD.presetAktif === 'ultra' || ATURAN_LOD.presetAktif === 'tinggi'));
       planarReflectionAir.perbarui(renderer, scene, kamera, izinkanPlanar && !_adalahPerangkatHP);
+    }
+    if (typeof perbaruiWeightPaintSemua === 'function') {
+      perbaruiWeightPaintSemua(THREE, orang,
+        diPeta && typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : [],
+        kamera && kamera.position);
     }
     if (typeof perbaruiRigVisualSemua === 'function' && typeof RIG_VISUAL !== 'undefined' && RIG_VISUAL.aktif) {
       perbaruiRigVisualSemua(THREE, orang,

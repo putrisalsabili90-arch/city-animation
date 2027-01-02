@@ -12,6 +12,11 @@ function anggotaNeon2027(THREE, pangkal, sendi, panjangA, panjangB, bahan, rA, r
   }
   geo.setIndex(indeks);
   const mesh=new THREE.Mesh(geo,bahan); mesh.frustumCulled=false; mesh.castShadow=true; grup.add(mesh);
+  // Tandai untuk weight paint: anggota ini sudah berdeformasi halus
+  // lewat kurva di bawah; bobot per cincin dicatat weight_paint.js
+  // untuk tampilan warna bobot tanpa deformasi ganda.
+  mesh.userData.anggotaNeonHalus=true;
+  mesh.userData.anggotaNeonInfo={n,k,panjangA,panjangB};
   // Garis tepi tegas seperti anggota badan tukang cuanki: salinan
   // BackSide geometri yang sama, diperbesar radial saja (x/z) agar
   // panjang anggota tidak berubah. Berbagi geometri dinamis yang sama,
