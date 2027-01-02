@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 15, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 22.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 14, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 23.
 
 ## Urutan kerja (prioritas)
 
@@ -34,6 +34,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 13. ~~Pusat kota~~ SELESAI-UNIK (queue cek-helper #13, 2027-01-02): identifikasi kompleks CBD — menara utama RYULAB CITY TOWER (lobi korporat, lift, penthouse CEO, helipad), 4 menara kantor pendukung yang sebelumnya klon identik hanya beda tinggi/warna/nama, plaza air mancur; blok helper seragam batch 4 + struktural (panel/plinth/bracket/lis/bevel/sirip 4 sisi/cornice/kolom/atap bertingkat) dihapus dari menara utama dan keempat menara; siluet dari fungsi — menara utama ber-dado granit hitam berlis emas di kaki lobi, batang tarik baja kanopi kaca, pita merah transisi lobi, dua sirip sudut merah setinggi badan menara berkapital emas, sabuk louver lantai mekanikal di bawah penthouse; tiap menara pendukung beridentitas namanya — GRAHA RYULAB atap piramida kaca + jam bundar fasad, WISMA NUSANTARA atap joglo bertingkat bermustaka + pita belah ketupat batik, MENARA BARAT louver peneduh hanya muka barat + taman atap, MENARA TIMUR mahkota berundak + cakram matahari emas muka timur; plaza berpola paving radial memancar dari air mancur + cincin granit kolam. Interior/lift/pintu/kolisi/helipad tidak berubah. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Warung, lalu kendaraan → objek → karakter.
 
 14. ~~Warung~~ SELESAI-UNIK (queue cek-helper #14, 2027-01-02): identifikasi warung kopi — bar saji terbuka, etalase gorengan, toples kerupuk, rentengan sachet, dapur kompor+ceret, showcase minuman, teras nongkrong, Ibu Warung; blok helper seragam (panel dado bar/bracket jendela/ventilasi/bevel badan/kolom dobel pilar+tiang teras/cornice) dihapus; siluet dari fungsi kedai — muka bar anyaman gedek bambu berselang, rantai penahan daun jendela jungkit, jalusi kayu buang asap dapur di fascia, cerobong seng bertudung menembus lereng atap belakang di atas kompor, papan menu kapur tergantung rantai di pilar kanan (MENU/KOPI 5K/MIE 10K), kendi tanah liat + gayung sudut teras. Atap genteng susun/kanopi teras/interior/pintu dapur/kolisi tidak berubah. Bangunan ANTRE-CEK-HELPER habis; berikutnya kendaraan satu per satu (Mobil Ambulan → Mobil Jenazah → Mobil Parkir → Mobil Polisi → Mobil SAR → Truk Sampah), lalu objek → karakter.
+
+15. ~~Mobil Ambulan~~ SELESAI-UNIK (queue kendaraan #15, 2027-01-02): identifikasi kendaraan evakuasi pasien bertandu dengan kru medis, oksigen, infus, monitor/defibrilator; blok helper seragam kendaraan (ventilasi gril + panel inset bawah boks/pintu belakang) dihapus; siluet asimetris dari tugas evakuasi — speaker sirine/PA kembar menembus gril, spion tandu lebar berlengan pilar A, pintu geser kru hanya sisi +X ber-rel/roller/pijakan/Bintang Kehidupan biru, kompartemen oksigen berlabel O2 hanya sisi -X, lampu adegan tinggi kedua sisi boks pasien, rel lantai + palang pengunci tandu, tabung oksigen terikat, monitor/defib EKG menghadap tandu, rel plafon gantungan infus, chevron reflektif + pegangan vertikal + engsel terlihat di pintu belakang (ikut engsel), pijakan muat tandu berusuk, pod AC kabin pasien berkipas + drain kondensat, antena radio/GPS. Pintu kabin/belakang, slot tandu/kru, sirine, roda, dan metadata kendaraan dipertahankan. Berikutnya kendaraan: Mobil Jenazah → Mobil Parkir → Mobil Polisi → Mobil SAR → Truk Sampah.
 
 ## Bangunan
 
@@ -80,7 +82,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 |---|---|---|---|
 | 302 | hidung | `properti/kendaraan/helikopter.js` | ANTRE-IDENTIFIKASI |
 | 303 | Helikopter SAR | `properti/kendaraan/helikopter_sar.js` | ANTRE-IDENTIFIKASI |
-| 304 | Mobil Ambulan | `properti/kendaraan/mobil_ambulan.js` | ANTRE-CEK-HELPER |
+| 304 | Mobil Ambulan | `properti/kendaraan/mobil_ambulan.js` | SELESAI-UNIK |
 | 305 | Mobil Jenazah | `properti/kendaraan/mobil_jenazah.js` | ANTRE-CEK-HELPER |
 | 306 | Mobil Molen | `properti/kendaraan/mobil_molen.js` | ANTRE-IDENTIFIKASI |
 | 307 | Mobil Parkir | `properti/kendaraan/mobil_parkir.js` | ANTRE-CEK-HELPER |
