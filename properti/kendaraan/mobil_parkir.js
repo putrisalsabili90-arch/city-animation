@@ -713,8 +713,13 @@ function putarRodaMobil(mobil, jarakTempuh = 0, sudutStir = 0, opsi = {}) {
     }
   }
   if (Array.isArray(kd.pendarRem)) {
+    // Halo rem hanya saat rem DAN gelap: siang hari sprite merah
+    // 0,72 m opacity 0,78 terbaca sebagai benda merah aneh melayang
+    // di zebra cross, bukan sebagai pendar lampu (screenshot Jack).
+    // Lampu rem fisik tetap menyala terang siang hari via emissive.
+    const haloRemTampil = !!opsi.rem && _faktorGelap > 0.25;
     for (let i = 0; i < kd.pendarRem.length; i++) {
-      if (kd.pendarRem[i]) kd.pendarRem[i].visible = !!opsi.rem;
+      if (kd.pendarRem[i]) kd.pendarRem[i].visible = haloRemTampil;
     }
   }
   return kd;

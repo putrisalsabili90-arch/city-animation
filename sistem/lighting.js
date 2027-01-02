@@ -206,6 +206,14 @@ function buatHaloRem(THREE, induk, opsi = {}) {
   const wadah = new THREE.Group();
   wadah.position.set(x, y, z);
   wadah.visible = false;
+  // haloRemAntiBocor: halo lampu rem adalah VFX dinamis, bukan objek
+  // dunia. Tanpa penanda ini LOD/merge statis bisa menghidupkan wadah
+  // yang sengaja dimatikan -> gumpalan merah melayang di jalan siang
+  // hari tanpa kendaraan terbaca (screenshot Jack di zebra Pasar).
+  wadah.userData.dinamis = true;
+  wadah.userData.tanpaMerge = true;
+  wadah.userData.tanpaCullLOD = true;
+  wadah.userData.haloRemAntiBocor = true;
   if (induk) induk.add(wadah);
 
   const buatHalo = (sk, op) => {

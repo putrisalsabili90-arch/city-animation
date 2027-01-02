@@ -133,6 +133,12 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!renderOptSrc.includes('function gabungMeshStatis')) galatBug.push('merge mesh statis hilang -> DC ribuan lagi');
   if (!renderOptSrc.includes('warisan.tersembunyi || node.visible === false')) galatBug.push('merge statis mengabaikan grup tersembunyi lagi -> pin debug jalan (bola hijau) melayang di peta');
   if (!fs.readFileSync('dunia/jalan.js', 'utf8').includes('grupPenanda.userData.tanpaMerge = true')) galatBug.push('penanda debug jalan kehilangan tanpaMerge -> bola hijau melayang lagi');
+  // Benda merah aneh di zebra Pasar (screenshot Jack): halo lampu rem
+  // sprite merah besar tidak boleh tampil siang hari / dihidupkan
+  // LOD-merge; hanya rem + gelap, wadah ditandai anti-bocor.
+  if (!lightingSrc.includes('haloRemAntiBocor')) galatBug.push('halo lampu rem kehilangan penanda anti-bocor -> gumpalan merah melayang di jalan lagi');
+  const mobilParkirSrc = fs.readFileSync('properti/kendaraan/mobil_parkir.js', 'utf8');
+  if (!mobilParkirSrc.includes('haloRemTampil = !!opsi.rem && _faktorGelap > 0.25')) galatBug.push('halo lampu rem tampil siang hari lagi -> benda merah aneh di zebra cross');
   const htmlSrcMerge = fs.readFileSync('index.html', 'utf8');
   if (!htmlSrcMerge.includes('gabungMeshStatis(THREE, peta.grup')) galatBug.push('merge statis tidak dipanggil di peta besar');
   // Audit v137: merge menembus grup bangunan/interior + bake vertex color
