@@ -830,6 +830,12 @@ function buatControllerKarakter(opsi = {}) {
           dHadap * Math.min(1, A.redamanPutar * dt)));
       }
 
+      // Ambang pose lari RELATIF kecepatan konteks, bukan angka mati:
+      // kecepatan lari peta 3,1 dan etalase 3,2 tidak pernah melewati
+      // ambang lama 3,2, sehingga gerak selalu 'jalan' dan lean/siku
+      // lari tidak pernah ter-render walau tombol LARI aktif.
+      const ambangLari = ((konteks.kecepatanJalan ?? A.kecepatanJalan)
+        + (konteks.kecepatanLari ?? A.kecepatanLari)) / 2;
       const animJalanJongkok = (typeof DAFTAR_ANIMASI !== 'undefined' && DAFTAR_ANIMASI.jalan_jongkok) ? 'jalan_jongkok' : 'jongkok';
       const animJalanTiarap = (typeof DAFTAR_ANIMASI !== 'undefined' && DAFTAR_ANIMASI.jalan_tiarap) ? 'jalan_tiarap' : 'tiarap';
       const gerakLantai = fisAir.berenang
@@ -838,7 +844,7 @@ function buatControllerKarakter(opsi = {}) {
           ? (bergerak ? animJalanTiarap : 'tiarap')
           : (state.sedangJongkok
             ? (bergerak ? animJalanJongkok : 'jongkok')
-            : ((bergerak || state.kecepatanGerakAkar > 0.45) ? (lari && state.kecepatanGerakAkar > 3.2 ? 'lari' : 'jalan') : (konteks.gerakCadangan || 'diam'))));
+            : ((bergerak || state.kecepatanGerakAkar > 0.45) ? (lari && state.kecepatanGerakAkar > ambangLari ? 'lari' : 'jalan') : (konteks.gerakCadangan || 'diam'))));
       const gerakAnimasi = (!state.diTanah && !fisAir.berenang) ? 'lompat' : gerakLantai;
       return {
         bergerak,

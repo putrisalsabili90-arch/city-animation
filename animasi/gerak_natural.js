@@ -479,9 +479,9 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
       // Lean dasar selalu condong ke depan kecil saat bergerak maju;
       // pengereman hanya menguranginya, tidak membaliknya ke belakang.
-      const leanDasar = lari ? 0.24 : 0.13; // jalan ~6-7 derajat, lari ~11-12: tengah natural
+      const leanDasar = lari ? 0.26 : 0.15; // jalan ~8-9 derajat, lari ~15: terbaca di siluet hoodie
       const leanMaju = _gnJepit(leanDasar + velMaju * 0.006 + _gnJepit(akselMaju, -3, 3) * 0.004,
-        velMaju < -0.4 ? -0.03 : (lari ? 0.21 : 0.11), lari ? 0.28 : 0.16);
+        velMaju < -0.4 ? -0.03 : (lari ? 0.23 : 0.13), lari ? 0.30 : 0.18);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
       const dadaRyTarget = -sinF * (lari ? 0.23 : 0.22) * amp; // counter-rotation tengah
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 550, 39, dt); // pegas tengah halus, tidak menyentak
