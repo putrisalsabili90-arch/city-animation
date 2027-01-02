@@ -50,7 +50,7 @@ tambahBangunan({
       });
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, silinder, kerucut, tulisan, warna, daftarAktor , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, silinder, kerucut, tulisan, warna, daftarAktor }) {
     const kayuTua = 0x5c3a21;
     const kayuSedang = 0x8a5a37;
     const kayuTerang = 0xb58352;
@@ -160,10 +160,11 @@ tambahBangunan({
     kotak(g, w - 0.1, 0.34, 0.24, warna.putih, 0, 3.55, 0);   // sopi-sopi plafon atas
     // Bingkai papan nama dipasang langsung di muka atap depan (z = +2.28, y = 3.62) agar tidak tertutup overhang atap
     kotak(g, 3.72, 0.76, 0.12, kayuTua, 0, 3.64, 2.22);
-    sudutBevelHS(g, 5.4, 3.4, 4.2, 1.7, 0x244a32, { ukuran: 0.45 });
-    corniceHS(g, 5.8, 4.6, 3.45, 0x244a32, { warnaAtas: 0xf5e6d3 });
-    atapBertingkatHS(g, 3.6, 2.8, 4.15, 0x7c2d12, { warnaAlt: 0x244a32 });
-    for (const px of [-2.3, 2.3]) kolomHS(g, px, 2.45, 3.4, 0xf5e6d3, { radius: 0.16, warnaBasis: 0x244a32 });
+    // Siluet khas pos ronda: SATU atap genteng pelana (di atas), kentongan
+    // bambu tergantung di tiang teras dan papan jadwal ronda — tanpa atap kedua.
+    silinder(g, 0.14, 0.85, 0xc9a06a, 2.35, 2.15, 2.05, 9);
+    kotak(g, 0.10, 0.65, 0.10, kayuTua, 2.35, 2.85, 2.05);
+    kotak(g, 1.15, 0.85, 0.08, 0xf5e6d3, -2.15, 1.95, 2.18); // papan jadwal ronda
     tulisan(g, 'POS RONDA', 3.5, '#244a32', 0, 3.64, 2.30);
 
     // 8. Lentera teras gantung yang otomatis menyala hangat di malam/sore/hujan

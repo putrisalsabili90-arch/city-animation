@@ -3,7 +3,7 @@
 // bangunan, properti, dan langit memakai satu respons warna yang konsisten.
 const ATURAN_WARNA_EKOSISTEM = Object.freeze({
   saturasiNatural: 1.22,
-  kontrasNatural: 1.10,
+  kontrasNatural: 1.18,
   saturasiPerforma: 1.30,
-  kontrasPerforma: 1.10
+  kontrasPerforma: 1.16
 });

@@ -409,3 +409,52 @@ traversal kedua 0 (idempoten). `node uji.js` deteksi bug 682 file
 Visual browser belum dicek — induk wajib tes siang/malam: fasad tidak
 washout, kaca/logam/cat memantulkan env, karakter/hewan tetap toon,
 FPS preset Seimbang vs Performa (peta PBR menambah beban fragment).
+
+## Audit duplikasi siluet + redesign unik anti-templating (2027-01-02, belum commit)
+
+Jack (screenshot tambal ban/bengkel motor/bengkel mobil berderet):
+"kenapa doble begini? apa yang kamu kerjakan? kenapa templating dan
+hanya copy paste?" — Benar. Batch struktural sebelumnya menempel blok
+helper yang SAMA PERSIS (sudutBevelHS + corniceHS + atapBertingkatHS +
+4 kolomHS + siripFasadHS 9 + 2 bukaanInsetHS, hanya beda angka/warna)
+ke bangunan yang sebenarnya sudah punya atap sendiri. Hasilnya atap
+DOBEL (kanopi seng tambal ban + atap bertingkat di atasnya, dst) dan
+siluet kembar antar-fungsi.
+
+Audit duplikasi (grep blok template-6 identik): bengkel_mobil,
+bengkel_motor, pabrik, kantor_tukang_bangunan, insinerator_sampah,
+pabrik_daur_ulang = template-6 persis; tambal_ban & pos_ronda =
+template-4 (bevel+cornice+atapBertingkat+kolom). Bangunan lain memakai
+helper yang sama tetapi dengan komposisi/posisi berbeda mengikuti
+massa aslinya (pasar, masjid, RS, sekolah, pemadam, pos SAR, polisi,
+supermarket, barbershop, warung, pusat kota, bandara, pom bensin,
+perumahan) — belum di-redesign batch ini, wajib diaudit visual satu
+per satu berikutnya agar helper tidak terbaca seragam.
+
+Redesign unik per fungsi (blok template dihapus total dari 8 file,
+siluet dibangun dari fungsi, kolisi/interior/akses tidak berubah):
+- Tambal ban: kios terbuka, SATU kanopi seng miring ber-truss diagonal,
+  gelombang seng, ban raksasa penanda di sudut atap, gulungan selang,
+  strip hazard apron. Tidak ada atap kedua.
+- Bengkel motor: atap mono-pitch, 3 bay sempit roller-door tergulung
+  separuh sesuai 3 bike lift, anjungan kaca tunggu + sunshade merah,
+  cerobong uji emisi.
+- Bengkel mobil: hanggar atap pelana tinggi + clerestory kaca di nok,
+  2 portal bay lebar berbingkai baja + roller door terangkat, annex
+  kantor rendah, duct exhaust. Beda total dari bengkel motor.
+- Pabrik teh: sawtooth + cerobong + silo dipertahankan, + jembatan
+  konveyor miring ke silo + tangki daun teh.
+- Pabrik daur ulang: atap kupu-kupu miring ke tengah + 3 corong
+  pemilah warna organik/plastik/kertas di atas gerbang.
+- Insinerator: kanopi terbuka bertiang dipertahankan, + cerobong
+  utama tinggi berstrip peringatan + duct filter miring.
+- Kantor tukang bangunan: perancah baja di fasad, crane mini + beban
+  bata tergantung di atap.
+- Pos ronda: satu atap genteng pelana, kentongan bambu, papan jadwal.
+
+`uji.js` kini MENGUNCI anti-templating: 8 file itu gagal uji bila blok
+helper seragam kembali, dan penanda unik masing-masing wajib ada;
+kewajiban bevel+cornice dicabut untuk kedelapannya. Cache-bust
+`?v=20270102bj` untuk 8 file. Visual browser belum dicek — induk tes
+deretan tambal ban → bengkel motor → bengkel mobil (screenshot Jack)
+siang/malam: tidak ada atap dobel, tiga siluet beda fungsi terbaca.

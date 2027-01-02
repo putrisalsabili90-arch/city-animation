@@ -42,7 +42,7 @@ tambahBangunan({
     for (const sx of [x + 3.20, x + 6.80]) tambahKolisi3D(sx, 0.08, z - 0.50, 0.45, 3.40, 0.45, { kategori: 'objek' });
     tambahKolisi3D(x + 5.00, 1.35, z - 0.50, 2.20, 1.80, 4.30, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, mobil, tulisan, daftarPintu, daftarAktor , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, mobil, tulisan, daftarPintu, daftarAktor }) {
     const h = 5.20;
     const merah = b.c || 0xc0392b;
     const biruLift = 0x2f6fb3;
@@ -90,13 +90,24 @@ tambahBangunan({
     });
 
     // Atap baja + kanopi + papan nama BENGKEL MOBIL
-    kotak(g, 20.6, 0.48, 12.6, merah, 0, h + 0.14, 0);
-    sudutBevelHS(g, 20, 5.2, 12, 5.2/2, 0xc0392b, { ukuran: 0.85 });
-    corniceHS(g, 20+0.4, 12+0.4, 5.2+0.30, 0xc0392b, { warnaAtas: 0xf8fafc });
-    atapBertingkatHS(g, 20*0.58, 12*0.6, 5.2+1.0, 0xc0392b, { warnaAlt: 0x94a3b8 });
-    for (const px of [-20/2+1.2, -20/6, 20/6, 20/2-1.2]) kolomHS(g, px, 12/2+0.55, 5.2, 0xf8fafc, { radius: 0.24, warnaBasis: 0xc0392b });
-    siripFasadHS(g, 20-3, 5.2-1.6, 0, 5.2/2, 12/2+0.02, 9, 0x475569);
-    for (const sx of [-1,1]) bukaanInsetHS(g, 3.8, 2.8, sx*(20/2+0.02), 3.0, 0, { rotY: sx*Math.PI/2, warnaBingkai: 0xc0392b });
+    // Siluet khas bengkel mobil: hanggar atap pelana tinggi ber-clerestory
+    // kaca di nok, dua portal bay lebar berbingkai baja (mobil + lift),
+    // annex kantor rendah beratap datar di kiri — beda total dari motor.
+    for (const s of [-1, 1]) {
+      const bidang = kotak(g, 20.6, 0.22, 6.9, merah, 0, h + 0.95, s * 3.05);
+      bidang.rotation.x = s * 0.30;
+    }
+    kotakKaca(g, 17.5, 0.85, 1.15, kaca, 0.45, 0, h + 1.78, 0); // clerestory nok
+    kotak(g, 20.7, 0.20, 0.30, besi, 0, h + 2.28, 0); // nok baja
+    for (const bx of [-3.5, 5.0]) { // portal dua bay servis
+      kotak(g, 0.34, 4.35, 0.42, besi, bx - 2.05, 2.18, 5.95);
+      kotak(g, 0.34, 4.35, 0.42, besi, bx + 2.05, 2.18, 5.95);
+      kotak(g, 4.45, 0.40, 0.42, besi, bx, 4.52, 5.95);
+      for (let s = 0; s < 3; s++) kotak(g, 3.8, 0.15, 0.08, 0xb8c4d2, bx, 4.18 - s * 0.18, 5.90); // roller door terangkat penuh
+    }
+    kotak(g, 4.3, 0.24, 12.2, 0x334155, -8.0, 3.62, 0); // atap annex kantor lebih rendah
+    kotakKaca(g, 3.7, 1.9, 0.12, kaca, 0.36, -8.0, 2.35, 5.92);
+    silinder(g, 0.24, 2.6, 0x94a3b8, 8.7, h + 1.5, -4.4, 10); // duct exhaust bay lift
     tulisan(g, b.papan || 'BENGKEL MOBIL', 13.0, '#991b1b', 0, h + 0.90, 6.20);
 
     // Ruang Kantor/Tunggu: meja resepsionis, sofa tunggu, rak ban & velg pajangan

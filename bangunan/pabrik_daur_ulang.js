@@ -19,7 +19,7 @@ tambahBangunan({
     }
     tambahKolisi3D(x, 4.2, z + 7.8, 7.4, h - 4.2, 0.34, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, kotak, kotakKaca, tabung, tulisan , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, kotak, kotakKaca, tabung, tulisan }) {
     const dinding = 0xe2ece9;
     const hijau = 0x15803d;
     const baja = 0x1e293b;
@@ -41,12 +41,13 @@ tambahBangunan({
     kotak(g, 25.0, 0.35, 17.0, 0x334155, 0, h + 0.18, 0);
     kotak(g, 25.2, 0.22, 17.2, hijau, 0, h + 0.42, 0);
     for (const sz of [-3.8, 3.8]) kotakKaca(g, 18.0, 0.18, 1.8, 0xbae6fd, 0.55, 0, h + 0.56, sz);
-    sudutBevelHS(g, 24, 6.2, 16, 6.2/2, 0x14532d, { ukuran: 0.85 });
-    corniceHS(g, 24+0.4, 16+0.4, 6.2+0.30, 0x14532d, { warnaAtas: 0xf8fafc });
-    atapBertingkatHS(g, 24*0.58, 16*0.6, 6.2+1.0, 0x14532d, { warnaAlt: 0x94a3b8 });
-    for (const px of [-24/2+1.2, -24/6, 24/6, 24/2-1.2]) kolomHS(g, px, 16/2+0.55, 6.2, 0xf8fafc, { radius: 0.24, warnaBasis: 0x14532d });
-    siripFasadHS(g, 24-3, 6.2-1.6, 0, 6.2/2, 16/2+0.02, 9, 0x475569);
-    for (const sx of [-1,1]) bukaanInsetHS(g, 3.8, 2.8, sx*(24/2+0.02), 3.0, 0, { rotY: sx*Math.PI/2, warnaBingkai: 0x14532d });
+    // Siluet khas daur ulang: atap kupu-kupu miring ke tengah + tiga corong
+    // pemilah warna (organik/plastik/kertas) menonjol di atas gerbang.
+    for (const s of [-1, 1]) kotak(g, 12.4, 0.20, 16.8, 0x2f7d4f, s * 6.1, h + 0.95, 0).rotation.z = -s * 0.14;
+    [0x22c55e, 0xfacc15, 0x3b82f6].forEach((wr, i) => {
+      const corong = kotak(g, 1.7, 1.15, 1.7, wr, -2.6 + i * 2.6, h + 1.15, 6.4);
+      corong.rotation.y = Math.PI / 4;
+    });
     tulisan(g, 'PABRIK DAUR ULANG', 10.6, '#14532d', 0, h + 1.35, 8.35);
     // 3. Mesin Konveyor Pemilah & 3 Corong (Organik Hijau, Plastik Kuning, Kertas Biru)
     kotak(g, 12.2, 0.95, 1.65, baja, 0, 0.62, -1.8);

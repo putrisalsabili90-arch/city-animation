@@ -130,11 +130,22 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!renderOptSrc.includes('function gabungMeshStatis')) galatBug.push('merge mesh statis hilang -> DC ribuan lagi');
   const htmlSrcMerge = fs.readFileSync('index.html', 'utf8');
   if (!htmlSrcMerge.includes('gabungMeshStatis(THREE, peta.grup')) galatBug.push('merge statis tidak dipanggil di peta besar');
+  // Audit v137: merge menembus grup bangunan/interior + bake vertex color
+  // per kelas material; PBR linear + normal kuat + UV dunia; post tanpa
+  // gamma decode ganda (RT linear).
+  for (const tokMerge of ['_kunciKelasMaterial', 'uvDuniaPerMeter', 'adalahBangunanPeta = true', 'grupInteriorLOD = true', '_tierJarakLOD']) {
+    if (!renderOptSrc.includes(tokMerge)) galatBug.push('merge v137 kehilangan ' + tokMerge + ' -> DC 7k lagi');
+  }
+  for (const tokPbr3 of ['convertSRGBToLinear', 'uvDuniaPerMeter', 'tileDunia', '* 15.0']) {
+    if (!pbrSrc.includes(tokPbr3)) galatBug.push('PBR v137 kehilangan ' + tokPbr3 + ' -> material tak terbaca lagi');
+  }
+  if (/pow\(max\(sceneSrgb/.test(fs.readFileSync('sistem/post_processing.js','utf8'))) galatBug.push('post gamma decode ganda kembali -> PBR crushed');
+  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 1.30')) galatBug.push('exposure linear v137 hilang dari post_processing');
   const pasarSrc2 = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarSrc2.includes('REMPAH & BUMBU') || !pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar padat (lapak baris antara) hilang');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
   const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
-  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 0.87']) {
+  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60', 'malam ? 0.80']) {
     if (!postSrc.includes(token)) galatBug.push('post-processing kehilangan ' + token + ' (bloom/ACES)');
   }
   if (!lightingSrc.includes('emissiveIntensity = nyala ? (malam ? 2.8')) galatBug.push('emissive HDR lampu/sign hilang -> bloom tidak terbaca');
@@ -157,11 +168,27 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   }
   for (const f of ['pasar', 'supermarket', 'barbershop', 'warung', 'pusat_kota', 'rumah_sakit',
     'sekolah', 'masjid', 'kantor_polisi', 'pemadam_kebakaran', 'pos_sar', 'bandara', 'pom_bensin',
-    'bengkel_mobil', 'bengkel_motor', 'pabrik', 'kantor_tukang_bangunan', 'insinerator_sampah',
-    'pabrik_daur_ulang', 'pos_ronda', 'tambal_ban', 'perumahan']) {
+    'perumahan']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
     if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
       galatBug.push('hard surface struktural (bevel+cornice) hilang di bangunan ' + f);
+  }
+  // Anti-templating (Jack 2027-01-02: "kenapa templating dan hanya copy
+  // paste?"): 8 bangunan redesign unik per fungsi TIDAK boleh memakai
+  // blok helper seragam sudutBevel+cornice+atapBertingkat+sirip lagi
+  // (itu yang membuat atap dobel & siluet kembar), dan penanda fungsinya
+  // masing-masing wajib ada.
+  const unikBangunan = {
+    tambal_ban: 'banRaksasa', bengkel_motor: 'atapMono', bengkel_mobil: 'clerestory',
+    pabrik: 'jembatanKonveyor', pabrik_daur_ulang: 'atap kupu-kupu',
+    insinerator_sampah: 'duct filter miring', kantor_tukang_bangunan: 'perancah baja',
+    pos_ronda: 'kentongan'
+  };
+  for (const [f, token] of Object.entries(unikBangunan)) {
+    const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
+    if (/sudutBevelHS\(g|corniceHS\(g|atapBertingkatHS\(g|siripFasadHS\(g/.test(srcU))
+      galatBug.push('templating helper seragam kembali di bangunan unik ' + f);
+    if (!srcU.includes(token)) galatBug.push('penanda siluet unik hilang di ' + f + ': ' + token);
   }
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');

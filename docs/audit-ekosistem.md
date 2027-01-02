@@ -305,3 +305,47 @@ lapak, koridor tetap bebas; exposure malam 0,72->0,87, saturasi malam
 0,80->0,88. uji.js mengunci semuanya. Visual/FPS/DC browser wajib induk:
 kaca miring fresnel, cat clearcoat, belang roughness aspal/beton, DC
 pasar/peta, pasar padat, malam tidak crushed.
+
+### Tahap 13 — DC 7k + PBR tak terbaca di render nyata (audit v137, belum commit, cache-bust bi)
+Pengukuran simulasi THREE r128 vendor, peta penuh dibangun nyata:
+88.601 mesh, 31,6 jt vertex (SphereGeometry 19.342 mesh/20,2 jt),
+5.123 material unik; toon 23.842, basic 14.835 (outline BackSide
+10.985), Standard 44.588, Physical 4.302 setelah PBR.
+Akar DC: merge v136 kandidat hanya 5.058 mesh karena grup bangunan
+adalahBangunanPeta (45.787 mesh) + interior LOD dikecualikan total dan
+kunci grup per material.uuid terfragmentasi warna; DC simulasi frustum
+orbit pasar hanya turun ~3% (18.313 -> 17.802 main). Sisa DC browser
+didominasi karakter toon+outline (sendi 24.259 mesh, outline cull
+30m) dan kendaraan (8.960, cull 160m) yang memang dinamis.
+Akar PBR tak terbaca: (1) post pow(scene,2.2) adalah gamma decode
+GANDA — rtScene encoding Linear, scene sudah linear HDR; midtone
+0,5->0,22, variasi specular/roughness terkuadratkan hilang, bayangan
+crushed; (2) albedo hex sRGB dipakai mentah di pipeline linear
+(terang/desaturasi); (3) normal map nyaris datar (deviasi rata-rata
+beton 8,3/255, slope efektif 0,04); (4) UV repeat per muka kotak,
+fasad 20m = baut 5cm; (5) roughness scalar puncak 1,0 untuk 40.114
+mesh, env beton 0,6.
+Perbaikan: merge menembus grup bangunan/interior dengan jarakLOD
+efektif min(mesh, bangunan 230/320, interior 96), merged siluet
+mewarisi adalahBangunanPeta+nama, interior mewarisi grupInteriorLOD;
+warna dibake vertex color, kunci grup kelas material (jenis/rough/
+metal/env/clearcoat/maps/side/opacity), tier jarak dikuantisasi,
+kaca transparan ikut, bake cepat tanpa clone (kofaktor normal,
+batch remove). Kandidat 35.854 -> 2.711 (1.660 grup), mesh total
+88.601 -> 55.458, DC simulasi main pasar-orbit-dekat 18.313 ->
+12.480 (-32%), orbit-jauh 28.520 -> 21.042 (-26%), pusat 15.372 ->
+12.054, shadow casters pasar 1.419 -> 1.224; merge 2,8 dtk sekali
+muat peta. PBR: gamma decode ganda dihapus, exposure linear 1,30
+(malam x0,80), kontras natural 1,10->1,18; albedo+emissive PBR
+convertSRGBToLinear sekali; slope normal 4,2->15 (deviasi beton
+8,3->27,0/255, aspal 11,5->34,2); UV dunia per meter dari posisi
+dunia sumbu dominan (tileDunia per jenis, signage map asli utuh);
+roughness beton 0,78->0,62, aspal 0,74->0,58, kayu 0,70->0,55,
+genteng 0,58->0,45; env beton 0,85, aspal 0,90, genteng 1,00;
+bumpScale x3; kontras detailMap diperkuat. uji.js mengunci semuanya:
+deteksi bug 682 file 0 galat 1 peringatan lama, lalu berhenti di
+stub fake-THREE lama sendi.quaternion (pre-existing).
+Visual/DC/FPS browser wajib induk: DC pasar/pusat/topdown, kontras
+siang (tidak washout/crushed), malam bloom amber tetap terbaca,
+detail normal/roughness fasad+aspal dekat, signage/warna bangunan
+tidak berubah identitas, interior+bangunan jauh tetap cull benar.

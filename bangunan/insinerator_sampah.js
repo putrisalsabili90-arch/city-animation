@@ -20,7 +20,7 @@ tambahBangunan({
       tambahKolisi3D(x + ox, 0.1, z + oz, ow, oh, od, { kategori: 'bangunan' });
     }
   },
-  buat(g, b, { THREE, benda, kotak, kotakKaca, tabung, tulisan , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, benda, kotak, kotakKaca, tabung, tulisan }) {
     const baja = 0x1e293b;
     const bajaMuda = 0x475569;
     const oranye = 0xea580c;
@@ -44,12 +44,13 @@ tambahBangunan({
         kotak(g, 0.50, 0.55, 0.50, kuning, cx, 0.72, cz); // pelindung tabrak kolom
       }
     }
-    sudutBevelHS(g, 18, 5.6, 14, 5.6/2, 0x9a3412, { ukuran: 0.85 });
-    corniceHS(g, 18+0.4, 14+0.4, 5.6+0.30, 0x9a3412, { warnaAtas: 0xf8fafc });
-    atapBertingkatHS(g, 18*0.58, 14*0.6, 5.6+1.0, 0x9a3412, { warnaAlt: 0x94a3b8 });
-    for (const px of [-18/2+1.2, -18/6, 18/6, 18/2-1.2]) kolomHS(g, px, 14/2+0.55, 5.6, 0xf8fafc, { radius: 0.24, warnaBasis: 0x9a3412 });
-    siripFasadHS(g, 18-3, 5.6-1.6, 0, 5.6/2, 14/2+0.02, 9, 0x475569);
-    for (const sx of [-1,1]) bukaanInsetHS(g, 3.8, 2.8, sx*(18/2+0.02), 3.0, 0, { rotY: sx*Math.PI/2, warnaBingkai: 0x9a3412 });
+    // Siluet khas insinerator: kanopi terbuka bertiang (sudah ada) + cerobong
+    // utama tinggi berstrip peringatan dan duct filter miring ke tungku.
+    tabung(g, 0.95, 1.25, 8.6, 0x9a3412, -6.2, 9.6, -3.4, 12);
+    tabung(g, 1.02, 1.02, 0.7, kuning, -6.2, 12.9, -3.4, 12);
+    tabung(g, 1.08, 1.08, 0.55, baja, -6.2, 13.9, -3.4, 12);
+    const duct = kotak(g, 5.6, 0.95, 0.95, 0x94a3b8, -3.6, 6.9, -3.4);
+    duct.rotation.z = 0.42;
     tulisan(g, 'INSINERATOR SAMPAH', 9.6, '#9a3412', 0, 6.85, 7.15);
     tulisan(g, 'ZONA PEMBAKARAN', 5.2, '#7c2d12', 0, 5.15, 7.15);
 
