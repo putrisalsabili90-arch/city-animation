@@ -664,6 +664,47 @@ function buatKarakter(THREE, opsi = {}) {
     kotak(dudukan, 0.4, 0.035, 0.22, mat.hitam, 0, 0.225, 0.34);
     bola(dudukan, 0.045, mat.emas, 0, 0.31, 0.345);
   }
+  if (punya('topiKasual')) {
+    // Topi pet kasual (baseball cap) pedagang keliling, tanpa lencana dinas
+    bagian(dudukan, polos(new THREE.SphereGeometry(0.365, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52)), mat.topi, 0, 0.10, -0.01);
+    tabung(dudukan, 0.37, 0.37, 0.055, mat.topi, 0, 0.17, -0.01);
+    const pet = kotak(dudukan, 0.34, 0.03, 0.26, mat.topi, 0, 0.185, 0.40);
+    pet.rotation.x = 0.10;
+    bola(dudukan, 0.035, mat.aksen, 0, 0.40, -0.01);
+  }
+  if (punya('hoodie')) {
+    // Tudung hoodie tersampir di belakang leher + kantong kanguru + tali
+    const tudung = bola(badan, 0.20, mat.jaket, 0, 0.66, -0.24);
+    tudung.scale.set(1.15, 0.85, 0.75);
+    kotak(badan, 0.34, 0.20, 0.05, mat.jaket, 0, 0.16, 0.235);
+    for (const s of [-1, 1]) {
+      const taliHoodie = tabung(badan, 0.014, 0.014, 0.20, mat.garis, s * 0.07, 0.52, 0.25);
+      taliHoodie.rotation.x = 0.08;
+      bola(badan, 0.02, mat.garis, s * 0.07, 0.42, 0.265);
+    }
+  }
+  if (punya('celanaPendekKasual')) {
+    // Celana pendek selutut: paha atas tertutup celana, tungkai bawah kulit
+    for (const kakiS of [akar.userData.sendi.kakiKiri, akar.userData.sendi.kakiKanan]) {
+      tabung(kakiS.paha, 0.148, 0.140, 0.27, mat.celana, 0, -0.13, 0);
+      tabung(kakiS.paha, 0.130, 0.122, 0.20, mat.kulit, 0, -0.35, 0);
+      tabung(kakiS.lutut, 0.112, 0.098, 0.42, mat.kulit, 0, -0.20, 0);
+    }
+  }
+  if (punya('handukBahu')) {
+    // Handuk kecil tersampir di bahu kiri pedagang keliling
+    kotak(badan, 0.20, 0.05, 0.34, mat.garis, 0.40, 0.68, 0);
+    kotak(badan, 0.18, 0.42, 0.04, mat.garis, 0.42, 0.44, 0.16);
+    kotak(badan, 0.18, 0.36, 0.04, mat.garis, 0.42, 0.47, -0.16);
+    kotak(badan, 0.18, 0.05, 0.045, mat.aksen, 0.42, 0.27, 0.16);
+  }
+  if (punya('tasPinggang')) {
+    // Tas pinggang kecil untuk uang kembalian di depan pinggul
+    lingkar(0.315, 0.02, 0.06, mat.hitam);
+    kotak(pinggul, 0.30, 0.20, 0.11, mat.hitam, 0, -0.02, 0.27);
+    kotak(pinggul, 0.30, 0.045, 0.115, mat.aksen, 0, 0.06, 0.27);
+    bola(pinggul, 0.028, mat.emas, 0, 0.02, 0.335);
+  }
   if (punya('kuplukPenjahat')) {
     bagian(kepala, polos(new THREE.SphereGeometry(0.36, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.48)), mat.topi, 0, 0.06, -0.01);
     tabung(kepala, 0.365, 0.365, 0.08, mat.hitam, 0, 0.14, -0.01);

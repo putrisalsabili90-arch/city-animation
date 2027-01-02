@@ -366,6 +366,33 @@ function _putarRodaGerobak(gerobak, jarakLangkah) {
   if (gerobak.userData.rodaDepan && gerobak.userData.rodaDepan.rotation) gerobak.userData.rodaDepan.rotation.x += jarakLangkah / 0.13;
 }
 
+// Turunkan pikulan cuanki ke tanah di samping penjual saat melayani
+// (target 1) dan naikkan kembali ke bahu saat berjalan (target 0).
+// Sekalian membuka tutup panci, membesarkan uap, dan menampilkan mangkok.
+function _aturTurunPikulan(p, target, step) {
+  if (!p.pikulan || !p.pikulan.position) return;
+  const kini = Number.isFinite(p.turunPikulan) ? p.turunPikulan : 0;
+  const laju = Math.min(1, step * 1.6);
+  p.turunPikulan = kini + (target - kini) * laju;
+  if (Math.abs(target - p.turunPikulan) < 0.01) p.turunPikulan = target;
+  const u = p.turunPikulan;
+  const halus = u * u * (3 - 2 * u);
+  // Bahu kanan (-0.40, 0.70, 0.02) -> tanah di samping kiri-depan penjual
+  p.pikulan.position.set(
+    -0.40 - halus * 0.62,
+    0.70 - halus * 0.27,
+    0.02 + halus * 0.30
+  );
+  const ud = p.pikulan.userData || {};
+  if (ud.tutupPanci && ud.tutupPanci.rotation) {
+    ud.tutupPanci.rotation.z = halus * 1.85;      // tutup terbuka bersandar
+  }
+  if (ud.uapPanci && ud.uapPanci.scale) {
+    ud.uapPanci.scale.setScalar(0.45 + halus * 0.95);
+  }
+  if (ud.mangkokSaji) ud.mangkokSaji.visible = halus > 0.55;
+}
+
 function bersihkanPedagangKeliling() {
   for (const p of DAFTAR_PEDAGANG_KELILING) {
     if (p.aktor && p.aktor.parent && typeof p.aktor.parent.remove === 'function') p.aktor.parent.remove(p.aktor);
@@ -457,6 +484,18 @@ function inisialisasiPedagangKeliling(THREE, induk, daftarAktorFn) {
         if (pikulan) {
           pikulan.userData = pikulan.userData || {};
           pikulan.userData.pemilikPedagang = cfg.id;
+          // Mangkok cuanki nyata di tangan kiri, hanya tampil saat melayani
+          const sikuKiri = aktor.userData.sendi && aktor.userData.sendi.lenganKiri
+            ? aktor.userData.sendi.lenganKiri.siku : null;
+          if (sikuKiri && DAFTAR_PROPERTI.mangkokCuanki) {
+            const mangkok = buatProperti('mangkokCuanki', THREE, sikuKiri, {
+              x: 0, y: -0.40, z: 0.06, tanpaLOD: true
+            });
+            if (mangkok) {
+              mangkok.visible = false;
+              pikulan.userData.mangkokSaji = mangkok;
+            }
+          }
         }
       }
     }
@@ -548,9 +587,10 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
         p.status = 'berjalan';
       } else {
         p.timerLayani -= step;
+        if (p.pikulan) _aturTurunPikulan(p, 1, step);
         if (p.pikulan && p.pikulan.rotation) {
-          p.pikulan.rotation.x = Math.sin(waktu * 2.2 + p.fase) * 0.025;
-          p.pikulan.rotation.z = Math.cos(waktu * 1.7 + p.fase) * 0.02;
+          p.pikulan.rotation.x = Math.sin(waktu * 2.2 + p.fase) * 0.006;
+          p.pikulan.rotation.z = Math.cos(waktu * 1.7 + p.fase) * 0.005;
         }
         if (fAnim) fAnim(p.aktor, p.animLayani, waktu + p.fase, step);
         if (p.timerLayani <= 0) {
@@ -656,10 +696,12 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       }
     }
 
+    // Pikulan dinaikkan kembali ke bahu sebelum berjalan
+    if (p.pikulan) _aturTurunPikulan(p, 0, step);
     // Ayunan halus bambu pikulan Cuanki seirama langkah
     if (p.pikulan && p.pikulan.rotation) {
-      p.pikulan.rotation.x = Math.sin(waktu * 4.9 + p.fase) * 0.055;
-      p.pikulan.rotation.z = Math.sin(waktu * 2.45 + p.fase) * 0.03;
+      p.pikulan.rotation.x = Math.sin(waktu * 4.2 + p.fase) * 0.048;
+      p.pikulan.rotation.z = Math.sin(waktu * 2.1 + p.fase) * 0.026;
     }
 
     if (fAnim) fAnim(p.aktor, p.animJalan, waktu + p.fase, step);
