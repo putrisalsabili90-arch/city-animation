@@ -570,10 +570,22 @@ function buatKarakter(THREE, opsi = {}) {
       const jenis=opsi.wardrobe?.bottom;
       const lebar=jenis===6?.15:jenis===7?.10:.125;
       const ujung=jenis===6?.14:jenis===7?.07:jenis===9?.075:.085;
-      const kain=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.celana,lebar,ujung);
-      const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.kulit,.115,.082);
-      neon.pakaian.push(kain);neon.dasar.push(kulit);
+      // Tabung diperpanjang 0,08 melewati pergelangan masuk ke dalam sepatu
+      // dan bola sendi pinggul/lutut menutup celah saat ayun ekstrem, agar
+      // paha-betis-sepatu menyatu tanpa celah glitch.
+      const kain=anggotaNeon2027(THREE,paha,lutut,.44,.48,mat.celana,lebar,ujung);
+      const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.48,mat.kulit,.115,.082);
+      const bolaPinggulKain=bola(paha,lebar*1.08,mat.celana,0,0,0);
+      const bolaPinggulKulit=bola(paha,.125,mat.kulit,0,0,0);
+      const bolaLututKain=bola(lutut,(lebar+ujung)*.52,mat.celana,0,0,0);
+      const bolaLututKulit=bola(lutut,.10,mat.kulit,0,0,0);
+      // Manset celana menutup pergelangan kaki hingga masuk sepatu.
+      const mansetKaki=tabung(lutut,ujung+.014,ujung+.014,.17,mat.celana,0,-.425,0);
+      neon.pakaian.push(kain,bolaPinggulKain,bolaLututKain,mansetKaki);
+      neon.dasar.push(kulit,bolaPinggulKulit,bolaLututKulit);
       neon.pasang.bottom.push([kain,kulit]);
+      const bagianCelana=[kain,bolaPinggulKain,bolaLututKain,mansetKaki];
+      const bagianKulit=[kulit,bolaPinggulKulit,bolaLututKulit];
       const pergelanganKaki=sendi(lutut,0,-.40,0);
       const jariKaki=sendi(pergelanganKaki,0,-.055,.16);
       const sepatu=kotak(pergelanganKaki,.21,.15,.26,mat.sepatu,0,-.045,.02);
@@ -583,7 +595,7 @@ function buatKarakter(THREE, opsi = {}) {
       neon.pakaian.push(sepatu);neon.dasar.push(telapak);
       neon.pasang.shoes.push([sepatu,telapak]);
       daftarSepatu.push(sepatu);daftarTelapak.push(telapak);
-      return {paha,lutut,pergelanganKaki,jariKaki};
+      return {paha,lutut,pergelanganKaki,jariKaki,bagianCelana,bagianKulit};
     }
     const paha = sendi(pinggul, s * 0.14, -0.05, 0);
     if (gayaPakaian === 'celana_pendek') {
@@ -600,10 +612,14 @@ function buatKarakter(THREE, opsi = {}) {
     } else {
       tabung(paha, 0.125, 0.1, 0.45, mat.celana, 0, -0.22, 0);
     }
+    bola(paha, 0.135, pakaianPantai ? mat.kulit : mat.celana, 0, 0, 0); // bola sendi pinggul
     const lutut = sendi(paha, 0, -0.44, 0);
     const matTungkai = pakaianPantai ? mat.kulit : mat.celana;
     bola(lutut, 0.1, matTungkai, 0, 0, 0);
-    tabung(lutut, 0.1, 0.085, 0.4, matTungkai, 0, -0.2, 0);
+    // Betis/celana diperpanjang melewati pergelangan masuk sepatu + manset
+    // menutup pergelangan, agar tidak ada celah betis-sepatu saat melangkah.
+    tabung(lutut, 0.1, 0.085, 0.48, matTungkai, 0, -0.24, 0);
+    if (!pakaianPantai) tabung(lutut, 0.099, 0.099, 0.17, mat.celana, 0, -0.425, 0);
     // Bangun kedua mesh (telapak telanjang & sepatu) agar alas kaki bisa dilepas/dipakai otomatis (mis. di dalam Masjid)
     // Sendi pergelangan kaki + jari kaki: heel strike / toe-off nyata,
     // sepatu terbelah tumit (pergelangan) dan ujung (jari kaki).
@@ -712,7 +728,7 @@ function buatKarakter(THREE, opsi = {}) {
     for (const kakiS of [akar.userData.sendi.kakiKiri, akar.userData.sendi.kakiKanan]) {
       tabung(kakiS.paha, 0.148, 0.140, 0.27, mat.celana, 0, -0.13, 0);
       tabung(kakiS.paha, 0.130, 0.122, 0.20, mat.kulit, 0, -0.35, 0);
-      tabung(kakiS.lutut, 0.112, 0.098, 0.42, mat.kulit, 0, -0.20, 0);
+      tabung(kakiS.lutut, 0.112, 0.098, 0.50, mat.kulit, 0, -0.24, 0);
     }
   }
   if (punya('handukBahu')) {

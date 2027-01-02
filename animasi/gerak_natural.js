@@ -325,7 +325,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     const nyata = st.kecepatan > 0.16;
     const kec = nyata ? st.kecepatan : (lari ? 4.1 : 1.35);
     // Stride warping: langkah memanjang dengan kecepatan, beban memendekkan.
-    let langkah = _gnJepit(0.30 + kec * 0.13, 0.38, lari ? 0.86 : 0.58);
+    let langkah = _gnJepit(0.30 + kec * 0.12, 0.38, lari ? 0.68 : 0.54);
     if (berbeban) langkah *= 0.78;
     if (g === 'jalan_jongkok') langkah *= 0.62;
     const siklus = langkah * 2;
@@ -432,7 +432,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     const sinF = Math.sin(st.fase * Math.PI * 2);
     const bob = -Math.cos(st.fase * Math.PI * 4); // -1 double-support, +1 midstance
     const jongkok = g === 'jalan_jongkok';
-    const pingY = (jongkok ? 0.72 : (lari ? 0.98 : 0.945)) + bob * (lari ? 0.04 : 0.028) * amp
+    const pingY = (jongkok ? 0.72 : (lari ? 0.97 : 0.962)) + bob * (lari ? 0.035 : 0.024) * amp
       - (berbeban ? 0.02 : 0);
     if (s.pinggul.position) {
       s.pinggul.position.x = sinF * 0.042 * amp;
@@ -448,7 +448,11 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
 
     if (gaitPenuh) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
-      const leanMaju = _gnJepit(velMaju * 0.022 + _gnJepit(akselMaju, -3, 3) * 0.013, lari ? -0.08 : -0.05, lari ? 0.18 : 0.10);
+      // Lean dasar selalu condong ke depan kecil saat bergerak maju;
+      // pengereman hanya menguranginya, tidak membaliknya ke belakang.
+      const leanDasar = lari ? 0.10 : 0.055;
+      const leanMaju = _gnJepit(leanDasar + velMaju * 0.014 + _gnJepit(akselMaju, -3, 3) * 0.006,
+        velMaju < -0.4 ? -0.05 : (lari ? 0.075 : 0.04), lari ? 0.17 : 0.10);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
       const dadaRyTarget = -sinF * 0.19 * amp;
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 240, 27, dt);
@@ -475,7 +479,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       }
       // Kepala distabilkan melawan rotasi dada (overlapping lag).
       const kepRy = _gnPegas(st.lag, 'kepalaRy', -dadaRy * 0.55, 160, 21, dt);
-      const kepRx = _gnPegas(st.lag, 'kepalaRx', -leanMaju * 0.45 + bob * 0.015, 160, 21, dt);
+      const kepRx = _gnPegas(st.lag, 'kepalaRx', -leanMaju * 0.25 + bob * 0.015, 160, 21, dt);
       if (s.leher && s.leher.rotation) {
         s.leher.rotation.set(kepRx * 0.35, kepRy * 0.35, -leanSamping * 0.3);
         s.kepala.rotation.set(kepRx * 0.65, kepRy * 0.65, -leanSamping * 0.2);
@@ -566,8 +570,12 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
   if (st.antisipasi > 0 && !diUdara) {
     const env = Math.sin((1 - st.antisipasi) * Math.PI) * st.antisipasi;
     if (s.pinggul.position) s.pinggul.position.y -= env * 0.045;
-    s.badan.rotation.x -= env * 0.07;
+    s.badan.rotation.x -= env * 0.03;
     s.pinggul.rotation.y -= env * 0.05;
+    if (st.poseGait) {
+      st.poseGait.badanRot.x = s.badan.rotation.x;
+      if (st.poseGait.pingPos && s.pinggul.position) st.poseGait.pingPos.y = s.pinggul.position.y;
+    }
   }
   if (g === 'lompat' && st.waktuGerak < 0.16) {
     // Anticipation lepas landas: jongkok cepat lalu memanjang.

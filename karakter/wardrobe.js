@@ -168,9 +168,11 @@ function pasangWardrobeLengkap(ctx){
   }
   for(const [side,leg] of [['L',send.kakiKiri],['R',send.kakiKanan]]){
     const i=side==='L'?0:1, pasanganBottom=neon.pasang.bottom[i], pasanganShoes=neon.pasang.shoes[i];
-    if(p.bottom===-1){pasanganBottom[0].visible=false;pasanganBottom[1].visible=true;}
+    const tampilCelana=(v)=>{for(const o of (leg.bagianCelana||[pasanganBottom[0]]))o.visible=v;};
+    const tampilKulit=(v)=>{for(const o of (leg.bagianKulit||[pasanganBottom[1]]))o.visible=v;};
+    if(p.bottom===-1){tampilCelana(false);tampilKulit(true);}
     else if(p.bottom>=4){
-      pasanganBottom[0].visible=false;pasanganBottom[1].visible=true;
+      tampilCelana(false);tampilKulit(true);
       const short=grup(leg.paha);
       const len=p.bottom===4?.21:p.bottom===5?.34:.38;
       tabung(short,.13,.12,len,mat.celana,0,-len/2,0);
@@ -180,21 +182,21 @@ function pasangWardrobeLengkap(ctx){
     }
     if(p.shoes===-1){pasanganShoes[0].visible=false;pasanganShoes[1].visible=true;continue;}
     pasanganShoes[0].visible=pasanganShoes[1].visible=false;
-    const alas=grup(leg.lutut), s=p.shoes;
+    const alas=grup(leg.pergelanganKaki||leg.lutut), s=p.shoes; const oy=leg.pergelanganKaki?.40:0;
     const sol=warna(warnaOutfitNeon(WARNA_SEPATU[p.shoeColor]??0x7139bc));sol.color.multiplyScalar(.45);
-    ell(alas,sol,0,-.485,.07,.115,.045,.19);
+    ell(alas,sol,0,-.485+oy,.07,.115,.045,.19);
     if(s===4||s===5||s===9){
       // Sandal memakai telapak kulit yang tetap terlihat di bawah tali.
-      ell(alas,mat.kulit,0,-.435,.065,.097,.058,.17);
-      for(let j=0;j<4;j++)ell(alas,mat.kulit,(j-1.5)*.038,-.435,.205,.021,.025,.04);
-      const strap=kotak(alas,.21,.06,.085,mat.sepatu,0,-.407,.10);
+      ell(alas,mat.kulit,0,-.435+oy,.065,.097,.058,.17);
+      for(let j=0;j<4;j++)ell(alas,mat.kulit,(j-1.5)*.038,-.435+oy,.205,.021,.025,.04);
+      const strap=kotak(alas,.21,.06,.085,mat.sepatu,0,-.407+oy,.10);
       if(s===5)strap.rotation.y=.5;
-      if(s===9)kotak(alas,.21,.04,.05,aksen,0,-.405,.21);
+      if(s===9)kotak(alas,.21,.04,.05,aksen,0,-.405+oy,.21);
     }else{
-      ell(alas,mat.sepatu,0,-.425,.07,.105,.085,.17);
-      if([1,2,8].includes(s))tabung(alas,.10,.105,s===8?.18:.10,mat.sepatu,0,-.35,0);
+      ell(alas,mat.sepatu,0,-.425+oy,.07,.105,.085,.17);
+      if([1,2,8].includes(s))tabung(alas,.10,.105,s===8?.18:.10,mat.sepatu,0,-.35+oy,0);
       if([0,1,6].includes(s))for(let j=0;j<3;j++)
-        garis(alas,[[-.06,-.36,.08+j*.035],[0,-.345,.08+j*.035],[.06,-.36,.08+j*.035]],.008,aksen);
+        garis(alas,[[-.06,-.36+oy,.08+j*.035],[0,-.345+oy,.08+j*.035],[.06,-.36+oy,.08+j*.035]],.008,aksen);
     }
   }
 }

@@ -80,6 +80,14 @@ function bentukNeon2027(ctx) {
     [[-.17,.30,.22],[-.12,.33,.23],[.02,.34,.24],[.23,.33,.23],
     [.45,.37,.25],[.59,.39,.24],[.67,.32,.20],[.72,.18,.15]];
   selubung(hoodie,profil,mat.jaket);
+  // Pelvis celana menjembatani ujung bawah torso dan pangkal kedua paha,
+  // agar pangkal paha tidak terpisah dari badan saat ayun ekstrem.
+  const pinggulNeon=akar.userData.sendi && akar.userData.sendi.pinggul;
+  if(pinggulNeon){
+    const pelvisKulit=bola(pinggulNeon,1,mat.kulit,0,-.03,0); pelvisKulit.scale.set(.285,.155,.205);
+    const pelvisCelana=bola(pinggulNeon,1,mat.celana,0,-.03,0); pelvisCelana.scale.set(.30,.165,.22);
+    dasar.push(pelvisKulit); pakaian.push(pelvisCelana);
+  }
   const garis=(induk,pts,r,bahan)=>{
     const kurva=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
     return bagian(induk,polos(new THREE.TubeGeometry(kurva,24,r,8,false)),bahan,0,0,0);

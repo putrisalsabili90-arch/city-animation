@@ -36,13 +36,13 @@ tambahAnimasi('jalan', (s, t = 0) => {
   // Bob vertikal: terendah saat double-support, tertinggi saat midstance.
   const bob = -Math.cos(fase * 2);
   if (s.pinggul.position && typeof s.pinggul.position.set === 'function') {
-    s.pinggul.position.set(sinF * 0.036, 0.945 + bob * 0.024, 0);
+    s.pinggul.position.set(sinF * 0.036, 0.962 + bob * 0.024, 0);
   } else {
-    s.pinggul.position.y = 0.945 + bob * 0.024;
+    s.pinggul.position.y = 0.962 + bob * 0.024;
   }
   // Pelvic counter-yaw & tilt halus berlawanan bahu/dada
   s.pinggul.rotation.set(0, -sinF * 0.15, sinF * 0.06);
-  s.badan.rotation.set(0.05 + bob * 0.01, sinF * 0.19, -sinF * 0.03);
+  s.badan.rotation.set(0.065 + bob * 0.01, sinF * 0.19, -sinF * 0.03);
 
   // Stabilisasi pandangan kepala melalui sendi leher + kepala
   if (typeof aturTolehLeherKepala === 'function') {
