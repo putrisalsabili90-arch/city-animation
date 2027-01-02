@@ -764,6 +764,27 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pakJonoUnikSrc.includes(token)) galatBug.push('siluet unik Pak Jono kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pakJonoUnikSrc))
     galatBug.push('helper seragam kembali di Pak Jono unik');
+  // Queue karakter Dokter: dokter IGD jas putih terbuka di atas
+  // scrub — stetoskop lengkap berdiafragma, masker di bawah dagu,
+  // penlight/pulpen saku dada, kartu ID ber-reel, palu refleks +
+  // spatel dan oximeter di saku jas, sanitizer pinggang, jam
+  // detik nadi, rekam medis punggung, clog ventilasi; bukan
+  // Perawat/Tim Medis beda warna saja.
+  const dokterUnikSrc = fs.readFileSync('karakter/dokter.js', 'utf8');
+  for (const token of ['panelScrubDokter', 'lapelJasDokter',
+    'bordirNamaDokter', 'sakuDadaDokter', 'penlightDokter',
+    'pulpenMerahDokter', 'stetoskopDokter', 'pipaLogamStetoskop',
+    'diafragmaStetoskopDokter', 'belStetoskopDokter',
+    'labelStetoskopDokter', 'maskerDokter', 'taliMaskerDokter',
+    'jepitRambutDokter', 'kartuIdDokter', 'sakuJasDokter',
+    'gagangPaluRefleksDokter', 'spatelLidahDokter',
+    'oximeterDokter', 'kabelOximeterDokter', 'sanitizerDokter',
+    'rekamMedisDokter', 'jamNadiDokter', 'jarumDetikDokter',
+    'taliSerutScrubDokter', 'gulunganPlesterDokter',
+    'clogDokter', 'lubangClogDokter', 'Rumah Sakit'])
+    if (!dokterUnikSrc.includes(token)) galatBug.push('siluet unik Dokter kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(dokterUnikSrc))
+    galatBug.push('helper seragam kembali di Dokter unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
