@@ -2,7 +2,7 @@
 // merek AMBULANS + palang merah, garis pantul merah-kuning, lightbar sirine merah-biru berkedip,
 // pintu belakang ganda buka-tutup untuk tandu, kabin pengemudi lega, & 4 roda 5-palang kompatibel putarRodaMobil).
 
-tambahProperti('mobilAmbulan', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) => {
+tambahProperti('mobilAmbulan', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, panelHS, ventilasiHS }) => {
   const putih = opsi.warna || 0xf8fafc;
   const merah = 0xdc2626;
   const kuning = 0xfacc15;
@@ -20,6 +20,8 @@ tambahProperti('mobilAmbulan', (g, opsi, { THREE, kotak, tabung, cincin, kanvas 
   kotak(bodi, 2.34, 0.28, 0.34, abu, 0, 0.46, 2.80);
   kotak(bodi, 2.34, 0.28, 0.30, abu, 0, 0.46, -2.80);
   kotak(bodi, 1.42, 0.34, 0.08, 0x0f172a, 0, 0.72, 2.91);
+  // Hard surface Tahap 3: gril depan berslat ventilasi
+  ventilasiHS(bodi, 1.30, 0.28, 0, 0.72, 2.93, { warnaBingkai: abu, warnaSlat: 0x475569 });
 
   // 2. Kap mesin depan & panel 'AMBULANS' + lampu utama LED
   kotak(bodi, 2.28, 0.64, 1.32, putih, 0, 0.88, 2.24);
@@ -99,6 +101,13 @@ tambahProperti('mobilAmbulan', (g, opsi, { THREE, kotak, tabung, cincin, kanvas 
     kotak(bodi, 0.02, 0.16, 0.54, merah, tx, 1.44, -2.42);
     kotak(bodi, 0.02, 0.54, 0.16, merah, tx, 1.44, -2.42);
   }
+  // Hard surface Tahap 3: panel inset bawah kabin medis (terbelah roda belakang)
+  for (const sx of [-1, 1]) {
+    panelHS(bodi, 0.90, 0.28, putih, sx * 1.17, 0.68, -0.55,
+      { warnaBingkai: abu, tebalBingkai: 0.03, baut: false }).rotation.y = sx * Math.PI / 2;
+    panelHS(bodi, 0.56, 0.28, putih, sx * 1.17, 0.68, -2.55,
+      { warnaBingkai: abu, tebalBingkai: 0.03, baut: false }).rotation.y = sx * Math.PI / 2;
+  }
   for (const sx of [-1, 1]) {
     const kS = kanvas(bodi, 1.64, 0.34, '#f8fafc', (ctx, cw, ch) => {
       ctx.fillStyle = '#0f766e';
@@ -131,6 +140,9 @@ tambahProperti('mobilAmbulan', (g, opsi, { THREE, kotak, tabung, cincin, kanvas 
     kotak(eng, lebarD * 0.65, 0.56, 0.04, 0xbae6fd, -sx * lebarD * 0.5, 0.44, -0.02, kacaOpt);
     kotak(eng, 0.26, 0.09, 0.10, merah, -sx * lebarD * 0.5, -0.14, -0.01);
     kotak(eng, 0.09, 0.26, 0.10, merah, -sx * lebarD * 0.5, -0.14, -0.01);
+    // Hard surface Tahap 3: panel inset bawah pintu belakang (ikut engsel)
+    panelHS(eng, 0.88, 0.30, putih, -sx * lebarD * 0.5, -0.82, -0.03,
+      { warnaBingkai: abu, tebalBingkai: 0.03, baut: false }).rotation.y = Math.PI;
     return { engsel: eng, sx, sudut: 0 };
   };
   const pintuBelakangKiri = buatPintuBelakang(1);

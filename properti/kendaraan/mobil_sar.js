@@ -6,7 +6,7 @@
 // Kontrak kendaraan mengikuti pola mobil_polisi.js (rodaSemua/rodaDepan pivot
 // belok+spin, lampuDepan/lampuRem, kursiSupir, titikMasuk, dimensi).
 
-tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) => {
+tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, panelHS, ventilasiHS, lisHS, bautHS }) => {
   const oranye = opsi.warna || 0xf97316; // oranye BASARNAS
   const oranyeTua = 0xc2410c;
   const putih = 0xf8fafc;
@@ -182,6 +182,9 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
     kotak(eng, 0.07, 0.10, panjangP, oranye, 0, 1.28, -panjangP * 0.5); // rangka atas
     kotak(eng, 0.07, 0.94, 0.08, hitam, 0, 0.78, -panjangP + 0.05); // rangka belakang
     kotak(eng, 0.05, 0.05, 0.22, hitam, sx * 0.06, 0.20, -panjangP + 0.20); // gagang pintu
+    // Hard surface Tahap 3: lis chamfer pintu di bawah teks (ikut engsel, teks tetap bebas)
+    lisHS(eng, panjangP - 0.10, hitam, sx * 0.03, -0.045, -panjangP * 0.5,
+      { tinggi: 0.04, dalam: 0.06, warnaAtas: abuMuda }).rotation.y = sx * Math.PI / 2;
     if (depan) { // spion samping ikut pintu depan: pelat dudukan + lengan ganda
       kotak(eng, 0.06, 0.36, 0.16, hitam, sx * 0.05, 0.94, -0.08); // pelat dudukan di rangka pintu
       kotak(eng, 0.32, 0.045, 0.045, hitam, sx * 0.19, 1.06, -0.08); // lengan atas
@@ -228,6 +231,16 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) =
     chev.rotation.z = 0.6;
   }
   kotak(bodi, 0.30, 0.06, 0.05, hitam, 0, 1.34, -2.72); // gagang tailgate
+  // Hard surface Tahap 3: panel inset tailgate + ventilasi fender + rivet lis bak
+  panelHS(bodi, 1.60, 0.18, oranye, 0, 0.95, -2.70,
+    { warnaBingkai: oranyeTua, tebalBingkai: 0.03, seam: true, baut: false }).rotation.y = Math.PI;
+  for (const sx of [-1, 1]) {
+    ventilasiHS(bodi, 0.50, 0.24, sx * 1.09, 1.06, 2.25, { warnaBingkai: hitam, warnaSlat: abu }).rotation.y = sx * Math.PI / 2;
+    for (const rz of [-2.45, -2.05, -1.65, -1.25]) {
+      const rivet = bautHS(bodi, sx * 1.11, 1.40, rz, perak, 0.02);
+      rivet.rotation.set(0, 0, Math.PI / 2); // sumbu baut menghadap keluar samping
+    }
+  }
 
   // Roll bar bak dua lengkung + rel memanjang + lampu kerja belakang
   for (const rz of [-1.12, -2.48]) {

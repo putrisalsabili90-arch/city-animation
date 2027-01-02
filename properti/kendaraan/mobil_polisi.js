@@ -2,7 +2,7 @@
 // tulisan POLISI 110, lightbar sirine merah-biru berkedip, kursi supir polisi, kursi tahanan belakang,
 // pintu berengsel buka-tutup, & 4 roda 5-palang kompatibel putarRodaMobil.
 
-tambahProperti('mobilPolisi', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) => {
+tambahProperti('mobilPolisi', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, panelHS, ventilasiHS, lisHS }) => {
   const putih = opsi.warna || 0xf8fafc;
   const biruPolisi = 0x1e3a8a;
   const hitam = 0x161b22;
@@ -83,6 +83,9 @@ tambahProperti('mobilPolisi', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }
         ctx.fillText('POLISI', cw / 2, ch / 2);
       }, sx * 0.046, 0.08, -panjangP * 0.5, [128, 48]).rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
     }
+    // Hard surface Tahap 3: lis chamfer pintu di bawah teks (ikut engsel, teks POLISI tetap bebas)
+    lisHS(eng, panjangP - 0.10, biruPolisi, sx * 0.03, -0.08, -panjangP * 0.5,
+      { tinggi: 0.04, dalam: 0.06, warnaAtas: perak }).rotation.y = sx * Math.PI / 2;
     kotak(eng, 0.04, 1.02, panjangP - 0.14, 0xbae6fd, 0, 0.84, -panjangP * 0.5, kacaOpt);
     kotak(eng, 0.07, 0.10, panjangP, putih, 0, 1.40, -panjangP * 0.5);
     return { engsel: eng, target: 0, progres: 0, sudutMaks: 1.05, arah: sx > 0 ? 1 : -1 };
@@ -91,6 +94,13 @@ tambahProperti('mobilPolisi', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }
   const pintuKiri = buatPintuPol(-1, 0.96, 1.06, true);
   const pintuBelakangKanan = buatPintuPol(1, -0.20, 1.04, false);
   const pintuBelakangKiri = buatPintuPol(-1, -0.20, 1.04, false);
+
+  // Hard surface Tahap 3: ventilasi fender depan + panel quarter belakang
+  for (const sx of [-1, 1]) {
+    ventilasiHS(bodi, 0.44, 0.22, sx * 1.08, 0.82, 2.15, { warnaBingkai: abu, warnaSlat: hitam }).rotation.y = sx * Math.PI / 2;
+    panelHS(bodi, 0.50, 0.30, biruPolisi, sx * 1.08, 0.82, -2.18,
+      { warnaBingkai: abu, tebalBingkai: 0.03, baut: false }).rotation.y = sx * Math.PI / 2;
+  }
 
   // 5. Lightbar sirine merah-biru di atas atap tinggi mobil polisi
   kotak(bodi, 1.38, 0.06, 0.30, hitam, 0, 2.42, -0.18);

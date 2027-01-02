@@ -128,3 +128,30 @@ terbaca dari lensa lentera HDR ×3,2 + strip/papan amber HDR, bukan pool.
 Hoodie kena amber: lapak mendaftarkan cahaya amber nyata
 `daftarkanLampuOtonom` interior (0xffa64d, jarak 9, intensitas malam
 1,55) sehingga pool PointLight terdekat menerangi karakter/dagangan.
+
+## Progres Tahap 3 — Kendaraan (batch prioritas, 2027-01-02)
+
+Helper Tahap 2 (`panelHS`/`ventilasiHS`/`lisHS`/`bautHS` di
+`buatAlatProperti`) dipakai ulang; semua detail ber-`jarakLOD` 110–160,
+tidak castShadow, siluet/kolisi/rig pintu tidak berubah, panel pintu
+menempel di engsel pintu masing-masing (ikut membuka), teks kendaraan
+(POLISI/BASARNAS/TIM SAR/signage truk) tidak tertutup. Baut panel kecil
+dimatikan (`baut: false`) demi draw call; seam + bingkai tetap.
+
+- Mobil sedan (`mobil_parkir`): panel inset pintu ber-seam tengah,
+  ventilasi fender depan, panel quarter belakang.
+- Truk sampah: panel inset pintu kabin, panel bawah bak kompaktor
+  ber-seam (di bawah signage, di atas rel), panel hopper belakang.
+- Ambulan: gril depan berslat, panel bawah kabin medis terbelah roda
+  belakang, panel bawah pintu belakang ganda.
+- Polisi: lis chamfer pintu di bawah teks POLISI, ventilasi fender
+  depan, panel quarter belakang biru.
+- SAR: lis chamfer pintu di bawah teks, panel inset tailgate,
+  ventilasi fender depan, rivet lis atas bak.
+- Jenazah: gril depan berslat berbingkai krom, panel bawah bodi
+  samping di antara roda, panel pintu belakang ganda.
+
+Cache-bust `?v=20270102az` untuk 6 file kendaraan; `uji.js` mengunci
+kehadiran hard surface Tahap 3 di keenamnya. Berikutnya satu per satu:
+pemadam, molen, polisi lalu lintas, motor NPC/hansip/skuter, perahu
+SAR, helikopter + SAR, pesawat, roket. Motor Cub GLB tidak diubah.

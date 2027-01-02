@@ -65,7 +65,7 @@ function _ambilGeometriMobil(THREE) {
   return res;
 }
 
-tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, kerucut, cincin, kanvas }) => {
+tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, kerucut, cincin, kanvas, panelHS, ventilasiHS }) => {
   const cat = opsi.warna || 0x2f6fb3;
   const gelap = 0x181c22;
   const trimAbu = 0x2a313a;
@@ -285,6 +285,9 @@ tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, ke
     // Panel luar pintu, garnish, & gagang pintu krom (bentang dz: 0 .. -1.60)
     kotak(engsel, 0.08, 0.50, 1.60, cat, 0, 0.67, -0.80);
     kotak(engsel, 0.025, 0.042, 1.54, trimAbu, sisi * 0.042, 0.63, -0.80);
+    // Hard surface Tahap 3: panel inset pintu ber-seam tengah (ikut engsel pintu)
+    panelHS(engsel, 1.34, 0.30, cat, sisi * 0.02, 0.58, -0.80,
+      { warnaBingkai: trimAbu, tebalBingkai: 0.03, seam: true, baut: false }).rotation.y = sisi * Math.PI / 2;
     kotak(engsel, 0.038, 0.032, 0.14, krom, sisi * 0.048, 0.85, -0.78); // gagang pintu depan
     kotak(engsel, 0.038, 0.032, 0.14, krom, sisi * 0.048, 0.85, -1.42); // gagang pintu belakang
 
@@ -322,6 +325,13 @@ tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, ke
     kanan: buatPintu(-1), // pintu kanan (sisi pengemudi -X)
     kiri: buatPintu(1)    // pintu kiri (sisi penumpang +X)
   };
+
+  // Hard surface Tahap 3: ventilasi fender depan + panel quarter belakang
+  for (const sx of [-1, 1]) {
+    ventilasiHS(bodi, 0.36, 0.16, sx * 0.90, 0.74, 1.02, { warnaBingkai: trimAbu, warnaSlat: gelap }).rotation.y = sx * Math.PI / 2;
+    panelHS(bodi, 0.34, 0.26, cat, sx * 0.91, 0.66, -1.94,
+      { warnaBingkai: trimAbu, tebalBingkai: 0.03, baut: false }).rotation.y = sx * Math.PI / 2;
+  }
 
   // 7. 4 Roda independen dengan poros belok (Y) & poros putar ban (X) + pelek 5-palang & kaliper rem
   const radiusRoda = 0.35;

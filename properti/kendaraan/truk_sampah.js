@@ -6,7 +6,7 @@
 // "DINAS KEBERSIHAN", hopper belakang berengsel dengan silinder hidrolik, pelat pemadat
 // di dalam bukaan, chevron peringatan, tangga + pegangan kernet, klaster lampu belakang.
 // 6 roda: ban beralur, velg berlubang, hub + mur roda (`userData.kendaraan`).
-tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bola, cincin, kanvas }) => {
+tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bola, cincin, kanvas, panelHS }) => {
   const hijau = opsi.warna || 0x15803d;
   const hijauTua = 0x14532d;
   const hijauMuda = 0x16a34a;
@@ -73,6 +73,9 @@ tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bol
     kotak(bodi, 0.05, 1.55, 0.05, hijauTua, x, 1.52, 1.54); // garis pintu belakang
     kotak(bodi, 0.05, 0.05, 1.12, hijauTua, x, 0.78, 2.10); // garis bawah pintu
     kotak(bodi, 0.07, 0.05, 0.30, hitam, sx * 1.17, 1.42, 1.72); // gagang pintu
+    // Hard surface Tahap 3: panel inset pintu kabin di bawah gagang
+    panelHS(bodi, 0.92, 0.22, hijau, sx * 1.10, 1.30, 2.10,
+      { warnaBingkai: hijauTua, tebalBingkai: 0.03, baut: false }).rotation.y = sx * Math.PI / 2;
     kotak(bodi, 0.05, 0.16, 1.82, kuning, sx * 1.13, 1.12, 2.12); // strip kuning kabin
     const logo = kanvas(bodi, 0.86, 0.30, '#14532d', (ctx, cw, ch) => {
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -132,6 +135,11 @@ tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bol
     batang.rotation.x = 0.62;
     bola(bodi, 0.09, 8, 6, baja, sx * 1.22, 2.66, -2.80); // engsel pintu
   }
+  // Hard surface Tahap 3: panel inset bawah bak kompaktor (di bawah signage, di atas rel)
+  for (const sx of [-1, 1]) {
+    panelHS(bodi, 2.60, 0.34, hijau, sx * 1.17, 1.28, -0.78,
+      { warnaBingkai: hijauTua, tebalBingkai: 0.035, seam: true, baut: false }).rotation.y = sx * Math.PI / 2;
+  }
   // Panel depan bak (di belakang kabin) + jendela inspeksi
   kotak(bodi, 2.30, 2.02, 0.12, hijau, 0, 1.74, 1.08);
   kotak(bodi, 0.70, 0.50, 0.06, 0x2b3f55, 0, 2.15, 1.15, kacaOpt);
@@ -164,6 +172,9 @@ tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bol
     const pegangan = tabung(pintuBelakang, 0.025, 0.025, 0.85, 6, kuning, sx * 1.16, -0.95, -0.55);
     kotak(pintuBelakang, 0.30, 0.05, 0.42, baja, sx * 1.05, -1.78, -0.45);
   }
+  // Hard surface Tahap 3: panel inset hopper belakang antara chevron & bukaan
+  panelHS(pintuBelakang, 1.70, 0.24, hijau, 0, -0.78, -0.68,
+    { warnaBingkai: hijauTua, tebalBingkai: 0.03, seam: true, baut: false }).rotation.y = Math.PI;
   bodi.add(pintuBelakang);
 
   // 5. Spakbor roda belakang + mudflap

@@ -137,6 +137,13 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
     if (!propertiSrc.includes(token)) galatBug.push('helper hard surface properti kehilangan ' + token);
   }
+  // Hard surface Tahap 3 kendaraan batch prioritas tidak boleh terlepas
+  for (const f of ['mobil_parkir', 'truk_sampah', 'mobil_ambulan', 'mobil_polisi', 'mobil_sar', 'mobil_jenazah']) {
+    const src = fs.readFileSync('properti/kendaraan/' + f + '.js', 'utf8');
+    if (!src.includes('Hard surface Tahap 3') || !/(panelHS|ventilasiHS|lisHS|bautHS)\(/.test(src)) {
+      galatBug.push('hard surface Tahap 3 hilang di kendaraan ' + f);
+    }
+  }
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

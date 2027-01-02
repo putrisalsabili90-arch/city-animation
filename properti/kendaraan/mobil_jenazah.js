@@ -5,7 +5,7 @@
 // lampu rotator kuning/hijau berkedip, pintu belakang ganda berengsel + rel keranda dalam,
 // serta 4 roda berputar (userData.jenazah).
 
-tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, cincin, kanvas }) => {
+tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, cincin, kanvas, panelHS, ventilasiHS }) => {
   const hitam = opsi.warna || 0x1e242e;
   const abuTua = 0x2d3542;
   const perak = 0xdbe4ee;
@@ -57,6 +57,8 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
   for (const gy of [0.62, 0.72, 0.82]) {
     kotak(bodi, 1.24, 0.028, 0.10, perak, 0, gy, 2.96);
   }
+  // Hard surface Tahap 3: gril depan berslat ventilasi berbingkai krom
+  ventilasiHS(bodi, 1.10, 0.26, 0, 0.70, 2.94, { warnaBingkai: perak, warnaSlat: abuTua });
 
   // 2. Bodi bawah van aerodinamis & kap mesin miring (ExtrudeGeometry melengkung halus!)
   const bodiBawah = buatProfil([
@@ -154,6 +156,12 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
     if (pl.rotation) pl.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
   }
 
+  // Hard surface Tahap 3: panel inset bawah bodi samping di antara roda
+  for (const sx of [-1, 1]) {
+    panelHS(bodi, 2.20, 0.24, abuTua, sx * 1.10, 0.60, 0,
+      { warnaBingkai: perak, tebalBingkai: 0.025, seam: true, baut: false }).rotation.y = sx * Math.PI / 2;
+  }
+
   // 4. Interior kabin belakang (lantai perak + rel luncur keranda + sekat supir)
   kotak(bodi, 2.04, 0.10, 3.06, perak, 0, 0.50, -1.24);
   for (const rx of [-0.42, 0.42]) {
@@ -173,6 +181,9 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
   kotak(pintuKiri, 0.97, 0.14, 0.09, hijau, 0.50, 0.34, 0);
   kotak(pintuKiri, 0.76, 0.60, 0.05, 0x475569, 0.50, 1.22, 0, kacaOpt);
   kotak(pintuKiri, 0.06, 0.18, 0.08, perak, 0.88, 0.80, -0.04);
+  // Hard surface Tahap 3: panel inset pintu belakang (ikut engsel)
+  panelHS(pintuKiri, 0.80, 0.32, abuTua, 0.50, 0.60, -0.02,
+    { warnaBingkai: perak, tebalBingkai: 0.025, baut: false }).rotation.y = Math.PI;
   bodi.add(pintuKiri);
 
   const pintuKanan = new THREE.Group();
@@ -181,6 +192,8 @@ tambahProperti('mobilJenazah', (g, opsi, { THREE, benda, bahan, kotak, tabung, c
   kotak(pintuKanan, 0.97, 0.14, 0.09, hijau, -0.50, 0.34, 0);
   kotak(pintuKanan, 0.76, 0.60, 0.05, 0x475569, -0.50, 1.22, 0, kacaOpt);
   kotak(pintuKanan, 0.06, 0.18, 0.08, perak, -0.88, 0.80, -0.04);
+  panelHS(pintuKanan, 0.80, 0.32, abuTua, -0.50, 0.60, -0.02,
+    { warnaBingkai: perak, tebalBingkai: 0.025, baut: false }).rotation.y = Math.PI;
   bodi.add(pintuKanan);
 
   // 6. Lightbar rotator duka aerodinamis (kuning - putih - hijau) di atap depan
