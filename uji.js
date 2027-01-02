@@ -444,6 +444,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     galatBug.push('helper seragam kembali di showcase pendingin unik');
   if (!fs.readFileSync('bangunan/supermarket.js', 'utf8').includes('unit: idx'))
     galatBug.push('tiga showcase supermarket kembali klon tanpa unit kategori');
+  // Queue objek Tiang Lampu: PJU LED otonom — fotosel menyalakan sendiri,
+  // heatsink membuang panas modul, perisai cutoff anti-silau, pintu servis
+  // melengkung berkunci segitiga, label nomor + peringatan 220 V, kabel
+  // tanah + pentanahan, lengan leher angsa berbatang tarik; helper seragam
+  // panel/flensa/bracket dilarang kembali.
+  const tiangLampuUnikSrc = fs.readFileSync('properti/elektronik/tiang_lampu.js', 'utf8');
+  for (const token of ['sensorFotocellPju', 'siripPendinginLedPju',
+    'lensaModulLedPju', 'perisaiSilauPju', 'lenganLeherAngsaPju',
+    'batangTarikPju', 'turnbuckleBatangTarikPju', 'pintuServisPju',
+    'kunciSegitigaPju', 'labelNomorPju', 'PJU 07', '220 V',
+    'pitaReflektifPju', 'saluranKabelTanahPju', 'pentanahanPju',
+    'bautAngkurPju', 'lasKerahPangkalPju'])
+    if (!tiangLampuUnikSrc.includes(token)) galatBug.push('siluet unik tiang lampu kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(tiangLampuUnikSrc))
+    galatBug.push('helper seragam kembali di tiang lampu unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
