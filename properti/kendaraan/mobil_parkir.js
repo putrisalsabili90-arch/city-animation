@@ -437,6 +437,118 @@ function perbaruiPintuMobil(mobil, dt = 0.016, kecepatanBuka = 4.2) {
   return masihBergerak;
 }
 
+// --- Sorotan lampu kendaraan NPC (motor/mobil/truk) ----------------------
+// Berkas volumetrik + partikel debu bercahaya di dalam kerucut + genangan
+// sorotan di permukaan jalan. Kendaraan yang modelnya belum punya
+// sorotDepan (truk sampah, ambulan, polisi, SAR, jenazah) dibuatkan
+// berkasnya otomatis dari posisi mesh lampuDepan, atau dari dimensi
+// jenisnya bila mesh lampu tidak terdaftar.
+const _JENIS_SOROT_NPC = ['motor', 'skuter', 'mobil', 'truk_sampah', 'ambulan'];
+
+function _pastikanSorotNpc(mobil, kd) {
+  if (Array.isArray(kd.sorotDepan) && kd.sorotDepan.length) return kd.sorotDepan;
+  if (typeof THREE === 'undefined' || typeof buatBerkasVolumetrik !== 'function') return null;
+  if (!_JENIS_SOROT_NPC.includes(kd.jenis)) return null;
+  const roda2 = kd.jenis === 'motor' || kd.jenis === 'skuter';
+  const truk = kd.jenis === 'truk_sampah';
+  const panjang = roda2 ? 5.0 : (truk ? 7.0 : 6.2);
+  const radiusJauh = roda2 ? 0.92 : (truk ? 1.2 : 1.05);
+  const daftar = [];
+  if (Array.isArray(kd.lampuDepan) && kd.lampuDepan.length) {
+    for (const ld of kd.lampuDepan) {
+      if (!ld || !ld.position) continue;
+      daftar.push(buatBerkasVolumetrik(THREE, ld.parent || kd.bodi || mobil, {
+        x: ld.position.x, y: ld.position.y, z: ld.position.z + 0.05,
+        radiusDekat: 0.12, radiusJauh, panjang,
+        warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.10
+      }));
+    }
+  }
+  if (!daftar.length) {
+    const titik = truk ? [[-0.90, 1.05, 3.18], [0.90, 1.05, 3.18]]
+      : roda2 ? [[0, 0.85, 0.95]]
+      : [[-0.68, 0.70, 2.20], [0.68, 0.70, 2.20]];
+    for (const [x, y, z] of titik) {
+      daftar.push(buatBerkasVolumetrik(THREE, kd.bodi || mobil, {
+        x, y, z, radiusDekat: roda2 ? 0.09 : 0.12, radiusJauh, panjang,
+        warna: 0xfff6d2, opacity: 0.24, kemiringan: 0.10
+      }));
+    }
+  }
+  kd.sorotDepan = daftar;
+  kd._panjangSorotNpc = panjang;
+  return daftar;
+}
+
+function _debuBerkasNpc(sd, panjang) {
+  if (sd.userData._debuNpc) return sd.userData._debuNpc;
+  const JUMLAH = 42;
+  const posisi = new Float32Array(JUMLAH * 3);
+  const biji = [];
+  let benih = 987654;
+  const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
+  const tempatkan = (i, acakZ) => {
+    const z = acakZ ? 0.3 + acak() * (panjang - 0.8) : 0.3 + acak() * 0.5;
+    const rMaks = 0.06 + (z / panjang) * 0.80;
+    const sudut = acak() * Math.PI * 2;
+    const r = Math.sqrt(acak()) * rMaks;
+    posisi[i * 3] = Math.cos(sudut) * r;
+    posisi[i * 3 + 1] = Math.sin(sudut) * r;
+    posisi[i * 3 + 2] = z;
+    biji[i] = { fase: acak() * Math.PI * 2, lambat: 0.3 + acak() * 0.8 };
+  };
+  for (let i = 0; i < JUMLAH; i++) tempatkan(i, true);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posisi, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xfff3d0, size: 0.045, sizeAttenuation: true,
+    transparent: true, opacity: 0.6, depthWrite: false,
+    blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : 1
+  });
+  const titik = new THREE.Points(geo, mat);
+  titik.frustumCulled = false;
+  titik.castShadow = false;
+  titik.receiveShadow = false;
+  sd.add(titik);
+  const debu = { titik, posisi, biji, tempatkan, panjang, waktu: 0, jumlah: JUMLAH };
+  sd.userData._debuNpc = debu;
+  return debu;
+}
+
+function _perbaruiDebuBerkasNpc(sd, dt, nyala) {
+  if (typeof THREE === 'undefined') return;
+  const debu = _debuBerkasNpc(sd, sd.userData._panjangSorot || 5.0);
+  debu.titik.visible = !!nyala;
+  if (!nyala || !(dt > 0)) return;
+  debu.waktu += dt;
+  for (let i = 0; i < debu.jumlah; i++) {
+    const b = debu.biji[i];
+    debu.posisi[i * 3 + 2] += dt * b.lambat * 0.7;
+    debu.posisi[i * 3] += Math.sin(debu.waktu * 0.9 + b.fase) * dt * 0.035;
+    debu.posisi[i * 3 + 1] += Math.cos(debu.waktu * 0.7 + b.fase) * dt * 0.03;
+    if (debu.posisi[i * 3 + 2] > debu.panjang - 0.4) debu.tempatkan(i, false);
+  }
+  debu.titik.geometry.attributes.position.needsUpdate = true;
+}
+
+// Genangan sorotan di jalan di depan kendaraan NPC (satu bidang lembut
+// mengikuti akar kendaraan, bukan berkas kerucutnya).
+function _sorotJalanNpc(mobil, kd) {
+  if (kd._sorotJalanNpc) return kd._sorotJalanNpc;
+  if (typeof THREE === 'undefined' || typeof buatPendarTanahOtonom !== 'function') return null;
+  const roda2 = kd.jenis === 'motor' || kd.jenis === 'skuter';
+  const truk = kd.jenis === 'truk_sampah';
+  const lebar = roda2 ? 2.4 : (truk ? 4.6 : 4.0);
+  const panjang = roda2 ? 5.6 : (truk ? 8.6 : 7.6);
+  const zDepan = roda2 ? 3.1 : (truk ? 6.4 : 5.2);
+  const m = buatPendarTanahOtonom(THREE, mobil, {
+    x: 0, y: 0.045, z: zDepan, lebar, panjang,
+    warna: 0xffeeb5, opacity: 0.30
+  });
+  kd._sorotJalanNpc = m;
+  return m;
+}
+
 // Mekanisme putaran 4 ban (sumbu X), belok 2 ban depan + setir (sumbu Y), & efek turbo/rem/suspensi mobil
 function putarRodaMobil(mobil, jarakTempuh = 0, sudutStir = 0, opsi = {}) {
   const kd = mobil && mobil.userData && mobil.userData.kendaraan;
@@ -544,14 +656,40 @@ function putarRodaMobil(mobil, jarakTempuh = 0, sudutStir = 0, opsi = {}) {
       }
     }
   }
+  // Kendaraan NPC (motor/mobil/truk): pastikan punya berkas sorotan,
+  // intensitas mengikuti kegelapan (malam penuh, bukan 0,35 redup),
+  // partikel debu bercahaya di dalam berkas, dan genangan sorotan di
+  // jalan. Kendaraan pemain sudah ditangani VFX kendaraan di index.
+  if (_npcOtomatis) _pastikanSorotNpc(mobil, kd);
   if (Array.isArray(kd.sorotDepan)) {
-    const faktorBerkas = opsi.faktorBerkas !== undefined ? opsi.faktorBerkas : 0.35;
+    const faktorBerkas = opsi.faktorBerkas !== undefined
+      ? opsi.faktorBerkas
+      : (_npcOtomatis ? Math.max(0.35, _faktorGelap) : 0.35);
+    const _kiniMs = (typeof Date !== 'undefined' && Date.now) ? Date.now() : 0;
+    const _dtSorot = kd._sorotNpcMs ? Math.min(0.1, Math.max(0, (_kiniMs - kd._sorotNpcMs) / 1000)) : 0.016;
+    kd._sorotNpcMs = _kiniMs;
     for (let i = 0; i < kd.sorotDepan.length; i++) {
       const sd = kd.sorotDepan[i];
       if (!sd) continue;
       sd.visible = lampuDepanNyala;
       if (lampuDepanNyala && typeof aturIntensitasBerkasVolumetrik === 'function') {
         aturIntensitasBerkasVolumetrik(sd, faktorBerkas);
+      }
+      if (_npcOtomatis && sd.userData) {
+        if (!sd.userData._panjangSorot) {
+          sd.userData._panjangSorot = kd._panjangSorotNpc
+            || (kd.jenis === 'motor' || kd.jenis === 'skuter' ? 5.0 : 6.2);
+        }
+        _perbaruiDebuBerkasNpc(sd, _dtSorot, lampuDepanNyala);
+      }
+    }
+    if (_npcOtomatis) {
+      const sorotJalan = _sorotJalanNpc(mobil, kd);
+      if (sorotJalan) {
+        sorotJalan.visible = lampuDepanNyala;
+        if (sorotJalan.material) {
+          sorotJalan.material.opacity = 0.30 * Math.max(0.35, _faktorGelap);
+        }
       }
     }
   }

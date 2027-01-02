@@ -115,23 +115,37 @@ function _mukaAirPedagang() {
 function _titikDaratKeringPedagang(x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
   if (typeof diJembatan === 'function' && diJembatan(x, z)) return true;
+  // Koridor jembatan sungai: di samping dek (di luar pagar) adalah lereng
+  // sungai, bukan jalur — pedagang wajib menyusut ke dek sebelum koridor ini.
+  if (typeof sungaiZ === 'function' && typeof X_JEMBATAN !== 'undefined') {
+    for (const xj of X_JEMBATAN) {
+      if (Math.abs(x - xj) > 5.2 && Math.abs(x - xj) < 15 && Math.abs(z - sungaiZ(xj)) < 26) return false;
+    }
+  }
   if (typeof tinggiPeta !== 'function') return true; // lingkungan uji tanpa terrain
   const muka = _mukaAirPedagang();
   const jaring = typeof tinggiJaringTanah === 'function'
     ? tinggiJaringTanah(x, z, tinggiPeta)
     : tinggiPeta(x, z);
-  return Number.isFinite(jaring) && jaring >= muka + AMBANG_KERING_PEDAGANG;
+  if (!Number.isFinite(jaring) || jaring < muka + AMBANG_KERING_PEDAGANG) return false;
+  // Tolak lereng bibir sungai: gerobak miring/masuk air walau tanah di atas muka air
+  const hTanah = (hx, hz) => typeof tinggiJaringTanah === 'function' ? tinggiJaringTanah(hx, hz, tinggiPeta) : tinggiPeta(hx, hz);
+  for (const [ox, oz] of [[0.9,0],[-0.9,0],[0,0.9],[0,-0.9]]) {
+    const h = hTanah(x + ox, z + oz);
+    if (!Number.isFinite(h) || h < muka + 0.15 || Math.abs(h - jaring) > 0.85) return false;
+  }
+  return true;
 }
 
 // Jejak badan/alat selebar ±lebar dari sumbu gerak juga harus kering, agar
 // gerobak/pikulan tidak menggantung menembus air di bibir sungai.
-function _jejakDaratKeringPedagang(x, z, nx, nz, lebar = 0.55) {
+function _jejakDaratKeringPedagang(x, z, nx, nz, lebar = 0.95) {
   return _titikDaratKeringPedagang(x, z)
     && _titikDaratKeringPedagang(x + nx * lebar, z + nz * lebar)
     && _titikDaratKeringPedagang(x - nx * lebar, z - nz * lebar);
 }
 
-function _segmenDaratKeringPedagang(ax, az, bx, bz, lebar = 0.55) {
+function _segmenDaratKeringPedagang(ax, az, bx, bz, lebar = 0.95) {
   const dx = bx - ax, dz = bz - az;
   const len = Math.hypot(dx, dz);
   const nx = len > 1e-6 ? -dz / len : 1;
@@ -155,7 +169,7 @@ function _sudutTerpendek(dari, ke) {
 // di pinggir luar jalan raya (8,55 m dari sumbu: bebas aspal ±5,2 m dan selokan
 // biru ±5,79..6,71 m) atau di tengah setapak. Setiap titik sampel divalidasi
 // darat kering; menjelang sungai/danau geseran menyusut bertahap
-// (8,55 -> 7,3 -> 4,55 trotoar dek jembatan -> 3,2 -> sumbu) dan hanya boleh
+// (8,55 -> 7,3 -> 3,85 trotoar dek jembatan di dalam pagar -> 3,2 -> sumbu) dan hanya boleh
 // pindah sisi bila sisi lama benar-benar tidak punya pijakan kering, sehingga
 // pedagang menyeberangi sungai DI ATAS jembatan, bukan di sampingnya.
 // Mengembalikan null bila ruas tidak punya jalur darat kering sama sekali.
@@ -164,7 +178,7 @@ function _bangunJalurTepiPedagangDP(a, b, jenis, namaJalan) {
   const len = Math.hypot(dx, dz);
   if (len < 0.5) return null;
   const nx = -dz / len, nz = dx / len;
-  const besaran = jenis === 'raya' ? [8.55, 7.3, 4.55, 3.2, 0] : [0, 0.9, 1.6];
+  const besaran = jenis === 'raya' ? [8.55, 7.3, 3.85, 3.2, 0] : [0, 0.9, 1.6];
   const kandidat = [];
   for (const m of besaran) {
     kandidat.push(m);
@@ -242,7 +256,7 @@ function _bangunJalurTepiPedagang(a, b, jenis, namaJalan) {
   const len = Math.hypot(dx, dz);
   if (len < 0.5) return null;
   const nx = -dz / len, nz = dx / len;
-  const besaran = jenis === 'raya' ? [8.55, 7.3, 4.55, 3.2, 0] : [0, 0.9, 1.6];
+  const besaran = jenis === 'raya' ? [8.55, 7.3, 3.85, 3.2, 0] : [0, 0.9, 1.6];
   const n = Math.max(1, Math.ceil(len / 3.0));
   const titik = [];
   let geserSebelum = null;
@@ -1149,10 +1163,9 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       // Gerobak tidak boleh berayun keluar dek/tepi kering saat pedagang
       // berbelok menyusut ke jembatan: rapatkan jaraknya sampai kering.
       let jarakG = p.jarakGerobak;
-      while (jarakG > 0.3 && !_titikDaratKeringPedagang(p.x + fx * jarakG, p.z + fz * jarakG)) {
-        jarakG *= 0.7;
-      }
-      if (!_titikDaratKeringPedagang(p.x + fx * jarakG, p.z + fz * jarakG)) jarakG = 0;
+      const gerobakKering = d => _jejakDaratKeringPedagang(p.x + fx * d, p.z + fz * d, fz, -fx, 0.8);
+      while (jarakG > 0.3 && !gerobakKering(jarakG)) jarakG *= 0.7;
+      if (!gerobakKering(jarakG)) jarakG = 0;
       const gx = p.x + fx * jarakG;
       const gz = p.z + fz * jarakG;
       const gy = _tinggiLantaiPedagang(gx, gz);
@@ -1160,7 +1173,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       if (p.gerobak.rotation) {
         p.gerobak.rotation.y = p.rotY;
         // Kemiringan gerobak mengikuti tanjakan/turunan jalan/jembatan!
-        p.gerobak.rotation.x = Math.max(-0.22, Math.min(0.22, Math.atan2(p.y - gy, Math.max(0.3, jarakG))));
+        p.gerobak.rotation.x = Math.max(-0.12, Math.min(0.12, Math.atan2(p.y - gy, Math.max(0.3, jarakG))));
       }
     }
 

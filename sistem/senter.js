@@ -12,15 +12,16 @@ const POSE_SENTER = {
   telapak: { x: 0.95, y: 0, z: 0 }
 };
 
-function buatPartikelDebuSenter(THREE, grup) {
-  const JUMLAH = 90;
+function buatPartikelDebuSenter(THREE, grup, opsi = {}) {
+  const JUMLAH = opsi.jumlah || 90;
+  const PANJANG = opsi.panjang || 8.5;
   const posisi = new Float32Array(JUMLAH * 3);
   const biji = [];
   let benih = 424243;
   const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
   function tempatkan(i, acakZ) {
-    const z = acakZ ? 0.25 + acak() * 7.6 : 0.25 + acak() * 0.6;
-    const rMaks = 0.05 + (z / 8.5) * 1.55;
+    const z = acakZ ? 0.25 + acak() * (PANJANG - 0.9) : 0.25 + acak() * 0.6;
+    const rMaks = 0.05 + (z / PANJANG) * (opsi.radiusJauh || 1.55);
     const sudut = acak() * Math.PI * 2;
     const r = Math.sqrt(acak()) * rMaks;
     posisi[i * 3] = Math.cos(sudut) * r;
@@ -52,7 +53,7 @@ function buatPartikelDebuSenter(THREE, grup) {
         posisi[i * 3 + 2] += dt * b.lambat * 0.55;
         posisi[i * 3] += Math.sin(waktu * 0.9 + b.fase) * dt * 0.03;
         posisi[i * 3 + 1] += Math.cos(waktu * 0.7 + b.fase) * dt * 0.025 - dt * b.lambat * 0.55 * 0.13;
-        if (posisi[i * 3 + 2] > 8.0) tempatkan(i, false);
+        if (posisi[i * 3 + 2] > PANJANG - 0.5) tempatkan(i, false);
       }
       geo.attributes.position.needsUpdate = true;
     }
@@ -80,24 +81,38 @@ function buatItemSenter(THREE, konteks = {}) {
   lensa.position.z = 0.192;
   grup.add(lensa);
 
+  // Mode ringan untuk NPC pejalan kaki: model, berkas volumetrik, dan
+  // partikel debu yang sama seperti karakter utama, tetapi tanpa
+  // SpotLight per NPC (mahal bila banyak pejalan kaki menyala bersamaan).
+  const ringan = !!konteks.ringan;
+  const panjangBerkas = konteks.panjangBerkas || 8.5;
   let berkas = null;
   if (typeof buatBerkasVolumetrik === 'function') {
     berkas = buatBerkasVolumetrik(THREE, grup, {
-      x: 0, y: 0, z: 0.19, radiusDekat: 0.065, radiusJauh: 1.9,
-      panjang: 8.5, warna: 0xfff2cf, opacity: 0.30, kemiringan: 0.13
+      x: 0, y: 0, z: 0.19, radiusDekat: 0.065,
+      radiusJauh: konteks.radiusJauh || 1.9,
+      panjang: panjangBerkas, warna: 0xfff2cf,
+      opacity: konteks.opacityBerkas || 0.30, kemiringan: 0.13
     });
   }
-  const partikel = buatPartikelDebuSenter(THREE, grup);
-  const sorot = new THREE.SpotLight(0xfff2cf, 0, 26, 0.42, 0.55, 1.25);
-  sorot.castShadow = false;
-  grup.add(sorot);
-  grup.add(sorot.target);
-  sorot.target.position.set(0, -1.35, 10);
+  const partikel = buatPartikelDebuSenter(THREE, grup, {
+    jumlah: konteks.jumlahPartikel || 90,
+    panjang: panjangBerkas,
+    radiusJauh: (konteks.radiusJauh || 1.9) * 0.82
+  });
+  const sorot = ringan ? null : new THREE.SpotLight(0xfff2cf, 0, 26, 0.42, 0.55, 1.25);
+  if (sorot) {
+    sorot.castShadow = false;
+    grup.add(sorot);
+    grup.add(sorot.target);
+    sorot.target.position.set(0, -1.35, 10);
+  }
 
   let nyala = false;
   function aturNyala(v) {
     nyala = !!v;
-    sorot.intensity = nyala ? 6.5 : 0;
+    if (sorot) sorot.intensity = nyala ? 6.5 : 0;
+    if (ringan) grup.visible = nyala;
     if (berkas) berkas.visible = nyala;
     partikel.aturNyala(nyala);
     if (matLensa.color && typeof matLensa.color.setHex === 'function') {
@@ -123,23 +138,42 @@ function buatItemSenter(THREE, konteks = {}) {
       if (lengan.telapak) lengan.telapak.rotation.set(POSE_SENTER.telapak.x, POSE_SENTER.telapak.y, POSE_SENTER.telapak.z);
     }
     const ry = (pemain.rotation && pemain.rotation.y) || 0;
-    const scene = konteks.scene;
-    if (scene && grup.parent !== scene) scene.add(grup);
     const telapak = lengan && lengan.telapak;
-    if (telapak && typeof telapak.getWorldPosition === 'function') {
-      if (typeof pemain.updateWorldMatrix === 'function') pemain.updateWorldMatrix(true, true);
-      telapak.getWorldPosition(_posTelapak);
-      grup.position.copy(_posTelapak);
-      grup.position.x += Math.sin(ry) * 0.10;
-      grup.position.z += Math.cos(ry) * 0.10;
+    if (konteks.indukLokal) {
+      // NPC: grup menempel di akar aktor. Posisi diambil dari telapak
+      // terkunci lalu diubah ke koordinat lokal aktor; orientasi hanya
+      // pitch tetap (yaw mengikuti akar), jadi berkas tidak ikut
+      // berayun naik-turun bersama langkah.
+      if (grup.parent !== pemain) pemain.add(grup);
+      if (telapak && typeof telapak.getWorldPosition === 'function'
+          && typeof pemain.worldToLocal === 'function') {
+        if (typeof pemain.updateWorldMatrix === 'function') pemain.updateWorldMatrix(true, true);
+        telapak.getWorldPosition(_posTelapak);
+        pemain.worldToLocal(_posTelapak);
+        grup.position.copy(_posTelapak);
+        grup.position.z += 0.10;
+      } else {
+        grup.position.set(-0.34, 1.05, 0.42);
+      }
+      grup.rotation.set(0.10, 0, 0);
     } else {
-      grup.position.set(
-        pemain.position.x + Math.sin(ry) * 0.42 - Math.cos(ry) * 0.34,
-        (pemain.position.y || 0) + 1.05,
-        pemain.position.z + Math.cos(ry) * 0.42 + Math.sin(ry) * 0.34
-      );
+      const scene = konteks.scene;
+      if (scene && grup.parent !== scene) scene.add(grup);
+      if (telapak && typeof telapak.getWorldPosition === 'function') {
+        if (typeof pemain.updateWorldMatrix === 'function') pemain.updateWorldMatrix(true, true);
+        telapak.getWorldPosition(_posTelapak);
+        grup.position.copy(_posTelapak);
+        grup.position.x += Math.sin(ry) * 0.10;
+        grup.position.z += Math.cos(ry) * 0.10;
+      } else {
+        grup.position.set(
+          pemain.position.x + Math.sin(ry) * 0.42 - Math.cos(ry) * 0.34,
+          (pemain.position.y || 0) + 1.05,
+          pemain.position.z + Math.cos(ry) * 0.42 + Math.sin(ry) * 0.34
+        );
+      }
+      grup.rotation.set(0.10, ry, 0);
     }
-    grup.rotation.set(0.10, ry, 0);
     grup.scale.setScalar(1.15);
     partikel.perbarui(dt || 0);
   }

@@ -47,10 +47,13 @@ const POS_PENGELOLA_SAMPAH = [
 ];
 
 // Titik pengumpulan (TPS) tujuan mobil sampah: tong penyapu di bahu jalan
+// jalanX/jalanZ = titik rute di sumbu jalan; parkirX/parkirZ = bahu selatan
+// (tepi aspal z=-13,2) tempat truk benar-benar berhenti memuat, sejajar jalan
+// dan tidak menutup lajur/persimpangan. Tong berada di sisi selatan.
 const TPS_MOBIL_SAMPAH = [
-  { nama: 'TPS Pasar', tongX: 40, tongZ: -24.1, jalanX: 40, jalanZ: -8 },
-  { nama: 'TPS Warung', tongX: -50, tongZ: -17.6, jalanX: -50, jalanZ: -8 },
-  { nama: 'TPS Timur', tongX: 176, tongZ: -19.2, jalanX: 176, jalanZ: -8 }
+  { nama: 'TPS Pasar', tongX: 40, tongZ: -24.1, jalanX: 40, jalanZ: -8, parkirX: 40, parkirZ: -11.7 },
+  { nama: 'TPS Warung', tongX: -50, tongZ: -17.6, jalanX: -50, jalanZ: -8, parkirX: -50, parkirZ: -11.7 },
+  { nama: 'TPS Timur', tongX: 176, tongZ: -19.2, jalanX: 176, jalanZ: -8, parkirX: 176, parkirZ: -11.7 }
 ];
 // Path khusus internal TPA (lajur gerbang -> bongkar -> putar barat -> keluar)
 const JALUR_TPA = {
@@ -823,7 +826,8 @@ function _perbaruiMobilSampah(step, waktu, opsi, pemakamanAktif) {
     if (T.timer >= 14) {
       T.fase = 'berangkat'; T.timer = 0; T.indeks = 0; T.kecepatan = 0;
       T.rute = [{ ...JALUR_TPA.bongkar }, ...JALUR_TPA.putar.map(t => ({ ...t })),
-        ..._ruteJalanMobilSampah({ x: 530, z: 135 }, { x: tps.jalanX, z: tps.jalanZ })];
+        ..._ruteJalanMobilSampah({ x: 530, z: 135 }, { x: tps.jalanX, z: tps.jalanZ }),
+        { x: tps.parkirX, z: tps.parkirZ }];
       _hudMobilSampah(`🚛 Mobil sampah berangkat mengambil sampah di ${tps.nama}`);
     }
   } else if (T.fase === 'berangkat') {
@@ -833,6 +837,16 @@ function _perbaruiMobilSampah(step, waktu, opsi, pemakamanAktif) {
       _hudMobilSampah(`🧹 Kernet memuat kantong sampah di ${tps.nama} ke hopper kompaktor`);
     }
   } else if (T.fase === 'muat') {
+    // Luruskan truk sejajar bahu jalan (hadap timur/barat terdekat)
+    const sejajar = Math.round(T.truk.rotation.y / Math.PI) * Math.PI + Math.PI / 2;
+    let bedaSejajar = sejajar - T.truk.rotation.y;
+    while (bedaSejajar > Math.PI) bedaSejajar -= Math.PI * 2;
+    while (bedaSejajar < -Math.PI) bedaSejajar += Math.PI * 2;
+    T.truk.rotation.y += bedaSejajar * Math.min(1, step * 2.5);
+    T.truk.position.x += (tps.parkirX - T.truk.position.x) * Math.min(1, step * 2.5);
+    T.truk.position.z += (tps.parkirZ - T.truk.position.z) * Math.min(1, step * 2.5);
+    T.truk.position.y = _tinggiSampahLantai(T.truk.position.x, T.truk.position.z);
+    if (typeof sinkronKotakKendaraan === 'function') sinkronKotakKendaraan(T.truk);
     // Supir tetap di kabin; kernet turun, ambil kantong di tong, buang ke hopper
     const supirT = _lokalTrukSampah(0.52, 0.52, 2.02);
     if (T.supir) {
@@ -882,7 +896,7 @@ function _perbaruiMobilSampah(step, waktu, opsi, pemakamanAktif) {
         if (fAnim) fAnim(kernet.aktor, 'lari', waktu * 1.25, step);
         if (sisa < 0.7 || T.timer > 26) {
           T.fase = 'kembali'; T.timer = 0; T.indeks = 0; T.kecepatan = 0;
-          T.rute = [..._ruteJalanMobilSampah({ x: tps.jalanX, z: tps.jalanZ }, { x: 534, z: 135 }),
+          T.rute = [{ x: tps.jalanX, z: tps.jalanZ }, ..._ruteJalanMobilSampah({ x: tps.jalanX, z: tps.jalanZ }, { x: 534, z: 135 }),
             ...JALUR_TPA.masuk.map(t => ({ ...t }))];
           _hudMobilSampah(`🚛 Mobil sampah bermuatan ${T.muatanKg} kg kembali ke TPA Sampah Terpadu`);
         }
