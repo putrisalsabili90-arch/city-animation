@@ -246,11 +246,6 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     'function kolomHS', 'function bukaanInsetHS', 'function siripFasadHS', 'function massaChamferHS', 'Gevel segitiga']) {
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
-  for (const f of ['warung']) {
-    const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
-    if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
-      galatBug.push('hard surface struktural (bevel+cornice) hilang di bangunan ' + f);
-  }
   // Anti-templating (Jack 2027-01-02: "kenapa templating dan hanya copy
   // paste?"): 8 bangunan redesign unik per fungsi TIDAK boleh memakai
   // blok helper seragam sudutBevel+cornice+atapBertingkat+sirip lagi
@@ -264,7 +259,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal',
     barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi',
     supermarket: 'keranjangTroliKanopi', sekolah: 'menaraJamSekolah', pom_bensin: 'tetesBbmKanopi',
-    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid', pasar: 'atapJogloGerbangPasar', perumahan: 'plangNomorRumah', pusat_kota: 'tulangMerahRyulab'
+    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid', pasar: 'atapJogloGerbangPasar', perumahan: 'plangNomorRumah', pusat_kota: 'tulangMerahRyulab', warung: 'anyamanGedekBarWarung'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
@@ -304,6 +299,12 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!perumahanSrc.includes(token)) galatBug.push('siluet unik perumahan kehilangan ' + token);
   if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS|massaChamferHS)\(g/.test(perumahanSrc))
     galatBug.push('helper seragam kembali di perumahan unik');
+  // Queue cek-helper Warung: gedek bar + cerobong dapur + menu gantung
+  const warungSrc = fs.readFileSync('bangunan/warung.js', 'utf8');
+  for (const token of ['penahanDaunJendelaWarung','jalusiDapurWarung','cerobongSengDapurWarung','papanMenuGantungWarung','kendiAirTerasWarung','WARUNG KOPI'])
+    if (!warungSrc.includes(token)) galatBug.push('siluet unik warung kehilangan ' + token);
+  if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS|massaChamferHS)\(g/.test(warungSrc))
+    galatBug.push('helper seragam kembali di warung unik');
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {

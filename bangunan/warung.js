@@ -40,7 +40,7 @@ tambahBangunan({
     }
     tambahKolisi3D(x + 4.66, 2.40, z - 1.50, 0.28, h - 2.40, 1.40, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, bracketHS, ventilasiHS, sudutBevelHS, kolomHS, corniceHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu, daftarAktor }) {
     const h = 3.40;
     const toska = 0x4f9d87;
     const krem = 0xfef3c7;
@@ -113,9 +113,15 @@ tambahBangunan({
     // 3. Fasad Terbuka Depan: Meja Bar Kayu, Jendela Jungkit Terbuka, Etalase Gorengan, Toples, & Sachet Kopi
     kotak(g, 8.80, 0.96, 0.72, kayu, 0, 0.56, 0.75);
     kotak(g, 8.86, 0.06, 0.80, 0xd99b52, 0, 1.06, 0.75); // top papan kayu bar halus
-    for (const px of [-2.9, 0, 2.9]) panelHS(g, 2.3, 0.62, kayu, px, 0.56, 1.13, { seam: true }); // panel dado bar
-    for (const sx of [-3.6, 3.6]) bracketHS(g, sx, 2.42, 0.82, { jangkau: 0.62, turun: 0.6 }); // bracket daun jendela atas
-    ventilasiHS(g, 1.1, 0.55, -3.4, 2.95, 0.92);
+    // anyamanGedekBarWarung: muka bar anyaman bambu gedek berselang arah
+    // (bilah horizontal/vertikal bergantian) khas warung, bukan panel tempel
+    for (let ax=-4.25; ax<=4.25; ax+=0.42) kotak(g,0.34,0.62,0.04, ((ax*10)|0)%2?0xc9a15c:0xa87c3f, ax,0.56,1.12);
+    for (const ay of [0.34,0.56,0.78]) kotak(g,8.70,0.07,0.05,0x8a5a37,0,ay,1.14);
+    // penahanDaunJendelaWarung: rantai/kawat penahan daun jungkit ke pilar
+    for (const sx of [-3.6,3.6]) { const rantai=kotak(g,0.035,0.95,0.035,0x334155,sx,2.28,1.18); if(rantai.rotation) rantai.rotation.x=0.62; kotak(g,0.12,0.12,0.06,0x5c341d,sx,2.62,0.92); }
+    // jalusiDapurWarung: jalusi kayu miring di fascia kiri buang asap dapur
+    kotak(g,1.16,0.62,0.06,0x5c341d,-3.4,2.98,0.92);
+    for (let jy=0;jy<4;jy++){ const bilah=kotak(g,1.02,0.07,0.04,0xd99b52,-3.4,2.80+jy*0.13,0.96); if(bilah.rotation) bilah.rotation.x=0.5; }
     // Pilar kiri & kanan jendela depan + jendela kayu jungkit miring terbuka di atas bar
     for (const sx of [-4.52, 4.52]) kotak(g, 0.48, h, 0.30, toska, sx, h / 2, 0.75);
     kotak(g, 8.60, 0.82, 0.30, toska, 0, h - 0.41, 0.75);
@@ -248,11 +254,21 @@ tambahBangunan({
       kotak(g, 0.34, h + 0.1, 0.36, kayu, sx, h / 2, 0.75);
     }
     kotak(g, 7.56, 1.48, 0.14, 0x5c341d, 0, 4.10, 1.32);  // bingkai kayu papan nama
-    // Struktural: sudut bevel badan + kolom berkapital bukaan bar & teras
-    sudutBevelHS(g, 9.6, h, 4.55, h / 2, kayu, { ukuran: 0.55, z: -1.50, warnaCap: toska });
-    for (const sx of [-4.52, 4.52]) kolomHS(g, sx, 0.95, h, kayu, { radius: 0.20, warnaBasis: toska });
-    for (const px of [-4.6, 4.6]) kolomHS(g, px, 4.30, 2.66, kayu, { radius: 0.17, warnaBasis: 0x64748b });
-    corniceHS(g, 9.8, 4.7, h - 0.05, kayu, { z: -1.50, warnaAtas: toska });
+    // cerobongSengDapurWarung: cerobong seng dapur menembus lereng belakang
+    // di atas kompor + tudung kerucut, asap masakan keluar dari sini
+    const cerobong=silinder(g,0.16,1.55,krom,-2.45,4.55,-2.95,10); if(cerobong.rotation) cerobong.rotation.x=0.18;
+    const tudung=silinder(g,0.34,0.30,0x64748b,-2.45,5.42,-3.09,10); if(tudung.scale) tudung.scale.set(1,1,1);
+    // papanMenuGantungWarung: papan menu kapur tergantung rantai di pilar kanan
+    for (const rx of [4.18,4.86]) kotak(g,0.03,0.34,0.03,0x334155,rx,2.52,1.02);
+    kotak(g,0.92,1.05,0.05,0x5c341d,4.52,1.85,1.02);
+    kotak(g,0.80,0.93,0.03,0x1f2937,4.52,1.85,1.06);
+    tulisan(g,'MENU',0.62,'#fef08a',4.52,2.18,1.09);
+    tulisan(g,'KOPI 5K',0.58,'#f8fafc',4.52,1.90,1.09);
+    tulisan(g,'MIE 10K',0.58,'#f8fafc',4.52,1.64,1.09);
+    // kendiAirTerasWarung: kendi tanah liat + gayung di sudut teras kiri
+    const kendi=silinder(g,0.24,0.52,0xb45309,-4.15,0.36,3.95,12); if(kendi.scale) kendi.scale.set(1,1,1);
+    silinder(g,0.13,0.14,0x92400e,-4.15,0.68,3.95,10);
+    kotak(g,0.30,0.05,0.16,0x0ea5e9,-3.82,0.72,3.95);
     tulisan(g, 'WARUNG KOPI', 7.2, '#8a2f24', 0, 4.10, 1.42);
 
     // 6. 2 Set Meja & Bangku Kayu Nongkrong di Teras Depan + Cangkir Kopi di Atas Meja
