@@ -40,7 +40,7 @@ tambahBangunan({
     }
     tambahKolisi3D(x + 4.66, 2.40, z - 1.50, 0.28, h - 2.40, 1.40, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu, daftarAktor }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, bracketHS, ventilasiHS }) {
     const h = 3.40;
     const toska = 0x4f9d87;
     const krem = 0xfef3c7;
@@ -113,6 +113,9 @@ tambahBangunan({
     // 3. Fasad Terbuka Depan: Meja Bar Kayu, Jendela Jungkit Terbuka, Etalase Gorengan, Toples, & Sachet Kopi
     kotak(g, 8.80, 0.96, 0.72, kayu, 0, 0.56, 0.75);
     kotak(g, 8.86, 0.06, 0.80, 0xd99b52, 0, 1.06, 0.75); // top papan kayu bar halus
+    for (const px of [-2.9, 0, 2.9]) panelHS(g, 2.3, 0.62, kayu, px, 0.56, 1.13, { seam: true }); // panel dado bar
+    for (const sx of [-3.6, 3.6]) bracketHS(g, sx, 2.42, 0.82, { jangkau: 0.62, turun: 0.6 }); // bracket daun jendela atas
+    ventilasiHS(g, 1.1, 0.55, -3.4, 2.95, 0.92);
     // Pilar kiri & kanan jendela depan + jendela kayu jungkit miring terbuka di atas bar
     for (const sx of [-4.52, 4.52]) kotak(g, 0.48, h, 0.30, toska, sx, h / 2, 0.75);
     kotak(g, 8.60, 0.82, 0.30, toska, 0, h - 0.41, 0.75);

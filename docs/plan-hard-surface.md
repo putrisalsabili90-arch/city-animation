@@ -1,0 +1,95 @@
+# Plan Konversi Low Poly → Hard Surface Modeling
+
+Tujuan: seluruh ekosistem city-animation naik dari kotak low-poly polos menjadi
+hard-surface modeling prosedural: tepi chamfer/bevel yang menangkap cahaya,
+panel inset dengan seam, lis/trim berlapis, baut/rivet, ventilasi berslat,
+bracket penyangga, plinth berprofil, dan detail mekanis (engsel, rel, pipa,
+flensa) — tanpa mengubah gameplay, kolisi, rig, atau siluet yang sudah
+disetujui Jack. Gaya tetap toon shader [150,215,255] + outline karakter;
+hard surface adalah soal bentuk, bukan mengganti shader jadi PBR.
+
+## Prinsip aman (berlaku semua tahap)
+
+1. **Siluet & kolisi tidak berubah.** Detail hard-surface menempel di dalam
+   atau tepat di permukaan volume lama; tidak ada kotak kolisi baru kecuali
+   detail memang solid dan besar.
+2. **Helper bersama dulu, baru per objek.** Primitif hard-surface dibuat sekali
+   di alat bersama (`buatAlatBangunan`, nanti `buatAlatProperti` dan alat
+   karakter/kendaraan), lalu dipakai ulang — bukan copy-paste per file.
+3. **Draw call dijaga.** Detail kecil diberi `jarakLOD` (150–220 m) dan tidak
+   castShadow; panel memakai strip kotak bersama geometri `geoKotak`.
+   FPS peta besar saat ini ~20–24, jadi tiap tahap wajib ukur DC/FPS.
+4. **Satu kelompok per tahap, verifikasi browser tiap tahap.** Urutan:
+   bangunan → objek/properti → kendaraan → karakter → dunia/lingkungan.
+   Karakter terakhir karena paling sensitif (weight paint, rig, clipping).
+5. **Cache-bust** setiap file yang berubah; `node uji.js` bug detection
+   harus 0 galat; catat progres di dokumen ini.
+
+## Inventaris ekosistem (2027-01-02)
+
+| Kelompok | Skala | Kondisi awal |
+|---|---|---|
+| Bangunan `bangunan/` | 34 file, ±10.769 baris | Kotak `kotak()` bersama; sebagian sudah ada fascia, mullion, sill, parapet |
+| Karakter `karakter/` | 143 file | Toon + outline + weight paint; aksesori masih primitif |
+| Properti/objek `properti/` | 216 file | Campuran; sebagian detail (cuanki, mixer), sebagian kotak |
+| Kendaraan `properti/kendaraan/` + sistem | heli, pesawat, roket, mobil, motor Cub GLB, truk, perahu | Cub sudah GLB; lain prosedural primitif |
+| Dunia `dunia/` | 41 file | Terrain, jalan, air, langit; foliage alpha-cut menunggu Mogenox |
+| Sistem/animasi/kamera | 96 + 107 + 3 file | Bukan target modeling; hanya disentuh bila helper perlu |
+
+## Tahap 1 — Bangunan (prioritas, DIKERJAKAN 2027-01-02)
+
+Helper baru di `buatAlatBangunan` (`bangunan/bangunan.js`):
+- `panelHS` — panel dinding inset: bingkai 4 strip + pelat cekung + 4 baut.
+- `lisHS` — lis/trim horizontal dengan tutup ujung (end cap) miring.
+- `ventilasiHS` — ventilasi dinding: bingkai + slat miring berlapis.
+- `bracketHS` — bracket L penyangga kanopi/papan dengan diagonal.
+- `plinthHS` — plinth dasar berprofil chamfer dua tingkat.
+
+Penerapan pertama (aman, fasad menghadap jalan):
+- Pasar: panel + ventilasi di pilar gerbang, panel depan meja lapak,
+  bracket kanopi lapak.
+- Supermarket: panel fasad kiri/kanan pintu, ventilasi dinding depan,
+  plinth dasar fasad.
+- Warung: panel dado depan, bracket kanopi jendela atas.
+
+Berikutnya di tahap ini (satu per satu): masjid, rumah sakit, sekolah,
+bandara, pos SAR, pemadam, kantor polisi, perumahan, pusat kota, barbershop,
+pom bensin, bengkel, TPA, pabrik, pos ronda, tambal ban, kantor tukang
+bangunan, peternakan, taman bermain, pemakaman, hutan keramat, pantai,
+danau pemancingan, sawah/kebun, kebun jagung, insinerator, daur ulang.
+
+## Tahap 2 — Objek/properti
+
+Helper yang sama dipindah/diduplikasi ke `buatAlatProperti`: peti/krat
+berusuk, tong berflensa, tiang lampu berbase plate + baut, pagar berpanel,
+bangku berprofil, gerobak berpanel, etalase berbingkai, peralatan dapur/
+bengkel/pasar satu per satu per folder `properti/*`.
+
+## Tahap 3 — Kendaraan
+
+Per kendaraan satu per satu: mobil (panel pintu seam, handle, grille slat,
+velg berpalang, spion berbatang), truk sampah (rusuk bak, engsel, hidrolik),
+ambulan/polisi/SAR/jenazah, motor NPC, perahu (lambung berprofil, rel),
+helikopter (panel fuselage seam, rivet, intake), pesawat (panel, flap track),
+roket (ring flensa, pipa eksternal). Motor Cub GLB tidak diubah.
+
+## Tahap 4 — Karakter
+
+Hanya aksesori & perlengkapan hard-surface: helm (visor, vent), ransel
+(gesper, strap), sepatu (sol berprofil, eyelet), alat tangan (senter,
+sapu, selang), seragam (kantong, kancing, epaulet). Badan/wajah tetap
+toon chibi; wajib cek weight paint + clipping jalan/lari/duduk tiap ubahan.
+
+## Tahap 5 — Dunia/lingkungan
+
+Jembatan (girder, railing berpanel), jalan (kanstin berprofil, marka timbul),
+trotoar, dermaga, menara ATC, tiang listrik (crossarm, insulator), rambu
+berbingkai, pagar pembatas. Foliage alpha-cut Mogenox tetap jalur terpisah.
+
+## Verifikasi tiap tahap
+
+1. `node --check` file berubah; `node uji.js` 0 galat.
+2. Simulasi helper: jumlah mesh, LOD terpasang, tidak ada NaN.
+3. Browser: siang + malam, dekat + jauh, DC/FPS sebelum-sesudah.
+4. Screenshot pembanding untuk Jack; verdict Jack sebelum lanjut kelompok
+   berikutnya bila bentuk berubah besar.

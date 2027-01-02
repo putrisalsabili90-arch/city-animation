@@ -34,7 +34,7 @@ tambahBangunan({
     }
   },
   pembuat: {
-    gerbangPasar(g, b, { kotak, silinder, tulisan }) {
+    gerbangPasar(g, b, { kotak, silinder, tulisan, panelHS, ventilasiHS, lisHS }) {
       const batu = 0xd6d3d1;
       const toska = 0x1f6e5c;
       const atapHijau = 0x2f8f6b;
@@ -47,7 +47,10 @@ tambahBangunan({
         kotak(g, 0.54, 4.35, 0.54, krem, px, 2.40, 0);
         kotak(g, 0.66, 0.25, 0.66, toska, px, 4.60, 0);
         silinder(g, 0.14, 0.55, toska, px, 4.95, 0);
+        panelHS(g, 0.38, 1.5, batu, px, 1.55, 0.29, { seam: true }); // hard surface pilar gerbang
+        ventilasiHS(g, 0.36, 0.5, px, 3.35, 0.29);
       }
+      lisHS(g, 15.2, toska, 0, 4.55, 0.36);
 
       // Balok lintang gerbang tinggi di atas kepala (y = 4.65..6.15 -> aman tanpa benturan)
       kotak(g, 15.2, 0.42, 0.68, toska, 0, 4.82, 0);
@@ -58,7 +61,7 @@ tambahBangunan({
     },
 
     lapak(g, b, alat) {
-      const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor } = alat;
+      const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor, panelHS, bracketHS } = alat;
       const kayuGelap = 0x5c3a21;
       const kayuTerang = 0x8f5d38;
       const keramik = 0xaeb9c2;
@@ -111,6 +114,9 @@ tambahBangunan({
       kotak(g, 4.55, 0.78, 1.02, kayuGelap, 0, 0.43, 0.48);
       kotak(g, 4.65, 0.08, 1.12, kayuTerang, 0, 0.85, 0.48);
       kotak(g, 4.68, 0.04, 0.06, b.c || 0x2f8f6b, 0, 0.86, 1.05);
+      panelHS(g, 1.7, 0.5, kayuTerang, -1.15, 0.43, 1.00, { seam: true }); // panel meja lapak
+      panelHS(g, 1.7, 0.5, kayuTerang, 1.15, 0.43, 1.00, { seam: true });
+      for (const sx of [-2.3, 2.3]) bracketHS(g, sx, 2.78, 0.95, { jangkau: 0.5, turun: 0.55 }); // bracket kanopi
 
       // 4. Penempatan item dagangan 3D spesifik dari masing-masing file properti/pasar/*.js & properti/buah/*.js
       if (typeof buatProperti === 'function') {

@@ -77,7 +77,7 @@ tambahBangunan({
     tambahKolisi3D(x, 0.02, zp, 34.0, 0.15, 13.6, { kategori: 'lantai' });
     tambahKolisi3D(x, 0.05, zp - 5.55, 34.0, 0.20, 2.5, { kategori: 'lantai' });
   },
-  buat(g, b, { THREE, kotak, kotakKaca, tulisan, warna, daftarPintu, daftarAktor }) {
+  buat(g, b, { THREE, kotak, kotakKaca, tulisan, warna, daftarPintu, daftarAktor, panelHS, ventilasiHS, plinthHS, lisHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.9;
@@ -164,6 +164,13 @@ tambahBangunan({
     kotak(g, b.w + 0.2, 0.25, b.d + 0.2, warna.putih, 0, tinggi - 0.1, 0);
     kotak(g, 7.6, 0.25, 2.2, warna.biru, 0, 5.45, b.d / 2 + 1.0);
     kotak(g, 7.7, 0.12, 2.25, warna.merah, 0, 5.58, b.d / 2 + 1.0);
+    // Hard surface fasad: panel inset, ventilasi, plinth, lis parapet
+    for (const sx of [-1, 1]) {
+      panelHS(g, 2.6, 1.1, 0xe2e8f0, sx * (lp / 2 + 2.6), 0.95, b.d / 2 + 0.03, { seam: true });
+      ventilasiHS(g, 1.4, 0.7, sx * (lp / 2 + 2.6), tinggi - 1.15, b.d / 2 + 0.03);
+    }
+    plinthHS(g, b.w - 1.2, 0, 0, b.d / 2 + 0.04);
+    lisHS(g, b.w - 0.6, warna.biru, 0, tinggi + 0.02, b.d / 2 + 0.24);
     tulisan(g, 'SUPERMARKET', 12, '#c0392b', 0, tinggi + 0.45, b.d / 2 + 0.24);
     const matPlafon = buatMaterialToon(THREE, { color: 0xfffdf5, emissive: 0x6b6149 });
     const geoPlafon = new THREE.BoxGeometry(2.8, 0.08, 0.45);
