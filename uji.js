@@ -228,7 +228,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     'function kolomHS', 'function bukaanInsetHS', 'function siripFasadHS', 'function massaChamferHS', 'Gevel segitiga']) {
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
-  for (const f of ['warung', 'pusat_kota']) {
+  for (const f of ['warung']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
     if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
       galatBug.push('hard surface struktural (bevel+cornice) hilang di bangunan ' + f);
@@ -246,7 +246,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal',
     barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi',
     supermarket: 'keranjangTroliKanopi', sekolah: 'menaraJamSekolah', pom_bensin: 'tetesBbmKanopi',
-    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid', pasar: 'atapJogloGerbangPasar', perumahan: 'plangNomorRumah'
+    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid', pasar: 'atapJogloGerbangPasar', perumahan: 'plangNomorRumah', pusat_kota: 'tulangMerahRyulab'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
@@ -352,13 +352,19 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     galatBug.push('jarak grup lampu terdekat hilang -> glow jembatan panjang mati');
   if (!fs.readFileSync('bangunan/bandara.js', 'utf8').includes('matBeaconAtc'))
     galatBug.push('beacon ATC emissive hilang');
+  // Queue cek-helper Pusat kota: identitas menara utama + 4 menara
+  // anti-klon per nama + pola radial plaza wajib ada, helper dilarang
+  const pusatKotaSrc = fs.readFileSync('bangunan/pusat_kota.js', 'utf8');
+  for (const token of ['dadoGranitLobiRyulab', 'kabelKanopiRyulab', 'lantaiMekanikalRyulab',
+    'mahkotaPiramidaGraha', 'jamGrahaRyulab', 'atapJogloWisma', 'pitaBatikWisma',
+    'siripBaratMenara', 'tamanAtapBarat', 'puncakUndakTimur', 'matahariTimur', 'polaRadialPlaza'])
+    if (!pusatKotaSrc.includes(token)) galatBug.push('siluet unik pusat kota kehilangan ' + token);
+  if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS|massaChamferHS)\(g/.test(pusatKotaSrc))
+    galatBug.push('helper seragam kembali di pusat kota unik');
   // Spawn jembatan sungai + hard surface Tahap 1 batch 4
   for (const token of ["'Jembatan Sungai', 'jembatan'", "_spawnAwal === 'jembatan'",
     'const jx = 0, jz = 40, x = 4.55, z = 25'])
     if (!indexSrc.includes(token)) galatBug.push('spawn jembatan sungai hilang: ' + token);
-  for (const f of ['bangunan/pusat_kota.js'])
-    if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 4'))
-      galatBug.push('hard surface Tahap 1 batch 4 hilang di ' + f);
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

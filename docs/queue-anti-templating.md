@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 17, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 20.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 16, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 21.
 
 ## Urutan kerja (prioritas)
 
@@ -30,6 +30,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 11. ~~Pasar~~ SELESAI-UNIK (queue cek-helper #11, 2027-01-02): identifikasi pasar tradisional — gapura koridor tengah, 10 los komoditas spesialis berterpal (ikan/ayam/sayur/tahu-tempe/kelapa/beras-telur + rempah/jajanan/buah/kopi), pedagang di balik meja, lentera amber malam; blok helper seragam gerbang (panel/ventilasi/lis/cornice/kolom/massa chamfer) + lapak (panel/bracket/kolom/cornice/bevel) dan atap lapak tingkat-2 tumpuk dihapus; siluet dari fungsi pasar — gapura beratap joglo terangkat berbubungan + mustaka, pilar beranyaman gedek bambu bertudung tumpeng berkerucut, papan petunjuk komoditas kiri/kanan koridor tergantung di bawah balok, untaian cabai tergantung di sisi gapura, papan PASAR TRADISIONAL tetap di depan atap; tiap los satu terpal miring berjahitan sambungan kain + gulungan terpal di tepi belakang, rumbai scallop bergantian warna komoditas/putih, tiang bambu beruas + penyangga diagonal, muka meja anyaman gedek, kantong belanja tergantung di ujung meja. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Perumahan → Pusat kota → Warung.
 
 12. ~~Perumahan~~ SELESAI-UNIK (queue cek-helper #12, 2027-01-02): identifikasi klaster 6 rumah keluarga 2 lantai — sebelumnya 6 klon identik hanya beda warna palet + blok helper seragam batch 4/struktural (panel/plinth/bracket/ventilasi/lis/bevel/cornice/kolom/sirip); helper dihapus, fasad lahir dari rumah tropis Indonesia — dado batu alam tempel bawah jendela, skirting batu kaki dinding, roster beton belah ketupat di atas garasi, talang + pipa air hujan sudut fasad, lisplang kayu bawah tritisan balkon, tiang teras/balkon kayu berkapital, bubungan genteng roll bermahkota ujung; tiap rumah beridentitas penghuni sendiri via indeksRumah — plang nomor A1–A6 + kotak surat di gerbang, A1 toren air di menara baja, A2 parabola dak balkon, A3 antena TV + sangkar burung teras, A4 tanaman rambat pergola + pot gantung balkon, A5 bangku teras + rak sepatu + lampu gantung, A6 tiang bendera merah putih taman depan. Interior/pintu/kolisi tidak berubah. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Pusat kota → Warung.
+
+13. ~~Pusat kota~~ SELESAI-UNIK (queue cek-helper #13, 2027-01-02): identifikasi kompleks CBD — menara utama RYULAB CITY TOWER (lobi korporat, lift, penthouse CEO, helipad), 4 menara kantor pendukung yang sebelumnya klon identik hanya beda tinggi/warna/nama, plaza air mancur; blok helper seragam batch 4 + struktural (panel/plinth/bracket/lis/bevel/sirip 4 sisi/cornice/kolom/atap bertingkat) dihapus dari menara utama dan keempat menara; siluet dari fungsi — menara utama ber-dado granit hitam berlis emas di kaki lobi, batang tarik baja kanopi kaca, pita merah transisi lobi, dua sirip sudut merah setinggi badan menara berkapital emas, sabuk louver lantai mekanikal di bawah penthouse; tiap menara pendukung beridentitas namanya — GRAHA RYULAB atap piramida kaca + jam bundar fasad, WISMA NUSANTARA atap joglo bertingkat bermustaka + pita belah ketupat batik, MENARA BARAT louver peneduh hanya muka barat + taman atap, MENARA TIMUR mahkota berundak + cakram matahari emas muka timur; plaza berpola paving radial memancar dari air mancur + cincin granit kolam. Interior/lift/pintu/kolisi/helipad tidak berubah. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Warung, lalu kendaraan → objek → karakter.
 
 ## Bangunan
 
@@ -60,7 +62,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 23 | Pom bensin | `bangunan/pom_bensin.js` | SELESAI-UNIK |
 | 24 | Pos ronda | `bangunan/pos_ronda.js` | SELESAI-UNIK |
 | 25 | Posko Tim SAR | `bangunan/pos_sar.js` | SELESAI-UNIK |
-| 26 | Pusat kota | `bangunan/pusat_kota.js` | ANTRE-CEK-HELPER |
+| 26 | Pusat kota | `bangunan/pusat_kota.js` | SELESAI-UNIK |
 | 27 | Rumah sakit | `bangunan/rumah_sakit.js` | SELESAI-UNIK |
 | 28 | Sawah & kebun sayur | `bangunan/sawah_kebun_sayur.js` | ANTRE-IDENTIFIKASI |
 | 29 | Sekolah | `bangunan/sekolah.js` | SELESAI-UNIK |

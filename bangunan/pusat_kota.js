@@ -145,7 +145,7 @@ tambahBangunan({
     tambahKolisi3D(60, 0.08, -92, 4.6, 1.6, 4.6);
   },
   pembuat: {
-    menaraUtama(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, lisHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+    menaraUtama(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, daftarAktor }) {
       const w = b.w, d = b.d, t = b.t || 38;
       const hLobi = 5.2;
       const yBoss = 31.0;
@@ -186,21 +186,29 @@ tambahBangunan({
         kotak(g, 4.96, 1.00, 0.36, bajaGelap, xc, hLobi - 0.50, zd);
         kotakKaca(g, 4.40, hLobi - 1.80, 0.10, kacaLobi, 0.30, xc, hLobi / 2, zd);
       }
-      // Hard surface Tahap 1 batch 4: panel dado bawah kaca lobi,
-      // plinth segmen fasad (celah pintu geser bebas), bracket kanopi
-      // kaca, lis merah tepi atas lobi (signage tidak tertutup).
+      // dadoGranitLobiRyulab: kaki fasad lobi granit hitam berlis emas di
+      // bawah kaca (celah pintu geser tengah bebas), pita merah transisi
+      // lobi ke badan menara di tepi atasnya.
       for (const s of [-1, 1]) {
-        panelHS(g, 4.2, 0.55, bajaTerang, s * 4.50, 0.42, d / 2 + 0.02, { seam: true, baut: false, warnaBingkai: emasHex });
-        plinthHS(g, 4.6, s * 4.50, 0.02, d / 2 + 0.04, { warna: bajaGelap, warnaAtas: emasHex });
-        bracketHS(g, s * 3.6, 4.53, d / 2, { jangkau: 1.9, turun: 0.80, warna: bajaGelap });
+        kotak(g, 4.70, 0.72, 0.10, 0x111827, s * 4.50, 0.50, d / 2 + 0.02);
+        kotak(g, 4.70, 0.07, 0.12, emasHex, s * 4.50, 0.90, d / 2 + 0.02);
+        kotak(g, 4.70, 0.10, 0.14, 0x111827, s * 4.50, 0.19, d / 2 + 0.03);
       }
-      lisHS(g, 13.6, merahHex, 0, 5.05, d / 2 + 0.04, { tinggi: 0.13, dalam: 0.15, warnaAtas: emasHex });
+      kotak(g, w + 0.30, 0.34, d + 0.30, merahHex, 0, hLobi + 0.17, 0);
+      kotak(g, w + 0.36, 0.08, d + 0.36, emasHex, 0, hLobi + 0.38, 0);
 
       // Ambang atas pintu lobi + Kanopi kaca depan bertiang marmer
       kotak(g, 4.0, hLobi - 3.45, 0.36, bajaGelap, 0, 3.45 + (hLobi - 3.45) / 2, d / 2 - 0.18);
       kotak(g, 8.8, 0.24, 3.2, bajaGelap, 0, 4.65, d / 2 + 1.55);
       kotakKaca(g, 8.2, 0.08, 2.6, kacaLobi, 0.44, 0, 4.78, d / 2 + 1.55);
       for (const tx of [-4.0, 4.0]) silinder(g, 0.22, 4.55, marmer, tx, 2.30, d / 2 + 2.95, 10);
+      // kabelKanopiRyulab: batang tarik baja dari fasad menahan tepi
+      // depan kanopi kaca lobi (struktur kanopi terbaca, bukan pelat melayang)
+      for (const tx of [-3.6, 3.6]) {
+        const kabel = kotak(g, 0.05, 0.05, 3.30, krom, tx, 5.05, d / 2 + 1.45);
+        kabel.rotation.x = 0.24;
+        kotak(g, 0.16, 0.30, 0.10, bajaGelap, tx, 5.42, d / 2 + 0.02);
+      }
 
       // Pos Podium Security ramping di sisi kiri luar pintu utama (tidak menghalangi pintu!)
       kotak(g, 0.62, 1.06, 0.52, bajaGelap, -3.72, 0.67, d / 2 + 0.95);
@@ -334,15 +342,26 @@ tambahBangunan({
       // =====================================================================
       const tinggiTengah = (yBoss - 0.16) - hLobi;
       kotak(g, w, tinggiTengah, d, bajaGelap, 0, hLobi + tinggiTengah / 2, 0);
-      // Struktural menara: sudut bevel penuh + sirip fasad 4 sisi + cornice sabuk
-      sudutBevelHS(g, w, t, d, t / 2, bajaTerang, { ukuran: 1.05, warnaCap: emasHex });
-      siripFasadHS(g, w - 1.6, tinggiTengah, 0, hLobi + tinggiTengah / 2, d / 2 + 0.04, 7, bajaTerang, { warnaUjung: emasHex });
-      siripFasadHS(g, w - 1.6, tinggiTengah, 0, hLobi + tinggiTengah / 2, -d / 2 - 0.04, 7, bajaTerang, { rotY: Math.PI, warnaUjung: emasHex });
-      for (const sx of [-1, 1]) siripFasadHS(g, d - 1.6, tinggiTengah, sx * (w / 2 + 0.04), hLobi + tinggiTengah / 2, 0, 6, bajaTerang, { rotY: sx * Math.PI / 2, warnaUjung: emasHex });
-      corniceHS(g, w, d, hLobi + 0.05, bajaGelap, { warnaAtas: emasHex });
-      corniceHS(g, w, d, yBoss - 0.55, bajaGelap, { warnaAtas: merahHex });
-      corniceHS(g, w, d, yBoss + hBoss - 0.10, bajaGelap, { warnaAtas: emasHex });
-      for (const sx of [-1, 1]) kolomHS(g, sx * 4.0, d / 2 + 2.95, 4.65, marmer, { radius: 0.30, warnaBasis: emasHex });
+      // tulangMerahRyulab: dua sirip sudut merah setinggi badan menara di
+      // sudut depan (identitas korporat RYULAB terbaca dari plaza), beralas
+      // dan berkapital emas; sudut belakang baja gelap polos.
+      for (const sx of [-1, 1]) {
+        kotak(g, 0.55, t - hLobi, 0.55, merahHex, sx * (w / 2 - 0.10), hLobi + (t - hLobi) / 2, d / 2 - 0.10);
+        kotak(g, 0.72, 0.30, 0.72, emasHex, sx * (w / 2 - 0.10), hLobi + 0.55, d / 2 - 0.10);
+        kotak(g, 0.72, 0.30, 0.72, emasHex, sx * (w / 2 - 0.10), t - 1.95, d / 2 - 0.10);
+        kotak(g, 0.50, t - hLobi, 0.50, bajaGelap, sx * (w / 2 - 0.10), hLobi + (t - hLobi) / 2, -d / 2 + 0.10);
+      }
+      // lantaiMekanikalRyulab: sabuk louver gelap di bawah penthouse
+      // (ruang mesin lift/AC menara), bilah horizontal keliling.
+      kotak(g, w + 0.24, 1.10, d + 0.24, 0x0f172a, 0, yBoss - 0.75, 0);
+      for (let i = 0; i < 4; i++) {
+        const ly = yBoss - 1.14 + i * 0.27;
+        kotak(g, w + 0.34, 0.09, 0.10, bajaTerang, 0, ly, d / 2 + 0.14);
+        kotak(g, w + 0.34, 0.09, 0.10, bajaTerang, 0, ly, -d / 2 - 0.14);
+        kotak(g, 0.10, 0.09, d + 0.34, bajaTerang, w / 2 + 0.14, ly, 0);
+        kotak(g, 0.10, 0.09, d + 0.34, bajaTerang, -w / 2 - 0.14, ly, 0);
+      }
+      kotak(g, w + 0.30, 0.16, d + 0.30, emasHex, 0, yBoss + hBoss + 0.02, 0);
       for (let y = hLobi + 1.8; y < yBoss - 1.0; y += 3.2) {
         kotakKaca(g, w + 0.14, 2.10, d - 1.2, kacaBiru, 0.56, 0, y, 0);
         kotakKaca(g, w - 1.2, 2.10, d + 0.14, kacaBiru, 0.56, 0, y, 0);
@@ -633,7 +652,7 @@ tambahBangunan({
       }
     },
 
-    menara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, grupInterior, panelHS, plinthHS, bracketHS, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+    menara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, grupInterior }) {
       const w = b.w, d = b.d, t = b.t || 22, hl = 3.8;
       const baja = 0x1e293b;
       const kaca = 0x7dd3fc;
@@ -652,13 +671,12 @@ tambahBangunan({
         kotakKaca(g, 3.1, 2.0, 0.10, kaca, 0.38, s * 3.20, 1.9, 4.86);
       }
       kotak(g, 2.86, hl - 2.75, 0.28, baja, 0, 2.75 + (hl - 2.75) / 2, 4.86);
-      // Hard surface Tahap 1 batch 4: panel dado bawah kaca lobi,
-      // plinth segmen (celah pintu bebas), bracket kanopi merah,
-      // panel servis penthouse atap (label gedung tidak tertutup).
+      // Dado granit kaki lobi + batang tarik kanopi merah (celah pintu bebas)
       for (const s of [-1, 1]) {
-        panelHS(g, 3.0, 0.55, 0x334155, s * 3.20, 0.45, 5.02, { seam: true, baut: false, warnaBingkai: 0x94a3b8 });
-        plinthHS(g, 3.4, s * 3.20, 0.02, 5.04, { warna: baja, warnaAtas: 0x94a3b8 });
-        bracketHS(g, s * 1.9, 3.34, 5.0, { jangkau: 1.6, turun: 0.60, warna: baja });
+        kotak(g, 3.30, 0.66, 0.10, 0x1f2937, s * 3.20, 0.47, 5.02);
+        kotak(g, 3.30, 0.06, 0.12, 0x94a3b8, s * 3.20, 0.83, 5.02);
+        const batang = kotak(g, 0.05, 0.05, 1.90, 0xd4d8de, s * 1.9, 3.72, d / 2 + 0.85);
+        batang.rotation.x = 0.30;
       }
       kotak(g, 4.8, 0.22, 1.8, 0xdc2626, 0, 3.45, d / 2 + 0.9);
       tulisan(g, label, 5.4, '#1e293b', 0, 3.92, d / 2 + 1.15);
@@ -717,17 +735,60 @@ tambahBangunan({
       for (const sx of [-w / 2, w / 2]) for (const sz of [-d / 2, d / 2]) {
         kotak(g, 0.62, t + 0.2, 0.62, baja, sx, t / 2, sz);
       }
-      sudutBevelHS(g, w, t, d, t / 2, 0x475569, { ukuran: 0.85 });
-      siripFasadHS(g, w - 1.4, t - hl, 0, hl + (t - hl) / 2, d / 2 + 0.04, 5, 0x475569);
-      siripFasadHS(g, w - 1.4, t - hl, 0, hl + (t - hl) / 2, -d / 2 - 0.04, 5, 0x475569, { rotY: Math.PI });
-      corniceHS(g, w, d, hl + 0.18, baja, { warnaAtas: 0xdc2626 });
-      corniceHS(g, w + 0.68, d + 0.68, t + 0.72, baja, { warnaAtas: marmer });
-      atapBertingkatHS(g, w * 0.55, d * 0.55, t + 1.45, baja, { warnaAlt: 0x64748b, x: 1.8, z: 1.4 });
+      // Dak parapet asli + rumah mesin lift ber-louver servis
       kotak(g, w + 0.68, 0.72, d + 0.68, baja, 0, t + 0.36, 0);
-      kotak(g, w + 0.90, 0.18, d + 0.90, 0xd4dbe4, 0, t + 0.78, 0); // parapet coping cornice
+      kotak(g, w + 0.90, 0.18, d + 0.90, 0xd4dbe4, 0, t + 0.78, 0);
       kotak(g, 3.2, 1.4, 2.6, 0x64748b, -1.6, t + 1.4, -1.2);
       kotak(g, 3.4, 0.16, 2.8, 0xd4dbe4, -1.6, t + 2.15, -1.2);
-      panelHS(g, 2.2, 0.9, 0x94a3b8, -1.6, t + 1.4, 0.12, { seam: true, baut: false, warnaBingkai: baja }); // panel servis penthouse
+      for (let i = 0; i < 3; i++) kotak(g, 2.2, 0.12, 0.08, baja, -1.6, t + 1.05 + i * 0.34, 0.14);
+      // Identitas tiap menara dari namanya (anti-klon: bukan 4 kotak sama)
+      if (label === 'GRAHA RYULAB') {
+        // mahkotaPiramidaGraha + jamGrahaRyulab: atap piramida kaca dan jam
+        // bundar di fasad atas menghadap plaza (graha = rumah besar berjam)
+        const piramida = kerucut(g, 4.6, 3.4, 0x2563eb, 1.4, t + 2.5, 0.6, 4);
+        piramida.rotation.y = Math.PI / 4;
+        silinder(g, 0.16, 1.6, 0xd9a62e, 1.4, t + 4.9, 0.6, 8);
+        const jam = silinder(g, 1.15, 0.22, 0xf8fafc, 0, t - 2.2, d / 2 + 0.16, 20);
+        jam.rotation.x = Math.PI / 2;
+        kotak(g, 0.12, 0.85, 0.08, 0x111827, 0, t - 1.95, d / 2 + 0.30);
+        const jarum = kotak(g, 0.10, 0.70, 0.08, 0xdc2626, 0.24, t - 2.35, d / 2 + 0.30);
+        jarum.rotation.z = -0.9;
+      } else if (label === 'WISMA NUSANTARA') {
+        // atapJogloWisma + pitaBatikWisma: atap joglo bertingkat dan pita
+        // belah ketupat batik di bawah mahkota (identitas Nusantara)
+        kotak(g, 7.6, 0.5, 7.6, 0x7c4a2d, 1.2, t + 1.05, 0.4);
+        kotak(g, 5.4, 0.9, 5.4, 0x8f5a36, 1.2, t + 1.75, 0.4);
+        kotak(g, 3.2, 0.9, 3.2, 0x7c4a2d, 1.2, t + 2.60, 0.4);
+        const mustaka = kerucut(g, 0.55, 1.3, 0xd9a62e, 1.2, t + 3.65, 0.4, 8);
+        kotak(g, w + 0.20, 0.85, 0.12, 0x5b3a1e, 0, t - 1.55, d / 2 + 0.10);
+        for (let i = 0; i < 7; i++) {
+          const ketupat = kotak(g, 0.55, 0.55, 0.08, i % 2 ? 0xd9a62e : 0xf3e5c3, -3.6 + i * 1.2, t - 1.55, d / 2 + 0.18);
+          ketupat.rotation.z = Math.PI / 4;
+        }
+      } else if (label === 'MENARA BARAT') {
+        // siripBaratMenara + tamanAtapBarat: louver peneduh horizontal hanya
+        // di muka barat (matahari sore) dan taman atap hijau
+        for (let y = hl + 1.6; y < t - 1.2; y += 1.5)
+          kotak(g, 0.34, 0.14, d - 1.6, 0x2f5d46, -w / 2 - 0.22, y, 0);
+        kotak(g, 6.4, 0.35, 6.4, 0x2e7d46, 1.2, t + 1.0, 0.4);
+        for (const [px, pz] of [[-0.8, -1.4], [3.2, -1.2], [0.4, 2.2], [3.0, 2.4]]) {
+          silinder(g, 0.13, 1.5, 0x5c4033, px, t + 1.9, pz, 8);
+          kerucut(g, 0.95, 2.0, 0x15803d, px, t + 3.4, pz, 10);
+        }
+      } else {
+        // puncakUndakTimur + matahariTimur: mahkota berundak menyempit ke
+        // timur dan cakram matahari emas di muka timur (fajar)
+        kotak(g, 7.8, 1.1, 8.6, baja, -0.6, t + 1.35, 0);
+        kotak(g, 5.6, 1.1, 7.0, 0x475569, -1.4, t + 2.45, 0);
+        kotak(g, 3.4, 1.1, 5.2, baja, -2.2, t + 3.55, 0);
+        const surya = silinder(g, 1.35, 0.20, 0xd9a62e, w / 2 + 0.16, t - 2.4, 0, 20);
+        surya.rotation.z = Math.PI / 2;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          kotak(g, 0.10, 0.55, 0.16, 0xd9a62e, w / 2 + 0.16, t - 2.4 + Math.sin(a) * 1.75, Math.cos(a) * 1.75)
+            .rotation.x = -a;
+        }
+      }
       silinder(g, 0.10, 4.4, 0xd4d8de, 2.4, t + 2.8, 1.8, 8);
       kotak(g, 0.32, 0.32, 0.32, 0xef4444, 2.4, t + 5.1, 1.8);
     },
@@ -735,6 +796,15 @@ tambahBangunan({
     plazaKota(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut }) {
       kotak(g, 46, 0.10, 34, 0xcbd5e1, 0, 0.05, -2.0); // granit lebih gelap: plaza tak menyala malam
       kotak(g, 18, 0.02, 16, 0x94a3b8, 0, 0.11, 0);
+      // polaRadialPlaza: garis paving memancar dari air mancur ke empat
+      // menara + cincin granit gelap mengelilingi kolam
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const garis = kotak(g, 0.32, 0.025, 6.4, 0x64748b, Math.sin(a) * 6.0, 0.115, Math.cos(a) * 6.0);
+        garis.rotation.y = a;
+      }
+      silinder(g, 3.35, 0.04, 0x64748b, 0, 0.115, 0, 24);
+      silinder(g, 2.95, 0.05, 0x94a3b8, 0, 0.12, 0, 24);
       // Air Mancur Plaza Bertingkat Marmer & Pancaran Air Beranimasi Real-Time (gantikan silinder + 4 kotak cyan!)
       if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined' && DAFTAR_PROPERTI.airMancurPlaza) {
         buatProperti('airMancurPlaza', THREE, g, { x: 0, y: 0.11, z: 0, skala: 1.0, tanpaLOD: true });
