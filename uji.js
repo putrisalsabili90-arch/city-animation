@@ -506,6 +506,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pembatasJalanUnikSrc.includes(token)) galatBug.push('siluet unik pembatas jalan kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pembatasJalanUnikSrc))
     galatBug.push('helper seragam kembali di pembatas jalan unik');
+  // Queue objek Rambu Parkir: penanda zona parkir — piktogram kendaraan
+  // mengikuti teks zona (motor/mobil tidak bertolak belakang), panah
+  // masuk ke petak, lembar reflektif, sambungan lepas-bentur pangkal
+  // tiang, pita reflektif tiang, pelat zona, papan berlipatan tepi +
+  // rusuk pengaku + klem pita, umpak hazard; helper seragam flensa/panel
+  // dilarang kembali.
+  const rambuParkirUnikSrc = fs.readFileSync('properti/fasilitas/rambu_parkir.js', 'utf8');
+  for (const token of ['piktogramKendaraanRambu', 'zonaMotor',
+    'panahMasukRambu', 'sambunganLepasBenturRambu',
+    'pitaReflektifTiangRambu', 'pelatZonaRambu', 'ZONA MOTOR', 'ZONA MOBIL',
+    'lipatanTepiPapanRambu', 'rusukPengakuPapanRambu',
+    'klemPitaPapanRambu', 'umpakHazardRambu'])
+    if (!rambuParkirUnikSrc.includes(token)) galatBug.push('siluet unik rambu parkir kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(rambuParkirUnikSrc))
+    galatBug.push('helper seragam kembali di rambu parkir unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
@@ -516,7 +531,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!senterSrc.includes('Hard surface Tahap 4')) galatBug.push('hard surface Tahap 4 senter hilang');
   // Hard surface Tahap 5 dunia batch prioritas tidak boleh terlepas
   for (const f of ['dunia/jalan_raya.js',
-    'properti/fasilitas/trotoar_jalan.js', 'properti/fasilitas/rambu_parkir.js', 'bangunan/bandara.js']) {
+    'properti/fasilitas/trotoar_jalan.js', 'bangunan/bandara.js']) {
     if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 5')) galatBug.push('hard surface Tahap 5 hilang di ' + f);
   }
   // Marka/lampu jembatan + menu JPO/ATC (masjid sudah redesign unik queue)
