@@ -165,7 +165,7 @@ tambahBangunan({
     // 8. Lentera teras gantung yang otomatis menyala hangat di malam/sore/hujan
     silinder(g, 0.015, 0.34, 0x1e242b, 0, 3.05, 0.45, 6);
     kotak(g, 0.28, 0.06, 0.28, 0x1e242b, 0, 2.86, 0.45);
-    const matLentera = new THREE.MeshLambertMaterial({ color: 0xfff3c4, emissive: 0x3b3220 });
+    const matLentera = buatMaterialToon(THREE, { color: 0xfff3c4, emissive: 0x3b3220 });
     const kacaLentera = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.24, 0.20), matLentera);
     kacaLentera.position.set(0, 2.71, 0.45);
     g.add(kacaLentera);

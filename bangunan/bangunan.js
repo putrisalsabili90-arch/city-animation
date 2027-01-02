@@ -420,10 +420,12 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
 function buatAlatBangunan(THREE, opsi = {}) {
   const modeEtalase = !!opsi.modeEtalase;
   const simpanan = new Map();
-  const bahan = w => simpanan.get(w) || simpanan.set(w, new THREE.MeshLambertMaterial({ color: w })).get(w);
+  // Toon shader seperti karakter/cuanki (tangga [150,215,255]): bangunan
+  // tidak lagi Lambert yang diubah PBR jadi Standard di peta besar.
+  const bahan = w => simpanan.get(w) || simpanan.set(w, buatMaterialToon(THREE, { color: w })).get(w);
   const bahanKaca = (w, opacity = 0.35) => {
     const k = `kaca:${w}:${opacity}`;
-    return simpanan.get(k) || simpanan.set(k, new THREE.MeshLambertMaterial({ color: w, transparent: true, opacity })).get(k);
+    return simpanan.get(k) || simpanan.set(k, buatMaterialToon(THREE, { color: w, transparent: true, opacity })).get(k);
   };
   const geoKotak = new THREE.BoxGeometry(1, 1, 1);
 

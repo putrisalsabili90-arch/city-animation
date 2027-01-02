@@ -136,7 +136,7 @@ tambahBangunan({
     // 4 Toples Kaca Silinder Bulat Kerupuk & Cemilan bertutup kubah warna-warni
     [0xef4444, 0x3b82f6, 0x22c55e, 0xfacc15].forEach((wt, n) => {
       const tx = -1.10 + n * 0.72;
-      const toples = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.44, 14), typeof THREE.MeshStandardMaterial === 'function' ? new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.44, roughness: 0.08, metalness: 0.15 }) : new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.44 }));
+      const toples = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.44, 14), buatMaterialToon(THREE, { color: 0xe0f2fe, transparent: true, opacity: 0.44 }));
       toples.position.set(tx, 1.31, 0.75);
       g.add(toples);
       silinder(g, 0.16, 0.28, 0xfde68a, tx, 1.24, 0.75, 12); // isi kerupuk bundar
@@ -216,7 +216,7 @@ tambahBangunan({
       const geoG = new THREE.ExtrudeGeometry(shG, { depth: 0.24, bevelEnabled: false });
       geoG.translate(0, 0, -0.12);
       geoG.rotateY(Math.PI / 2);
-      const matGevel = new THREE.MeshLambertMaterial({ color: 0x6b3f22 });
+      const matGevel = buatMaterialToon(THREE, { color: 0x6b3f22 });
       for (const gx of [-4.68, 4.68]) {
         const mg = new THREE.Mesh(geoG, matGevel);
         mg.position.set(gx, h - 0.05, puncakZ);

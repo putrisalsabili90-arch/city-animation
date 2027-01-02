@@ -167,7 +167,7 @@ function _buatMeshPasirOrganik(THREE, zBibirFn) {
   }
   if (typeof geo.computeVertexNormals === 'function') geo.computeVertexNormals();
   const texAlpha = _buatTexAlphaPasirTeluk(THREE);
-  const mat = new THREE.MeshLambertMaterial({
+  const mat = buatMaterialToon(THREE, {
     vertexColors: true,
     map: texAlpha || null,
     transparent: Boolean(texAlpha),

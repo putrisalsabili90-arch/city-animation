@@ -38,8 +38,8 @@ function teksturBetonSar(THREE, ulangX, ulangY, dasar = '#7d868f') {
 function pelatBetonSar(THREE, g, w, t, d, x, y, z, dasar) {
   const tex = teksturBetonSar(THREE, Math.max(1, Math.round(w / 5)), Math.max(1, Math.round(d / 5)), dasar);
   const mat = tex
-    ? new THREE.MeshLambertMaterial({ map: tex })
-    : new THREE.MeshLambertMaterial({ color: 0x7d868f });
+    ? buatMaterialToon(THREE, { map: tex })
+    : buatMaterialToon(THREE, { color: 0x7d868f });
   mat.userData = { abaikanPBR: true };
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, t, d), mat);
   m.userData.abaikanPBR = true;

@@ -72,7 +72,7 @@ tambahBangunan({
       }
       if (daftarKeringKeramat.length && typeof buatGeometriPohonKering === 'function') {
         const geoK = buatGeometriPohonKering(THREE);
-        const matK = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+        const matK = buatMaterialToon(THREE, { color: 0xffffff, vertexColors: true });
         const mK = new THREE.InstancedMesh(geoK, matK, daftarKeringKeramat.length);
         const bK = new THREE.Object3D();
         for (let i = 0; i < daftarKeringKeramat.length; i++) {

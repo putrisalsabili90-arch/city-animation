@@ -53,7 +53,7 @@ tambahBangunan({
     kotak(g, 36, 2.6, 0.5, beton, 0, 1.3, -13.6);
     for (const sx of [-17.6, 17.6]) kotak(g, 0.5, 2.4, 28, beton, sx, 1.2, 0);
     for (let bx = -16; bx <= 16; bx += 4) kotak(g, 0.7, 2.9, 0.9, betonGelap, bx, 1.45, -13.3);
-    const bahanKawat = new THREE.MeshLambertMaterial({ color: 0x9fb3c8, transparent: true, opacity: 0.20, side: THREE.DoubleSide });
+    const bahanKawat = buatMaterialToon(THREE, { color: 0x9fb3c8, transparent: true, opacity: 0.20, side: THREE.DoubleSide });
     bahanKawat.userData = { abaikanPBR: true };
     const pagarKawat = (wP, xP, zP, rotY) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(wP, 1.5), bahanKawat);
@@ -131,7 +131,7 @@ tambahBangunan({
       }
       geo.setAttribute('color', new THREE.BufferAttribute(warnaArr, 3));
       geo.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
+      const mat = buatMaterialToon(THREE, { vertexColors: true, flatShading: true });
       mat.userData = { abaikanPBR: true };
       const m = new THREE.Mesh(geo, mat);
       m.position.set(px, py, pz); m.scale.set(sx, sy, sz);

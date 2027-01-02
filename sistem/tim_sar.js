@@ -138,7 +138,7 @@ function inisialisasiTimSar(THREE, grupDunia, daftarAktor) {
   const dtSar = DAFTAR_TOKOH.find(t => t.nama === 'Tim SAR');
   if (!dtSar) return null;
   const skala = typeof skalaProporsionalPeta === 'function' ? skalaProporsionalPeta(dtSar.tinggi || 1.03) : 0.72;
-  const bahan = w => new THREE.MeshLambertMaterial({ color: w });
+  const bahan = w => buatMaterialToon(THREE, { color: w }); // anjing SAR toon seperti karakter
   const kotakKe = (induk, w, h, d, warna, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bahan(warna));
     m.position.set(x, y, z); induk.add(m); return m;

@@ -259,7 +259,10 @@ function buatAlatProperti(THREE) {
     const dw = opsi.depthWrite !== undefined ? opsi.depthWrite : !trans;
     const k = `${warna}:${opsi.opacity ?? 1}:${opsi.emissive ?? 0}:${opsi.side ?? 0}:${dw ? 1 : 0}`;
     if (!bahanMap.has(k)) {
-      bahanMap.set(k, new THREE.MeshLambertMaterial({
+      // Toon shader seperti karakter/cuanki (tangga [150,215,255]) agar
+      // hewan (kambing/sapi/ikan) dan properti konsisten kartun, bukan
+      // Lambert yang diubah PBR jadi Standard di peta besar.
+      bahanMap.set(k, buatMaterialToon(THREE, {
         color: warna,
         transparent: trans,
         opacity: opsi.opacity ?? 1,

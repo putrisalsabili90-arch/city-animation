@@ -25,6 +25,49 @@ const ATURAN_MATERIAL_PBR = {
   }
 };
 
+// ============================================================================
+// TOON SHADER DUNIA (hewan & bangunan)
+// Jack: shader hewan dan bangunan harus toon seperti karakter/tukang cuanki,
+// bukan PBR Standard yang mengubah tampilannya. Tangga gradien yang sama
+// persis dengan karakter: 3 tingkat terang [150,215,255], warna dasar apa
+// adanya (tidak digeser), bentuk tidak diubah. Material toon tidak disentuh
+// tingkatkanMaterialPBRDunia (hanya mengonversi MeshLambertMaterial), jadi
+// hewan/bangunan yang dibuat lewat helper ini tetap toon di peta besar.
+// Outline BackSide per-mesh seperti karakter TIDAK ditambahkan ke bangunan:
+// ribuan mesh bangunan akan menggandakan draw call dan menjatuhkan FPS.
+// ============================================================================
+const _cacheTanggaToonDunia = new WeakMap();
+function _tanggaToonDunia(THREE) {
+  if (!THREE || typeof THREE.DataTexture !== 'function') return null;
+  let t = _cacheTanggaToonDunia.get(THREE);
+  if (t) return t;
+  t = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.LuminanceFormat);
+  if (THREE.NearestFilter !== undefined) t.minFilter = t.magFilter = THREE.NearestFilter;
+  t.needsUpdate = true;
+  _cacheTanggaToonDunia.set(THREE, t);
+  return t;
+}
+
+function buatMaterialToon(THREE, opsi = {}) {
+  const opt = {};
+  for (const k of ['color', 'map', 'vertexColors', 'emissive', 'emissiveIntensity',
+    'transparent', 'opacity', 'side', 'alphaTest', 'depthWrite', 'depthTest', 'flatShading']) {
+    if (opsi[k] !== undefined) opt[k] = opsi[k];
+  }
+  let mat;
+  if (THREE && typeof THREE.MeshToonMaterial === 'function') {
+    const tangga = _tanggaToonDunia(THREE);
+    if (tangga) opt.gradientMap = tangga;
+    mat = new THREE.MeshToonMaterial(opt);
+  } else if (THREE && typeof THREE.MeshLambertMaterial === 'function') {
+    mat = new THREE.MeshLambertMaterial(opt);
+  } else {
+    return null;
+  }
+  mat.userData = Object.assign({}, opsi.userData, { toonDunia: true });
+  return mat;
+}
+
 function _hash2DNoise(ix, iy, seed = 1337) {
   let n = (ix * 374761393 + iy * 668265263 + seed * 2147483647) | 0;
   n = (n ^ (n >> 13)) | 0;

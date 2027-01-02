@@ -38,8 +38,8 @@ function teksturBetonBandara(THREE, ulangX, ulangY, dasar = '#8b939c') {
 function pelatBetonBandara(THREE, g, w, d, x, y, z, dasar) {
   const tex = teksturBetonBandara(THREE, Math.max(1, Math.round(w / 5)), Math.max(1, Math.round(d / 5)), dasar);
   const mat = tex
-    ? new THREE.MeshLambertMaterial({ map: tex })
-    : new THREE.MeshLambertMaterial({ color: 0x8b939c });
+    ? buatMaterialToon(THREE, { map: tex })
+    : buatMaterialToon(THREE, { color: 0x8b939c });
   mat.userData = { abaikanPBR: true };
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.10, d), mat);
   m.userData.abaikanPBR = true;
@@ -444,7 +444,7 @@ tambahBangunan({
       for (const sx of [-3.58, 3.58]) kotak(g, 0.08, 0.08, 7.3, aluminium, sx, 16.44, 0);
       // Kabin kaca miring: lebih lebar di atas, mullion miring mengikuti kaca.
       const kabin = benda(g, new THREE.CylinderGeometry(4.35, 3.55, 2.7, 8), kaca, 0, 17.55, 0);
-      kabin.material = new THREE.MeshLambertMaterial({ color: kaca, transparent: true, opacity: 0.52 });
+      kabin.material = buatMaterialToon(THREE, { color: kaca, transparent: true, opacity: 0.52 });
       kabin.material.userData = { jenisPBR: 'kaca' };
       kabin.rotation.y = Math.PI / 8;
       kotak(g, 6.4, 0.35, 6.4, navy, 0, 16.28, 0);
@@ -665,13 +665,11 @@ tambahBangunan({
         return mesh;
       };
 
-      // Material pad MATTE eksplisit: roughness sangat tinggi, metalness 0,
+      // Material pad toon eksplisit (tangga karakter),
       // envMapIntensity nyaris 0, dan abaikanPBR agar peningkatan PBR dunia
-      // tidak mengubahnya jadi permukaan mengkilap seperti cermin/kaca.
+      // tidak mengubahnya jadi PBR mengkilap seperti cermin/kaca.
       const bahanPadMatte = warna => {
-        const mat = new THREE.MeshStandardMaterial({
-          color: warna, roughness: 0.97, metalness: 0.0, envMapIntensity: 0.03
-        });
+        const mat = buatMaterialToon(THREE, { color: warna });
         mat.userData = { abaikanPBR: true, padRoketMatte: true };
         return mat;
       };

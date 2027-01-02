@@ -483,19 +483,18 @@ var __modelCapung = (function () {
     }
 
     var M = cache.material;
-    function standar(opsi) { return new THREE.MeshStandardMaterial(opsi); }
+    // Toon shader seperti karakter/cuanki (tangga [150,215,255]), warna & tekstur apa adanya.
+    function standar(opsi) { return buatMaterialToon(THREE, opsi); }
     // Sayap: transparan dua sisi, tidak menulis depth (tidak menelan badan).
     function materialSayap(tex) {
-      return new THREE.MeshPhongMaterial({
+      return buatMaterialToon(THREE, {
         map: tex || null,
         color: tex ? 0xffffff : 0xf5ead2,
         transparent: true,
         opacity: tex ? 1 : 0.30,
         alphaTest: tex ? 0.03 : 0,
         side: THREE.DoubleSide,
-        depthWrite: false,
-        shininess: 90,
-        specular: 0x99bbdd
+        depthWrite: false
       });
     }
     M.sayapDepan = materialSayap(T.sayapDepan);

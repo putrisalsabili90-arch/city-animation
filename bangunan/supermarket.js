@@ -165,7 +165,7 @@ tambahBangunan({
     kotak(g, 7.6, 0.25, 2.2, warna.biru, 0, 5.45, b.d / 2 + 1.0);
     kotak(g, 7.7, 0.12, 2.25, warna.merah, 0, 5.58, b.d / 2 + 1.0);
     tulisan(g, 'SUPERMARKET', 12, '#c0392b', 0, tinggi + 0.45, b.d / 2 + 0.24);
-    const matPlafon = new THREE.MeshLambertMaterial({ color: 0xfffdf5, emissive: 0x6b6149 });
+    const matPlafon = buatMaterialToon(THREE, { color: 0xfffdf5, emissive: 0x6b6149 });
     const geoPlafon = new THREE.BoxGeometry(2.8, 0.08, 0.45);
     for (const lx of [-6, 0, 6]) {
       for (const lz of [-2.5, 2.5]) {
