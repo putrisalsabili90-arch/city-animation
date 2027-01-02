@@ -521,20 +521,15 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!rambuParkirUnikSrc.includes(token)) galatBug.push('siluet unik rambu parkir kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(rambuParkirUnikSrc))
     galatBug.push('helper seragam kembali di rambu parkir unik');
-  // Queue objek Tempat Sampah: tong pilah organik/anorganik — nama,
-  // warna, piktogram, dan bentuk lubang menunjuk jenis yang sama,
-  // tudung hujan + flap anti-hewan, rangka gantung poros miring +
-  // tuas pengunci untuk petugas, liner kantong, ventilasi anti-bau,
-  // drainase + tatakan tetes, rantai pengaman, asbak puntung; helper
-  // seragam panel/rusuk/lis dilarang kembali.
+  // Tempat Sampah versi bersih: dua tong, tutup, lubang pilah,
+  // satu label besar. Rangka/tuas/rantai/asbak dilarang kembali.
   const tempatSampahUnikSrc = fs.readFileSync('properti/fasilitas/tempat_sampah.js', 'utf8');
-  for (const token of ['rangkaGantungTong', 'porosMiringTong',
-    'tuasPengunciTong', 'kantongLinerTong', 'tudungHujanTong',
-    'flapAntiHewanTong', 'lubangBentukPilah', 'labelPilahTong',
-    'ORGANIK', 'ANORGANIK', 'SISA MAKANAN', 'BOTOL',
-    'ventilasiAntiBauTong', 'lubangDrainaseTong', 'tatakanTetesTong',
-    'rantaiPengamanTong', 'asbakPuntungTiang'])
-    if (!tempatSampahUnikSrc.includes(token)) galatBug.push('siluet unik tempat sampah kehilangan ' + token);
+  for (const token of ['tudungHujanTong', 'lubangBentukPilah',
+    'labelPilahTong', 'ORGANIK', 'ANORGANIK'])
+    if (!tempatSampahUnikSrc.includes(token)) galatBug.push('tempat sampah bersih kehilangan ' + token);
+  for (const token of ['rangkaGantungTong', 'tuasPengunciTong',
+    'rantaiPengamanTong', 'asbakPuntungTiang', 'tatakanTetesTong'])
+    if (tempatSampahUnikSrc.includes(token)) galatBug.push('detail rame kembali di tempat sampah: ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(tempatSampahUnikSrc))
     galatBug.push('helper seragam kembali di tempat sampah unik');
   // Queue objek Trotoar: ruang aman pejalan kaki — zona perabot berpori
@@ -764,25 +759,17 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pakJonoUnikSrc.includes(token)) galatBug.push('siluet unik Pak Jono kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pakJonoUnikSrc))
     galatBug.push('helper seragam kembali di Pak Jono unik');
-  // Queue karakter Dokter: dokter IGD jas putih terbuka di atas
-  // scrub — stetoskop lengkap berdiafragma, masker di bawah dagu,
-  // penlight/pulpen saku dada, kartu ID ber-reel, palu refleks +
-  // spatel dan oximeter di saku jas, sanitizer pinggang, jam
-  // detik nadi, rekam medis punggung, clog ventilasi; bukan
-  // Perawat/Tim Medis beda warna saja.
+  // Dokter versi bersih: jas terbuka, scrub, palang merah,
+  // stetoskop. Isi saku/ID/sanitizer/folder dilarang kembali.
   const dokterUnikSrc = fs.readFileSync('karakter/dokter.js', 'utf8');
   for (const token of ['panelScrubDokter', 'lapelJasDokter',
-    'bordirNamaDokter', 'sakuDadaDokter', 'penlightDokter',
-    'pulpenMerahDokter', 'stetoskopDokter', 'pipaLogamStetoskop',
-    'diafragmaStetoskopDokter', 'belStetoskopDokter',
-    'labelStetoskopDokter', 'maskerDokter', 'taliMaskerDokter',
-    'jepitRambutDokter', 'kartuIdDokter', 'sakuJasDokter',
-    'gagangPaluRefleksDokter', 'spatelLidahDokter',
-    'oximeterDokter', 'kabelOximeterDokter', 'sanitizerDokter',
-    'rekamMedisDokter', 'jamNadiDokter', 'jarumDetikDokter',
-    'taliSerutScrubDokter', 'gulunganPlesterDokter',
-    'clogDokter', 'lubangClogDokter', 'Rumah Sakit'])
-    if (!dokterUnikSrc.includes(token)) galatBug.push('siluet unik Dokter kehilangan ' + token);
+    'bordirNamaDokter', 'sakuJasDokter', 'stetoskopDokter',
+    'diafragmaStetoskopDokter', 'clogDokter', 'Rumah Sakit'])
+    if (!dokterUnikSrc.includes(token)) galatBug.push('Dokter bersih kehilangan ' + token);
+  for (const token of ['penlightDokter', 'kartuIdDokter',
+    'sanitizerDokter', 'rekamMedisDokter', 'maskerDokter',
+    'oximeterDokter', 'gagangPaluRefleksDokter'])
+    if (dokterUnikSrc.includes(token)) galatBug.push('detail rame kembali di Dokter: ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(dokterUnikSrc))
     galatBug.push('helper seragam kembali di Dokter unik');
   // Queue karakter Guru: guru pengajar Kelas A beranimasi
@@ -822,44 +809,29 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!hajiUnikSrc.includes(token)) galatBug.push('siluet unik Haji kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(hajiUnikSrc))
     galatBug.push('helper seragam kembali di Haji unik');
-  // Queue karakter Hansip: petugas Linmas Pos Ronda — seragam
-  // hijau berpita pantul, sarung bahu ronda malam, HT + peluit,
-  // buku mutasi + kartu jadwal, borgol + kunci pos, tongkat
-  // kentongan bambu, senter besar, patch/ban lengan, bot ronda;
-  // bukan Polisi/Security beda warna saja.
+  // Hansip versi bersih: seragam hijau, pita pantul, peluit,
+  // kentongan. Buku/HT/borgol/kunci/sarung dilarang kembali.
   const hansipUnikSrc = fs.readFileSync('karakter/hansip.js', 'utf8');
-  for (const token of ['panelSeragamHansip', 'kerahSeragamHansip',
-    'kancingSeragamHansip', 'sakuMutasiHansip', 'bukuMutasiHansip',
-    'pulpenMutasiHansip', 'sakuJadwalHansip', 'kartuJadwalHansip',
-    'lencanaLinmasHansip', 'papanNamaHansip',
-    'pitaPantulRondaHansip', 'epauletHansip',
-    'sarungBahuHansip', 'garisKotakSarungHansip',
-    'htRondaHansip', 'antenaHtHansip', 'taliPeluitHansip',
-    'peluitRondaHansip', 'patchLenganHansip',
-    'banLenganRondaHansip', 'jamRondaHansip',
-    'pitaTopiHansip', 'emblemTopiHansip',
-    'sabukRondaHansip', 'borgolHansip', 'gelangBorgolHansip',
-    'rantaiBorgolHansip', 'kunciPosHansip', 'anakKunciHansip',
-    'kentonganHansip', 'cincinRotanHansip', 'taliKentonganHansip',
-    'senterRondaHansip', 'lensaSenterHansip',
-    'sakuKargoHansip', 'batangBotHansip', 'pitaBotHansip',
-    'Pos Ronda'])
-    if (!hansipUnikSrc.includes(token)) galatBug.push('siluet unik Hansip kehilangan ' + token);
+  for (const token of ['panelSeragamHansip', 'lencanaLinmasHansip',
+    'pitaPantulRondaHansip', 'peluitRondaHansip',
+    'kentonganHansip', 'batangBotHansip', 'Pos Ronda'])
+    if (!hansipUnikSrc.includes(token)) galatBug.push('Hansip bersih kehilangan ' + token);
+  for (const token of ['bukuMutasiHansip', 'htRondaHansip',
+    'borgolHansip', 'kunciPosHansip', 'sarungBahuHansip',
+    'senterRondaHansip', 'patchLenganHansip'])
+    if (hansipUnikSrc.includes(token)) galatBug.push('detail rame kembali di Hansip: ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(hansipUnikSrc))
     galatBug.push('helper seragam kembali di Hansip unik');
-  // Queue karakter Banaspati: roh bola api Hutan Keramat — wajah
-  // tengkorak bara (alis arang, pupil merah, rongga hidung,
-  // seringai bertaring, lidah api menjulur, retakan pipi pijar),
-  // tanduk api asimetris, cakar api, kerak arang berjahitan pijar,
-  // ekor asap spiral; bukan Lampor/Kuyang/bola api generik.
+  // Banaspati versi bersih: alis, pupil, seringai dua taring,
+  // dua tanduk api. Cakar/kerak/ekor asap dilarang kembali.
   const banaspatiUnikSrc = fs.readFileSync('karakter/hantu/banaspati.js', 'utf8');
   for (const token of ['siluetBanaspati', 'alisArangBanaspati',
-    'pupilBaraBanaspati', 'retakPipiBanaspati', 'ronggaHidungBanaspati',
-    'seringaiBanaspati', 'taringAtasBanaspati', 'lidahJulurBanaspati',
-    'ruasLidahBanaspati', 'tandukApiBanaspati', 'cakarApiBanaspati',
-    'pangkalCakarBanaspati', 'kerakBanaspati', 'pelatKerakBanaspati',
-    'jahitanPijarBanaspati', 'ekorAsapBanaspati', 'Hutan Keramat'])
-    if (!banaspatiUnikSrc.includes(token)) galatBug.push('siluet unik Banaspati kehilangan ' + token);
+    'pupilBaraBanaspati', 'seringaiBanaspati',
+    'taringAtasBanaspati', 'tandukApiBanaspati', 'Hutan Keramat'])
+    if (!banaspatiUnikSrc.includes(token)) galatBug.push('Banaspati bersih kehilangan ' + token);
+  for (const token of ['cakarApiBanaspati', 'kerakBanaspati',
+    'ekorAsapBanaspati', 'lidahJulurBanaspati', 'retakPipiBanaspati'])
+    if (banaspatiUnikSrc.includes(token)) galatBug.push('detail rame kembali di Banaspati: ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(banaspatiUnikSrc))
     galatBug.push('helper seragam kembali di Banaspati unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:

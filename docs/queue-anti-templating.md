@@ -4,6 +4,8 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 
 ## Sistem queue
 
+> **Koreksi Jack (2027-01-02 18:34 WIB):** detail berlebihan membuat karakter/objek rame dan banyak yang tidak dibutuhkan. Hansip, Dokter, Tempat Sampah, dan Banaspati (item queue terakhir) disederhanakan: hanya penanda yang dibutuhkan dan terbaca, bersih toon. Aturan lanjutan queue: unik secukupnya, jangan menumpuk aksesori kecil; verifikasi visual di browser sebelum selesai.
+
 1. **Identifikasi**: nama, fungsi/peran, siluet/penanda khas yang membedakannya dari item lain.
 2. **Redesign unik**: bentuk lahir dari fungsi item itu sendiri; helper generik hanya boleh untuk konstruksi dasar (kotak/tabungs), bukan komposisi siluet yang sama antar-item.
 3. **Kunci anti-templating** di `uji.js`: item SELESAI-UNIK dilarang memakai blok helper seragam dan wajib punya token penanda uniknya.
