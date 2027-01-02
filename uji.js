@@ -425,6 +425,25 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!trukSampahUnikSrc.includes(token)) galatBug.push('siluet unik truk sampah kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(trukSampahUnikSrc))
     galatBug.push('helper seragam kembali di truk sampah unik');
+  // Queue objek Showcase Pendingin: tiga unit supermarket bukan klon —
+  // A jus & susu, B teh/air/isotonik, C soda & kopi, papan nama dan isi
+  // rak satu kategori; siluet dari kerja pendingin (kipas/sirip kondensor,
+  // pintu servis kompresor, evaporator, gasket magnet, engsel cam, strip
+  // anti-embun, tirai malam, rel pendorong, kaki leveling, pembuangan
+  // kondensat) wajib ada; helper seragam dilarang kembali.
+  const showcasePendinginSrc = fs.readFileSync('properti/elektronik/showcase_pendingin.js', 'utf8');
+  for (const token of ['JUS & SUSU DINGIN', 'TEH • AIR • ISOTONIK', 'SODA & KOPI DINGIN',
+    'UNIT A', 'UNIT B', 'UNIT C', 'JUS MANGGA', 'TEH MELATI', 'COLA DINGIN', 'KOPI LATTE',
+    'kipasKondensorShowcase', 'siripKondensorShowcase', 'pintuServisKompresor',
+    'kipasEvaporatorShowcase', 'sensorSuhuShowcase', 'gasketMagnetPintu',
+    'engselCamShowcase', 'stripAntiEmbunShowcase', 'tiraiMalamShowcase',
+    'pembagiLajurRakShowcase', 'relPendorongBotol', 'pelatPendorongShowcase',
+    'kakiLevelingShowcase', 'saluranPembuanganShowcase', 'talangKondensatShowcase'])
+    if (!showcasePendinginSrc.includes(token)) galatBug.push('siluet unik showcase pendingin kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(showcasePendinginSrc))
+    galatBug.push('helper seragam kembali di showcase pendingin unik');
+  if (!fs.readFileSync('bangunan/supermarket.js', 'utf8').includes('unit: idx'))
+    galatBug.push('tiga showcase supermarket kembali klon tanpa unit kategori');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');

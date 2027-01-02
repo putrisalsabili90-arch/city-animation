@@ -342,7 +342,7 @@ tambahBangunan({
     // 6-10. Properti interior realistis (folder properti/)
     if (typeof buatProperti === 'function') {
       for (let idx = 0; idx < 3; idx++) {
-        buatProperti('showcasePendingin', THREE, g, { x: -6.2 + idx * 4.7, y: 0.1, z: -5.6 });
+        buatProperti('showcasePendingin', THREE, g, { x: -6.2 + idx * 4.7, y: 0.1, z: -5.6, unit: idx }); // A jus-susu, B teh-air-isotonik, C soda-kopi
       }
       buatProperti('showcaseBuah', THREE, g, { x: 8.8, y: 0.1, z: -2.2 });
       for (const gx of [-2.4, 2.4]) {
