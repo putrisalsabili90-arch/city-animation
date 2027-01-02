@@ -487,6 +487,27 @@ function inisialisasiPengelolaanSampah(THREE, induk, daftarAktorFn) {
   return DAFTAR_PETUGAS_SAMPAH;
 }
 
+// Lampu dada tukang sapu: stabil di dada menyorot area sapu di depan kaki,
+// kedua tangan tetap memegang gagang sapu (tidak diganggu pose senter
+// tangan). Menyala otomatis saat gelap + partikel debu dalam berkas.
+function _perbaruiLampuDadaPenyapu(p, step) {
+  if (!_THREE_SAMPAH || typeof buatLampuPeran !== 'function' || !p || !p.aktor) return;
+  if (!p.lampuDada) {
+    const dada = p.aktor.userData && p.aktor.userData.sendi && p.aktor.userData.sendi.dada;
+    if (!dada) return;
+    p.lampuDada = buatLampuPeran(_THREE_SAMPAH, {
+      jenis: 'dada', induk: dada,
+      posisi: { x: 0, y: 0.20, z: 0.30 },
+      panjangBerkas: 3.4, radiusJauh: 1.15, kemiringan: 0.58,
+      jumlahPartikel: 40,
+      indukPool: p.aktor,
+      pool: { x: 0, y: 0.04, z: 1.25, radius: 0.85, skalaZ: 1.35, opacity: 0.20 }
+    });
+  }
+  if (p.aktor.visible === false) p.lampuDada.aturNyala(false);
+  else p.lampuDada.perbarui(step, 0.45);
+}
+
 function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0, opsi = {}) {
   if (!_STATE_SIKLUS_SAMPAH.terpasang && !DAFTAR_PETUGAS_SAMPAH.length) return;
   const step = Math.min(0.1, Math.max(0.001, Number.isFinite(dt) ? dt : 0.016));
@@ -563,6 +584,7 @@ function perbaruiPengelolaanSampah(dt = 0.016, waktu = 0, opsi = {}) {
     }
 
     if (p.jenis === 'penyapu') {
+      _perbaruiLampuDadaPenyapu(p, step);
       _perbaruiDebuSapu(p.debu, step);
       p.timerMode += step;
       const pos = p.aktor.position;

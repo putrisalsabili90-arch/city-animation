@@ -25,7 +25,7 @@ function buatPartikelDebuSenter(THREE, grup, opsi = {}) {
     const sudut = acak() * Math.PI * 2;
     const r = Math.sqrt(acak()) * rMaks;
     posisi[i * 3] = Math.cos(sudut) * r;
-    posisi[i * 3 + 1] = Math.sin(sudut) * r - z * 0.13;
+    posisi[i * 3 + 1] = Math.sin(sudut) * r - z * (opsi.kemiringan !== undefined ? opsi.kemiringan : 0.13);
     posisi[i * 3 + 2] = z;
     biji[i] = { fase: acak() * Math.PI * 2, lambat: 0.25 + acak() * 0.7 };
   }
@@ -52,7 +52,7 @@ function buatPartikelDebuSenter(THREE, grup, opsi = {}) {
         const b = biji[i];
         posisi[i * 3 + 2] += dt * b.lambat * 0.55;
         posisi[i * 3] += Math.sin(waktu * 0.9 + b.fase) * dt * 0.03;
-        posisi[i * 3 + 1] += Math.cos(waktu * 0.7 + b.fase) * dt * 0.025 - dt * b.lambat * 0.55 * 0.13;
+        posisi[i * 3 + 1] += Math.cos(waktu * 0.7 + b.fase) * dt * 0.025 - dt * b.lambat * 0.55 * (opsi.kemiringan !== undefined ? opsi.kemiringan : 0.13);
         if (posisi[i * 3 + 2] > PANJANG - 0.5) tempatkan(i, false);
       }
       geo.attributes.position.needsUpdate = true;
@@ -179,4 +179,177 @@ function buatItemSenter(THREE, konteks = {}) {
   }
 
   return { grup, aturNyala, apakahNyala: () => nyala, perbarui };
+}
+
+// ============================================================================
+// LAMPU PERAN NPC (mekanisme senter sendiri per peran, auto deteksi gelap)
+// - 'helm'    : pemadam kebakaran — senter sisi helm, tangan bebas memegang
+//               selang; berkas mengikuti arah kepala.
+// - 'dada'    : tukang sapu — lampu kerja dada stabil menyorot area sapu,
+//               kedua tangan tetap memegang gagang sapu.
+// - 'lentera' : pedagang — lentera gantung di tiang gerobak / ujung pikulan,
+//               cahaya hangat menerangi dagangan & jalan di depan.
+// Semua memakai berkas volumetrik + partikel debu yang sama seperti senter
+// karakter utama, tanpa SpotLight per NPC. Menyala otomatis dari
+// STATUS_GELAP_OTOMATIS (sistem/waktu.js).
+// ============================================================================
+
+function faktorGelapOtomatis() {
+  return (typeof STATUS_GELAP_OTOMATIS !== 'undefined' && STATUS_GELAP_OTOMATIS)
+    ? (STATUS_GELAP_OTOMATIS.faktor || 0) : 0;
+}
+
+function buatLampuPeran(THREE, opsi = {}) {
+  const jenis = opsi.jenis || 'helm';
+  const warna = opsi.warna || (jenis === 'lentera' ? 0xffc98a : 0xfff2cf);
+  const panjang = opsi.panjangBerkas || (jenis === 'helm' ? 9.0 : 3.4);
+  const radiusJauh = opsi.radiusJauh || (jenis === 'helm' ? 1.9 : 1.35);
+  const kemiringan = opsi.kemiringan !== undefined ? opsi.kemiringan
+    : (jenis === 'helm' ? 0.16 : jenis === 'dada' ? 0.55 : 0.85);
+
+  const grup = new THREE.Group();
+  grup.name = 'LampuPeran_' + jenis;
+  if (opsi.posisi) grup.position.set(opsi.posisi.x || 0, opsi.posisi.y || 0, opsi.posisi.z || 0);
+  if (opsi.induk) opsi.induk.add(grup);
+
+  const matBodi = new THREE.MeshLambertMaterial({ color: opsi.warnaBodi || (jenis === 'lentera' ? 0x7c4a21 : 0x334155) });
+  const matAksen = new THREE.MeshLambertMaterial({ color: jenis === 'helm' ? 0xdc2626 : jenis === 'dada' ? 0xf59e0b : 0x92400e });
+  const matLensa = new THREE.MeshBasicMaterial({ color: 0x8a94a0 });
+  const kepala = new THREE.Group(); // bagian yang menunduk (pitch tetap)
+  grup.add(kepala);
+  let titikLensa = { x: 0, y: 0, z: 0.10 };
+
+  if (jenis === 'lentera') {
+    // Tiang di sudut gerobak + lengan melengkung + lentera kaca tergantung
+    const tinggiTiang = opsi.tinggiTiang !== undefined ? opsi.tinggiTiang : 0.78;
+    if (tinggiTiang > 0) {
+      const tiang = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, tinggiTiang, 8), matBodi);
+      tiang.position.y = tinggiTiang / 2;
+      grup.add(tiang);
+      const lengan = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.34, 8), matBodi);
+      lengan.rotation.z = Math.PI / 2 - 0.35;
+      lengan.position.set(-0.13, tinggiTiang + 0.05, 0);
+      grup.add(lengan);
+    }
+    const gantungY = tinggiTiang > 0 ? tinggiTiang - 0.02 : 0;
+    const gantungX = tinggiTiang > 0 ? -0.24 : 0;
+    const kait = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.10, 6), matBodi);
+    kait.position.set(gantungX, gantungY - 0.03, 0);
+    grup.add(kait);
+    kepala.position.set(gantungX, gantungY - 0.16, 0);
+    const kap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.10, 12), matAksen);
+    kap.position.y = 0.10;
+    kepala.add(kap);
+    const kaca = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 12), matLensa);
+    kepala.add(kaca);
+    const alas = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.085, 0.035, 12), matBodi);
+    alas.position.y = -0.10;
+    kepala.add(alas);
+    titikLensa = { x: 0, y: -0.02, z: 0.06 };
+  } else if (jenis === 'dada') {
+    // Kotak lampu kerja di dada + tali pengikat, lensa miring ke area sapu
+    const kotakLampu = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 0.09), matBodi);
+    kepala.add(kotakLampu);
+    const bingkai = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.05, 0.10), matAksen);
+    bingkai.position.y = 0.085;
+    kepala.add(bingkai);
+    const lensa = new THREE.Mesh(new THREE.CircleGeometry(0.052, 14), matLensa);
+    lensa.position.z = 0.047;
+    kepala.add(lensa);
+    const tali = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.016, 6, 20), matAksen);
+    tali.rotation.x = Math.PI / 2.6;
+    tali.position.set(0, 0.16, -0.16);
+    grup.add(tali);
+    titikLensa = { x: 0, y: 0, z: 0.06 };
+  } else { // helm
+    // Senter tabung di sisi helm + braket ke helm, lensa ke depan
+    const braket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.16), matBodi);
+    braket.position.set(0.07, 0.01, -0.02);
+    kepala.add(braket);
+    const tabung = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.20, 12), matAksen);
+    tabung.rotation.x = Math.PI / 2;
+    kepala.add(tabung);
+    const kepalaLampu = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.052, 0.08, 14), matBodi);
+    kepalaLampu.rotation.x = Math.PI / 2;
+    kepalaLampu.position.z = 0.13;
+    kepala.add(kepalaLampu);
+    const lensa = new THREE.Mesh(new THREE.CircleGeometry(0.060, 14), matLensa);
+    lensa.position.z = 0.172;
+    kepala.add(lensa);
+    titikLensa = { x: 0, y: 0, z: 0.18 };
+  }
+  kepala.rotation.x = kemiringan;
+
+  let berkas = null;
+  if (typeof buatBerkasVolumetrik === 'function') {
+    berkas = buatBerkasVolumetrik(THREE, kepala, {
+      x: titikLensa.x, y: titikLensa.y, z: titikLensa.z,
+      radiusDekat: jenis === 'lentera' ? 0.10 : 0.06,
+      radiusJauh, panjang, warna,
+      opacity: opsi.opacityBerkas || (jenis === 'lentera' ? 0.26 : 0.30),
+      kemiringan: 0 // pitch sudah dari grup kepala
+    });
+  }
+  const partikel = buatPartikelDebuSenter(THREE, kepala, {
+    jumlah: opsi.jumlahPartikel || 45,
+    panjang,
+    radiusJauh: radiusJauh * 0.82,
+    kemiringan: 0
+  });
+  partikel.titik.position.set(titikLensa.x, titikLensa.y, titikLensa.z);
+
+  // Genangan cahaya lembut di tanah (opsional, menempel induk terpisah
+  // agar tetap rata di tanah walau badan/gerobak bergoyang)
+  let pool = null;
+  if (opsi.pool && opsi.indukPool) {
+    pool = new THREE.Mesh(
+      new THREE.CircleGeometry(opsi.pool.radius || 1.0, 24),
+      new THREE.MeshBasicMaterial({
+        color: warna, transparent: true, opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : 1
+      })
+    );
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(opsi.pool.x || 0, opsi.pool.y !== undefined ? opsi.pool.y : 0.03, opsi.pool.z || 0);
+    if (opsi.pool.skalaZ) pool.scale.set(1, opsi.pool.skalaZ, 1);
+    pool.renderOrder = 2;
+    opsi.indukPool.add(pool);
+  }
+
+  let nyala = false;
+  let waktuKedip = Math.random() * 10;
+  function aturNyala(v) {
+    nyala = !!v;
+    grup.visible = true; // model lampu tetap terlihat siang (mati), berkas yang padam
+    if (berkas) berkas.visible = nyala;
+    partikel.aturNyala(nyala);
+    if (pool) pool.material.opacity = nyala ? (opsi.pool.opacity || 0.20) : 0;
+    if (matLensa.color && typeof matLensa.color.setHex === 'function') {
+      matLensa.color.setHex(nyala ? warna : 0x8a94a0);
+    }
+    return nyala;
+  }
+  aturNyala(false);
+
+  return {
+    grup, kepala, pool,
+    aturNyala,
+    apakahNyala: () => nyala,
+    // Panggil tiap frame: nyala otomatis saat gelap melewati ambang peran,
+    // partikel debu bergerak, lentera pedagang berkedip halus seperti api.
+    perbarui(dt, ambangGelap = 0.45) {
+      const perlu = faktorGelapOtomatis() > ambangGelap;
+      if (perlu !== nyala) aturNyala(perlu);
+      if (!nyala) return false;
+      partikel.perbarui(dt || 0);
+      if (jenis === 'lentera') {
+        waktuKedip += dt || 0;
+        const kedip = 0.92 + Math.sin(waktuKedip * 11.0) * 0.04 + Math.sin(waktuKedip * 23.7) * 0.04;
+        if (pool) pool.material.opacity = (opsi.pool.opacity || 0.20) * kedip;
+        kepala.rotation.z = Math.sin(waktuKedip * 1.6) * 0.035; // lentera bergoyang pelan
+      }
+      return true;
+    }
+  };
 }

@@ -391,7 +391,11 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
         }
         if (_posKini) aktor.userData._posSenterPrev = _posKini;
         const _dekat = aktor.userData._jarakPemain === undefined || aktor.userData._jarakPemain < 70;
+        // Pemadam punya senter helm sendiri (sistem/kebakaran.js), pedagang
+        // lentera gerobak/pikulan, tukang sapu lampu dada: tangan mereka
+        // tidak boleh dikunci pose senter generik.
         const _tanganSibuk = aktor.userData.peranPedagangKeliling || aktor.userData.peranKebersihan
+          || (typeof apakahAktorDamkar === 'function' && apakahAktorDamkar(aktor))
           || (aktor.userData.alatTangan && aktor.userData.alatTangan.visible)
           || (aktor.userData.targetTangan && aktor.userData.targetTangan.kanan);
         const _perlu = _gelap > 0.45 && _bergerak && _dekat && aktor.visible !== false

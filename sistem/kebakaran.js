@@ -353,6 +353,28 @@ function _gerakAwakDamkar(aktor, wx, wz, rotAkhir, animDiam, dt, waktu) {
   return true;
 }
 
+// Senter helm pemadam: menyala otomatis saat gelap (auto deteksi), tangan
+// tetap bebas memegang selang; berkas mengikuti arah kepala. Padam saat
+// kru di dalam truk (aktor tidak terlihat) dan saat siang.
+function _perbaruiSenterHelmDamkar(step) {
+  if (!_stateApi.THREE || typeof buatLampuPeran !== 'function') return;
+  for (const aktor of _daftarKruDamkar()) {
+    if (!aktor || !aktor.userData) continue;
+    if (!aktor.userData._senterHelmDamkar) {
+      const kepala = aktor.userData.sendi && aktor.userData.sendi.kepala;
+      if (!kepala) continue;
+      aktor.userData._senterHelmDamkar = buatLampuPeran(_stateApi.THREE, {
+        jenis: 'helm', induk: kepala,
+        posisi: { x: -0.36, y: 0.17, z: 0.10 },
+        panjangBerkas: 9.0, radiusJauh: 1.9, jumlahPartikel: 50
+      });
+    }
+    const lampu = aktor.userData._senterHelmDamkar;
+    if (aktor.visible === false) lampu.aturNyala(false);
+    else lampu.perbarui(step, 0.45);
+  }
+}
+
 function _pasangAlatPemadam(aktor, propNama) {
   if (!aktor || !aktor.userData || !_stateApi.THREE || typeof buatProperti !== 'function') return;
   if (aktor.userData._alatDamkarNama === propNama) return;
@@ -668,6 +690,7 @@ function perbaruiSistemKebakaran(dt, waktu = 0, opsi = {}) {
   if (!kasus) {
     _sembunyikanVfxAir();
     if (_perbaruiKepulanganArmadaDamkar(step, waktu, opsi)) {
+      _perbaruiSenterHelmDamkar(step);
       return;
     }
     _aturSirineDamkar(false, waktu);
@@ -680,6 +703,7 @@ function perbaruiSistemKebakaran(dt, waktu = 0, opsi = {}) {
       _pasangAlatPemadam(pm, null);
       _gerakAwakDamkar(pm, px + 2.6 + idx * 1.9, pz + 0.6, -0.15, 'siaga_damkar', step, waktu);
     });
+    _perbaruiSenterHelmDamkar(step);
     return;
   }
 
@@ -969,6 +993,7 @@ function perbaruiSistemKebakaran(dt, waktu = 0, opsi = {}) {
     const sisaAsap = kasus.fase === 'hangus_after' ? Math.max(0, 1 - kasus.timerFase / 4.0) : 0;
     kasus.vfxApi.perbarui(step, waktu, kasus.intensitasApi / 100, { sisaAsap, jarakKamera });
   }
+  _perbaruiSenterHelmDamkar(step);
 }
 
 function ambilTargetKameraKebakaran() {

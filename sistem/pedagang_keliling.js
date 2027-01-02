@@ -24,6 +24,7 @@
 
 const DAFTAR_PEDAGANG_KELILING = [];
 let _GRAF_PEDAGANG_CACHE = null;
+let _THREE_PEDAGANG = null;
 
 const KONFIG_PEDAGANG_KELILING = [
   {
@@ -765,6 +766,7 @@ function apakahAktorPedagangKeliling(aktor) {
 
 function inisialisasiPedagangKeliling(THREE, induk, daftarAktorFn) {
   bersihkanPedagangKeliling();
+  _THREE_PEDAGANG = THREE;
   if (!THREE || !induk || typeof buatKarakter !== 'function' || typeof DAFTAR_TOKOH === 'undefined') {
     return DAFTAR_PEDAGANG_KELILING;
   }
@@ -885,6 +887,38 @@ function inisialisasiPedagangKeliling(THREE, induk, daftarAktorFn) {
   return DAFTAR_PEDAGANG_KELILING;
 }
 
+// Lentera pedagang: gerobak punya tiang lentera di sudut depan, pikulan
+// cuanki lentera tergantung di ujung depan pikulan. Cahaya hangat menyala
+// otomatis saat gelap (auto deteksi) + partikel debu + kedip halus,
+// menerangi dagangan dan jalan di depan saat berjalan maupun melayani.
+function _perbaruiLenteraPedagang(p, step) {
+  if (!_THREE_PEDAGANG || typeof buatLampuPeran !== 'function' || !p) return;
+  if (!p.lenteraPedagang) {
+    if (p.gerobak) {
+      p.lenteraPedagang = buatLampuPeran(_THREE_PEDAGANG, {
+        jenis: 'lentera', induk: p.gerobak,
+        posisi: { x: 0.50, y: 0.98, z: 0.64 },
+        tinggiTiang: 0.80,
+        panjangBerkas: 3.6, radiusJauh: 1.55, kemiringan: 0.82,
+        jumlahPartikel: 45,
+        indukPool: p.gerobak,
+        pool: { x: 0.26, y: 0.04, z: 1.30, radius: 1.25, skalaZ: 1.30, opacity: 0.22 }
+      });
+    } else if (p.pikulan) {
+      p.lenteraPedagang = buatLampuPeran(_THREE_PEDAGANG, {
+        jenis: 'lentera', induk: p.pikulan,
+        posisi: { x: 0, y: -0.10, z: 1.04 },
+        tinggiTiang: 0,
+        panjangBerkas: 3.2, radiusJauh: 1.35, kemiringan: 0.72,
+        jumlahPartikel: 40,
+        indukPool: p.pikulan,
+        pool: { x: 0, y: -1.72, z: 1.75, radius: 1.05, skalaZ: 1.30, opacity: 0.18 }
+      });
+    } else return;
+  }
+  p.lenteraPedagang.perbarui(step, 0.35);
+}
+
 function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
   if (!DAFTAR_PEDAGANG_KELILING.length) return;
   const step = Math.min(0.1, Math.max(0.001, Number.isFinite(dt) ? dt : 0.016));
@@ -896,6 +930,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
     const p = DAFTAR_PEDAGANG_KELILING[i];
     if (!p || !p.aktor || !p.aktor.position) continue;
 
+    _perbaruiLenteraPedagang(p, step);
     if (pemakamanAktif) {
       if (typeof lepasTargetTangan === 'function') lepasTargetTangan(p.aktor, 'cuanki');
       if (fAnim) fAnim(p.aktor, 'diam', waktu + p.fase, step);
