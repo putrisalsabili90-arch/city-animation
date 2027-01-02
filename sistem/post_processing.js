@@ -41,7 +41,7 @@ const ATURAN_POST_FX = {
   toneMapper: 'aces', // 'aces' | 'agx' (hanya SATU operator aktif!)
   presetGrading: 'natural',
   exposure: 0.96,
-  bloomThreshold: 0.98,
+  bloomThreshold: 0.85, // emissive LDR (lampu/sun disc <=1) tetap tertangkap siang
   halation: 0.04,
   chromaticAberration: 0.0008
 };
@@ -222,6 +222,7 @@ function buatPostProcessingHDR(THREE, renderer) {
   let toneMapper = ATURAN_POST_FX.toneMapper;
   let presetGradingId = ATURAN_POST_FX.presetGrading;
   let lebarAktif = 0;
+  let skalaBloomAktif = 0;
   let tinggiAktif = 0;
   let passAktifTerakhir = false;
   let infoRenderUtama = { calls: 0, triangles: 0, lines: 0, points: 0 };
@@ -251,10 +252,20 @@ function buatPostProcessingHDR(THREE, renderer) {
     };
   }
 
+  // HDR sejati bila GPU mendukung: emissive >1 tidak terpotong di 8-bit
+  // sebelum bright-pass. Fallback aman UnsignedByte (perilaku lama).
+  const hdrDidukung = Boolean(
+    THREE.HalfFloatType !== undefined &&
+    renderer.capabilities && renderer.capabilities.isWebGL2 &&
+    renderer.extensions && typeof renderer.extensions.has === 'function' &&
+    (renderer.extensions.has('EXT_color_buffer_float') ||
+     renderer.extensions.has('EXT_color_buffer_half_float'))
+  );
   const buatRT = (w, h) => new THREE.WebGLRenderTarget(Math.max(2, w), Math.max(2, h), {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
-    depthBuffer: true
+    depthBuffer: true,
+    type: hdrDidukung ? THREE.HalfFloatType : THREE.UnsignedByteType
   });
 
   let rtScene = buatRT(256, 256);
@@ -303,17 +314,18 @@ function buatPostProcessingHDR(THREE, renderer) {
   const meshQuad = new THREE.Mesh(geoQuad, matComp);
   sceneQuad.add(meshQuad);
 
-  function _pastikanUkuran() {
+  function _pastikanUkuran(skalaBloom) {
     const sz = typeof renderer.getSize === 'function' ? renderer.getSize(new THREE.Vector2()) : { x: 640, y: 360 };
     const dpr = typeof renderer.getPixelRatio === 'function' ? renderer.getPixelRatio() : 1;
     const w = Math.max(2, Math.floor(sz.x * dpr));
     const h = Math.max(2, Math.floor(sz.y * dpr));
-    if (w !== lebarAktif || h !== tinggiAktif) {
+    if (w !== lebarAktif || h !== tinggiAktif || skalaBloom !== skalaBloomAktif) {
       lebarAktif = w;
       tinggiAktif = h;
+      skalaBloomAktif = skalaBloom;
       rtScene.setSize(w, h);
-      const bw = Math.max(2, Math.floor(w * 0.5));
-      const bh = Math.max(2, Math.floor(h * 0.5));
+      const bw = Math.max(2, Math.floor(w * skalaBloom));
+      const bh = Math.max(2, Math.floor(h * skalaBloom));
       rtBloomA.setSize(bw, bh);
       rtBloomB.setSize(bw, bh);
     }
@@ -346,7 +358,7 @@ function buatPostProcessingHDR(THREE, renderer) {
       return false;
     }
 
-    _pastikanUkuran();
+    _pastikanUkuran(gradingPerforma ? 0.25 : 0.5); // Performa: bloom 1/4 resolusi = 1/16 piksel
     const gr = PRESET_COLOR_GRADING[presetGradingId] || PRESET_COLOR_GRADING.natural;
     const malam = opsi.waktuHari === 'malam' || opsi.waktuHari === 'dini_hari';
     const senja = opsi.waktuHari === 'sunrise' || opsi.waktuHari === 'sunset';
@@ -363,35 +375,9 @@ function buatPostProcessingHDR(THREE, renderer) {
       };
     }
 
-    // Mode Performa tetap memakai grade warna ringan untuk seluruh dunia.
-    // Satu quad pass menjaga warna aset/karakter vivid tanpa bloom blur 2-pass.
-    if (gradingPerforma) {
-      const u = matComp.uniforms;
-      u.tScene.value = rtScene.texture;
-      u.tBloom.value = rtBloomA.texture;
-      u.uTime.value = Number(opsi.waktu) || 0;
-      u.uExposure.value = malam ? 0.88 : (senja ? 0.90 : 1.0);
-      u.uBloomStrength.value = 0.0;
-      u.uHalation.value = 0.0;
-      u.uToneMode.value = 2.0;
-      u.uLift.value.set(0, 0, 0);
-      u.uGamma.value.set(1, 1, 1);
-      u.uGain.value.set(1, 1, 1);
-      u.uSaturation.value = typeof ATURAN_WARNA_EKOSISTEM !== 'undefined' ? ATURAN_WARNA_EKOSISTEM.saturasiPerforma : 1.30;
-      u.uContrast.value = typeof ATURAN_WARNA_EKOSISTEM !== 'undefined' ? ATURAN_WARNA_EKOSISTEM.kontrasPerforma : 1.10;
-      u.uVignette.value = 0.0;
-      u.uGrain.value = 0.0;
-      u.uChroma.value = 0.0;
-      meshQuad.material = matComp;
-      renderer.setRenderTarget(null);
-      renderer.render(sceneQuad, camQuad);
-      passAktifTerakhir = true;
-      return true;
-    }
-
     // 2. Bright-pass threshold untuk Emissive Bloom
     matBright.uniforms.tDiffuse.value = rtScene.texture;
-    matBright.uniforms.uThreshold.value = malam ? 0.72 : (senja ? 0.86 : ATURAN_POST_FX.bloomThreshold);
+    matBright.uniforms.uThreshold.value = malam ? 0.68 : (senja ? 0.80 : ATURAN_POST_FX.bloomThreshold);
     meshQuad.material = matBright;
     renderer.setRenderTarget(rtBloomA);
     renderer.render(sceneQuad, camQuad);
@@ -416,16 +402,22 @@ function buatPostProcessingHDR(THREE, renderer) {
     u.tBloom.value = rtBloomA.texture;
     u.uTime.value = Number(opsi.waktu) || 0;
     u.uExposure.value = opsi.exposure !== undefined ? opsi.exposure : ATURAN_POST_FX.exposure * (malam ? 0.88 : (senja ? 0.90 : 1.0)); // malam gelap, amber/lampu menonjol
-    u.uBloomStrength.value = gr.bloom * (malam ? 1.45 : (senja ? 1.2 : 0.85));
+    u.uBloomStrength.value = gr.bloom * (malam ? 1.45 : (senja ? 1.2 : 0.85)) * (gradingPerforma ? 0.8 : 1.0);
     u.uHalation.value = senja || malam ? ATURAN_POST_FX.halation * 1.3 : ATURAN_POST_FX.halation;
     u.uToneMode.value = toneMapper === 'agx' ? 1.0 : 0.0;
     u.uLift.value.set(gr.lift[0], gr.lift[1], gr.lift[2]);
     u.uGamma.value.set(gr.gamma[0], gr.gamma[1], gr.gamma[2]);
     u.uGain.value.set(gr.gain[0], gr.gain[1], gr.gain[2]);
-    u.uSaturation.value = gr.saturasi;
-    u.uContrast.value = gr.kontras;
-    u.uVignette.value = gr.vignette;
-    u.uGrain.value = gr.grain;
+    // Performa/HP: ACES filmic + emissive bloom TETAP jalan (composite
+    // sudah dibayar, bloom 1/4 resolusi); yang dimatikan hanya grain,
+    // vignette, chromatic aberration. Saturasi performa dipertahankan.
+    u.uSaturation.value = gradingPerforma && typeof ATURAN_WARNA_EKOSISTEM !== 'undefined'
+      ? ATURAN_WARNA_EKOSISTEM.saturasiPerforma : gr.saturasi;
+    u.uContrast.value = gradingPerforma && typeof ATURAN_WARNA_EKOSISTEM !== 'undefined'
+      ? ATURAN_WARNA_EKOSISTEM.kontrasPerforma : gr.kontras;
+    u.uVignette.value = gradingPerforma ? 0.0 : gr.vignette;
+    u.uGrain.value = gradingPerforma ? 0.0 : gr.grain;
+    u.uChroma.value = gradingPerforma ? 0.0 : ATURAN_POST_FX.chromaticAberration;
 
     meshQuad.material = matComp;
     renderer.setRenderTarget(null);
@@ -452,7 +444,7 @@ function buatPostProcessingHDR(THREE, renderer) {
       passAktifTerakhir,
       toneMapper,
       presetGrading: presetGradingId,
-      ukuran: `${lebarAktif}x${tinggiAktif}`
+      ukuran: `${lebarAktif}x${tinggiAktif}`, hdr: hdrDidukung, skalaBloom: skalaBloomAktif
     }),
     hapus
   };

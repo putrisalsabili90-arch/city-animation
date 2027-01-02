@@ -117,6 +117,12 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (/side:\s*THREE\.DoubleSide/.test(potongBerkas)) galatBug.push('buatBerkasVolumetrik DoubleSide lagi -> kerucut cahaya opak');
   const pbrSrc = fs.readFileSync('sistem/material_pbr.js', 'utf8');
   if (!pbrSrc.includes('toon_menyeluruh') || /new THREE\.MeshStandardMaterial/.test(pbrSrc)) galatBug.push('konversi Lambert->toon menyeluruh hilang / PBR Standard kembali di material_pbr.js');
+  // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
+  const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
+  for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5']) {
+    if (!postSrc.includes(token)) galatBug.push('post-processing kehilangan ' + token + ' (bloom/ACES)');
+  }
+  if (/uToneMode\.value = 2\.0/.test(postSrc)) galatBug.push('preset Performa melewati ACES filmic lagi (uToneMode=2)');
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

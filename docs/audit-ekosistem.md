@@ -230,3 +230,18 @@ lantai agar terbaca dari atas; paving plaza granit digelapkan;
 detail arsitektur statis mungil (<1,25m) otomatis LOD 150m sebagai
 alternatif aman merge/instancing destruktif, memangkas DC topdown.
 Visual/DC browser wajib dicek induk.
+
+### Tahap 8 — dieksekusi (belum commit, cache-bust av)
+Jack: terapkan emissive bloom + filmic tone mapping, lanjut audit.
+Temuan: bloom/ACES sudah ada di Seimbang/Tinggi, tetapi preset
+Performa/HP melewatkannya (uToneMode=2 tanpa ACES, bloom 0) dan render
+target 8-bit memotong emissive >1 sebelum bright-pass; threshold siang
+0,98 nyaris tak menangkap emissive LDR lampu/cakram matahari (<=1).
+Perbaikan aman performa: Performa tetap ACES/AgX + emissive bloom
+1/4 resolusi (1/16 piksel; grain/vignette/chroma mati, saturasi
+performa dipertahankan), Seimbang/Tinggi bloom 1/2 resolusi; render
+target HalfFloat bila WebGL2 + EXT_color_buffer_(half_)float tersedia,
+fallback UnsignedByte; threshold siang/senja/malam 0,85/0,80/0,68.
+`uji.js` mengunci bloom/ACES/HalfFloat dan menggagalkan uToneMode=2.
+Visual/FPS browser wajib dicek induk: siang/malam bloom lampu+amber,
+ACES tidak washout, FPS Performa vs Seimbang.
