@@ -90,19 +90,28 @@ function bentukNeon2027(ctx) {
   }
   selubung(tubuh,[[-.16,.19,.14],[-.08,.24,.17],[.10,.26,.18],[.32,.27,.18],
     [.53,.31,.19],[.62,.32,.17],[.70,.16,.12]],mat.kulit);
+  // Profil bawah (hem) sengaja lebih lebar dari pelvis celana di
+  // bawah: rz hem >= .225 sedangkan muka pelvis hanya z=.20, jadi
+  // celana tidak tembus hem depan saat idle/jalan/lari/duduk.
   const profil=potongan==='jaket'?
-    [[-.17,.29,.20],[-.13,.30,.21],[-.08,.32,.23],[.20,.32,.23],[.46,.38,.25],[.60,.38,.22],[.69,.17,.14]]:
+    [[-.17,.30,.225],[-.13,.31,.23],[-.08,.325,.24],[.20,.32,.23],[.46,.38,.25],[.60,.38,.22],[.69,.17,.14]]:
     potongan==='kaus'?
-    [[-.15,.29,.20],[-.12,.30,.21],[.10,.30,.21],[.34,.33,.22],[.55,.37,.22],[.62,.32,.19],[.68,.16,.13]]:
-    [[-.26,.31,.235],[-.17,.30,.22],[-.12,.33,.23],[.02,.34,.24],[.23,.33,.23],
+    [[-.15,.30,.225],[-.12,.31,.23],[.10,.305,.225],[.34,.33,.22],[.55,.37,.22],[.62,.32,.19],[.68,.16,.13]]:
+    [[-.26,.315,.245],[-.17,.31,.235],[-.12,.335,.24],[.02,.34,.245],[.23,.33,.23],
     [.45,.37,.25],[.59,.39,.24],[.67,.32,.20],[.72,.18,.15]];
   selubung(hoodie,profil,mat.jaket);
   // Pelvis celana menjembatani ujung bawah torso dan pangkal kedua paha,
   // agar pangkal paha tidak terpisah dari badan saat ayun ekstrem.
   const pinggulNeon=akar.userData.sendi && akar.userData.sendi.pinggul;
   if(pinggulNeon){
-    const pelvisKulit=bola(pinggulNeon,1,mat.kulit,0,-.03,0); pelvisKulit.scale.set(.285,.155,.205);
-    const pelvisCelana=bola(pinggulNeon,1,mat.celana,0,-.03,0); pelvisCelana.scale.set(.30,.165,.235);
+    // Pelvis diturunkan dan digeser sedikit ke belakang, rz diperkecil
+    // (.235 -> .21, muka di z=.20): sebelumnya muka pelvis melewati
+    // hem hoodie (rz .22-.23) dan tampil sebagai bercak biru tembus
+    // di depan. Kini hem menutup pelvis dengan margin >= .025 di
+    // semua ketinggian tumpang-tindih, pelvis tetap menjembatani paha
+    // di bawah hem (dasar y=-.21, di bawah hem hoodie y=-.18).
+    const pelvisKulit=bola(pinggulNeon,1,mat.kulit,0,-.05,-.01); pelvisKulit.scale.set(.275,.15,.195);
+    const pelvisCelana=bola(pinggulNeon,1,mat.celana,0,-.05,-.01); pelvisCelana.scale.set(.29,.16,.21);
     dasar.push(pelvisKulit); pakaian.push(pelvisCelana);
   }
   const garis=(induk,pts,r,bahan)=>{
@@ -111,7 +120,7 @@ function bentukNeon2027(ctx) {
   };
   if(potongan==='hoodie') for(const y of [-.14,-.10]){
     const pts=[];
-    for(let i=0;i<=48;i++){const a=i*2*Math.PI/48;pts.push([.325*Math.cos(a),y,.232*Math.sin(a)]);}
+    for(let i=0;i<=48;i++){const a=i*2*Math.PI/48;pts.push([.33*Math.cos(a),y,.242*Math.sin(a)]);}
     garis(hoodie,pts,.008,mat.garis);
   }
   if(potongan==='hoodie') kotak(hoodie,.43,.18,.045,mat.jaket,0,.10,.233);
