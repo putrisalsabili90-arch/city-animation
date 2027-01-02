@@ -40,7 +40,7 @@ const ATURAN_POST_FX = {
   aktif: true,
   toneMapper: 'aces', // 'aces' | 'agx' (hanya SATU operator aktif!)
   presetGrading: 'natural',
-  exposure: 0.96, // baseline rilis v1.0.0
+  exposure: 0.78, // cahaya global diturunkan: plaza tidak putih, toon tetap jenuh
   bloomThreshold: 0.98, // baseline rilis v1.0.0
   halation: 0.04,
   chromaticAberration: 0.0008

@@ -140,14 +140,14 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!renderOptSrc.includes(tokMerge)) galatBug.push('merge v137 kehilangan ' + tokMerge + ' -> DC 7k lagi');
   }
   if (!/pow\(max\(sceneSrgb, vec3\(0\.0\)\), vec3\(2\.2\)\)/.test(fs.readFileSync('sistem/post_processing.js','utf8'))) galatBug.push('decode gamma baseline v1 hilang dari post -> warna pucat');
-  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.96')) galatBug.push('exposure baseline v1 (0,96) hilang dari post_processing');
+  if (!fs.readFileSync('sistem/post_processing.js','utf8').includes('exposure: 0.78')) galatBug.push('exposure anti-terang (0,78) hilang dari post_processing');
   const warnaSrc = fs.readFileSync('sistem/aturan_warna_ekosistem.js','utf8');
   if (!warnaSrc.includes('saturasiNatural: 1.22') || !warnaSrc.includes('kontrasNatural: 1.10')) galatBug.push('grading warna baseline v1 hilang -> warna pucat');
   const polisiKontrasSrc = fs.readFileSync('bangunan/kantor_polisi.js', 'utf8');
   if (!polisiKontrasSrc.includes('const krem = 0x8fb0cf') || polisiKontrasSrc.includes('0xe6e1d3')) galatBug.push('dinding kantor polisi kembali krem pucat -> blend dengan pondasi');
   const physicsSrc = fs.readFileSync('sistem/physics.js', 'utf8');
   if (!physicsSrc.includes('kecepatanJalan: 3.2') || !physicsSrc.includes('kecepatanLari: 6.4')) galatBug.push('speed jalan/lari karakter kembali lambat');
-  if (!waktuSrc.includes('hemiKuat: 0.64') || !waktuSrc.includes('matahariKuat: 0.84')) galatBug.push('cahaya siang baseline v1 hilang dari waktu.js');
+  if (!waktuSrc.includes('hemiKuat: 0.42') || !waktuSrc.includes('matahariKuat: 0.60')) galatBug.push('cahaya siang anti-terang hilang dari waktu.js');
   if (!renderOptSrc.includes('seimbang: 1,\n    performa: 1')) galatBug.push('shadow cadence >1 kembali -> bayangan hilang/basi v144');
   if (!fs.readFileSync('bangunan/supermarket.js','utf8').includes('b.d / 2 + 0.72')) galatBug.push('papan SUPERMARKET kembali di belakang tepi atap -> terpotong');
   // Contact shadow aktor/kendaraan/pemain (audit browser v145): blob
