@@ -6,6 +6,10 @@
 // - Helipad beton tebal bermarka H + lingkaran + lampu sudut, apron beton bertekstur bermarka,
 //   perahuSar, menaraPantauSar kokoh berkabin, pagar keliling bergerbang, lampu sorot, peralatan penyelamatan.
 // - 2 personel Tim SAR siaga. Fungsi/misi SAR dan kolisi dipertahankan.
+// Queue anti-templating #2 (2027-01-02): blok helper seragam + atap dobel
+// dihapus; siluet lahir dari fungsi SAR — dek observasi komando asimetris
+// menghadap helipad, portal hoist di atas garasi logistik, dinding panjat
+// latihan penyelamatan di sisi timur, tangga sangkar akses atap di barat.
 
 // Tekstur beton prosedural (sambungan dilatasi + noda) untuk apron/helipad.
 function teksturBetonSar(THREE, ulangX, ulangY, dasar = '#7d868f') {
@@ -111,7 +115,7 @@ tambahBangunan({
     tambahKolisi3D(x - 12.5, 0, z + 9.5, 0.35, 8, 0.35, { kategori: 'objek' });
     tambahKolisi3D(x + 9.2, 0, z + 10.5, 3.4, 1.6, 0.9, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior }) {
     const h = 6.2;
     const oranye = 0xf97316;
     const oranyeTua = 0xc2410c;
@@ -257,20 +261,57 @@ tambahBangunan({
     kotakKaca(g, 0.10, 2.55, 4.90, kaca, 0.30, 0, 2.52, 3.70);
     kotak(g, 0.28, h - 2.70, 1.80, putih, 0, 2.70 + (h - 2.70) / 2, 0);
 
-    // Hard surface Tahap 1 batch 3: panel dado oranye segmen fasad,
-    // ventilasi band atas, plinth segmen (celah pintu komando/garasi
-    // bebas), bracket kanopi komando, lis fascia atap depan (signage
-    // POSKO TIM SAR di atasnya tidak tertutup).
-    for (const [sx, sw] of [[-8.10, 2.5], [-0.40, 3.6], [8.30, 2.3]]) {
-      panelHS(g, sw, 0.72, krem, sx, 0.62, 7.06, { seam: true, warnaBingkai: navy });
-      plinthHS(g, sw + 0.9, sx, 0.02, 7.12, { warna: navy, warnaAtas: oranye });
+    // Queue anti-templating #2 Pos SAR — penanda lahir dari fungsi SAR:
+    // (a) portalHoistSar di atas garasi logistik untuk angkat mesin/perahu:
+    //     dua tiang mengapit pintu rolling (jalur kendaraan bebas di bawah
+    //     balok), brace miring ke fasad, troli + kabel + kait menggantung.
+    for (const px of [1.95, 6.85]) {
+      kotak(g, 0.30, 5.40, 0.30, navy, px, 2.87, 8.35);
+      kotak(g, 0.62, 0.16, 0.62, abuGelap, px, 0.25, 8.35); // sepatu portal
+      const brace = kotak(g, 0.14, 0.14, 1.55, oranyeTua, px, 5.28, 7.68);
+      brace.rotation.x = -0.40; // dari puncak tiang turun ke fasad
     }
-    for (const vx of [-8.10, 8.30])
-      ventilasiHS(g, 1.6, 0.75, vx, 5.55, 7.03, { warnaBingkai: navy, warnaSlat: abu });
-    ventilasiHS(g, 2.2, 0.75, -0.40, 5.62, 7.03, { warnaBingkai: navy, warnaSlat: abu });
-    for (const bx of [-6.55, -2.65])
-      bracketHS(g, bx, 3.32, 7.03, { jangkau: 1.65, turun: 0.80, warna: navy });
-    lisHS(g, 21.0, navyGelap, 0, h + 0.18, 7.56, { tinggi: 0.13, dalam: 0.15, warnaAtas: oranye });
+    kotak(g, 5.60, 0.34, 0.34, oranye, 4.40, 5.58, 8.35); // balok hoist
+    kotak(g, 0.52, 0.42, 0.52, abuGelap, 5.70, 5.28, 8.35); // troli hoist
+    silinder(g, 0.030, 0.72, abuGelap, 5.70, 4.74, 8.35, 6); // kabel kait
+    kotak(g, 0.16, 0.24, 0.10, kuning, 5.70, 4.30, 8.35); // kait angkat
+    // (b) dindingPanjatSar latihan penyelamatan vertikal di dinding timur:
+    //     panel miring rendah + pegangan warna-warni + palang jangkar tali
+    //     + matras jatuh; jendela lantai atas tetap bebas di atasnya.
+    kotak(g, 0.18, 3.10, 4.20, navy, 10.08, 1.85, -3.40);
+    kotak(g, 0.24, 0.22, 4.34, oranye, 10.10, 3.48, -3.40);
+    const warnaPegangan = [merah, kuning, oranye, 0x22c55e, 0x38bdf8];
+    for (let baris = 0; baris < 5; baris++) {
+      for (let kolom = 0; kolom < 6; kolom++) {
+        const pegangan = kotak(g, 0.16, 0.15, 0.24,
+          warnaPegangan[(baris * 2 + kolom) % warnaPegangan.length],
+          10.24, 0.78 + baris * 0.56, -5.08 + kolom * 0.68 + (baris % 2) * 0.30);
+        pegangan.rotation.x = (baris + kolom) % 2 ? 0.5 : -0.5;
+      }
+    }
+    const palangJangkar = silinder(g, 0.05, 4.30, abuGelap, 10.34, 3.66, -3.40, 8);
+    palangJangkar.rotation.x = Math.PI / 2;
+    kotak(g, 0.95, 0.14, 4.45, merah, 10.58, 0.22, -3.40); // matras jatuh
+    tulisan(g, 'LATIHAN PANJAT', 3.4, '#1e3a5f', 10.24, 3.92, -3.40).rotation.y = Math.PI / 2;
+    // (c) tanggaSangkarSar akses dak di dinding barat, di celah antar
+    //     jendela: rel + anak tangga + sangkar pengaman persegi tiga tingkat.
+    for (const rz of [2.02, 2.58]) kotak(g, 0.07, 6.55, 0.07, abuGelap, -10.58, 3.42, rz);
+    for (let ry = 0.55; ry <= 6.45; ry += 0.42)
+      kotak(g, 0.06, 0.06, 0.56, abu, -10.58, ry, 2.30);
+    for (const by of [1.50, 3.50, 5.50])
+      for (const rz of [2.02, 2.58]) kotak(g, 0.58, 0.06, 0.06, abuGelap, -10.29, by, rz); // standoff ke dinding
+    for (const cy of [2.85, 4.25, 5.65]) {
+      for (const cz of [1.88, 2.72]) kotak(g, 0.38, 0.06, 0.06, oranyeTua, -10.75, cy, cz);
+      kotak(g, 0.06, 0.06, 0.90, oranyeTua, -10.92, cy, 2.30);
+    }
+    // (d) strip reflektor chevron di pangkal fasad depan (segmen dinding
+    //     saja, celah pintu komando/garasi bebas) memandu kendaraan malam.
+    for (const [sx, sw] of [[-8.10, 3.76], [-0.40, 5.16], [8.30, 3.36]]) {
+      for (let cx = sx - sw / 2 + 0.42; cx < sx + sw / 2 - 0.25; cx += 0.72) {
+        const chevron = kotak(g, 0.17, 0.66, 0.05, putih, cx, 0.62, 7.06);
+        chevron.rotation.z = 0.55;
+      }
+    }
 
     // 3. Atap berlapis berparapet + signage rapi + unit atap
     kotak(g, 21.0, 0.42, 15.0, navyGelap, 0, h + 0.18, 0);          // slab overhang
@@ -280,11 +321,21 @@ tambahBangunan({
     kotak(g, 12.6, 1.55, 0.35, oranyeTua, 0, h + 1.85, 6.95);       // papan signage
     kotak(g, 12.6, 0.16, 0.42, navy, 0, h + 2.68, 6.95);
     for (const px of [-5.2, 5.2]) kotak(g, 0.22, 1.1, 0.22, abuGelap, px, h + 0.95, 6.95);
-    sudutBevelHS(g, 20, h, 14, h / 2, navy, { ukuran: 0.85, warnaCap: oranye });
-    corniceHS(g, 20.4, 14.4, h + 0.35, navy, { warnaAtas: oranye });
-    atapBertingkatHS(g, 12, 8.5, h + 1.05, oranyeTua, { warnaAlt: navy });
-    for (const px of [-8.10, -0.40, 8.30]) kolomHS(g, px, 7.35, h, putih, { radius: 0.24, warnaBasis: navy });
-    for (const sx of [-1, 1]) bukaanInsetHS(g, 4.4, 3.0, sx * 10.02, 3.4, 0, { rotY: sx * Math.PI / 2, warnaBingkai: navy });
+    // (e) dekObservasiKomandoSar: kabin kaca asimetris di dak barat daya,
+    //     menghadap helipad + apron untuk komando operasi; satu dak parapet
+    //     asli saja (atap bertingkat template yang menumpuk dihapus), atap
+    //     kabin mono-pitch miring turun ke arah helipad.
+    kotak(g, 5.60, 0.22, 3.80, abuGelap, -6.10, h + 1.28, 3.10); // lantai dek
+    kotak(g, 5.60, 2.00, 0.18, putih, -6.10, h + 2.35, 1.32); // dinding belakang kabin
+    kotak(g, 0.18, 2.00, 3.80, putih, -3.38, h + 2.35, 3.10); // dinding timur kabin
+    kotakKaca(g, 5.30, 1.70, 0.08, kaca, 0.42, -6.10, h + 2.45, 4.92); // kaca depan
+    kotakKaca(g, 0.08, 1.70, 3.40, kaca, 0.42, -8.82, h + 2.45, 3.10); // kaca barat
+    for (const mx of [-8.72, -7.42, -6.10, -4.80, -3.48])
+      kotak(g, 0.13, 1.86, 0.13, navy, mx, h + 2.45, 4.94); // mullion kaca depan
+    kotak(g, 5.60, 0.30, 0.20, navy, -6.10, h + 1.52, 4.94); // ambang kaca
+    kotak(g, 5.60, 0.28, 0.20, navy, -6.10, h + 3.38, 4.94); // header kaca
+    const atapDek = kotak(g, 6.10, 0.18, 4.40, oranyeTua, -6.10, h + 3.66, 3.10);
+    atapDek.rotation.x = 0.12; // mono-pitch turun ke helipad
     tulisan(g, 'POSKO TIM SAR', 11.8, '#ea580c', 0, h + 1.85, 7.15);
     tulisan(g, 'RUANG KOMANDO', 3.2, '#1e3a5f', -4.60, 3.86, 7.06);
     // Unit AC, ventilasi, antena radio atap
@@ -292,8 +343,13 @@ tambahBangunan({
       kotak(g, 1.9, 0.95, 1.3, 0xc3ccd4, ax, h + 1.55, az);
       silinder(g, 0.42, 0.14, abuGelap, ax, h + 2.08, az, 14);
     }
-    silinder(g, 0.30, 0.9, abu, 8.2, h + 1.55, 3.8, 10);
-    kerucut(g, 0.48, 0.4, abuGelap, 8.2, h + 2.15, 3.8, 12);
+    // (f) cerobongGensetSar dak timur: muffler horizontal + stack knalpot
+    //     genset siaga berstrip oranye + tutup hujan miring.
+    kotak(g, 1.70, 0.85, 1.05, abuGelap, 8.2, h + 1.58, 3.8); // rumah genset
+    silinder(g, 0.16, 1.55, abu, 8.75, h + 2.55, 3.8, 10); // stack knalpot
+    silinder(g, 0.20, 0.28, oranye, 8.75, h + 2.95, 3.8, 10); // strip peringatan
+    const tutupHujan = kerucut(g, 0.34, 0.30, navy, 8.75, h + 3.48, 3.8, 12);
+    tutupHujan.rotation.z = 0.16;
     silinder(g, 0.035, 3.4, putih, -8.6, h + 2.7, -5.4, 6);
     silinder(g, 0.10, 0.16, merah, -8.6, h + 4.45, -5.4, 8);
 

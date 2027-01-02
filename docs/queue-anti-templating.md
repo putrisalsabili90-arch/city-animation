@@ -10,12 +10,13 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 8, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 9.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 7, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 10.
 
 ## Urutan kerja (prioritas)
 
 1. ~~Rumah Sakit~~ SELESAI-UNIK (queue #1, 2027-01-02): blok template-6 + atap dobel dihapus; siluet dari fungsi — jembatan penghubung kaca ke sayap Ruang Jenazah, menara lift blankar silinder, portal lengkung IGD, sirip peneduh hanya sayap rawat barat, satu dak parapet asli.
-2. Pos SAR (atap dobel) → 3. Bandara terminal (atap dobel) → 4. Barbershop → 5. Kantor polisi → 6. Supermarket → 7. Sekolah → 8. Pom bensin → 9. Pemadam kebakaran. Setelah itu ANTRE-CEK-HELPER per kategori (bangunan sisa → kendaraan → objek → karakter), lalu ANTRE-IDENTIFIKASI.
+2. ~~Pos SAR~~ SELESAI-UNIK (queue #2, 2027-01-02): blok template batch 3 + struktural dan atap dobel dihapus; siluet dari fungsi SAR — dek observasi komando kaca asimetris menghadap helipad, portal hoist di atas garasi logistik, dinding panjat latihan penyelamatan timur, tangga sangkar dak barat, cerobong genset, satu dak parapet asli.
+3. Bandara terminal (atap dobel) → 4. Barbershop → 5. Kantor polisi → 6. Supermarket → 7. Sekolah → 8. Pom bensin → 9. Pemadam kebakaran. Setelah itu ANTRE-CEK-HELPER per kategori (bangunan sisa → kendaraan → objek → karakter), lalu ANTRE-IDENTIFIKASI.
 
 
 ## Bangunan
@@ -46,7 +47,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 22 | Peternakan | `bangunan/peternakan.js` | ANTRE-IDENTIFIKASI |
 | 23 | Pom bensin | `bangunan/pom_bensin.js` | ANTRE-TEMPLATE (prioritas) |
 | 24 | Pos ronda | `bangunan/pos_ronda.js` | SELESAI-UNIK |
-| 25 | Posko Tim SAR | `bangunan/pos_sar.js` | ANTRE-TEMPLATE (prioritas) |
+| 25 | Posko Tim SAR | `bangunan/pos_sar.js` | SELESAI-UNIK |
 | 26 | Pusat kota | `bangunan/pusat_kota.js` | ANTRE-CEK-HELPER |
 | 27 | Rumah sakit | `bangunan/rumah_sakit.js` | SELESAI-UNIK |
 | 28 | Sawah & kebun sayur | `bangunan/sawah_kebun_sayur.js` | ANTRE-IDENTIFIKASI |
