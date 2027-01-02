@@ -803,6 +803,25 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!guruUnikSrc.includes(token)) galatBug.push('siluet unik Guru kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(guruUnikSrc))
     galatBug.push('helper seragam kembali di Guru unik');
+  // Queue karakter Haji: tokoh masyarakat sepulang haji, makmum
+  // shaf depan Masjid — peci rajut berlis bordir, gamis berbordir
+  // Ka'bah/geometris, sorban bahu berumbai buatan sendiri, buku
+  // doa saku dada, tasbih pergelangan, saku zamzam/kurma/infak,
+  // sarung kotak tenun berlipatan; bukan Ustadz/Jamaah beda warna.
+  const hajiUnikSrc = fs.readFileSync('karakter/haji.js', 'utf8');
+  for (const token of ['panelGamisHaji', 'kerahTegakHaji',
+    'kancingBatokHaji', 'bordirGeometrisHaji', 'bordirKabahHaji',
+    'pitaEmasKabahHaji', 'sakuDadaHaji', 'bukuDoaHaji',
+    'sorbanBahuHaji', 'lipatanSorbanHaji', 'rumbaiSorbanHaji',
+    'peciRajutHaji', 'tangkaiKacamataHaji',
+    'tasbihPergelanganHaji', 'bijiTasbihHaji', 'cincinAkikHaji',
+    'mansetGamisHaji', 'sakuZamzamHaji', 'botolZamzamHaji',
+    'sakuKurmaHaji', 'kantongKurmaHaji', 'amplopInfakHaji',
+    'motifKotakSarungHaji', 'garisMelintangSarungHaji',
+    'lipatanSarungHaji', 'ikatPinggangSarungHaji', 'Masjid'])
+    if (!hajiUnikSrc.includes(token)) galatBug.push('siluet unik Haji kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(hajiUnikSrc))
+    galatBug.push('helper seragam kembali di Haji unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
