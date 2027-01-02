@@ -1288,6 +1288,7 @@ function buatKebunTeh(THREE, grup, opsi) {
     const matTajuk = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2e4c27, emissiveIntensity: 0.70 });
     if (tekstur) { matTajuk.map = tekstur; matTajuk.emissiveMap = tekstur; }
     const mTajuk = new THREE.InstancedMesh(geoTajuk, matTajuk, titikPeneduh.length);
+    if (typeof pasangDaunKartu === 'function') pasangDaunKartu(THREE, mTajuk, 420);
     titikPeneduh.forEach(([x, z], i) => {
       const y = tinggiPeta(x, z) - 0.05;
       const s = 0.9 + acak() * 0.45;

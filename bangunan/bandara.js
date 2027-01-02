@@ -297,6 +297,7 @@ tambahBangunan({
             const ly = 0.78 + tinggi * (0.25 + d * 0.13);
             const daunM = benda(g, new THREE.SphereGeometry(0.11, 8, 6),
               d % 2 ? 0x2f7d32 : 0x43a047, lx, ly, lz);
+            if (typeof pasangDaunKartu === 'function') pasangDaunKartu(THREE, daunM, 24);
             daunM.scale.set(1.5, 0.28, 0.75); daunM.rotation.y = -a; daunM.rotation.z = 0.4;
             const urat = kotak(g, 0.26, 0.012, 0.02, 0x1b5e20, lx, ly + 0.012, lz);
             urat.rotation.y = -a; urat.rotation.z = 0.4;

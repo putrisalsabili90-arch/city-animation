@@ -276,6 +276,7 @@ tambahBangunan({
       tabung(g, 0.14, 0.2, 1.5, 0x6b4a2f, tx, 0.75, 15.6, 7);
       const tajuk = benda(g, new THREE.SphereGeometry(1.15, 10, 8), i % 2 ? 0x2f7d32 : 0x43a047, tx, 2.35, 15.6);
       tajuk.scale.set(1, 0.85, 1);
+      if (typeof pasangDaunKartu === 'function') pasangDaunKartu(THREE, tajuk, 160);
     }
 
     if (typeof buatProperti === 'function') {

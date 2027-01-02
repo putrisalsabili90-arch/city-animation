@@ -512,6 +512,7 @@ function buatInstancedPohonRealistis(THREE, induk, daftar, opsi = {}) {
 
   const mBatang = new THREE.InstancedMesh(geoBatang, matBatang, daftar.length);
   const mDaun = new THREE.InstancedMesh(geoDaun, matDaun, daftar.length);
+  if (typeof pasangDaunKartu === 'function') pasangDaunKartu(THREE, mDaun, jenis === 'rindang' ? 280 : 240);
   const bantu = new THREE.Object3D();
   const warna = typeof THREE.Color === 'function' ? new THREE.Color() : null;
 
