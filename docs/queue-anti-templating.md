@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 336, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 47.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 335, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 48.
 
 ## Urutan kerja (prioritas)
 
@@ -86,6 +86,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 39. ~~Pak Bambang (Pemancing)~~ SELESAI-UNIK (queue karakter #39, 2027-01-02): identifikasi pemancing dewasa berkumis spesialis baung/gabus umpan udang hidup duduk bersila di tikar bawah payung teal memegang joran (spot sudut 108°, koja di sisinya) — bukan Kang Ujang lure/casting, bukan Mas Rizky dasaran lele malam, bukan Mbak Nisa pelampung waggler; siluet dari menjaga udang tetap hidup dan menahan gigitan ikan bergigi — topi ember cokelat berpita + tali dagu berpengencang kayu + pin udang, kemeja lapangan teal kerah terbuka berkancing kayu + saku dada berisi kikir kail, lengan kanan digulung sampai siku dan lengan kiri panjang bermanset, ember aerator pinggul kiri berisi air + tiga udang hidup bersungut + selang udara bergelembung, kartu leader kawat anti-gigi pinggul kanan bergulungan kawat + kili-kili + kail lingkaran besar berumpan udang, sabuk perkakas kulit + sarung pisau umpan, pelindung ibu jari + perban telunjuk tangan kiri penahan bibir ikan, celana bertambal lutut kanan + saku paha berisi spool cadangan, sepatu wading bersol felt. Berikutnya karakter pemancing danau: Pak Herman → Pak Jono.
 
 40. ~~Pak Herman (Pemancing)~~ SELESAI-UNIK (queue karakter #40, 2027-01-02): identifikasi pemancing dewasa berkumis spesialis fly fishing ikan nila/gurame permukaan duduk bersila di tikar bawah payung hijau memegang joran (spot sudut -48°, koja di sisinya) — bukan Kang Ujang lure/casting, bukan Pak Bambang umpan udang hidup, bukan Mas Bagas tegeg lumut; siluet dari melempar umpan bulu ringan memakai berat fly line — patch busa sisi topi berisi tiga fly cadangan tertancap + mata ayam ventilasi pita topi, panel dada zaitun tua bergambar loop fly line kuning berujung fly, dompet leader kulit dada kiri, lanyard perkakas dada kanan berisi forceps pelepas kail kecil + nipper pemotong tippet + botol floatant, kotak fly pinggul kiri bertutup bening berisi dua deret fly warna-warni, keranjang line stripping basket pinggul kanan berlubang drainase + tiang pemisah + gulungan line kuning, serok kayu oval berjala di punggung diagonal berklip magnet, gulungan fly line cadangan depan pinggang, sarung jari telunjuk tangan kiri penarik line, kaus kaki wol bergaris + sepatu trail bersol bergerigi ber-toe cap. Berikutnya karakter pemancing danau: Pak Jono.
+
+41. ~~Pak Jono (Pemancing)~~ SELESAI-UNIK (queue karakter #41, 2027-01-02): identifikasi pemancing dewasa berkumis bercaping spesialis microfishing ikan betok/sepat umpan kroto duduk bersila di tikar bawah payung amber memegang joran (spot sudut 18°, koja di sisinya) — bukan Kakek Maman yang juga bercaping (lansia bersarung dan tongkat), bukan Mas Bagas tegeg lumut nila, bukan Mbak Nisa pelampung waggler; siluet dari berburu ikan kecil berkail mikro — anyaman caping bilah radial berikat keliling + klip pelampung mikro cadangan di tepi depan, panel dada cokelat tua bergambar betok pipih bersirip punggung berduri dan garis gelap melintang, loupe pembesar bertali di dada untuk memasang kail mikro dan kroto, wadah kroto bambu bertutup anyaman terbuka berisi daun + gumpalan kroto + pinset terjepit di sisi, tank observasi bening pinggul kiri berisi air/betok/tanaman air berpenanda ukur sentimeter untuk foto-ukur-lepas, kartu kail mikro tiga rangkaian senar tipis berpemberat butir, meteran mini depan pinggang, tabung bambu joran tanago pendek diagonal di punggung bertali selempang, gelang karet senar pergelangan kiri berisi pelampung mikro + pemberat cadangan, sepatu karet kebun berstrap pergelangan dan sol beralur. Pemancing danau selesai; berikutnya karakter Dokter.
 
 ## Bangunan
 
@@ -368,7 +370,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 44 | Mbak Nisa (Pemancing) | `karakter/danau/pemancing_danau_mbak_nisa.js` | SELESAI-UNIK |
 | 45 | Pak Bambang (Pemancing) | `karakter/danau/pemancing_danau_pak_bambang.js` | SELESAI-UNIK |
 | 46 | Pak Herman (Pemancing) | `karakter/danau/pemancing_danau_pak_herman.js` | SELESAI-UNIK |
-| 47 | Pak Jono (Pemancing) | `karakter/danau/pemancing_danau_pak_jono.js` | ANTRE-IDENTIFIKASI |
+| 47 | Pak Jono (Pemancing) | `karakter/danau/pemancing_danau_pak_jono.js` | SELESAI-UNIK |
 | 48 | Dokter | `karakter/dokter.js` | ANTRE-IDENTIFIKASI |
 | 49 | Guru | `karakter/guru.js` | ANTRE-IDENTIFIKASI |
 | 50 | Haji | `karakter/haji.js` | ANTRE-IDENTIFIKASI |

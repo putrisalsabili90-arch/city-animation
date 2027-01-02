@@ -742,6 +742,28 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pakHermanUnikSrc.includes(token)) galatBug.push('siluet unik Pak Herman kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pakHermanUnikSrc))
     galatBug.push('helper seragam kembali di Pak Herman unik');
+  // Queue karakter Pak Jono: pemancing microfishing betok/
+  // sepat umpan kroto — anyaman caping berikat + klip
+  // pelampung mikro, panel betok, loupe pembesar, wadah
+  // kroto berpinset, tank observasi berpenanda ukur, kartu
+  // kail mikro, meteran mini, tabung joran tanago, gelang
+  // senar, sepatu karet kebun; bukan caping cokelat beda
+  // warna saja.
+  const pakJonoUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_pak_jono.js', 'utf8');
+  for (const token of ['anyamanCapingPakJono', 'bilahAnyamanPakJono',
+    'ikatAnyamanPakJono', 'klipPelampungPakJono',
+    'panelBetokPakJono', 'duriSiripPakJono',
+    'taliLoupePakJono', 'loupePakJono', 'lensaLoupePakJono',
+    'wadahKrotoPakJono', 'tutupKrotoPakJono', 'butirKrotoPakJono',
+    'pinsetKrotoPakJono', 'tankObservasiPakJono',
+    'betokTankPakJono', 'tanamanTankPakJono',
+    'kartuKailMikroPakJono', 'kailMikroPakJono',
+    'meteranMiniPakJono', 'tabungJoranPakJono',
+    'gelangSenarPakJono', 'sepatuKaretPakJono',
+    'Pak Jono (Pemancing)'])
+    if (!pakJonoUnikSrc.includes(token)) galatBug.push('siluet unik Pak Jono kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pakJonoUnikSrc))
+    galatBug.push('helper seragam kembali di Pak Jono unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
