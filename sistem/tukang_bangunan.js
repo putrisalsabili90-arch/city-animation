@@ -132,6 +132,7 @@ function bersihkanTukangBangunan() {
     _hapusProyekRenovasi(p);
   }
   DAFTAR_RENOVASI_AKTIF.length = 0;
+  _batalkanProyekRutin();
   _setAktorTukangBangunan.clear();
   _markasKonst.terdaftar = false;
   _markasKonst.THREE = null;
@@ -157,6 +158,9 @@ function daftarkanMarkasKonstruksi(konfig = {}) {
   _markasKonst.transisiPulang = null;
   _markasKonst.jalurPulang = [];
   _markasKonst.stateJalurPulang = { idx: 0 };
+  _rutinKonst.fase = 'siaga';
+  _rutinKonst.timer = 0;
+  _rutinKonst.lokasi = null;
   for (const ak of _markasKonst.kru) _setAktorTukangBangunan.add(ak);
   _markasKonst.terdaftar = Boolean(_markasKonst.trukMolen || _markasKonst.kru.length);
 }
@@ -198,6 +202,7 @@ function panggilRenovasiBangunan(kasus, opsi = {}) {
   if (!kasus) return null;
   const sudah = DAFTAR_RENOVASI_AKTIF.find(p => p.nama === kasus.nama);
   if (sudah) return sudah;
+  _batalkanProyekRutin(); // renovasi kebakaran menyela proyek rutin
 
   const THREEref = opsi.THREE || kasus.THREE || _markasKonst.THREE || (typeof THREE !== 'undefined' ? THREE : null);
   const induk = opsi.induk || kasus.grupDunia || _markasKonst.grupDunia || null;
@@ -387,7 +392,7 @@ function perbaruiTukangBangunan(dt, waktu = 0, opsi = {}) {
   // Jika markas konstruksi tidak sedang menjalankan proyek: selesaikan kepulangan Mobil Molen atau standby di kantor!
   if (_markasKonst.terdaftar && !sedangAdaProyekMarkas) {
     const masihPulang = _perbaruiKepulanganMolen(step, waktu, opsi);
-    if (!masihPulang) {
+    if (!masihPulang && !_perbaruiProyekRutin(step, waktu, opsi)) {
       for (let i = 0; i < _markasKonst.kru.length; i++) {
         const ak = _markasKonst.kru[i];
         const stP = _markasKonst.posStandby[i] || _markasKonst.posStandby[0];
@@ -587,8 +592,436 @@ function ambilRingkasanRenovasi() {
     totalSelesai: _totalRenovasiSelesai,
     markasTerdaftar: _markasKonst.terdaftar,
     statusPulangMolen: _markasKonst.statusPulang,
+    proyekRutin: {
+      fase: _rutinKonst.fase,
+      lokasi: _rutinKonst.lokasi ? _rutinKonst.lokasi.nama : null,
+      progresDinding: Math.round(_rutinKonst.progresDinding * 100),
+      totalSelesai: _rutinKonst.totalProyekSelesai
+    },
     punyaMobilMolen: Boolean(_markasKonst.trukMolen),
     proyek,
     daftar: proyek
   };
+}
+
+// ============================================================================
+// PROYEK RUTIN CV KARYA KONSTRUKSI (saat tidak ada renovasi kebakaran)
+// Siklus sebab-akibat lengkap, kru tidak lagi diam di kantor:
+//   siaga/briefing -> muat material dari gudang ke truk molen (angkut)
+//   -> naik molen -> berangkat lewat path jalan khusus ke lokasi proyek
+//   -> turun, pasang perancah & pagar proyek
+//   -> kerja: 1 aduk semen, 1 angkut material truk<->dinding, 1 pasang bata
+//      (dinding bata benar-benar tumbuh baris demi baris)
+//   -> mengecat dinding (warna bata berubah jadi cat) -> istirahat di tenda
+//   -> bongkar peralatan ke truk -> naik -> pulang -> turun standby
+//   -> proyek berikutnya di lokasi lain. Renovasi kebakaran menyela kapan pun.
+// ============================================================================
+
+const LOKASI_PROYEK_RUTIN = [
+  { nama: 'Dinding Pagar Jl. Raya Selatan', x: 90, z: 117.5, parkir: { x: 90, z: 128.6, rot: Math.PI } },
+  { nama: 'Pos Jaga Dekat Pos Ronda', x: 18, z: 117.5, parkir: { x: 18, z: 128.6, rot: Math.PI } },
+  { nama: 'Gerbang Lahan Jl. Raya Timur', x: 184, z: 60, parkir: { x: 193.5, z: 60, rot: Math.PI / 2 } }
+];
+
+const _rutinKonst = {
+  fase: 'siaga', // siaga|muat|naik|berangkat|turun|kerja|cat|istirahat|bongkar|naik_pulang|pulang|turun_pulang
+  timer: 0,
+  indeksLokasi: 0,
+  lokasi: null,
+  jalur: [],
+  stateJalur: { idx: 0 },
+  transisi: null,
+  grupSitus: null,
+  bata: [],
+  bahanDinding: null,
+  progresDinding: 0,
+  tugasKru: [], // per kru: {mode:'ke'|'kerja', tx,tz, bolak:bool}
+  totalProyekSelesai: 0
+};
+
+function _notifKonstruksi(teks) {
+  if (typeof kirimNotifikasi === 'function') {
+    kirimNotifikasi('tukang_bangunan', teks, { warna: '#f59e0b' });
+  }
+}
+
+function _lantaiKonst(x, z) {
+  const yFn = typeof tinggiPermukaanPeta === 'function' ? tinggiPermukaanPeta : null;
+  const y = yFn ? yFn(x, z) : 0.14;
+  return Math.max(0.12, (typeof y === 'number' && Number.isFinite(y)) ? y : 0.14);
+}
+
+// Jalan menuju titik dengan kolisi 3D; kembalikan jarak tersisa.
+function _jalanKruKonst(aktor, tx, tz, step, waktu, animJalan = 'jalan', kecepatan = 2.6) {
+  if (!aktor || !aktor.position) return 0;
+  const pos = aktor.position;
+  const dx = tx - pos.x, dz = tz - pos.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 0.28) {
+    const maju = Math.min(dist, kecepatan * step);
+    let nx = pos.x + (dx / dist) * maju;
+    let nz = pos.z + (dz / dist) * maju;
+    let ny = _lantaiKonst(nx, nz);
+    if (typeof gerakDenganKolisi3D === 'function') {
+      const sk = (aktor.scale && aktor.scale.y) || 0.73;
+      const r3 = gerakDenganKolisi3D({
+        x: pos.x, y: pos.y, z: pos.z, nx, nz, skala: sk,
+        pijakanDasar: _lantaiKonst,
+        konteks: { abaikanAktor: aktor, rotY: Math.atan2(dx, dz) }
+      });
+      nx = r3.x; nz = r3.z; ny = Math.max(ny, r3.lantaiY || 0);
+    }
+    pos.set(nx, ny, nz);
+    if (aktor.rotation) {
+      aktor.rotation.y += _sudutRenov(aktor.rotation.y, Math.atan2(dx, dz)) * Math.min(1, step * 9);
+    }
+    if (typeof animasikan === 'function') animasikan(aktor, animJalan, waktu, step);
+  }
+  return Math.hypot(tx - pos.x, tz - pos.z);
+}
+
+function _hadapKruKonst(aktor, tx, tz, step) {
+  if (aktor && aktor.rotation && aktor.position) {
+    const target = Math.atan2(tx - aktor.position.x, tz - aktor.position.z);
+    aktor.rotation.y += _sudutRenov(aktor.rotation.y, target) * Math.min(1, step * 8);
+  }
+}
+
+// Tumpukan bata/ember yang dipeluk saat mengangkut material.
+function _aturBebanKru(aktor, tampil) {
+  if (!aktor) return;
+  if (tampil && !aktor.userData._bebanKonst && _markasKonst.THREE) {
+    const T = _markasKonst.THREE;
+    const grup = new T.Group();
+    const bahanBata = new T.MeshLambertMaterial({ color: 0xb45309 });
+    const bahanAbu = new T.MeshLambertMaterial({ color: 0x78716c });
+    for (let baris = 0; baris < 3; baris++) {
+      for (let kolom = 0; kolom < 2; kolom++) {
+        const bata = new T.Mesh(new T.BoxGeometry(0.30, 0.11, 0.16), baris === 1 ? bahanAbu : bahanBata);
+        bata.position.set((kolom - 0.5) * 0.32 + (baris % 2) * 0.05, baris * 0.12, 0);
+        grup.add(bata);
+      }
+    }
+    grup.position.set(0, 0.82, 0.40);
+    grup.rotation.x = -0.12;
+    aktor.add(grup);
+    aktor.userData._bebanKonst = grup;
+  }
+  if (aktor.userData._bebanKonst) aktor.userData._bebanKonst.visible = !!tampil;
+}
+
+// Bangun situs proyek: fondasi, dinding bata yang tumbuh, perancah, tenda
+// istirahat, tumpukan pasir/semen/bata, kerucut, dan papan proyek.
+function _bangunSitusProyek(lokasi) {
+  const T = _markasKonst.THREE;
+  const induk = _markasKonst.grupDunia;
+  if (!T || !induk) return;
+  _hapusSitusProyek();
+  const grup = new T.Group();
+  const y0 = _lantaiKonst(lokasi.x, lokasi.z);
+  grup.position.set(lokasi.x, y0, lokasi.z);
+  grup.userData = { abaikanHangus: true, dinamis: true };
+  const kotak = (w, h, d, warna, x, y, z, bahan) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), bahan || new T.MeshLambertMaterial({ color: warna }));
+    m.position.set(x, y, z);
+    grup.add(m);
+    return m;
+  };
+  const tabung = (rA, rB, t, warna, x, y, z, seg = 10) => {
+    const m = new T.Mesh(new T.CylinderGeometry(rA, rB, t, seg), new T.MeshLambertMaterial({ color: warna }));
+    m.position.set(x, y, z);
+    grup.add(m);
+    return m;
+  };
+  // Pelat fondasi + galian tanah
+  kotak(11, 0.16, 7.5, 0xa8a29e, 0, 0.08, 0);
+  kotak(11.6, 0.06, 8.1, 0x8a6d4b, 0, 0.03, 0);
+  // Dinding bata: 8 baris x 10 bata, muncul mengikuti progres
+  _rutinKonst.bahanDinding = new T.MeshLambertMaterial({ color: 0xb45309 });
+  _rutinKonst.bata = [];
+  for (let baris = 0; baris < 8; baris++) {
+    for (let kolom = 0; kolom < 10; kolom++) {
+      const geser = (baris % 2) * 0.31;
+      const bata = kotak(0.58, 0.24, 0.30, 0, -2.79 + kolom * 0.62 + geser, 0.30 + baris * 0.27, -1.6, _rutinKonst.bahanDinding);
+      bata.visible = false;
+      _rutinKonst.bata.push(bata);
+    }
+    // Kolom beton di kedua ujung ikut tumbuh per baris
+    for (const sx of [-3.35, 3.35]) {
+      const kolomBeton = kotak(0.42, 0.27, 0.42, 0xd6d3d1, sx, 0.30 + baris * 0.27, -1.6);
+      kolomBeton.visible = false;
+      _rutinKonst.bata.push(kolomBeton);
+    }
+  }
+  // Tumpukan pasir, adukan semen basah, karung semen, palet bata
+  const pasir = new T.Mesh(new T.ConeGeometry(1.15, 0.85, 12), new T.MeshLambertMaterial({ color: 0xd9b878 }));
+  pasir.position.set(-4.2, 0.42, 1.4);
+  grup.add(pasir);
+  tabung(0.85, 0.95, 0.22, 0x57534e, -2.2, 0.20, 1.6, 14); // bak adukan
+  tabung(0.78, 0.78, 0.08, 0x8d8577, -2.2, 0.33, 1.6, 14); // permukaan adukan basah
+  for (let i = 0; i < 4; i++) kotak(0.72, 0.22, 0.46, 0xe7e5e4, 4.3, 0.27 + Math.floor(i / 2) * 0.24, 1.2 + (i % 2) * 0.55);
+  kotak(1.5, 0.12, 1.1, 0xa16207, 2.6, 0.22, 1.7);
+  for (let baris = 0; baris < 3; baris++) {
+    for (let kolom = 0; kolom < 4; kolom++) {
+      kotak(0.34, 0.15, 0.20, 0x9a3412, 2.05 + kolom * 0.37, 0.36 + baris * 0.17, 1.7 + (baris % 2) * 0.08);
+    }
+  }
+  // Tenda istirahat: terpal biru di 4 tiang + tikar + galon minum
+  for (const sx of [-1.3, 1.3]) for (const sz of [-0.9, 0.9]) {
+    tabung(0.035, 0.035, 2.0, 0x44403c, -4.0 + sx, 1.0, -2.2 + sz, 6);
+  }
+  const terpal = kotak(3.1, 0.06, 2.3, 0x2563eb, -4.0, 2.05, -2.2);
+  terpal.rotation.z = 0.06;
+  kotak(2.6, 0.05, 1.7, 0x65a30d, -4.0, 0.19, -2.2);
+  tabung(0.19, 0.19, 0.55, 0x38bdf8, -2.9, 0.44, -2.9, 10);
+  // Papan proyek
+  tabung(0.05, 0.05, 1.7, 0x44403c, 4.9, 0.85, 3.1, 6);
+  kotak(1.9, 1.05, 0.08, 0xf59e0b, 4.9, 1.75, 3.1);
+  kotak(1.7, 0.85, 0.09, 0x1e3a5f, 4.9, 1.75, 3.12);
+  induk.add(grup);
+  _rutinKonst.grupSitus = grup;
+  _rutinKonst.progresDinding = 0;
+  // Perancah + kerucut keselamatan dari properti yang sudah ada
+  if (typeof buatProperti === 'function' && typeof DAFTAR_PROPERTI !== 'undefined') {
+    if (DAFTAR_PROPERTI.perancahBangunan) {
+      const p = buatProperti('perancahBangunan', T, grup, { x: 0, y: 0.16, z: -2.75, tanpaLOD: true });
+      if (p) p.userData.abaikanHangus = true;
+    }
+    if (DAFTAR_PROPERTI.kerucutParkir) {
+      for (const ox of [-5.2, 0, 5.2]) {
+        const kr = buatProperti('kerucutParkir', T, grup, { x: ox, y: 0.16, z: 3.9, tanpaLOD: true });
+        if (kr) kr.userData.abaikanHangus = true;
+      }
+    }
+  }
+}
+
+function _hapusSitusProyek() {
+  if (_rutinKonst.grupSitus && _rutinKonst.grupSitus.parent) {
+    _rutinKonst.grupSitus.parent.remove(_rutinKonst.grupSitus);
+  }
+  _rutinKonst.grupSitus = null;
+  _rutinKonst.bata = [];
+  _rutinKonst.bahanDinding = null;
+}
+
+function _batalkanProyekRutin() {
+  _hapusSitusProyek();
+  for (const ak of _markasKonst.kru) {
+    _aturBebanKru(ak, false);
+    _pasangAlatTukang(ak, _markasKonst.THREE, null);
+  }
+  _rutinKonst.fase = 'siaga';
+  _rutinKonst.timer = 0;
+  _rutinKonst.transisi = null;
+  _rutinKonst.tugasKru = [];
+}
+
+// Bolak-balik angkut material antara titik A dan B untuk satu kru.
+function _angkutBolakBalik(aktor, a, b, tugas, step, waktu) {
+  const tujuan = tugas.bolak ? a : b;
+  const sisa = _jalanKruKonst(aktor, tujuan.x, tujuan.z, step, waktu, 'angkut_material', 2.1);
+  _aturBebanKru(aktor, !tugas.bolak);
+  if (sisa < 0.35) tugas.bolak = !tugas.bolak;
+}
+
+function _perbaruiProyekRutin(step, waktu, opsi = {}) {
+  const kru = _markasKonst.kru;
+  const truk = _markasKonst.trukMolen;
+  if (!kru.length || !truk) return false;
+  if (opsi.kendaraanPemain && opsi.kendaraanPemain === truk) {
+    // Pemain memakai molen: kru siaga di kantor, proyek ditunda
+    for (let i = 0; i < kru.length; i++) {
+      const stP = _markasKonst.posStandby[i] || _markasKonst.posStandby[0];
+      _aturBebanKru(kru[i], false);
+      if (_jalanKruKonst(kru[i], stP.x, stP.z, step, waktu + i, 'jalan') < 0.35 && typeof animasikan === 'function') {
+        animasikan(kru[i], 'siaga_tukang', waktu + i * 1.7, step);
+      }
+    }
+    return true;
+  }
+  const R = _rutinKonst;
+  R.timer += step;
+  const lokasi = R.lokasi || LOKASI_PROYEK_RUTIN[R.indeksLokasi % LOKASI_PROYEK_RUTIN.length];
+  const gudang = { x: 151.7, z: 113.5 };           // depan gerbang gudang kantor
+  const bakTrukKantor = { x: 144.2, z: 121.5 };    // belakang molen di pelataran
+
+  if (R.fase === 'siaga') {
+    for (let i = 0; i < kru.length; i++) {
+      const stP = _markasKonst.posStandby[i] || _markasKonst.posStandby[0];
+      _pasangAlatTukang(kru[i], _markasKonst.THREE, null);
+      _aturBebanKru(kru[i], false);
+      if (_jalanKruKonst(kru[i], stP.x, stP.z, step, waktu + i, 'jalan') < 0.35) {
+        _hadapKruKonst(kru[i], 148, 135, step);
+        if (typeof animasikan === 'function') animasikan(kru[i], 'siaga_tukang', waktu + i * 1.7, step);
+      }
+    }
+    if (R.timer > 7) {
+      R.lokasi = LOKASI_PROYEK_RUTIN[R.indeksLokasi % LOKASI_PROYEK_RUTIN.length];
+      R.fase = 'muat';
+      R.timer = 0;
+      R.tugasKru = kru.map((_, i) => ({ bolak: i % 2 === 1 }));
+      _notifKonstruksi(`🏗️ Tukang bangunan memuat material untuk proyek ${R.lokasi.nama}`);
+    }
+    return true;
+  }
+
+  if (R.fase === 'muat' || R.fase === 'bongkar') {
+    const diKantor = R.fase === 'muat';
+    const a = diKantor ? gudang : { x: lokasi.x + 2.6, z: lokasi.z + 1.7 };
+    const b = diKantor ? bakTrukKantor : { x: lokasi.parkir.x, z: lokasi.parkir.z - 3.4 };
+    for (let i = 0; i < kru.length; i++) {
+      if (!R.tugasKru[i]) R.tugasKru[i] = { bolak: false };
+      _angkutBolakBalik(kru[i], a, b, R.tugasKru[i], step, waktu + i * 0.8);
+    }
+    if (R.timer > 14) {
+      for (const ak of kru) _aturBebanKru(ak, false);
+      R.fase = diKantor ? 'naik' : 'naik_pulang';
+      R.timer = 0;
+      R.transisi = typeof mulaiTransisiNaikTruk === 'function' ? mulaiTransisiNaikTruk(truk, kru) : null;
+    }
+    return true;
+  }
+
+  if (R.fase === 'naik' || R.fase === 'naik_pulang') {
+    const selesai = typeof perbaruiTransisiNaikTruk === 'function' && R.transisi
+      ? perbaruiTransisiNaikTruk(truk, kru, R.transisi, step, waktu)
+      : true;
+    if (selesai) {
+      const tujuan = R.fase === 'naik' ? lokasi.parkir : _markasKonst.posParkir;
+      R.jalur = typeof buatJalurJalanTruk === 'function'
+        ? buatJalurJalanTruk(truk.position, tujuan)
+        : [{ x: tujuan.x, z: tujuan.z }];
+      R.stateJalur = { idx: 0 };
+      R.fase = R.fase === 'naik' ? 'berangkat' : 'pulang';
+      R.timer = 0;
+      R.transisi = null;
+      if (typeof sinkronKruDiDalamTruk === 'function') sinkronKruDiDalamTruk(truk, kru, waktu, step);
+      _notifKonstruksi(R.fase === 'berangkat'
+        ? `🚛 Mobil molen berangkat ke proyek ${lokasi.nama}`
+        : '🚛 Proyek selesai, mobil molen pulang ke kantor');
+    }
+    return true;
+  }
+
+  if (R.fase === 'berangkat' || R.fase === 'pulang') {
+    const tujuan = R.fase === 'berangkat' ? lokasi.parkir : _markasKonst.posParkir;
+    const tiba = typeof gerakTrukIkutiJalur === 'function'
+      ? gerakTrukIkutiJalur(truk, R.jalur, R.stateJalur, ATURAN_RENOVASI.kecepatanMolen, step, tujuan.rot, { lampuAktif: true, sedangCor: true })
+      : true;
+    if (typeof sinkronKruDiDalamTruk === 'function') sinkronKruDiDalamTruk(truk, kru, waktu, step);
+    if (tiba) {
+      R.fase = R.fase === 'berangkat' ? 'turun' : 'turun_pulang';
+      R.timer = 0;
+      R.transisi = typeof mulaiTransisiTurunTruk === 'function' ? mulaiTransisiTurunTruk(truk, kru) : null;
+      if (R.fase === 'turun') _bangunSitusProyek(lokasi);
+    }
+    return true;
+  }
+
+  if (R.fase === 'turun' || R.fase === 'turun_pulang') {
+    const selesai = typeof perbaruiTransisiTurunTruk === 'function' && R.transisi
+      ? perbaruiTransisiTurunTruk(truk, kru, R.transisi, step, waktu)
+      : true;
+    if (selesai) {
+      R.transisi = null;
+      R.timer = 0;
+      if (R.fase === 'turun') {
+        R.fase = 'kerja';
+        R.tugasKru = kru.map(() => ({ bolak: false }));
+        _notifKonstruksi(`🧱 Tukang bangunan mulai memasang bata di ${lokasi.nama}`);
+      } else {
+        R.fase = 'siaga';
+        R.indeksLokasi += 1;
+        R.lokasi = null;
+        _hapusSitusProyek();
+      }
+    }
+    return true;
+  }
+
+  if (R.fase === 'kerja' || R.fase === 'cat') {
+    const durasi = R.fase === 'kerja' ? 42 : 24;
+    const u = Math.min(1, R.timer / durasi);
+    if (R.fase === 'kerja') {
+      R.progresDinding = u;
+      const tampil = Math.floor(u * R.bata.length);
+      for (let i = 0; i < R.bata.length; i++) R.bata[i].visible = i < tampil;
+    } else if (R.bahanDinding && R.bahanDinding.color && typeof R.bahanDinding.color.lerpColors === 'function' && _markasKonst.THREE) {
+      const T = _markasKonst.THREE;
+      R.bahanDinding.color.lerpColors(new T.Color(0xb45309), new T.Color(0xf8fafc), u);
+    }
+    // Drum molen berputar selama pengecoran/pengadukan
+    if (typeof putarRodaMobil === 'function') {
+      if (truk.userData && truk.userData.molen) truk.userData.molen.sedangCor = R.fase === 'kerja';
+      putarRodaMobil(truk, 0, 0, { kecepatan: 0, aktif: true, lampuAktif: false, sedangCor: R.fase === 'kerja' });
+    }
+    const titikAduk = { x: lokasi.x - 2.2, z: lokasi.z + 2.9 };
+    const titikDinding = { x: lokasi.x + 0.6, z: lokasi.z - 0.4 };
+    const titikPalet = { x: lokasi.x + 2.6, z: lokasi.z + 1.7 };
+    for (let i = 0; i < kru.length; i++) {
+      const ak = kru[i];
+      if (i === 0) {
+        // Pengaduk semen di bak adukan
+        _pasangAlatTukang(ak, _markasKonst.THREE, 'sekopKubur');
+        if (_jalanKruKonst(ak, titikAduk.x, titikAduk.z, step, waktu, 'jalan') < 0.4) {
+          _hadapKruKonst(ak, lokasi.x - 2.2, lokasi.z + 1.6, step);
+          if (typeof animasikan === 'function') animasikan(ak, 'aduk_semen', waktu, step);
+        }
+      } else if (i === 1) {
+        // Pengangkut material palet <-> dinding
+        _pasangAlatTukang(ak, _markasKonst.THREE, null);
+        if (!R.tugasKru[i]) R.tugasKru[i] = { bolak: false };
+        _angkutBolakBalik(ak, titikPalet, titikDinding, R.tugasKru[i], step, waktu + 0.6);
+      } else {
+        // Pemasang bata, lalu pengecat
+        if (R.fase === 'kerja') {
+          _pasangAlatTukang(ak, _markasKonst.THREE, 'paluTukang');
+          const geserX = -2.4 + u * 4.8;
+          if (_jalanKruKonst(ak, lokasi.x + geserX, lokasi.z - 0.35, step, waktu, 'jalan', 2.2) < 0.65) {
+            _hadapKruKonst(ak, lokasi.x + geserX, lokasi.z - 1.6, step);
+            if (typeof animasikan === 'function') animasikan(ak, 'pasang_bata', waktu, step);
+          }
+        } else {
+          _pasangAlatTukang(ak, _markasKonst.THREE, 'kuasCatRoll');
+          const geserX = -2.4 + u * 4.8;
+          if (_jalanKruKonst(ak, lokasi.x + geserX, lokasi.z - 0.35, step, waktu, 'jalan', 2.2) < 0.65) {
+            _hadapKruKonst(ak, lokasi.x + geserX, lokasi.z - 1.6, step);
+            if (typeof animasikan === 'function') animasikan(ak, 'mengecat_dinding', waktu, step);
+          }
+        }
+      }
+    }
+    if (R.timer > durasi) {
+      for (const ak of kru) { _aturBebanKru(ak, false); _pasangAlatTukang(ak, _markasKonst.THREE, null); }
+      if (truk.userData && truk.userData.molen) truk.userData.molen.sedangCor = false;
+      R.fase = R.fase === 'kerja' ? 'cat' : 'istirahat';
+      R.timer = 0;
+      _notifKonstruksi(R.fase === 'cat'
+        ? `🎨 Dinding selesai, tukang mengecat di ${lokasi.nama}`
+        : `☕ Tukang bangunan istirahat di tenda proyek ${lokasi.nama}`);
+    }
+    return true;
+  }
+
+  if (R.fase === 'istirahat') {
+    for (let i = 0; i < kru.length; i++) {
+      const tx = lokasi.x - 4.9 + i * 0.95;
+      const tz = lokasi.z - 2.2;
+      if (_jalanKruKonst(kru[i], tx, tz, step, waktu + i, 'jalan') < 0.4) {
+        _hadapKruKonst(kru[i], tx, tz + 4, step);
+        if (typeof animasikan === 'function') animasikan(kru[i], 'istirahat_tukang', waktu + i * 2.3, step);
+      }
+    }
+    if (R.timer > 16) {
+      R.fase = 'bongkar';
+      R.timer = 0;
+      R.tugasKru = kru.map((_, i) => ({ bolak: i % 2 === 1 }));
+      R.totalProyekSelesai += 1;
+      _notifKonstruksi(`✅ Proyek ${lokasi.nama} selesai, peralatan dibongkar ke truk`);
+    }
+    return true;
+  }
+
+  return false;
 }

@@ -14,12 +14,12 @@ tambahTokoh({
   warna: {
     kulit: 0xbe8256,
     rambut: 0x1c1714,
-    jaket: 0x2563eb,   // baju & rompi proyek biru konstruksi
+    jaket: 0xea580c,   // rompi proyek oranye hi-vis
     garis: 0xf8fafc,
     aksen: 0xfacc15,
     celana: 0x334155,  // celana kerja abu-abu tebal
     sepatu: 0x3b2314,  // sepatu boots proyek cokelat
-    topi: 0xf8fafc,    // helm proyek putih
+    topi: 0xfacc15,    // helm proyek kuning
     emas: 0xfacc15,    // garis reflektif kuning
     hitam: 0x18181b
   }

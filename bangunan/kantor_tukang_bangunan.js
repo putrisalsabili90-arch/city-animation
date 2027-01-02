@@ -161,6 +161,75 @@ tambahBangunan({
     tulisan(g, 'CV KARYA KONSTRUKSI', 5.2, '#1e3a5f', -5.20, 3.35, 6.08);
     tulisan(g, 'GUDANG & ALAT COR', 4.6, '#1e293b', 3.70, 4.92, 6.08);
 
+    // 3b. Detail eksterior: parapet atap, unit AC, tangki air, mullion kaca,
+    //     garis hazard, pagar pelataran, lampu sorot, papan K3, tumpukan material luar
+    kotak(g, 20.9, 0.85, 0.28, biruBaja, 0, h + 0.95, 6.28);          // parapet depan
+    kotak(g, 20.9, 0.85, 0.28, biruBaja, 0, h + 0.95, -6.28);
+    kotak(g, 0.28, 0.85, 12.9, biruBaja, -10.32, h + 0.95, 0);
+    kotak(g, 0.28, 0.85, 12.9, biruBaja, 10.32, h + 0.95, 0);
+    for (const ax of [-6.5, -2.0, 4.5]) {                              // unit AC atap + kipas
+      kotak(g, 1.5, 0.85, 1.1, abuBeton, ax, h + 1.05, -3.4);
+      tabung(g, 0.34, 0.34, 0.10, gelap, ax, h + 1.52, -3.4, 12);
+    }
+    tabung(g, 0.95, 0.95, 1.7, 0x2563eb, 8.2, h + 1.55, -3.6, 14);     // tangki air biru
+    tabung(g, 0.98, 0.98, 0.16, gelap, 8.2, h + 2.46, -3.6, 14);
+    for (const sx of [-9.84, 9.84]) {                                  // mullion jendela samping
+      for (const mz of [-2.6, -1.0, 0.6]) kotak(g, 0.14, 1.80, 0.09, gelap, sx, 3.1, mz);
+      kotak(g, 0.14, 0.09, 3.9, gelap, sx, 3.1, -1.0);
+    }
+    for (const mx of [-2.8, -1.6, -0.4]) kotak(g, 0.09, 1.90, 0.14, gelap, mx, 2.95, 5.86); // mullion etalase
+    kotak(g, 3.7, 0.09, 0.14, gelap, -1.6, 2.95, 5.86);
+    // Garis hazard kuning-hitam di depan gerbang gudang & tepi apron
+    for (let i = 0; i < 12; i++) {
+      kotak(g, 0.45, 0.03, 0.30, i % 2 ? gelap : kuning, 1.15 + i * 0.46, 0.155, 7.3);
+    }
+    for (let i = 0; i < 16; i++) {
+      kotak(g, 0.45, 0.03, 0.30, i % 2 ? kuning : gelap, -7.4 + i * 0.46, 0.145, 16.6);
+    }
+    // Pagar pelataran samping + tiang gerbang masuk
+    for (const sx of [-12.6, 12.6]) {
+      for (let fz = -6; fz <= 16; fz += 2.75) tabung(g, 0.05, 0.05, 1.5, gelap, sx, 0.85, fz, 6);
+      kotak(g, 0.06, 0.08, 22.5, abuBeton, sx, 1.55, 5.0);
+      kotak(g, 0.06, 0.08, 22.5, abuBeton, sx, 0.95, 5.0);
+    }
+    for (const gx of [-3.2, 3.2]) {
+      kotak(g, 0.42, 2.6, 0.42, biruBaja, gx, 1.3, 16.9);
+      kotak(g, 0.52, 0.22, 0.52, kuning, gx, 2.72, 16.9);
+    }
+    tulisan(g, 'CV KARYA KONSTRUKSI', 6.4, '#1e3a5f', 0, 3.15, 16.92);
+    // Lampu sorot pelataran
+    for (const lx of [-11.8, 11.8]) {
+      tabung(g, 0.07, 0.09, 5.2, gelap, lx, 2.6, 15.5, 8);
+      kotak(g, 0.85, 0.30, 0.35, gelap, lx, 5.3, 15.5);
+      kotakKaca(g, 0.70, 0.20, 0.06, 0xfef9c3, 0.95, lx, 5.3, 15.32);
+    }
+    // Papan K3 keselamatan di dinding depan
+    kotak(g, 1.7, 2.2, 0.10, 0xf8fafc, -8.2, 2.6, 6.06);
+    tulisan(g, 'UTAMAKAN K3', 1.55, '#b91c1c', -8.2, 3.25, 6.13);
+    tulisan(g, 'WAJIB HELM & ROMPI', 1.55, '#1e3a5f', -8.2, 2.55, 6.13);
+    // Tumpukan material luar: palet bata, karung semen, pipa, pasir
+    kotak(g, 1.7, 0.14, 1.25, 0xa16207, 8.6, 0.20, 12.6);
+    for (let baris = 0; baris < 4; baris++) {
+      for (let kolom = 0; kolom < 4; kolom++) {
+        kotak(g, 0.38, 0.16, 0.24, 0x9a3412, 8.0 + kolom * 0.41, 0.36 + baris * 0.18, 12.6 + (baris % 2) * 0.10);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      kotak(g, 0.78, 0.24, 0.50, 0xe7e5e4, 10.6, 0.26 + Math.floor(i / 2) * 0.26, 12.2 + (i % 2) * 0.58);
+    }
+    for (let i = 0; i < 3; i++) {
+      const pipa = tabung(g, 0.14, 0.14, 3.6, 0x64748b, 7.6 + i * 0.32, 0.30, 15.2, 10);
+      pipa.rotation.z = Math.PI / 2;
+    }
+    const gundukanPasir = tabung(g, 0.15, 1.25, 0.95, 0xd9b878, 10.8, 0.60, 15.4, 12);
+    gundukanPasir.scale.z = 0.85;
+    // Rak helm & rompi di dekat pintu kantor + papan jadwal proyek di dalam
+    kotak(g, 1.5, 1.9, 0.35, biruBaja, -7.6, 1.05, 5.45);
+    for (let i = 0; i < 3; i++) {
+      tabung(g, 0.20, 0.24, 0.22, kuning, -8.05 + i * 0.45, 1.72, 5.62, 10);
+      kotak(g, 0.34, 0.55, 0.08, oranye, -8.05 + i * 0.45, 1.05, 5.63);
+    }
+
     // 4. Properti Interior & Armada Mobil Molen
     if (typeof buatProperti === 'function') {
       const ig = grupInterior ? grupInterior(g, 100) : g;
