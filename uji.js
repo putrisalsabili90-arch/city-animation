@@ -671,6 +671,23 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!masBagasUnikSrc.includes(token)) galatBug.push('siluet unik Mas Bagas kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(masBagasUnikSrc))
     galatBug.push('helper seragam kembali di Mas Bagas unik');
+  // Queue karakter Mas Rizky: pemancing dasaran lele malam —
+  // headlamp dahi, panel siluet lele berkumis, bite alarm LED,
+  // lonceng joran + glow stick, rangkaian dasaran berpemberat
+  // timah, serok lipat punggung, tas pinggang + mug enamel,
+  // lis reflektif betis, kets hitam lis oranye; bukan
+  // pemancing oranye beda warna saja.
+  const masRizkyUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_mas_rizky.js', 'utf8');
+  for (const token of ['headlampMasRizky', 'strapHeadlampMasRizky',
+    'lensaHeadlampMasRizky', 'ikanLeleMasRizky', 'kumisLeleMasRizky',
+    'biteAlarmMasRizky', 'rollerAlarmMasRizky', 'loncengGlowMasRizky',
+    'glowStickMasRizky', 'rangkaianDasaranMasRizky',
+    'pemberatDasaranMasRizky', 'serokLipatMasRizky',
+    'tasPinggangMasRizky', 'mugEnamelMasRizky',
+    'lisReflektifMasRizky', 'ketsMasRizky', 'Mas Rizky (Pemancing)'])
+    if (!masRizkyUnikSrc.includes(token)) galatBug.push('siluet unik Mas Rizky kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(masRizkyUnikSrc))
+    galatBug.push('helper seragam kembali di Mas Rizky unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
