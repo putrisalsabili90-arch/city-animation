@@ -11,6 +11,15 @@
 // simpang-T sehingga keempat pedagang bebas berkeliling secara ACAK ke seluruh
 // lokasi di peta, mengikuti kontur jalan/jembatan, roda berputar realistis,
 // & berhenti berkala untuk melayani pembeli.
+//
+// KEAMANAN AIR: setiap ruas graf divalidasi terhadap ketinggian terrain dan
+// muka air (termasuk banjir). Jalur tepi jalan dibangun sebagai poliline:
+// di darat pedagang berjalan di pinggir luar jalan, tetapi menjelang sungai
+// geserannya menyusut bertahap ke trotoar dek jembatan sehingga tidak pernah
+// berjalan di samping jembatan menembus sungai/danau. Ruas yang tidak punya
+// jalur darat kering sama sekali dibuang dari graf, titik berhenti melayani
+// wajib darat kering, dan pedagang yang terlanjur berada di air dipulihkan
+// ke titik jalur kering terdekat.
 // ============================================================================
 
 const DAFTAR_PEDAGANG_KELILING = [];
@@ -83,11 +92,213 @@ function _tinggiLantaiPedagang(x, z) {
   return 0.20;
 }
 
+// --- Validasi darat kering (anti sungai/danau/laut/banjir) -------------------
+// Tanah harus berada cukup di atas muka air efektif agar kaki, gerobak, dan
+// pikulan tidak terlihat menembus permukaan air di tepi sungai/danau.
+const AMBANG_KERING_PEDAGANG = 0.45;
+
+function _mukaAirPedagang() {
+  const dasar = typeof MUKA_AIR === 'number' ? MUKA_AIR : -1.2;
+  let banjir = 0;
+  if (typeof STATE_SAMPAH !== 'undefined' && STATE_SAMPAH && Number.isFinite(STATE_SAMPAH.tinggiBanjirAktif)) {
+    banjir = Math.max(0, Math.min(3, STATE_SAMPAH.tinggiBanjirAktif));
+  }
+  return dasar + banjir;
+}
+
+// Apakah titik (x, z) benar-benar darat kering yang boleh dipijak pedagang?
+// Dek jembatan sah (di atas air tetapi berpijakan beton), selain itu
+// permukaan jaring tanah visual harus cukup di atas muka air agar kaki,
+// gerobak, dan pikulan tidak menembus permukaan air di tepi sungai/danau.
+// Jaring tanah memakai cache grid terrain sehingga validasi seluruh graf
+// tetap cepat.
+function _titikDaratKeringPedagang(x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+  if (typeof diJembatan === 'function' && diJembatan(x, z)) return true;
+  if (typeof tinggiPeta !== 'function') return true; // lingkungan uji tanpa terrain
+  const muka = _mukaAirPedagang();
+  const jaring = typeof tinggiJaringTanah === 'function'
+    ? tinggiJaringTanah(x, z, tinggiPeta)
+    : tinggiPeta(x, z);
+  return Number.isFinite(jaring) && jaring >= muka + AMBANG_KERING_PEDAGANG;
+}
+
+// Jejak badan/alat selebar ±lebar dari sumbu gerak juga harus kering, agar
+// gerobak/pikulan tidak menggantung menembus air di bibir sungai.
+function _jejakDaratKeringPedagang(x, z, nx, nz, lebar = 0.55) {
+  return _titikDaratKeringPedagang(x, z)
+    && _titikDaratKeringPedagang(x + nx * lebar, z + nz * lebar)
+    && _titikDaratKeringPedagang(x - nx * lebar, z - nz * lebar);
+}
+
+function _segmenDaratKeringPedagang(ax, az, bx, bz, lebar = 0.55) {
+  const dx = bx - ax, dz = bz - az;
+  const len = Math.hypot(dx, dz);
+  const nx = len > 1e-6 ? -dz / len : 1;
+  const nz = len > 1e-6 ? dx / len : 0;
+  const n = Math.max(1, Math.ceil(len / 1.5));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    if (!_jejakDaratKeringPedagang(ax + dx * t, az + dz * t, nx, nz, lebar)) return false;
+  }
+  return true;
+}
+
 function _sudutTerpendek(dari, ke) {
   let d = (ke - dari) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
   return d;
+}
+
+// Bangun poliline jalur tepi untuk satu ruas jalan. Di darat pedagang berjalan
+// di pinggir luar jalan raya (8,55 m dari sumbu: bebas aspal ±5,2 m dan selokan
+// biru ±5,79..6,71 m) atau di tengah setapak. Setiap titik sampel divalidasi
+// darat kering; menjelang sungai/danau geseran menyusut bertahap
+// (8,55 -> 7,3 -> 4,55 trotoar dek jembatan -> 3,2 -> sumbu) dan hanya boleh
+// pindah sisi bila sisi lama benar-benar tidak punya pijakan kering, sehingga
+// pedagang menyeberangi sungai DI ATAS jembatan, bukan di sampingnya.
+// Mengembalikan null bila ruas tidak punya jalur darat kering sama sekali.
+function _bangunJalurTepiPedagangDP(a, b, jenis, namaJalan) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.5) return null;
+  const nx = -dz / len, nz = dx / len;
+  const besaran = jenis === 'raya' ? [8.55, 7.3, 4.55, 3.2, 0] : [0, 0.9, 1.6];
+  const kandidat = [];
+  for (const m of besaran) {
+    kandidat.push(m);
+    if (m !== 0) kandidat.push(-m);
+  }
+  const magsMaks = Math.max(...besaran);
+  const n = Math.max(1, Math.ceil(len / 3.0));
+
+  // Program dinamis per titik sampel: keadaan = geseran kandidat. Biaya
+  // mengutamakan pinggir luar jalan dan kesinambungan sisi, tetapi kelayakan
+  // (titik + segmen penghubung kering) adalah syarat mutlak. DP membuat
+  // geseran menyusut LEBIH AWAL menjelang sungai/jembatan bila transisi
+  // diagonal dari pinggir luar langsung ke dek ternyata memotong tepi air,
+  // sesuatu yang tidak bisa dilakukan pilihan serakah per titik.
+  const titikSampel = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const cx = a.x + dx * t, cz = a.z + dz * t;
+    titikSampel.push(kandidat.map(geser => {
+      const x = cx + nx * geser, z = cz + nz * geser;
+      return { x, z, geser, kering: _jejakDaratKeringPedagang(x, z, nx, nz) };
+    }));
+  }
+  const biayaPilih = geser => (magsMaks - Math.abs(geser)) * (jenis === 'raya' ? 1.0 : 2.0);
+  let biaya = titikSampel[0].map(t => (t.kering ? biayaPilih(t.geser) : Infinity));
+  const induk = [];
+  for (let i = 1; i <= n; i++) {
+    const biayaBaru = new Array(kandidat.length).fill(Infinity);
+    const indukBaru = new Array(kandidat.length).fill(-1);
+    for (let c = 0; c < kandidat.length; c++) {
+      const kini = titikSampel[i][c];
+      if (!kini.kering) continue;
+      for (let pc = 0; pc < kandidat.length; pc++) {
+        if (!Number.isFinite(biaya[pc])) continue;
+        const sebelum = titikSampel[i - 1][pc];
+        const delta = Math.abs(kini.geser - sebelum.geser);
+        if (delta > 4.6) continue; // pindah sisi hanya lewat geseran kecil/sumbu
+        if (!_segmenDaratKeringPedagang(sebelum.x, sebelum.z, kini.x, kini.z)) continue;
+        let total = biaya[pc] + biayaPilih(kini.geser) + delta * 0.35;
+        if (sebelum.geser !== 0 && kini.geser !== 0 && Math.sign(sebelum.geser) !== Math.sign(kini.geser)) total += 6;
+        if (total < biayaBaru[c]) {
+          biayaBaru[c] = total;
+          indukBaru[c] = pc;
+        }
+      }
+    }
+    biaya = biayaBaru;
+    induk.push(indukBaru);
+  }
+  let terbaik = -1, biayaTerbaik = Infinity;
+  for (let c = 0; c < kandidat.length; c++) {
+    if (biaya[c] < biayaTerbaik) { biayaTerbaik = biaya[c]; terbaik = c; }
+  }
+  if (terbaik < 0 || !Number.isFinite(biayaTerbaik)) return null;
+  const pilihan = [terbaik];
+  for (let i = n; i >= 1; i--) {
+    terbaik = induk[i - 1][terbaik];
+    if (terbaik < 0) return null;
+    pilihan.push(terbaik);
+  }
+  pilihan.reverse();
+  const titik = pilihan.map((c, i) => {
+    const t = titikSampel[i][c];
+    return { x: t.x, z: t.z, geser: t.geser };
+  });
+  return { titik, jenis, nama: namaJalan || '', nx, nz };
+}
+
+// Jalur tepi utama: pilihan serakah per titik sampel (cepat). Menyusut di sisi
+// yang sama menjelang air; bila terjebak (transisi diagonal ke dek memotong
+// tepi aliran, mis. Jembatan Pemakaman), DP di atas mencari jalur menyusut
+// lebih awal yang tetap kering.
+function _bangunJalurTepiPedagang(a, b, jenis, namaJalan) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.5) return null;
+  const nx = -dz / len, nz = dx / len;
+  const besaran = jenis === 'raya' ? [8.55, 7.3, 4.55, 3.2, 0] : [0, 0.9, 1.6];
+  const n = Math.max(1, Math.ceil(len / 3.0));
+  const titik = [];
+  let geserSebelum = null;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const cx = a.x + dx * t, cz = a.z + dz * t;
+    const kandidat = [];
+    if (geserSebelum === null || geserSebelum === 0) {
+      for (const m of besaran) { kandidat.push(m); if (m !== 0) kandidat.push(-m); }
+    } else {
+      const tanda = geserSebelum > 0 ? 1 : -1;
+      for (const m of besaran) kandidat.push(tanda * m);
+      for (const m of besaran) if (m !== 0) kandidat.push(-tanda * m);
+    }
+    let terpilih = null;
+    for (const geser of kandidat) {
+      const px = cx + nx * geser, pz = cz + nz * geser;
+      if (!_jejakDaratKeringPedagang(px, pz, nx, nz)) continue;
+      const sebelum = titik[titik.length - 1];
+      if (sebelum && !_segmenDaratKeringPedagang(sebelum.x, sebelum.z, px, pz)) continue;
+      terpilih = { x: px, z: pz, geser };
+      break;
+    }
+    if (!terpilih) return _bangunJalurTepiPedagangDP(a, b, jenis, namaJalan);
+    titik.push(terpilih);
+    geserSebelum = terpilih.geser;
+  }
+  return { titik, jenis, nama: namaJalan || '', nx, nz };
+}
+
+// Titik pada poliline jalur tepi sejauh `jarak` meter dari awal, beserta arah hadap.
+function _titikSepanjangJalurPedagang(jalur, jarak) {
+  const titik = jalur && jalur.titik;
+  if (!titik || !titik.length) return null;
+  let sisa = Math.max(0, jarak);
+  for (let i = 1; i < titik.length; i++) {
+    const a = titik[i - 1], b = titik[i];
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    if (sisa <= len) {
+      const t = sisa / len;
+      return {
+        x: a.x + (b.x - a.x) * t,
+        z: a.z + (b.z - a.z) * t,
+        rotY: Math.atan2(b.x - a.x, b.z - a.z),
+        idx: i
+      };
+    }
+    sisa -= len;
+  }
+  const akhir = titik[titik.length - 1];
+  const sebelum = titik[titik.length - 2] || akhir;
+  return {
+    x: akhir.x, z: akhir.z,
+    rotY: Math.atan2(akhir.x - sebelum.x, akhir.z - sebelum.z),
+    idx: titik.length - 1
+  };
 }
 
 // Bangun graf jalan & setapak terhubung seluruh Pulau Utama (termasuk simpang-T!)
@@ -178,6 +389,36 @@ function _bangunGrafPedagang() {
     }
   }
 
+  // 2b. Validasi air: bangun poliline jalur tepi kering tiap ruas. Ruas yang
+  // menyeberangi sungai/danau tanpa jembatan (tidak ada geseran kering) dibuang
+  // dari graf agar pedagang tidak pernah dirutekan menembus air.
+  const jalurTepi = new Map();
+  const ruasBasah = new Set();
+  for (let a = 0; a < simpul.length; a++) {
+    for (const e of tetangga[a]) {
+      if (e.ke <= a) continue;
+      const jalur = _bangunJalurTepiPedagang(simpul[a], simpul[e.ke], e.jenis, e.nama);
+      if (!jalur) {
+        ruasBasah.add(`${a}:${e.ke}`);
+        ruasBasah.add(`${e.ke}:${a}`);
+        continue;
+      }
+      jalurTepi.set(`${a}:${e.ke}`, jalur);
+      jalurTepi.set(`${e.ke}:${a}`, {
+        titik: [...jalur.titik].reverse(),
+        jenis: jalur.jenis,
+        nama: jalur.nama,
+        nx: -jalur.nx,
+        nz: -jalur.nz
+      });
+    }
+  }
+  if (ruasBasah.size) {
+    for (let a = 0; a < simpul.length; a++) {
+      tetangga[a] = tetangga[a].filter(e => !ruasBasah.has(`${a}:${e.ke}`));
+    }
+  }
+
   // 3. Ambil komponen terhubung terbesar agar semua tujuan random pasti bisa dijangkau
   const kunjungan = new Int8Array(simpul.length);
   let kompTerbaik = [];
@@ -199,7 +440,7 @@ function _bangunGrafPedagang() {
     if (komp.length > kompTerbaik.length) kompTerbaik = komp;
   }
 
-  _GRAF_PEDAGANG_CACHE = { simpul, tetangga, komponen: kompTerbaik };
+  _GRAF_PEDAGANG_CACHE = { simpul, tetangga, komponen: kompTerbaik, jalurTepi };
   return _GRAF_PEDAGANG_CACHE;
 }
 
@@ -293,56 +534,60 @@ function _pedagangSedangTerkendala(aktor) {
   };
 }
 
-// Pastikan pedagang berada di pinggir luar jalan (bebas badan aspal ±5.2m, selokan biru ±5.79..6.71m, & tiang lampu sudut ±7.4m!)
-// Khusus di atas jembatan (tanpa selokan), berjalan di trotoar jembatan (±4.55m).
-function _geserAmanPinggirJalan(cx, cz, nx, nz, jenis) {
-  if (jenis !== 'raya') return { x: cx, z: cz, geser: 0 };
-  const diJemb = typeof diJembatan === 'function' && diJembatan(cx, cz);
-  const besaran = diJemb ? 4.55 : 8.55;
-  const xKanan = cx + nx * besaran;
-  const zKanan = cz + nz * besaran;
-  const yKanan = _tinggiLantaiPedagang(xKanan, zKanan);
-  const mukaAir = typeof MUKA_AIR === 'number' ? MUKA_AIR : -1.2;
-  if (diJemb || yKanan >= mukaAir + 0.35) {
-    return { x: xKanan, z: zKanan, geser: besaran };
-  }
-  // Bila sisi kanan dekat air/jurang, pindah otomatis ke sisi kiri yang kering
-  const xKiri = cx - nx * besaran;
-  const zKiri = cz - nz * besaran;
-  const yKiri = _tinggiLantaiPedagang(xKiri, zKiri);
-  if (yKiri >= mukaAir + 0.35) {
-    return { x: xKiri, z: zKiri, geser: -besaran };
-  }
-  // Fallback tepi dalam aman (4.55m)
-  return { x: cx + nx * 4.55, z: cz + nz * 4.55, geser: 4.55 };
-}
-
-// Offset aman ke pinggir luar jalan raya (luar aspal & luar selokan biru) atau tengah setapak
+// Poliline jalur tepi kering untuk ruas graf (dibangun & divalidasi air saat
+// graf dibuat). ax/az/bx/bz adalah ujung poliline, bukan garis lurus offset
+// tunggal: di ruas yang menyeberangi sungai garis lurus 8,55 m akan memotong
+// air di samping jembatan, sedangkan poliline menyusut ke dek jembatan.
 function _titikBahuJalan(graf, idxDari, idxKe) {
   const a = graf.simpul[idxDari];
   const b = graf.simpul[idxKe];
-  if (!a || !b) return { ax: 0, az: 0, bx: 0, bz: 0, jenis: 'setapak', nama: '' };
+  if (!a || !b) return { ax: 0, az: 0, bx: 0, bz: 0, jenis: 'setapak', nama: '', titik: [] };
   const sisi = (graf.tetangga[idxDari] || []).find(e => e.ke === idxKe);
   const jenis = sisi ? sisi.jenis : 'setapak';
-  const dx = b.x - a.x, dz = b.z - a.z;
-  const len = Math.hypot(dx, dz) || 1;
-  const nx = -dz / len, nz = dx / len;
-  // Pilih satu sisi konsisten berdasarkan titik tengah segmen agar tidak menyeberang diagonal!
-  const mx = (a.x + b.x) * 0.5, mz = (a.z + b.z) * 0.5;
-  const pMid = _geserAmanPinggirJalan(mx, mz, nx, nz, jenis);
-  const geser = pMid.geser;
+  const nama = (sisi && sisi.nama) || b.nama || '';
+  let jalur = graf.jalurTepi ? graf.jalurTepi.get(`${idxDari}:${idxKe}`) : null;
+  if (!jalur) {
+    jalur = _bangunJalurTepiPedagang(a, b, jenis, nama);
+    if (jalur && graf.jalurTepi) graf.jalurTepi.set(`${idxDari}:${idxKe}`, jalur);
+  }
+  if (!jalur || !jalur.titik.length) {
+    // Ruas tanpa jalur kering tidak boleh dilalui; kembalikan titik simpul
+    // asal agar pemanggil berhenti di tempat, bukan menembus air.
+    return { ax: a.x, az: a.z, bx: a.x, bz: a.z, jenis, nama, titik: [{ x: a.x, z: a.z, geser: 0 }], basah: true };
+  }
+  const awal = jalur.titik[0];
+  const akhir = jalur.titik[jalur.titik.length - 1];
   return {
-    ax: a.x + nx * geser, az: a.z + nz * geser,
-    bx: b.x + nx * geser, bz: b.z + nz * geser,
-    nx, nz,
-    geser,
+    ax: awal.x, az: awal.z,
+    bx: akhir.x, bz: akhir.z,
+    nx: jalur.nx, nz: jalur.nz,
+    geser: awal.geser,
     jenis,
-    nama: (sisi && sisi.nama) || b.nama || ''
+    nama,
+    titik: jalur.titik
   };
 }
 
-// Apakah posisi (x, z) aman untuk berhenti berjualan (tidak di badan aspal jalan raya / persimpangan!)
-function _amanBerjualanDiPinggir(x, z) {
+// Apakah posisi (x, z) aman untuk berhenti berjualan: darat kering (bukan
+// sungai/danau/tepi basah/dek jembatan), tidak di badan aspal jalan raya, dan
+// tidak di persimpangan. Jejak alat (gerobak di depan / pikulan di samping)
+// ikut diperiksa bila data pedagang diberikan.
+function _amanBerjualanDiPinggir(x, z, p = null) {
+  if (typeof diJembatan === 'function' && diJembatan(x, z)) return false;
+  if (!_titikDaratKeringPedagang(x, z)) return false;
+  const rotY = p && Number.isFinite(p.rotY) ? p.rotY : 0;
+  const fx = Math.sin(rotY), fz = Math.cos(rotY);
+  const nx = fz, nz = -fx;
+  const jejak = [
+    [x + nx * 1.0, z + nz * 1.0],
+    [x - nx * 1.0, z - nz * 1.0],
+    [x + fx * 1.6, z + fz * 1.6],
+    [x - fx * 1.0, z - fz * 1.0]
+  ];
+  for (const [jx, jz] of jejak) {
+    if (typeof diJembatan === 'function' && diJembatan(jx, jz)) continue;
+    if (!_titikDaratKeringPedagang(jx, jz)) return false;
+  }
   if (typeof diPersimpanganJalanBesar === 'function' && diPersimpanganJalanBesar(x, z)) return false;
   if (typeof DAFTAR_JALAN !== 'undefined' && Array.isArray(DAFTAR_JALAN) && typeof jarakRuas === 'function') {
     for (let j = 0; j < DAFTAR_JALAN.length; j++) {
@@ -354,6 +599,54 @@ function _amanBerjualanDiPinggir(x, z) {
       }
     }
   }
+  return true;
+}
+
+// Pemulihan bila pedagang terlanjur berada di air (rute lama, terdorong,
+// banjir naik, atau pulih dari perawatan di titik basah): pindahkan ke titik
+// poliline jalur kering terdekat, tegakkan pikulan, padamkan api, dan mulai
+// rute baru dari simpul terdekat. Mengembalikan true bila berhasil.
+function _pulihkanPedagangKeDarat(p, graf) {
+  let terbaik = null, jarakTerbaik = Infinity;
+  if (graf && graf.jalurTepi) {
+    for (const [kunci, jalur] of graf.jalurTepi) {
+      const [a, b] = kunci.split(':').map(Number);
+      if (!(a < b)) continue;
+      for (const t of jalur.titik) {
+        if (!_titikDaratKeringPedagang(t.x, t.z)) continue;
+        const d = Math.hypot(t.x - p.x, t.z - p.z);
+        if (d < jarakTerbaik) { jarakTerbaik = d; terbaik = t; }
+      }
+    }
+  }
+  if (!terbaik) {
+    // Cadangan: cari darat kering melingkar makin jauh dari posisi basah.
+    for (let r = 4; r <= 64 && !terbaik; r += 4) {
+      for (let k = 0; k < 16; k++) {
+        const sudut = (k / 16) * Math.PI * 2;
+        const x = p.x + Math.cos(sudut) * r;
+        const z = p.z + Math.sin(sudut) * r;
+        if (_jejakDaratKeringPedagang(x, z, Math.cos(sudut), Math.sin(sudut), 0.8)) {
+          terbaik = { x, z };
+          break;
+        }
+      }
+    }
+  }
+  if (!terbaik) return false;
+  p.x = terbaik.x;
+  p.z = terbaik.z;
+  p.y = _tinggiLantaiPedagang(p.x, p.z);
+  p.simpulSaatIni = _cariSimpulTerdekat(graf, p.x, p.z);
+  p.rute = _pilihRuteAcak(graf, p.simpulSaatIni);
+  p.idxRute = 0;
+  p._kunciSegmen = '';
+  p._antreTitik = [];
+  p.status = 'berjalan';
+  p.waktuTransisi = 0;
+  p.timerLayani = 0;
+  if (p.pikulan) { _terapkanTurunPikulan(p, 0); _aturApiKomporCuanki(p, false); }
+  if (p.aktor && p.aktor.position) p.aktor.position.set(p.x, p.y, p.z);
   return true;
 }
 
@@ -453,15 +746,19 @@ function inisialisasiPedagangKeliling(THREE, induk, daftarAktorFn) {
     if (rute.length < 2 && adaGraf) rute = _pilihRuteAcak(graf, simpulMulai);
 
     // Posisi awal tepat di pinggir luar jalan (bebas jalur mobil & selokan!)
+    // mengikuti poliline jalur kering, bukan interpolasi garis lurus yang bisa
+    // memotong sungai di samping jembatan.
     let sx = cfg.startX, sz = cfg.startZ, rotY = 0;
     if (adaGraf && rute.length >= 2) {
       const seg = _titikBahuJalan(graf, rute[0], rute[1]);
       // Mulai sedikit masuk dari persimpangan agar tidak pernah berdiri di tengah perempatan
       const segLen = Math.hypot(seg.bx - seg.ax, seg.bz - seg.az) || 1;
-      const tInit = Math.min(0.42, Math.max(0.12, 12.0 / segLen));
-      sx = seg.ax + (seg.bx - seg.ax) * tInit;
-      sz = seg.az + (seg.bz - seg.az) * tInit;
-      rotY = Math.atan2(seg.bx - seg.ax, seg.bz - seg.az);
+      const awal = _titikSepanjangJalurPedagang(seg, Math.min(segLen * 0.42, Math.max(segLen * 0.12, 12.0)));
+      if (awal && _titikDaratKeringPedagang(awal.x, awal.z)) {
+        sx = awal.x;
+        sz = awal.z;
+        rotY = awal.rotY;
+      }
     }
     const sy = _tinggiLantaiPedagang(sx, sz);
 
@@ -593,12 +890,15 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       p.rute = _pilihRuteAcak(graf, simpulDekat);
       p.idxRute = 0;
       // Bila pedagang pulih jauh dari gerobak (mis. selesai dirawat di Rumah Sakit), rapatkan kembali di pinggir jalan
-      if (Math.hypot(ax - gx, az - gz) > 14.0 || !_amanBerjualanDiPinggir(ax, az)) {
+      if (Math.hypot(ax - gx, az - gz) > 14.0 || !_amanBerjualanDiPinggir(ax, az, p)) {
         const segPulih = p.rute.length >= 2 ? _titikBahuJalan(graf, p.rute[0], p.rute[1]) : null;
-        if (segPulih) {
-          p.x = segPulih.ax + (segPulih.bx - segPulih.ax) * 0.12;
-          p.z = segPulih.az + (segPulih.bz - segPulih.az) * 0.12;
-          p.rotY = Math.atan2(segPulih.bx - segPulih.ax, segPulih.bz - segPulih.az);
+        const titikPulih = segPulih
+          ? _titikSepanjangJalurPedagang(segPulih, Math.hypot(segPulih.bx - segPulih.ax, segPulih.bz - segPulih.az) * 0.12)
+          : null;
+        if (titikPulih && _titikDaratKeringPedagang(titikPulih.x, titikPulih.z)) {
+          p.x = titikPulih.x;
+          p.z = titikPulih.z;
+          p.rotY = titikPulih.rotY;
         } else {
           p.x = ax; p.z = az;
         }
@@ -611,13 +911,29 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       if (p.pikulan) { _terapkanTurunPikulan(p, 0); _aturApiKomporCuanki(p, false); }
     }
 
+    // 3. PEMULIHAN AIR: bila posisi pedagang terlanjur basah (rute lama di
+    // samping jembatan, terdorong, banjir naik, pulih perawatan di titik
+    // basah), pindahkan ke titik jalur kering terdekat sebelum status apa pun
+    // dilanjutkan. Aktor yang digeser sistem lain ke air ditarik kembali.
+    if (!_titikDaratKeringPedagang(p.x, p.z)) {
+      if (_pulihkanPedagangKeDarat(p, graf)) {
+        if (fAnim) fAnim(p.aktor, p.animJalan, waktu + p.fase, step);
+        continue;
+      }
+    } else if (p.aktor.position
+      && Math.hypot(p.aktor.position.x - p.x, p.aktor.position.z - p.z) > 2.0
+      && !_titikDaratKeringPedagang(p.aktor.position.x, p.aktor.position.z)) {
+      p.y = _tinggiLantaiPedagang(p.x, p.z);
+      p.aktor.position.set(p.x, p.y, p.z);
+    }
+
     // Fase transisi pikulan: penjual berhenti penuh, tidak melangkah dan
     // tidak jongkok melayani sebelum pikulan selesai diturunkan/dinaikkan.
     if (p.status === 'menurunkan' || p.status === 'menaikkan') {
       const menurunkan = p.status === 'menurunkan';
       // Bila titik berhenti ternyata tidak aman, batalkan layanan: naikkan
       // kembali pikulan sampai ke bahu baru berjalan.
-      if (menurunkan && !_amanBerjualanDiPinggir(p.x, p.z)) {
+      if (menurunkan && !_amanBerjualanDiPinggir(p.x, p.z, p)) {
         p.status = 'menaikkan';
         p.waktuTransisi = (1 - (p.turunPikulan || 0)) * DURASI_TRANSISI_PIKULAN;
       }
@@ -647,7 +963,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
 
     if (p.status === 'melayani') {
       // Jangan pernah berhenti berjualan di tengah aspal / perempatan!
-      if (!_amanBerjualanDiPinggir(p.x, p.z)) {
+      if (!_amanBerjualanDiPinggir(p.x, p.z, p)) {
         if (p.pikulan) {
           // Naikkan pikulan ke bahu dulu, baru berjalan (tidak menyeret)
           p.status = 'menaikkan';
@@ -699,60 +1015,100 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
     const idxA = p.rute[p.idxRute];
     const idxB = p.rute[p.idxRute + 1];
     const seg = _titikBahuJalan(graf, idxA, idxB);
-    // Saat berpindah ruas jalan di persimpangan, rapatkan posisi ke pinggir luar segmen baru (cegah potong diagonal tengah jalan!)
     const lenSeg = Math.hypot(seg.bx - seg.ax, seg.bz - seg.az) || 1;
-    let tx = seg.bx, tz = seg.bz;
-    if (p._kunciSegmen !== `${idxA}:${idxB}`) {
-      p._kunciSegmen = `${idxA}:${idxB}`;
-      if (Math.hypot(p.x - seg.ax, p.z - seg.az) > 1.8 && Math.hypot(p.x - seg.bx, p.z - seg.bz) > 2.2) {
-        p._menujuAwalSegmen = true;
-      } else {
-        p._menujuAwalSegmen = false;
-      }
-    }
-    if (p._menujuAwalSegmen) {
-      tx = seg.ax; tz = seg.az;
-      if (Math.hypot(tx - p.x, tz - p.z) <= 1.2) {
-        p._menujuAwalSegmen = false;
-        tx = seg.bx; tz = seg.bz;
-      }
-    }
-    const dx = tx - p.x;
-    const dz = tz - p.z;
-    const jarak = Math.hypot(dx, dz);
     const langkah = p.kecepatan * step;
 
-    if (!p._menujuAwalSegmen && jarak <= Math.max(0.55, langkah)) {
-      p.x = seg.bx;
-      p.z = seg.bz;
-      p.jarakTempuh += jarak;
-      p.simpulSaatIni = idxB;
-      p.idxRute++;
+    if (seg.basah || !seg.titik || seg.titik.length < 2) {
+      // Ruas tanpa jalur kering tidak pernah dilalui: pilih rute lain.
+      p.simpulSaatIni = idxA;
+      p.rute = _pilihRuteAcak(graf, idxA);
+      p.idxRute = 0;
       p._kunciSegmen = '';
-      if (p.idxRute >= p.rute.length - 1) {
-        // Hanya berhenti melayani bila posisi benar-benar aman di pinggir jalan (bukan di tengah aspal!)
-        if (_amanBerjualanDiPinggir(p.x, p.z)) {
-          _mulaiMelayaniPedagang(p, 4.2 + Math.random() * 3.8);
-        } else {
-          p.rute = _pilihRuteAcak(graf, p.simpulSaatIni);
-          p.idxRute = 0;
-        }
-      } else if (Math.random() < 0.22 && lenSeg > 14 && _amanBerjualanDiPinggir(p.x, p.z)) {
-        // Sesekali berhenti di pinggir jalan aman untuk menawarkan dagangan
-        _mulaiMelayaniPedagang(p, 2.8 + Math.random() * 2.4);
+      if (fAnim) fAnim(p.aktor, p.animJalan, waktu + p.fase, step);
+      continue;
+    }
+
+    // Masuk ruas baru: tentukan titik poliline terdekat sebagai pintu masuk.
+    // Transisi diagonal dari ruas sebelumnya (persimpangan / pindah sisi)
+    // wajib lolos cek air; bila diagonalnya memotong air, lewat titik simpul
+    // jalan dulu, dan bila itu pun basah pedagang dirapatkan ke jalur kering.
+    if (p._kunciSegmen !== `${idxA}:${idxB}`) {
+      p._kunciSegmen = `${idxA}:${idxB}`;
+      p._antreTitik = [];
+      let idxMasuk = 0, jarakMasuk = Infinity;
+      for (let k = 0; k < seg.titik.length; k++) {
+        const d = Math.hypot(seg.titik[k].x - p.x, seg.titik[k].z - p.z);
+        if (d < jarakMasuk) { jarakMasuk = d; idxMasuk = k; }
       }
-    } else if (p._menujuAwalSegmen && jarak <= Math.max(0.6, langkah)) {
-      p.x = tx;
-      p.z = tz;
-      p._menujuAwalSegmen = false;
+      p._idxTitik = Math.min(idxMasuk + 1, seg.titik.length - 1);
+      if (jarakMasuk > 2.5) {
+        const pintu = seg.titik[idxMasuk];
+        const simpulA = graf.simpul[idxA];
+        if (_segmenDaratKeringPedagang(p.x, p.z, pintu.x, pintu.z)) {
+          p._antreTitik.push({ x: pintu.x, z: pintu.z });
+        } else if (simpulA
+          && _titikDaratKeringPedagang(simpulA.x, simpulA.z)
+          && _segmenDaratKeringPedagang(p.x, p.z, simpulA.x, simpulA.z)
+          && _segmenDaratKeringPedagang(simpulA.x, simpulA.z, pintu.x, pintu.z)) {
+          p._antreTitik.push({ x: simpulA.x, z: simpulA.z }, { x: pintu.x, z: pintu.z });
+        } else {
+          p.x = pintu.x;
+          p.z = pintu.z;
+        }
+      }
+    }
+
+    const antre = Array.isArray(p._antreTitik) ? p._antreTitik : [];
+    const target = antre.length ? antre[0] : seg.titik[Math.min(p._idxTitik || 1, seg.titik.length - 1)];
+    const dx = target.x - p.x;
+    const dz = target.z - p.z;
+    const jarak = Math.hypot(dx, dz);
+
+    if (jarak <= Math.max(0.5, langkah)) {
+      p.x = target.x;
+      p.z = target.z;
+      p.jarakTempuh += jarak;
+      if (antre.length) {
+        antre.shift();
+      } else if ((p._idxTitik || 1) >= seg.titik.length - 1) {
+        // Ujung poliline ruas tercapai: simpul tujuan selesai dilalui.
+        p.simpulSaatIni = idxB;
+        p.idxRute++;
+        p._kunciSegmen = '';
+        if (p.idxRute >= p.rute.length - 1) {
+          // Hanya berhenti melayani bila posisi benar-benar darat kering aman
+          // di pinggir jalan (bukan aspal, persimpangan, dek, atau tepi air)!
+          if (_amanBerjualanDiPinggir(p.x, p.z, p)) {
+            _mulaiMelayaniPedagang(p, 4.2 + Math.random() * 3.8);
+          } else {
+            p.rute = _pilihRuteAcak(graf, p.simpulSaatIni);
+            p.idxRute = 0;
+          }
+        } else if (Math.random() < 0.22 && lenSeg > 14 && _amanBerjualanDiPinggir(p.x, p.z, p)) {
+          // Sesekali berhenti di pinggir jalan kering aman untuk menawarkan dagangan
+          _mulaiMelayaniPedagang(p, 2.8 + Math.random() * 2.4);
+        }
+      } else {
+        p._idxTitik++;
+      }
     } else {
       const inv = 1 / jarak;
-      p.x += dx * inv * langkah;
-      p.z += dz * inv * langkah;
-      p.jarakTempuh += langkah;
-      const targetRot = Math.atan2(dx, dz);
-      p.rotY += _sudutTerpendek(p.rotY, targetRot) * Math.min(1, step * 5.2);
-      if (p.gerobak) _putarRodaGerobak(p.gerobak, langkah);
+      const nxBaru = p.x + dx * inv * langkah;
+      const nzBaru = p.z + dz * inv * langkah;
+      // Penjaga terakhir per langkah: jangan pernah melangkah masuk air.
+      if (!_jejakDaratKeringPedagang(nxBaru, nzBaru, -dz * inv, dx * inv)) {
+        if (_pulihkanPedagangKeDarat(p, graf)) {
+          if (fAnim) fAnim(p.aktor, p.animJalan, waktu + p.fase, step);
+          continue;
+        }
+      } else {
+        p.x = nxBaru;
+        p.z = nzBaru;
+        p.jarakTempuh += langkah;
+        const targetRot = Math.atan2(dx, dz);
+        p.rotY += _sudutTerpendek(p.rotY, targetRot) * Math.min(1, step * 5.2);
+        if (p.gerobak) _putarRodaGerobak(p.gerobak, langkah);
+      }
     }
 
     p.y = _tinggiLantaiPedagang(p.x, p.z);
@@ -762,14 +1118,21 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
     // Posisi gerobak tepat di depan kedua tangan pedagang & menempel kontur jalan
     if (p.gerobak && p.gerobak.position) {
       const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
-      const gx = p.x + fx * p.jarakGerobak;
-      const gz = p.z + fz * p.jarakGerobak;
+      // Gerobak tidak boleh berayun keluar dek/tepi kering saat pedagang
+      // berbelok menyusut ke jembatan: rapatkan jaraknya sampai kering.
+      let jarakG = p.jarakGerobak;
+      while (jarakG > 0.3 && !_titikDaratKeringPedagang(p.x + fx * jarakG, p.z + fz * jarakG)) {
+        jarakG *= 0.7;
+      }
+      if (!_titikDaratKeringPedagang(p.x + fx * jarakG, p.z + fz * jarakG)) jarakG = 0;
+      const gx = p.x + fx * jarakG;
+      const gz = p.z + fz * jarakG;
       const gy = _tinggiLantaiPedagang(gx, gz);
       p.gerobak.position.set(gx, gy, gz);
       if (p.gerobak.rotation) {
         p.gerobak.rotation.y = p.rotY;
         // Kemiringan gerobak mengikuti tanjakan/turunan jalan/jembatan!
-        p.gerobak.rotation.x = Math.max(-0.22, Math.min(0.22, Math.atan2(p.y - gy, p.jarakGerobak)));
+        p.gerobak.rotation.x = Math.max(-0.22, Math.min(0.22, Math.atan2(p.y - gy, Math.max(0.3, jarakG))));
       }
     }
 
