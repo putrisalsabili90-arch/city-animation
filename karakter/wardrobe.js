@@ -16,7 +16,7 @@ const WARNA_SEPATU=[0x7139bc,0x2465d6,0xd93c32,0x232630,0xf2e7d1,0x16a79b,0xf079
 const WARNA_IRIS=[0xb36a21,0x543020,0x23864c,0x2268b5,0x62bed5,0x8245c1,0x807238,0x65798b,0x138d8d,0xa03d65];
 const WARNA_ATAS=[0x78eb10,0x2079c9,0xf05b30,0x9860bd,0x384a83,0xd89727,0x24a4a1,0xe4ddd0,0xb73958,0x527a42];
 const WARNA_BAWAH=[0x30477a,0x4c392e,0x29344e,0x9a875d,0x44647c,0x64703b,0x6c4679,0x252b36,0x3b578b,0x344b62];
-let pilihanWardrobe={hoodie:0,headwear:-1,bottom:0,torso:-1,hair:-1,shoes:0,shoeColor:0,face:-1,eyes:3};
+let pilihanWardrobe={hoodie:0,headwear:-1,bottom:0,torso:-1,hair:-1,shoes:0,shoeColor:0,face:-1,eyes:-1};
 function pilihanWardrobeBaru(k,id,asal=pilihanWardrobe){
   const p={...asal,[k]:id};
   if(k==='hoodie'&&id>=0)p.torso=-1;
@@ -27,15 +27,15 @@ function pilihanWardrobeBaru(k,id,asal=pilihanWardrobe){
 function pakaiWardrobe(t,p=pilihanWardrobe){
   if(!t||!t.modelNeon)return t;
   const i=p.hoodie>=0?0:p.torso, base=p.hoodie>=0?'hoodie':i===2||i===6?'kaus':'jaket';
+  // Warna wajah, kulit, mata, dan outfit apa adanya seperti tukang
+  // cuanki: datar dan jenuh dari tangga toon, tanpa dorongan saturasi
+  // neon yang membuat kulit oranye dan outfit menyala. Mata bawaan
+  // hitam (eyes:-1); pilihan warna mata tetap tersedia di wardrobe.
   const warna={...t.warna,
-    kulit:typeof warnaKulitNeon==='function'?warnaKulitNeon(t.warna.kulit):t.warna.kulit,
     jaket:p.hoodie>=0?WARNA_HOODIE[p.hoodie]:(WARNA_ATAS[i]??t.warna.jaket),
     garis:p.hoodie>=0?((WARNA_HOODIE[p.hoodie]&0xfefefe)>>1):(t.warna.garis||0x358b0e),
     sepatu:WARNA_SEPATU[p.shoeColor]??t.warna.sepatu,celana:WARNA_BAWAH[p.bottom]??t.warna.celana,
-    mata:WARNA_IRIS[p.eyes]??0x49372d};
-  for(const k of ['jaket','garis','celana','sepatu','ransel','aksen'])
-    warna[k]=warnaOutfitNeon(warna[k]);
-  if(p.eyes>=0)warna.mata=warnaOutfitNeon(warna.mata);
+    mata:p.eyes>=0?(WARNA_IRIS[p.eyes]??t.warna.mata):t.warna.mata};
   return {...t,wardrobe:{...p,torso:i},potongan:base,warna};
 }
 
@@ -66,7 +66,7 @@ function pasangWardrobeLengkap(ctx){
       const a=i*N+j,b=i*N+(j+1)%N;idx.push(a,a+N,b,b,a+N,b+N);
     }
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    geo.setIndex(idx);geo.computeVertexNormals();bagian(baru,polos(geo),mat.jaket,0,0,0);
+    geo.setIndex(idx);geo.computeVertexNormals();geo.userData={polos:true,tepi:true};bagian(baru,geo,mat.jaket,0,0,0);
     if(n===3||n===4){
       const pts=[];for(let j=0;j<=40;j++){const a=j*2*Math.PI/40;pts.push([.30*Math.cos(a),-.11,.21*Math.sin(a)]);}
       garis(baru,pts,.025,gelap);
@@ -137,7 +137,7 @@ function pasangWardrobeLengkap(ctx){
   }
   const topi=grup(kepala);
   if(p.headwear>=0){
-    const h=p.headwear, m=warna(warnaOutfitNeon([0x245aa4,0x352c65,0x884d28,0x668044,0x544035,0xb83243,0x253d68,0xddd5bb,0x247f8c,0x8b7043][h]));
+    const h=p.headwear, m=warna([0x245aa4,0x352c65,0x884d28,0x668044,0x544035,0xb83243,0x253d68,0xddd5bb,0x247f8c,0x8b7043][h]);
     if(h===5||h===6){
       tabung(topi,.35,.35,h===5?.075:.14,m,0,.19,0);
       ell(topi,m,0,.14,-.34,.08,.07,.08);
@@ -183,7 +183,7 @@ function pasangWardrobeLengkap(ctx){
     if(p.shoes===-1){pasanganShoes[0].visible=false;pasanganShoes[1].visible=true;continue;}
     pasanganShoes[0].visible=pasanganShoes[1].visible=false;
     const alas=grup(leg.pergelanganKaki||leg.lutut), s=p.shoes; const oy=leg.pergelanganKaki?.40:0;
-    const sol=warna(warnaOutfitNeon(WARNA_SEPATU[p.shoeColor]??0x7139bc));sol.color.multiplyScalar(.45);
+    const sol=warna(WARNA_SEPATU[p.shoeColor]??0x7139bc);sol.color.multiplyScalar(.45);
     ell(alas,sol,0,-.485+oy,.07,.115,.045,.19);
     if(s===4||s===5||s===9){
       // Sandal memakai telapak kulit yang tetap terlihat di bawah tali.

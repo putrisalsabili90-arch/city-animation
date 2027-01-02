@@ -14,14 +14,14 @@ tambahAnimasi('lari', (s, t = 0) => {
     k.paha.rotation.x = -a * ayun;
     k.lutut.rotation.x = Math.max(0, c) * 0.85 + Math.max(0, -a) * 0.12 + 0.08;
 
-    l.bahu.rotation.set(-a * 0.80, sisiLengan * Math.max(0, a) * 0.10, sisiLengan * 0.055); // bahu ~42 derajat
-    l.siku.rotation.set(-0.95 - Math.max(0, a) * 0.16 + Math.max(0, -a) * 0.20, 0, -sisiLengan * 0.05);
+    l.bahu.rotation.set(-a * 0.76, sisiLengan * Math.max(0, a) * 0.10, sisiLengan * 0.055); // bahu ~42 derajat
+    l.siku.rotation.set(-0.68 - Math.max(0, a) * 0.24 + Math.max(0, -a) * 0.10, 0, -sisiLengan * 0.05);
   }
 
   const sinF = Math.sin(fase);
   const cosAbs = Math.abs(Math.cos(fase));
   if (s.pinggul.position && typeof s.pinggul.position.set === 'function') {
-    s.pinggul.position.set(sinF * 0.016, 1.0 + cosAbs * 0.065 - 0.025, 0);
+    s.pinggul.position.set(sinF * 0.016, 0.968 + cosAbs * 0.044 - 0.022, 0.04);
   } else {
     s.pinggul.position.y = 1.0 + cosAbs * 0.09 - 0.03;
   }

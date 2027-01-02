@@ -6,7 +6,7 @@ tambahAnimasi('jalan', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const fase = w * 6.4; // rad; satu siklus penuh = 2 langkah
   const ayunKaki = 0.58;
-  const ayunTangan = 0.62; // bahu ~28 derajat, tengah natural
+  const ayunTangan = 0.58; // bahu ~28 derajat, tengah natural
 
   for (const [k, l, sisiLengan, geser] of [
     [s.kakiKiri, s.lenganKanan, -1, 0],
@@ -29,14 +29,14 @@ tambahAnimasi('jalan', (s, t = 0) => {
     // Lengan berlawanan kaki, rapat di sisi tubuh, siku menekuk saat tangan maju
     const maju = Math.max(0, a);
     l.bahu.rotation.set(-a * ayunTangan, sisiLengan * maju * 0.08, sisiLengan * 0.045);
-    l.siku.rotation.set(-0.32 - maju * 0.30, 0, -sisiLengan * 0.05); // siku menekuk saat tangan maju
+    l.siku.rotation.set(-0.28 - maju * 0.28, 0, -sisiLengan * 0.05); // siku menekuk saat tangan maju
   }
 
   const sinF = Math.sin(fase);
   // Bob vertikal: terendah saat double-support, tertinggi saat midstance.
   const bob = -Math.cos(fase * 2);
   if (s.pinggul.position && typeof s.pinggul.position.set === 'function') {
-    s.pinggul.position.set(sinF * 0.036, 0.95 + bob * 0.026, 0); // sway+bob sedang
+    s.pinggul.position.set(sinF * 0.036, 0.985 + bob * 0.018, 0.02); // sway+bob sedang
   } else {
     s.pinggul.position.y = 0.955 + bob * 0.026;
   }

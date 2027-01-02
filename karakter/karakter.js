@@ -103,18 +103,10 @@ function buatKarakter(THREE, opsi = {}) {
     }
     mat[k] = m;
   }
-  if (opsi.modelNeon) {
-    if (!cacheK.neonGradient) {
-      const ramp = new THREE.DataTexture(new Uint8Array([32, 78, 148, 210]), 4, 1, THREE.LuminanceFormat);
-      ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
-      ramp.needsUpdate = true;
-      cacheK.neonGradient = ramp;
-    }
-    for (const k of Object.keys(mat)) {
-      mat[k] = mat[k].clone();
-      mat[k].gradientMap = cacheK.neonGradient;
-    }
-  }
+  // Shader karakter utama (modelNeon) sama persis seperti tukang
+  // cuanki: material toon cache bersama dengan tangga terang 3 tingkat
+  // [150,215,255], warna datar jenuh. Ramp gelap 4 tingkat khusus neon
+  // yang membuat wajah/outfit bergradasi lembut kecokelatan dihapus.
   const tepi = cacheK.tepi;
   const daftarOutline = [];
   const meshPakaian = [];
@@ -146,7 +138,8 @@ function buatKarakter(THREE, opsi = {}) {
       });
     }
     // Garis tepi: salinan sedikit lebih besar, hanya sisi belakang yang digambar (terkelola Outline LOD!)
-    if (m !== mat.putih && m !== mat.mata && !(geo.userData && geo.userData.polos)) {
+    if (m !== mat.putih && m !== mat.mata &&
+        (!(geo.userData && geo.userData.polos) || (geo.userData && geo.userData.tepi))) {
       if (!geo.boundingBox) geo.computeBoundingBox();
       const b = geo.boundingBox, g = new THREE.Mesh(geo, tepi);
       const skala = a => 1 + 0.028 / Math.max(b.max[a] - b.min[a], 0.04);
@@ -290,14 +283,11 @@ function buatKarakter(THREE, opsi = {}) {
 
     const iris = bola(irisGrup, 0.065, mat.mata, -s * 0.005, -0.005, 0.045);
     iris.scale.set(1, 1.15, 0.5);
-    if (opsi.modelNeon) {
-      const pupil = bagian(irisGrup, polos(new THREE.SphereGeometry(0.034, 24, 16)),
-        new THREE.MeshBasicMaterial({color:0x160b20}), -s*0.005, -0.003, 0.078);
-      pupil.scale.set(.82, 1.18, .25);
-    }
-    const kilauBesar = bola(irisGrup, 0.022, mat.putih, 0.025, 0.03, opsi.modelNeon ? 0.091 : 0.072);
+    // Mata karakter utama sama seperti tukang cuanki: iris hitam besar
+    // datar dengan kilau putih, tanpa pupil terpisah di depannya.
+    const kilauBesar = bola(irisGrup, 0.022, mat.putih, 0.025, 0.03, 0.072);
     kilauBesar.scale.set(1, 1, 0.42);
-    const kilauKecil = bola(irisGrup, 0.01, mat.putih, -0.022, -0.035, opsi.modelNeon ? 0.092 : 0.075);
+    const kilauKecil = bola(irisGrup, 0.01, mat.putih, -0.022, -0.035, 0.075);
     kilauKecil.scale.set(1, 1, 0.42);
 
     // Simbol mata silang (X_X) untuk ekspresi tewas, tersembunyi secara default
@@ -506,17 +496,20 @@ function buatKarakter(THREE, opsi = {}) {
   const kilauBotak = bagian(kepala, polos(new THREE.SphereGeometry(0.11, 14, 10)),
     new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.24 }), -0.11, 0.23, 0.16);
   kilauBotak.scale.set(1.2, 0.45, 0.9);
-  kilauBotak.visible = gaya === 'botak';
+  // Karakter utama tanpa kilau lembut di dahi, seperti wajah datar cuanki.
+  kilauBotak.visible = gaya === 'botak' && !opsi.modelNeon;
 
   // Tangan: bahu -> siku. Kaki: paha -> lutut.
   function lengan(s) {
     if(opsi.modelNeon){
       const selangka=sendi(dada,s*.16,.26,0),bahu=sendi(selangka,s*.24,0,0),siku=sendi(bahu,0,-.34,0);
       const kaus=opsi.potongan==='kaus';
-      const kain=anggotaNeon2027(THREE,bahu,siku,.34,.27,kaus?mat.kulit:mat.jaket,kaus?.092:.105,kaus?.068:.075);
-      const kulit=anggotaNeon2027(THREE,bahu,siku,.34,.27,mat.kulit,.092,.068);
+      const kain=anggotaNeon2027(THREE,bahu,siku,.34,.27,kaus?mat.kulit:mat.jaket,kaus?.092:.105,kaus?.068:.075,tepi);
+      const kulit=anggotaNeon2027(THREE,bahu,siku,.34,.27,mat.kulit,.092,.068,tepi);
       // Kubah bahu menutup ujung mesh lengan saat badan dasar terlihat.
       bola(kulit,.125,mat.kulit,0,0,0);
+      if(kain.children[1])daftarOutline.push(kain.children[1]);
+      if(kulit.children[1])daftarOutline.push(kulit.children[1]);
       neon.pakaian.push(kain);neon.dasar.push(kulit);
       neon.pasang.torso.push([kain,kulit]);
       if(kaus){
@@ -575,8 +568,8 @@ function buatKarakter(THREE, opsi = {}) {
       // betis. Sepatu berputar di pivot yang sama, dan bola sendi
       // pergelangan berpusat di pivot itu, jadi tidak ada rangka yang
       // berpisah saat heel-strike/toe-off — tanpa kerah sepatu tinggi.
-      const kain=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.celana,lebar,ujung);
-      const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.kulit,.115,.082);
+      const kain=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.celana,lebar,ujung,tepi);
+      const kulit=anggotaNeon2027(THREE,paha,lutut,.44,.40,mat.kulit,.115,.082,tepi);
       const bolaPinggulKain=bola(paha,lebar*1.08,mat.celana,0,0,0);
       const bolaPinggulKulit=bola(paha,.125,mat.kulit,0,0,0);
       const bolaLututKain=bola(lutut,(lebar+ujung)*.52,mat.celana,0,0,0);
@@ -585,6 +578,8 @@ function buatKarakter(THREE, opsi = {}) {
       const bolaPergelanganKulit=bola(lutut,.095,mat.kulit,0,-.40,0);
       // Manset celana pendek berakhir di pergelangan, masuk mulut sepatu.
       const mansetKaki=tabung(lutut,ujung+.02,ujung+.02,.10,mat.celana,0,-.35,0);
+      if(kain.children[1])daftarOutline.push(kain.children[1]);
+      if(kulit.children[1])daftarOutline.push(kulit.children[1]);
       neon.pakaian.push(kain,bolaPinggulKain,bolaLututKain,bolaPergelanganKain,mansetKaki);
       neon.dasar.push(kulit,bolaPinggulKulit,bolaLututKulit,bolaPergelanganKulit);
       neon.pasang.bottom.push([kain,kulit]);

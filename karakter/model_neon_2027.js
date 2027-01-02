@@ -1,5 +1,5 @@
 // Model opsional Neon Hoodie. Sumbu depan +Z, satuan mengikuti buatKarakter.
-function anggotaNeon2027(THREE, pangkal, sendi, panjangA, panjangB, bahan, rA, rB) {
+function anggotaNeon2027(THREE, pangkal, sendi, panjangA, panjangB, bahan, rA, rB, bahanTepi) {
   const grup = new THREE.Group();
   pangkal.add(grup);
   const n = 24, k = 10, geo = new THREE.BufferGeometry(), indeks = [];
@@ -12,6 +12,16 @@ function anggotaNeon2027(THREE, pangkal, sendi, panjangA, panjangB, bahan, rA, r
   }
   geo.setIndex(indeks);
   const mesh=new THREE.Mesh(geo,bahan); mesh.frustumCulled=false; mesh.castShadow=true; grup.add(mesh);
+  // Garis tepi tegas seperti anggota badan tukang cuanki: salinan
+  // BackSide geometri yang sama, diperbesar radial saja (x/z) agar
+  // panjang anggota tidak berubah. Berbagi geometri dinamis yang sama,
+  // jadi outline mengikuti tekukan sendi tanpa perhitungan tambahan.
+  if(bahanTepi){
+    const tepiMesh=new THREE.Mesh(geo,bahanTepi);
+    tepiMesh.scale.set(1.16,1,1.16);
+    tepiMesh.frustumCulled=false; tepiMesh.castShadow=false; tepiMesh.receiveShadow=false;
+    grup.add(tepiMesh);
+  }
   let lama=[NaN,NaN,NaN,NaN];
   const turun=new THREE.Vector3(0,-1,0);
   function perbarui(){
@@ -69,7 +79,9 @@ function bentukNeon2027(ctx) {
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
     g.setIndex(ind);g.computeVertexNormals();
-    return bagian(induk,polos(g),bahan,0,0,0);
+    // Torso/outfit utama bergaris tepi tegas seperti badan tukang cuanki.
+    g.userData={polos:true,tepi:true};
+    return bagian(induk,g,bahan,0,0,0);
   }
   selubung(tubuh,[[-.16,.19,.14],[-.08,.24,.17],[.10,.26,.18],[.32,.27,.18],
     [.53,.31,.19],[.62,.32,.17],[.70,.16,.12]],mat.kulit);
@@ -153,7 +165,8 @@ function bentukNeon2027(ctx) {
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ind);g.computeVertexNormals();
-  bagian(tudung,polos(g),mat.jaket,0,0,0);
+  g.userData={polos:true,tepi:true};
+  bagian(tudung,g,mat.jaket,0,0,0);
   const rim=[],band=[];
   for(let i=0;i<=48;i++){
     const a=2*Math.PI*i/48;
