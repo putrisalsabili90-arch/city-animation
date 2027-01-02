@@ -362,3 +362,50 @@ stub fake-THREE lama `sendi.quaternion` (pre-existing).
 Visual browser belum dicek — induk wajib tes pasar/barbershop/
 supermarket/pusat kota dekat+jauh siang/malam dan DC/FPS (detail
 struktural LOD 260 menambah draw call; ukur sebelum lanjut batch).
+
+## Audit PBR material menyeluruh (2027-01-02, belum commit)
+
+Jack: "PBR material nya belum menyeluruh". Audit sumber (di luar vendor):
+MeshBasic 149, Lambert 127, Standard 72, Toon 21, Phong 12, Physical 6.
+Per folder — bangunan: Basic 6/Lambert 1 (sisanya toon via helper);
+karakter: Basic 26/Lambert 3/Toon 5; properti: Basic 41/Lambert 54/
+Standard 47/Phong 2; dunia: Basic 17/Lambert 26/Standard 3; sistem:
+Basic 50/Lambert 30/Standard 8/Toon 5.
+
+Akar belum menyeluruh: (1) `buatMaterialPBRProsedural` sengaja
+mengembalikan toon (`toon_menyeluruh`) — tekstur normal/roughness/bump
+prosedural yang sudah ada tidak pernah dipakai; (2) traversal dunia
+hanya Lambert→Toon, Standard penulis tidak dilengkapi peta/env;
+(3) `lighting.js` memaksa envMapIntensity 0,12 rata sehingga IBL
+PMREM `scene.environment` nyaris mati untuk logam/kaca/cat.
+
+Perbaikan (`sistem/material_pbr.js`, cache-bust `?v=20270102bg` +
+`lighting.js`): PBR hibrida — dunia/bangunan/objek/kendaraan
+MeshStandardMaterial nyata, karakter & hewan tetap toon yang diminta
+(subtree karakter/NPC/hewan, langit, VFX, air, outline, Basic
+sign/emissive tidak disentuh).
+- 16 preset bahan: rumput, aspal, beton, bata, genteng, tanah, kayu,
+  logam, kulit, kaca, cat_mobil, plastik, kain, keramik, karet, daun —
+  masing-masing roughness/metalness/normalScale/bump/envIntensity;
+  pola height prosedural baru bata/genteng/keramik/kain/tanah/plastik/
+  karet (nat, lengkung genteng, anyaman) -> normal Sobel + roughness +
+  bump + detail albedo, cache per jenis.
+- Traversal mengonversi Lambert/Phong/toonDunia -> PBR terklasifikasi
+  (tag jenisPBR > heuristik warna/nama/kendaraan; kaca transparan,
+  genteng merah, ban karet, bodi cat_mobil), melengkapi Standard/
+  Physical penulis dengan peta+env tanpa mengubah nilai penulis,
+  cache instance identik, idempoten. Map signage asli dipertahankan
+  (detailMap hanya bila tanpa map). Preset performa: tanpa peta,
+  roughness/metalness/env tetap.
+- `lighting.js` menghormati `userData.envPBR` per bahan (kaca 1,20,
+  logam 1,00, cat 0,95, beton 0,30, kain 0,20); 0,12 hanya non-PBR.
+- `uji.js` mengunci pbr_menyeluruh/envPBR/toon_karakter + lighting.
+
+Verifikasi: simulasi THREE asli vendor — dinding beton, atap genteng,
+kaca, jalan aspal, bodi cat_mobil, ban karet, heli Standard dilengkapi,
+sign Basic utuh, kulit karakter & bulu hewan tetap MeshToonMaterial,
+traversal kedua 0 (idempoten). `node uji.js` deteksi bug 682 file
+0 galat 1 peringatan, lalu stub lama `sendi.quaternion` (pre-existing).
+Visual browser belum dicek — induk wajib tes siang/malam: fasad tidak
+washout, kaca/logam/cat memantulkan env, karakter/hewan tetap toon,
+FPS preset Seimbang vs Performa (peta PBR menambah beban fragment).

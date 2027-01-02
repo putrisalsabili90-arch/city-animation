@@ -522,9 +522,15 @@ function buatSistemLighting(THREE, scene, renderer) {
         scene.traverse((obj) => {
           const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
           for (const mat of mats) {
-            if ('envMapIntensity' in mat && mat.envMapIntensity !== 0.12) {
-              mat.envMapIntensity = 0.12;
-              mat.needsUpdate = true;
+            if ('envMapIntensity' in mat) {
+              // PBR menyeluruh: hormati envMapIntensity per jenis bahan
+              // (logam/kaca/cat tinggi, beton/kain rendah); 0,12 hanya
+              // untuk material tanpa penanda PBR.
+              const target = (mat.userData && mat.userData.envPBR !== undefined) ? mat.userData.envPBR : 0.12;
+              if (mat.envMapIntensity !== target) {
+                mat.envMapIntensity = target;
+                mat.needsUpdate = true;
+              }
             }
           }
         });

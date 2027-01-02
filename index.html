@@ -982,7 +982,7 @@
 <script src="sistem/physics.js?v=20270102aq"></script>
 <script src="sistem/lod.js?v=20270102au"></script>
 <script src="sistem/render_optimasi.js?v=20270102at"></script>
-<script src="sistem/material_pbr.js?v=20270102aq"></script>
+<script src="sistem/material_pbr.js?v=20270102bg"></script>
 <script src="sistem/water_shader.js?v=20270102aq"></script>
 <script src="sistem/volumetric_fog.js?v=20270102aq"></script>
 <script src="sistem/aturan_warna_ekosistem.js?v=20270102aq"></script>
@@ -995,7 +995,7 @@
 <script src="dunia/matahari.js?v=20270102aq"></script>
 <script src="dunia/bulan.js?v=20270102aq"></script>
 <script src="dunia/awan.js?v=20270102aq"></script>
-<script src="sistem/lighting.js?v=20270102bd"></script>
+<script src="sistem/lighting.js?v=20270102bg"></script>
 <script src="sistem/senter.js?v=20270102ba"></script>
 <script src="sistem/inventory.js?v=20270102aq"></script>
 <script src="sistem/notifikasi.js?v=20270102aq"></script>
@@ -3194,7 +3194,7 @@
     if (aktif) { scene.remove(aktif); aktif = null; }
     if (!peta) {
       peta = buatPeta(THREE);
-      if (typeof tingkatkanMaterialPBRDunia === 'function') { // toon menyeluruh, murah di HP juga
+      if (typeof tingkatkanMaterialPBRDunia === 'function') { // PBR menyeluruh dunia; karakter/hewan tetap toon
         tingkatkanMaterialPBRDunia(THREE, peta.grup, { preset: ATURAN_LOD.presetAktif });
       }
       if (typeof buatPengelolaPlanarReflection === 'function' && peta.meshAir) {

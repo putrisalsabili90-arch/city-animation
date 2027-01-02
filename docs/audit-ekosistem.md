@@ -270,3 +270,13 @@ pelana) diterapkan ke 22 bangunan prioritas terlihat; daftar audit
 per bangunan di docs/plan-hard-surface.md. Sisa: peternakan/TPA
 (kandang), area alam bukan massa. uji.js mengunci helper + penerapan.
 Visual/DC/FPS browser wajib dicek induk sebelum klaim selesai.
+
+## Tahap 11 — PBR material menyeluruh (2027-01-02, belum commit)
+
+Temuan & perbaikan lengkap di plan-hard-surface.md bagian "Audit PBR
+material menyeluruh": akar toon_menyeluruh mematikan PBR prosedural +
+envMapIntensity rata 0,12; kini dunia/bangunan/objek/kendaraan PBR
+Standard (16 preset, normal/roughness/bump prosedural, env IBL per
+bahan), karakter/hewan tetap toon, performa tanpa peta. Cache-bust
+`?v=20270102bg`. Sisa: verifikasi visual browser + FPS; foliage
+alpha-cut Mogenox terpisah.

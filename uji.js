@@ -94,7 +94,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     }
   }
   if (hitungMaterial.Lambert + hitungMaterial.Standard + hitungMaterial.Phong > 0) {
-    peringatanBug.push('material non-toon di sumber (Lambert ' + hitungMaterial.Lambert + ', Standard ' + hitungMaterial.Standard + ', Phong ' + hitungMaterial.Phong + ') - Lambert peta besar dikonversi toon menyeluruh, Standard/Phong hanya kendaraan/air sengaja');
+    peringatanBug.push('material non-toon di sumber (Lambert ' + hitungMaterial.Lambert + ', Standard ' + hitungMaterial.Standard + ', Phong ' + hitungMaterial.Phong + ') - Lambert/Phong/toonDunia peta besar dikonversi PBR menyeluruh, karakter/hewan tetap toon');
   }
   // Kolisi & wireframe tidak boleh terlepas dari ekosistem
   const kolisiSrc = fs.readFileSync('sistem/kolisi.js', 'utf8');
@@ -116,7 +116,10 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   const potongBerkas = lightingSrc.slice(lightingSrc.indexOf('function buatBerkasVolumetrik'), lightingSrc.indexOf('function buatHaloRem'));
   if (/side:\s*THREE\.DoubleSide/.test(potongBerkas)) galatBug.push('buatBerkasVolumetrik DoubleSide lagi -> kerucut cahaya opak');
   const pbrSrc = fs.readFileSync('sistem/material_pbr.js', 'utf8');
-  if (!pbrSrc.includes('toon_menyeluruh') || /new THREE\.MeshStandardMaterial/.test(pbrSrc)) galatBug.push('konversi Lambert->toon menyeluruh hilang / PBR Standard kembali di material_pbr.js');
+  for (const tokPbr of ['pbr_menyeluruh', 'new THREE.MeshStandardMaterial', 'envPBR', 'normalMap', 'roughnessMap', '_adalahSubtreeKarakter', "modePBR: 'toon_karakter'"]) {
+    if (!pbrSrc.includes(tokPbr)) galatBug.push('PBR menyeluruh kehilangan ' + tokPbr + ' di material_pbr.js');
+  }
+  if (!lightingSrc.includes('mat.userData.envPBR')) galatBug.push('lighting.js memaksa envMapIntensity rata lagi -> PBR env mati');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
   const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
   for (const token of ['toneACES', '_shaderBrightPassFragment', 'HalfFloatType', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.50', 'malam ? 2.60']) {
@@ -6609,8 +6612,8 @@ ctx.TR.bersihkanTrafficAI();
     throw new Error('12ai: buatTeksturPBRProsedural gagal menghasilkan paket tekstur aspal');
   }
   const mPbr = PBR.buatMaterialPBRProsedural(THREE, 'kayu', { color: 0x8b5a2b });
-  if (!mPbr || !mPbr.userData || mPbr.userData.jenisPBR !== 'kayu') {
-    throw new Error('12ai: buatMaterialPBRProsedural gagal menghasilkan metadata PBR kayu');
+  if (!mPbr || !mPbr.userData || mPbr.userData.jenisPBR !== 'kayu' || mPbr.userData.modePBR !== 'pbr_menyeluruh') {
+    throw new Error('12ai: buatMaterialPBRProsedural gagal menghasilkan PBR kayu menyeluruh');
   }
 
   // 2. Water Shader (Gerstner, Fresnel, Beer-Lambert, Caustics) & sumber GLSL lengkap
