@@ -142,7 +142,10 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
     opacity: op,
     depthWrite: false,
     depthTest: true,
-    side: THREE.DoubleSide,
+    // FrontSide saja: DoubleSide membuat 4 permukaan aditif bertumpuk saat
+    // kerucut dilihat menyamping/menuju kamera -> berkas terbaca opak
+    // (kerucut senter helm pemadam menutupi badan, audit ?v=117).
+    side: THREE.FrontSide !== undefined ? THREE.FrontSide : 0,
     blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
   });
 

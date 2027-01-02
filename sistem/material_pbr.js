@@ -51,7 +51,8 @@ function _tanggaToonDunia(THREE) {
 function buatMaterialToon(THREE, opsi = {}) {
   const opt = {};
   for (const k of ['color', 'map', 'vertexColors', 'emissive', 'emissiveIntensity',
-    'transparent', 'opacity', 'side', 'alphaTest', 'depthWrite', 'depthTest', 'flatShading']) {
+    'transparent', 'opacity', 'side', 'alphaTest', 'depthWrite', 'depthTest', 'flatShading',
+    'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits']) {
     if (opsi[k] !== undefined) opt[k] = opsi[k];
   }
   let mat;
@@ -427,7 +428,7 @@ function tingkatkanMaterialPBRDunia(THREE, root, opsi = {}) {
           }
           const em = m.emissive && typeof m.emissive.getHex === 'function' ? m.emissive.getHex() : 0;
           const vc = Boolean(m.vertexColors);
-          const kunci = `${jenis}_${hex}_${em}_${vc ? 1 : 0}`;
+          const kunci = `${jenis}_${hex}_${em}_${vc ? 1 : 0}_${m.side || 0}_${m.polygonOffset ? (m.polygonOffsetFactor || 0) : 'x'}_${m.alphaTest || 0}_${m.depthWrite === false ? 0 : 1}`;
           let baru = cacheMat.get(kunci);
           if (!baru) {
             const pakaiMap = !vc && jenis !== 'kaca' && jenis !== 'kayu' && jenis !== 'cat_mobil';
@@ -441,6 +442,12 @@ function tingkatkanMaterialPBRDunia(THREE, root, opsi = {}) {
               baru.emissive.setHex(em);
             }
             if (m.side !== undefined) baru.side = m.side;
+            // Properti permukaan tidak boleh hilang saat konversi (audit
+            // ekosistem): polygonOffset marka jalan, alphaTest, depthWrite.
+            if (m.polygonOffset) { baru.polygonOffset = true; baru.polygonOffsetFactor = m.polygonOffsetFactor || 0; baru.polygonOffsetUnits = m.polygonOffsetUnits || 0; }
+            if (m.alphaTest) baru.alphaTest = m.alphaTest;
+            if (m.depthWrite === false) baru.depthWrite = false;
+            if (m.emissiveIntensity !== undefined && m.emissiveIntensity !== 1) baru.emissiveIntensity = m.emissiveIntensity;
             cacheMat.set(kunci, baru);
             unik++;
           }

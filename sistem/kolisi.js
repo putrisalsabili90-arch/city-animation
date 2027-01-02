@@ -18,9 +18,14 @@ const ATURAN_KOLISI = {
   batasPetaTimur: 642      // batas timur mencakup Jembatan Laut TPA & Pulau TPA Sampah
 };
 
-function _jepitBatasKepulauan(nx, nz, margin = 0) {
+function _jepitBatasKepulauan(nx, nz, margin = 0, xKini = null) {
   const minB = -ATURAN_KOLISI.batasPeta + margin;
   const maxZ = ATURAN_KOLISI.batasPeta - margin;
+  // Sudah di timur koridor TPA lalu melangkah keluar koridor: jepit z ke
+  // koridor, JANGAN teleport x ke batas pulau utama (audit kolisi P0).
+  if (xKini !== null && xKini > ATURAN_KOLISI.batasPeta && nx > ATURAN_KOLISI.batasPeta) {
+    nz = Math.max(42 + margin, Math.min(176 - margin, nz));
+  }
   const diKoridorTpa = nz >= 42 && nz <= 176;
   const maxX = (diKoridorTpa ? ATURAN_KOLISI.batasPetaTimur : ATURAN_KOLISI.batasPeta) - margin;
   return [
@@ -754,7 +759,7 @@ function gerakDenganKolisi3D({ x, y, z, nx, nz, skala = 1, pijakanDasar, konteks
     : ATURAN_KOLISI.tinggiKarakter * skalaEfektif;
 
   if (konteks.batasPeta !== false && !konteks.abaikan2D) {
-    [nx, nz] = _jepitBatasKepulauan(nx, nz, 0);
+    [nx, nz] = _jepitBatasKepulauan(nx, nz, 0, x);
   }
 
   const cekDasarFisik = (tx, tz) => {
@@ -942,7 +947,7 @@ function _adalahBoxDinamis(b) {
 // Selesaikan satu langkah gerak 3D kendaraan dengan OBB 2D, dorong & geser kendaraan/objek dinamis tanpa stuck, anti-tembus tebing, keselarasan 4 roda, & fisika masuk air
 function gerakMobilDenganKolisi3D({ x, y, z, nx, nz, rotY = 0, lebar = 1.96, panjang = 4.30, tinggi = 1.54, lebarSumbu, panjangSumbu, kecepatan = 0, massa, pijakanDasar, konteks = {} }) {
   if (konteks.batasPeta !== false && !konteks.abaikan2D) {
-    [nx, nz] = _jepitBatasKepulauan(nx, nz, 2);
+    [nx, nz] = _jepitBatasKepulauan(nx, nz, 2, x);
   }
 
   const bacaMedan4Roda = (tx, tz, ryMedan = rotY, opts = {}) => {
@@ -1011,7 +1016,8 @@ function gerakMobilDenganKolisi3D({ x, y, z, nx, nz, rotY = 0, lebar = 1.96, pan
   // Cek penghalang statis (bangunan, pohon, tiang, palang terkunci, batas peta, & tebing curam) berbasis OBB 2D sejati
   const infoHalanganStatis = (tx, tz, ryCek = rotY, wCek = lebar, pCek = panjang, tCek = tinggi, kecualikanBox = null, refX = x, refZ = z, orientRef = orientAwal) => {
     if (konteks.batasPeta !== false && !konteks.abaikan2D) {
-      if (Math.abs(tx) > ATURAN_KOLISI.batasPeta - 2 || Math.abs(tz) > ATURAN_KOLISI.batasPeta - 2) {
+      const diKoridorTpa = tz >= 42 && tz <= 176 && tx > 0 && tx <= ATURAN_KOLISI.batasPetaTimur - 2;
+      if (!diKoridorTpa && (Math.abs(tx) > ATURAN_KOLISI.batasPeta - 2 || Math.abs(tz) > ATURAN_KOLISI.batasPeta - 2)) {
         return { terhalang: true, nx: tx > 0 ? -1 : 1, nz: 0, box: null };
       }
     }

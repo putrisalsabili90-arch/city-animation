@@ -86,6 +86,21 @@ tambahBangunan({
 
       // Lampu gantung warm di bawah atap kanopi lapak
       kotak(g, 1.8, 0.06, 0.14, 0xfef3c7, 0, 2.82, 0.35);
+      // Lentera lapak pedagang: menyala otomatis malam (auto deteksi gelap)
+      // menerangi dagangan + meja, sama seperti lentera pedagang keliling.
+      // Audit ?v=117: lapak pasar gelap tanpa lentera.
+      if (typeof buatLampuPeran === 'function' && typeof daftarkanLampuStatis === 'function') {
+        const lenteraLapak = buatLampuPeran(THREE, {
+          jenis: 'lentera', induk: g,
+          posisi: { x: 2.05, y: 1.72, z: 0.95 },
+          tinggiTiang: 0.72,
+          panjangBerkas: 3.0, radiusJauh: 1.45, kemiringan: 0.95,
+          jumlahPartikel: 36,
+          indukPool: g,
+          pool: { x: 1.55, y: 0.10, z: 1.05, radius: 1.55, skalaZ: 1.25, opacity: 0.30 }
+        });
+        daftarkanLampuStatis(lenteraLapak, 0.35);
+      }
 
       // 3. Meja display dagangan di sisi depan (+Z) menghadap pembeli di koridor
       kotak(g, 4.55, 0.78, 1.02, kayuGelap, 0, 0.43, 0.48);

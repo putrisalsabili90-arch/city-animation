@@ -288,7 +288,7 @@ function buatLampuPeran(THREE, opsi = {}) {
       x: titikLensa.x, y: titikLensa.y, z: titikLensa.z,
       radiusDekat: jenis === 'lentera' ? 0.10 : 0.06,
       radiusJauh, panjang, warna,
-      opacity: opsi.opacityBerkas || (jenis === 'lentera' ? 0.36 : 0.30),
+      opacity: opsi.opacityBerkas || (jenis === 'lentera' ? 0.30 : jenis === 'helm' ? 0.15 : 0.20),
       kemiringan: 0 // pitch sudah dari grup kepala
     });
   }
@@ -355,4 +355,26 @@ function buatLampuPeran(THREE, opsi = {}) {
       return true;
     }
   };
+}
+
+// Lampu peran statis (lapak pasar, warung, dsb.): didaftarkan sekali saat
+// bangunan dibangun, diperbarui terpusat tiap frame dari perbaruiBangunan
+// agar auto deteksi gelap + partikel + kedip lentera berjalan tanpa sistem
+// per-bangunan. Etalase membangun ulang scene: registrasi lama yang grupnya
+// sudah tidak menempel di scene dibersihkan saat perbarui.
+const _daftarLampuStatis = [];
+function daftarkanLampuStatis(lampu, ambangGelap = 0.35) {
+  if (!lampu || !lampu.grup) return lampu;
+  _daftarLampuStatis.push({ lampu, ambangGelap });
+  return lampu;
+}
+function perbaruiLampuStatis(dt) {
+  for (let i = _daftarLampuStatis.length - 1; i >= 0; i--) {
+    const e = _daftarLampuStatis[i];
+    let akar = e.lampu.grup;
+    while (akar && akar.parent) akar = akar.parent;
+    if (!akar || akar === e.lampu.grup) { _daftarLampuStatis.splice(i, 1); continue; }
+    e.lampu.perbarui(dt || 0, e.ambangGelap);
+  }
+  return _daftarLampuStatis.length;
 }

@@ -72,18 +72,18 @@ tambahAnimasi('parasut_mendarat', (s, t = 0) => {
   const serap = Math.sin(Math.min(1, p * 1.6) * Math.PI);
   const tegak = Math.max(0, (p - 0.45) / 0.55);
   const sm = tegak * tegak * (3 - 2 * tegak);
-  s.pinggul.position.y = 0.94 - serap * 0.34 + sm * 0.34;
-  s.pinggul.rotation.set(0.10 + serap * 0.30 - sm * 0.40, 0, 0);
-  s.badan.rotation.set(-0.08 + serap * 0.38 - sm * 0.30, 0, 0);
-  s.kepala.rotation.set(0.06 - serap * 0.22 + sm * 0.16, 0, 0);
+  s.pinggul.position.y = 0.96 - serap * 0.24; // akhir progres netral, bukan melayang 1.28
+  s.pinggul.rotation.set(0.10 + serap * 0.30 - sm * 0.10, 0, 0);
+  s.badan.rotation.set(-0.08 + serap * 0.38 + sm * 0.08, 0, 0);
+  s.kepala.rotation.set(0.06 - serap * 0.22 - sm * 0.06, 0, 0);
 
-  s.lenganKiri.bahu.rotation.set(-2.62 + serap * 0.85 + sm * 1.95, 0, 0.42 - sm * 0.36);
+  s.lenganKiri.bahu.rotation.set(-2.62 + serap * 0.85 + sm * 2.52, 0, 0.42 - sm * 0.36);
   s.lenganKiri.siku.rotation.set(-0.38 - serap * 0.30 + sm * 0.30, 0, 0);
-  s.lenganKanan.bahu.rotation.set(-2.62 + serap * 0.85 + sm * 1.95, 0, -0.42 + sm * 0.36);
+  s.lenganKanan.bahu.rotation.set(-2.62 + serap * 0.85 + sm * 2.52, 0, -0.42 + sm * 0.36);
   s.lenganKanan.siku.rotation.set(-0.38 - serap * 0.30 + sm * 0.30, 0, 0);
 
-  s.kakiKiri.paha.rotation.set(-0.38 - serap * 0.72 + sm * 0.85, 0, 0.13);
-  s.kakiKiri.lutut.rotation.set(0.42 + serap * 0.95 - sm * 1.05, 0, 0);
-  s.kakiKanan.paha.rotation.set(-0.38 - serap * 0.55 + sm * 0.70, 0, -0.13);
-  s.kakiKanan.lutut.rotation.set(0.42 + serap * 0.80 - sm * 0.95, 0, 0);
+  s.kakiKiri.paha.rotation.set(-0.38 - serap * 0.72 + sm * 0.38, 0, 0.13 - sm * 0.07);
+  s.kakiKiri.lutut.rotation.set(0.42 + serap * 0.95 - sm * 0.37, 0, 0);
+  s.kakiKanan.paha.rotation.set(-0.38 - serap * 0.55 + sm * 0.38, 0, -0.13 + sm * 0.07);
+  s.kakiKanan.lutut.rotation.set(0.42 + serap * 0.80 - sm * 0.37, 0, 0);
 });

@@ -366,7 +366,7 @@ function _perbaruiSenterHelmDamkar(step) {
       aktor.userData._senterHelmDamkar = buatLampuPeran(_stateApi.THREE, {
         jenis: 'helm', induk: kepala,
         posisi: { x: -0.36, y: 0.17, z: 0.10 },
-        panjangBerkas: 9.0, radiusJauh: 1.9, jumlahPartikel: 50
+        panjangBerkas: 7.0, radiusJauh: 1.45, jumlahPartikel: 50
       });
     }
     const lampu = aktor.userData._senterHelmDamkar;

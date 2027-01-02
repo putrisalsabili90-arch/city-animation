@@ -328,7 +328,7 @@ function perbaruiTukangParkir(dt, waktu = 0, opsi = {}) {
 
     // Lewati bila sedang dievakuasi kebakaran, ditangani medis, atau ikut prosesi pemakaman
     if ((typeof apakahAktorSedangBertugasMedis === 'function' && apakahAktorSedangBertugasMedis(ak)) ||
-        (typeof apakahAktorBertugasMedis === 'function' && apakahAktorBertugasMedis(ak)) ||
+        (typeof apakahAktorSedangBertugasMedis === 'function' && apakahAktorSedangBertugasMedis(ak)) ||
         (typeof apakahAktorEvakuasiApi === 'function' && apakahAktorEvakuasiApi(ak)) ||
         (typeof apakahAktorPemakaman === 'function' && apakahAktorPemakaman(ak))) {
       tp.sedangMelawan = false;

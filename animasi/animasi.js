@@ -40,6 +40,9 @@ function poseNetral(s) {
 function animasikan(karakter, gerak, t, dtHalus) {
   const s = karakter && karakter.userData && karakter.userData.sendi;
   if (!s) return;
+  // t non-finite/undefined membuat ratusan kanal pose NaN (audit ekosistem):
+  // sanitasi di pintu masuk, objek parameter (jetpack) diteruskan apa adanya.
+  if (typeof t !== 'object' || t === null) t = Number.isFinite(t) ? t : 0;
   if (typeof karakter.userData.perbaruiTaliNeon === 'function') {
     karakter.userData.perbaruiTaliNeon(Number.isFinite(t) ? t : 0, gerak);
   }

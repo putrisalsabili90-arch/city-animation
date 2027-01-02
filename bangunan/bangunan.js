@@ -125,6 +125,8 @@ function aturModePintu(mode) {
 }
 
 function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
+  // Lampu statis peran (lentera lapak pasar dsb.): auto deteksi gelap terpusat
+  if (typeof perbaruiLampuStatis === 'function') perbaruiLampuStatis(dt);
   for (const p of DAFTAR_PINTU) {
     let target = 0;
     if (p.mode === 'buka') target = 1;
@@ -473,7 +475,7 @@ function buatAlatBangunan(THREE, opsi = {}) {
   const bahan = w => simpanan.get(w) || simpanan.set(w, buatMaterialToon(THREE, { color: w })).get(w);
   const bahanKaca = (w, opacity = 0.35) => {
     const k = `kaca:${w}:${opacity}`;
-    return simpanan.get(k) || simpanan.set(k, buatMaterialToon(THREE, { color: w, transparent: true, opacity })).get(k);
+    return simpanan.get(k) || simpanan.set(k, buatMaterialToon(THREE, { color: w, transparent: true, opacity, depthWrite: false })).get(k); // kaca tidak menulis depth: hindari artefak sorting
   };
   const geoKotak = new THREE.BoxGeometry(1, 1, 1);
 

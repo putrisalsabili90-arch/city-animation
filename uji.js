@@ -59,6 +59,66 @@ const daftarFileRekursif = dir => {
   return hasil.sort();
 };
 const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].split('?')[0]); // abaikan query cache-bust ?v=...
+// ============================================================================
+// DETEKSI BUG OTOMATIS (audit ekosistem 2027-01-02, permintaan Jack)
+// Jalan paling awal sebelum uji perilaku: mengumpulkan SEMUA temuan sekaligus
+// (bukan berhenti di error pertama) lalu melempar satu laporan. Error =
+// bug pasti (sintaks, file hilang, registrasi ganda, kolisi/wireframe/
+// senter peran hilang). Peringatan = risiko (cache-bust hilang -> JS basi,
+// material non-toon tersisa -> shader berubah), dicetak tanpa menggagalkan.
+// ============================================================================
+{
+  const galatBug = [], peringatanBug = [];
+  const skripMentah = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+  const terlihat = new Set();
+  for (const s of skripHtml) {
+    if (terlihat.has(s)) galatBug.push('script terdaftar ganda di index.html: ' + s);
+    terlihat.add(s);
+    if (!fs.existsSync(s)) galatBug.push('script di index.html tapi file hilang: ' + s);
+  }
+  const tanpaBust = skripMentah.filter(s => !s.includes('?v=') && !s.startsWith('vendor/') && !s.startsWith('assets/'));
+  if (tanpaBust.length) peringatanBug.push(tanpaBust.length + ' script tanpa cache-bust ?v= (risiko JS basi): ' + tanpaBust.slice(0, 8).join(', ') + (tanpaBust.length > 8 ? ', ...' : ''));
+  let jmlSintaks = 0;
+  const hitungMaterial = { Lambert: 0, Standard: 0, Phong: 0 };
+  for (const folder of ['karakter', 'gaya_rambut', 'properti', 'bangunan', 'animasi', 'face_rig', 'dunia', 'kamera', 'sistem']) {
+    for (const f of daftarFileRekursif(folder)) {
+      const src = fs.readFileSync(f, 'utf8');
+      try { new vm.Script(src, { filename: f }); jmlSintaks++; }
+      catch (e) { galatBug.push('sintaks rusak ' + f + ': ' + e.message.split('\n')[0]); }
+      for (const k of Object.keys(hitungMaterial)) {
+        hitungMaterial[k] += (src.match(new RegExp('Mesh' + k + 'Material', 'g')) || []).length;
+      }
+      if (/castShadow\s*=\s*true/.test(src) && /adalahLangit|halo|berkas/i.test(f)) {
+        peringatanBug.push('efek langit/berkas castShadow=true: ' + f);
+      }
+    }
+  }
+  if (hitungMaterial.Lambert + hitungMaterial.Standard + hitungMaterial.Phong > 0) {
+    peringatanBug.push('material non-toon tersisa (Lambert ' + hitungMaterial.Lambert + ', Standard ' + hitungMaterial.Standard + ', Phong ' + hitungMaterial.Phong + ') - Lambert peta besar dikonversi PBR, shader bisa berubah');
+  }
+  // Kolisi & wireframe tidak boleh terlepas dari ekosistem
+  const kolisiSrc = fs.readFileSync('sistem/kolisi.js', 'utf8');
+  for (const token of ['RINTANGAN_3D', 'tambahKolisi3D']) {
+    if (!kolisiSrc.includes(token)) galatBug.push('sistem kolisi kehilangan ' + token);
+  }
+  if (!/wireframe/i.test(html) && !fs.existsSync('karakter/rig_visual.js')) {
+    galatBug.push('tidak ada tampilan wireframe/rig untuk audit kolisi & bone');
+  }
+  // Senter peran + auto deteksi gelap (pemadam/sapu/pedagang/lapak)
+  const senterSrc = fs.readFileSync('sistem/senter.js', 'utf8');
+  for (const token of ['buatLampuPeran', 'daftarkanLampuStatis', 'perbaruiLampuStatis', 'abaikanWeightPaint']) {
+    if (!senterSrc.includes(token)) galatBug.push('sistem senter kehilangan ' + token);
+  }
+  const waktuSrc = fs.readFileSync('sistem/waktu.js', 'utf8');
+  if (!waktuSrc.includes('STATUS_GELAP_OTOMATIS')) galatBug.push('auto deteksi gelap STATUS_GELAP_OTOMATIS hilang dari waktu.js');
+  // Berkas cahaya tidak boleh DoubleSide (kerucut opak, audit ?v=117)
+  const lightingSrc = fs.readFileSync('sistem/lighting.js', 'utf8');
+  const potongBerkas = lightingSrc.slice(lightingSrc.indexOf('function buatBerkasVolumetrik'), lightingSrc.indexOf('function buatHaloRem'));
+  if (/side:\s*THREE\.DoubleSide/.test(potongBerkas)) galatBug.push('buatBerkasVolumetrik DoubleSide lagi -> kerucut cahaya opak');
+  for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
+  console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
+  if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));
+}
 const fileAkar = fs.readdirSync('.').filter(f => f.endsWith('.js') && f !== 'uji.js');
 if (fileAkar.length) throw new Error('masih ada file .js tercampur di akar proyek: ' + fileAkar.join(', '));
 for (const folder of ['karakter', 'gaya_rambut', 'properti', 'bangunan', 'animasi', 'face_rig', 'dunia', 'kamera', 'sistem']) {

@@ -1132,9 +1132,9 @@ function perbaruiTrafficAI(dt = 0.016, opsi = {}) {
     let targetGeser = 0;
     e.sedangMenghindar = false;
 
-    if (typeof DAFTAR_KENDARAAN_PETA !== 'undefined') {
-      for (let j = 0; j < DAFTAR_KENDARAAN_PETA.length; j++) {
-        const kLain = DAFTAR_KENDARAAN_PETA[j];
+    if (typeof DAFTAR_KENDARAAN !== 'undefined') {
+      for (let j = 0; j < DAFTAR_KENDARAAN.length; j++) {
+        const kLain = DAFTAR_KENDARAAN[j];
         if (!kLain || kLain === m || !kLain.position) continue;
         const ox = kLain.position.x - m.position.x;
         const oz = kLain.position.z - m.position.z;

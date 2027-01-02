@@ -43,16 +43,16 @@ tambahAnimasi('jetpack_mendarat', (s, t = 0) => {
   const serap = Math.sin(Math.min(1, progres * 1.45) * Math.PI);
   const tegak = Math.max(0, (progres - 0.42) / 0.58);
   const sm = tegak * tegak * (3 - 2 * tegak);
-  s.pinggul.position.y = 0.96 - serap * 0.30 + sm * 0.30;
-  s.pinggul.rotation.set(0.16 + serap * 0.34 - sm * 0.50, 0, 0);
-  s.badan.rotation.set(0.10 + serap * 0.36 - sm * 0.46, 0, 0);
-  s.kepala.rotation.set(-0.16 - serap * 0.18 + sm * 0.34, 0, 0);
-  s.lenganKiri.bahu.rotation.set(0.42 - serap * 0.35 + sm * 0.10, 0, 0.48 - sm * 0.20);
-  s.lenganKiri.siku.rotation.set(-0.92 + serap * 0.28, 0, 0);
-  s.lenganKanan.bahu.rotation.set(0.42 - serap * 0.35 + sm * 0.10, 0, -0.48 + sm * 0.20);
-  s.lenganKanan.siku.rotation.set(-0.92 + serap * 0.28, 0, 0);
-  s.kakiKiri.paha.rotation.set(0.20 - serap * 0.72 + sm * 0.52, 0, 0.10);
-  s.kakiKiri.lutut.rotation.set(0.34 + serap * 0.82 - sm * 0.82, 0, 0);
-  s.kakiKanan.paha.rotation.set(0.20 - serap * 0.58 + sm * 0.38, 0, -0.10);
-  s.kakiKanan.lutut.rotation.set(0.34 + serap * 0.68 - sm * 0.68, 0, 0);
+  s.pinggul.position.y = 0.96 - serap * 0.22; // akhir progres netral, bukan melayang 1.26
+  s.pinggul.rotation.set(0.16 + serap * 0.34 - sm * 0.16, 0, 0);
+  s.badan.rotation.set(0.10 + serap * 0.36 - sm * 0.10, 0, 0);
+  s.kepala.rotation.set(-0.16 - serap * 0.18 + sm * 0.16, 0, 0);
+  s.lenganKiri.bahu.rotation.set(0.42 - serap * 0.35 - sm * 0.32, 0, 0.48 - sm * 0.20);
+  s.lenganKiri.siku.rotation.set(-0.92 + serap * 0.28 + sm * 0.34, 0, 0);
+  s.lenganKanan.bahu.rotation.set(0.42 - serap * 0.35 - sm * 0.32, 0, -0.48 + sm * 0.20);
+  s.lenganKanan.siku.rotation.set(-0.92 + serap * 0.28 + sm * 0.34, 0, 0);
+  s.kakiKiri.paha.rotation.set(0.20 - serap * 0.72 - sm * 0.20, 0, 0.10 - sm * 0.04);
+  s.kakiKiri.lutut.rotation.set(0.34 + serap * 0.82 - sm * 0.29, 0, 0);
+  s.kakiKanan.paha.rotation.set(0.20 - serap * 0.58 - sm * 0.20, 0, -0.10 + sm * 0.04);
+  s.kakiKanan.lutut.rotation.set(0.34 + serap * 0.68 - sm * 0.29, 0, 0);
 });

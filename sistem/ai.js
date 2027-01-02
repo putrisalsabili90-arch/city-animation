@@ -1070,7 +1070,7 @@ function perbaruiSemuaAI(dt = 0.016, opsi = {}) {
         const kk = npcK.karakter;
         if (!kk || !kk.position || kk === penjahatMenyerang) continue;
         if (apakahAktorBertugasPolisi(kk) || apakahAktorBertugasHansip(kk)) continue;
-        if (typeof apakahAktorBertugasMedis === 'function' && apakahAktorBertugasMedis(kk)) continue;
+        if (typeof apakahAktorSedangBertugasMedis === 'function' && apakahAktorSedangBertugasMedis(kk)) continue;
         let stK = null;
         if (typeof DAFTAR_TARGET_PERTARUNGAN !== 'undefined') {
           stK = DAFTAR_TARGET_PERTARUNGAN.find(t => t.karakter === kk) || null;
@@ -1986,7 +1986,7 @@ function _pilihKorbanUntukPenjahat(posJah) {
     const k = kandidat[i];
     if (!k || !k.position || k.visible === false) continue;
     if (apakahAktorBertugasPolisi(k) || apakahAktorBertugasHansip(k)) continue;
-    if (typeof apakahAktorBertugasMedis === 'function' && apakahAktorBertugasMedis(k)) continue;
+    if (typeof apakahAktorSedangBertugasMedis === 'function' && apakahAktorSedangBertugasMedis(k)) continue;
     if (typeof apakahAktorEvakuasiApi === 'function' && apakahAktorEvakuasiApi(k)) continue;
     if (typeof apakahAktorPemakaman === 'function' && apakahAktorPemakaman(k)) continue;
     let stT = null;
@@ -2016,7 +2016,7 @@ function _cariNPCSentuhKolisiPenjahat(jah) {
     const k = kandidat[i];
     if (!k || !k.position || k === jah || k.visible === false) continue;
     if (apakahAktorBertugasPolisi(k) || apakahAktorBertugasHansip(k)) continue;
-    if (typeof apakahAktorBertugasMedis === 'function' && apakahAktorBertugasMedis(k)) continue;
+    if (typeof apakahAktorSedangBertugasMedis === 'function' && apakahAktorSedangBertugasMedis(k)) continue;
     if (typeof apakahAktorEvakuasiApi === 'function' && apakahAktorEvakuasiApi(k)) continue;
     if (typeof apakahAktorPemakaman === 'function' && apakahAktorPemakaman(k)) continue;
     let stT = null;
