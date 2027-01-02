@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 339, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 44.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 338, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 45.
 
 ## Urutan kerja (prioritas)
 
@@ -80,6 +80,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 36. ~~Mas Bagas (Pemancing)~~ SELESAI-UNIK (queue karakter #36, 2027-01-02): identifikasi pemancing dewasa spesialis tegeg lumut ikan nila duduk bersila di tikar bawah payung indigo memegang joran (spot sudut 78°, koja di sisinya) — bukan Kang Ujang spesialis lure/casting, bukan Mas Arif feeder/racikan, bukan Mas Rizky beda warna jaket; siluet dari mancing tanpa reel — topi bucket indigo tua berbrim menurun + pelampung bulu merak cadangan terselip miring di lis topi, panel kaos gelombang aksen + siluet ikan nila hijau di dada, wadah lumut hidup bertutup miring berlubang napas berisi gumpalan lumut basah di pinggang kanan, gunting lumut bergagang cincin oranye berkarabiner, gulungan senar angka delapan berpelampung cadangan di pinggul kiri, rangkaian kail cabang tiga mata kail berumpan lumut berpemberat timah, botol minum selempang di punggung, celana digulung asimetris (kanan dua lipatan, kiri satu), sepatu slip-on kanvas toska basah berbercak lumut di ujung kanan. Berikutnya karakter pemancing danau: Mas Rizky → Mbak Nisa → Pak Bambang → Pak Herman → Pak Jono.
 
 37. ~~Mas Rizky (Pemancing)~~ SELESAI-UNIK (queue karakter #37, 2027-01-02): identifikasi pemancing dewasa spesialis dasaran lele/patin malam duduk bersila di tikar bawah payung oranye memegang joran (spot sudut 168°, koja di sisinya) — bukan Kang Ujang lure/casting, bukan Mas Arif feeder/racikan, bukan Mas Bagas tegeg lumut; siluet dari menunggu umpan tenggelam di dasar — headlamp berstrap di dahi berlensa LED + kotak baterai belakang, panel kaos siluet lele abu gelap berkumis panjang, bite alarm elektronik ber-LED gigitan/siaga + lubang speaker + roller senar di pinggang kanan, lonceng joran berpenjepit + glow stick hijau cadangan, rangkaian dasaran berkartu berpemberat timah segitiga + kili-kili + cabang dua kail besar berpelet tenggelam di pinggul kiri, serok lipat rangka segitiga berjala hijau bergagang teleskopik diagonal di punggung, tas pinggang depan berflap oranye + mug enamel tergantung, lis reflektif oranye-putih betis celana malam, kets hitam lis oranye bertali silang. Berikutnya karakter pemancing danau: Mbak Nisa → Pak Bambang → Pak Herman → Pak Jono.
+
+38. ~~Mbak Nisa (Pemancing)~~ SELESAI-UNIK (queue karakter #38, 2027-01-02): identifikasi pemancing dewasa muda berkuncir spesialis pelampung waggler ikan mas/tawes siang duduk bersila di tikar bawah payung toska memegang joran (spot sudut -132°, koja di sisinya) — bukan Bu Wati bercepol batik, bukan Kang Ujang lure/casting, bukan Mas Bagas tegeg lumut; siluet dari membaca ujung pelampung dan catch-photo-release — scrunchie kuning pangkal kuncir + jepit bintang, panel kaos pelampung waggler tegak berantena kuning di atas riak air, tabung bening tiga waggler cadangan beda warna di pinggang kanan, wadah umpan jagung manis bersendok di pinggang kiri, timbangan digital gantung berlayar LCD + kait, matras ikan tergulung diagonal di punggung berstrap kuning, tripod mini HP dokumentasi tangkapan, handuk microfiber bahu kanan, legging capri berlis toska + sepatu air berlubang drainase berstrap kuning. Berikutnya karakter pemancing danau: Pak Bambang → Pak Herman → Pak Jono.
 
 ## Bangunan
 
@@ -359,7 +361,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 41 | Mas Arif (Pemancing) | `karakter/danau/pemancing_danau_mas_arif.js` | SELESAI-UNIK |
 | 42 | Mas Bagas (Pemancing) | `karakter/danau/pemancing_danau_mas_bagas.js` | SELESAI-UNIK |
 | 43 | Mas Rizky (Pemancing) | `karakter/danau/pemancing_danau_mas_rizky.js` | SELESAI-UNIK |
-| 44 | Mbak Nisa (Pemancing) | `karakter/danau/pemancing_danau_mbak_nisa.js` | ANTRE-IDENTIFIKASI |
+| 44 | Mbak Nisa (Pemancing) | `karakter/danau/pemancing_danau_mbak_nisa.js` | SELESAI-UNIK |
 | 45 | Pak Bambang (Pemancing) | `karakter/danau/pemancing_danau_pak_bambang.js` | ANTRE-IDENTIFIKASI |
 | 46 | Pak Herman (Pemancing) | `karakter/danau/pemancing_danau_pak_herman.js` | ANTRE-IDENTIFIKASI |
 | 47 | Pak Jono (Pemancing) | `karakter/danau/pemancing_danau_pak_jono.js` | ANTRE-IDENTIFIKASI |

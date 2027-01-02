@@ -688,6 +688,22 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!masRizkyUnikSrc.includes(token)) galatBug.push('siluet unik Mas Rizky kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(masRizkyUnikSrc))
     galatBug.push('helper seragam kembali di Mas Rizky unik');
+  // Queue karakter Mbak Nisa: pemancing pelampung waggler
+  // catch-photo-release — scrunchie kuncir, panel pelampung
+  // waggler, tabung waggler cadangan, umpan jagung manis,
+  // timbangan digital, matras ikan tergulung, tripod HP,
+  // handuk microfiber, sepatu air drainase; bukan pemancing
+  // toska beda warna saja.
+  const mbakNisaUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_mbak_nisa.js', 'utf8');
+  for (const token of ['scrunchieMbakNisa', 'jepitBintangMbakNisa',
+    'pelampungPanelMbakNisa', 'riakMbakNisa', 'tabungPelampungMbakNisa',
+    'wagglerCadangan', 'wadahJagungMbakNisa', 'sendokJagungMbakNisa',
+    'timbanganMbakNisa', 'kaitTimbanganMbakNisa', 'matrasIkanMbakNisa',
+    'strapMatrasMbakNisa', 'tripodHpMbakNisa', 'handukMbakNisa',
+    'lisCapriMbakNisa', 'sepatuAirMbakNisa', 'Mbak Nisa (Pemancing)'])
+    if (!mbakNisaUnikSrc.includes(token)) galatBug.push('siluet unik Mbak Nisa kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(mbakNisaUnikSrc))
+    galatBug.push('helper seragam kembali di Mbak Nisa unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
