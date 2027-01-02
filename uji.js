@@ -145,6 +145,24 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!warnaSrc.includes('saturasiNatural: 1.22') || !warnaSrc.includes('kontrasNatural: 1.10')) galatBug.push('grading warna baseline v1 hilang -> warna pucat');
   const polisiKontrasSrc = fs.readFileSync('bangunan/kantor_polisi.js', 'utf8');
   if (!polisiKontrasSrc.includes('const krem = 0x8fb0cf') || polisiKontrasSrc.includes('0xe6e1d3')) galatBug.push('dinding kantor polisi kembali krem pucat -> blend dengan pondasi');
+  // Parkir motor rapi: petak supermarket/barbershop sejajar pusat motor,
+  // impound kantor polisi persis koordinat slot AI, gang keluar bebas.
+  const halamanParkirSrc = fs.readFileSync('properti/fasilitas/halaman_parkir.js', 'utf8');
+  const parkiranBarberSrc = fs.readFileSync('properti/fasilitas/parkiran_barbershop.js', 'utf8');
+  for (const tokParkirMotor of ['pusatSlotMotor = [-10.15, -8.85, -7.55, -6.25]',
+    'x: pusatSlotMotor[idx]', 'garis buritan/gang keluar', 'Panah keluar lurus']) {
+    if (!halamanParkirSrc.includes(tokParkirMotor)) galatBug.push('marka slot motor supermarket hilang: ' + tokParkirMotor);
+  }
+  for (const tokParkirMotor of ['pusatSlotMotor = [-7.725, -6.575, -5.425, -4.275]',
+    'x: pusatSlotMotor[0]', 'x: pusatSlotMotor[2]', 'Panah keluar dari gang motor']) {
+    if (!parkiranBarberSrc.includes(tokParkirMotor)) galatBug.push('marka slot motor barbershop hilang: ' + tokParkirMotor);
+  }
+  for (const tokParkirMotor of ['parkirMotorPolisiRapi',
+    'pusatKolomMotorPolisi = [13.5, 15.15, 16.8, 18.45]',
+    'pusatBarisMotorPolisi = [13.5, 11.25, 9.0, 6.75]',
+    "tulisan(g, 'PARKIR MOTOR'"]) {
+    if (!polisiKontrasSrc.includes(tokParkirMotor)) galatBug.push('petak parkir motor kantor polisi hilang: ' + tokParkirMotor);
+  }
   const physicsSrc = fs.readFileSync('sistem/physics.js', 'utf8');
   if (!physicsSrc.includes('kecepatanJalan: 3.2') || !physicsSrc.includes('kecepatanLari: 6.4')) galatBug.push('speed jalan/lari karakter kembali lambat');
   if (!waktuSrc.includes('hemiKuat: 0.42') || !waktuSrc.includes('matahariKuat: 0.60')) galatBug.push('cahaya siang anti-terang hilang dari waktu.js');

@@ -1,5 +1,5 @@
 // Properti Area Parkir Mobil & Motor khusus Barbershop:
-// 2 slot parkir motor beratap kanopi baja modern berbingkai & atap polikarbonat bergaris di sisi kiri,
+// 4 slot parkir motor beratap kanopi baja modern berbingkai & atap polikarbonat bergaris di sisi kiri,
 // jalur masuk tengah bebas hambatan menuju pintu kaca, serta 2 slot parkir mobil & rambu di sisi kanan.
 
 tambahProperti('parkiranBarbershop', (g, opsi, { THREE, kotak, tabung }) => {
@@ -26,15 +26,20 @@ tambahProperti('parkiranBarbershop', (g, opsi, { THREE, kotak, tabung }) => {
   }
 
   // 3. Zona parkir motor modern & kanopi rangka baja arsitektural di sisi kiri (x = -6.0, z = 1.6)
-  // Pelat beton abu gelap + garis pemisah 2 slot motor + kerb wheel stop (BUKAN alas biru datar!)
+  // Pelat beton abu gelap + 4 petak motor sejajar selebar 1,15 m.
+  // Hidung motor menghadap -Z; buritan dan gang keluar terbuka di z>3,65.
+  const pusatSlotMotor = [-7.725, -6.575, -5.425, -4.275];
   kotak(g, 4.9, 0.03, 4.4, 0x333c48, -6.0, 0.075, 1.6);
-  for (const gx of [-8.3, -6.0, -3.7]) {
-    kotak(g, 0.10, 0.018, 3.8, garis, gx, 0.092, 1.6);
+  for (const gx of [-8.3, -7.15, -6.0, -4.85, -3.7]) {
+    kotak(g, 0.09, 0.018, 3.8, garis, gx, 0.092, 1.6);
   }
   kotak(g, 4.7, 0.018, 0.10, 0xf2c14e, -6.0, 0.092, 3.65);
-  for (const wx of [-7.0, -5.0]) {
-    kotak(g, 0.95, 0.07, 0.13, 0x262d36, wx, 0.115, 0.05);
+  for (const wx of pusatSlotMotor) {
+    kotak(g, 0.70, 0.07, 0.13, 0x262d36, wx, 0.115, 0.35);
   }
+  // Panah keluar dari gang motor ke halaman depan (+Z), tidak menutup slot.
+  kotak(g, 0.16, 0.018, 0.90, garis, -6.0, 0.082, 4.35);
+  kotak(g, 0.44, 0.018, 0.44, garis, -6.0, 0.082, 4.92).rotation.y = Math.PI / 4;
 
   // 4 Kolom baja WF kokoh dengan umpak/plint beton dasar & braket siku (gusset)
   const kolomKanopi = [[-8.1, -0.25], [-3.9, -0.25], [-8.1, 3.45], [-3.9, 3.45]];
@@ -68,8 +73,8 @@ tambahProperti('parkiranBarbershop', (g, opsi, { THREE, kotak, tabung }) => {
   // 4. Penempatan kendaraan terparkir (mobil, motor sport, skuter matic), rambu parkir, pot, & lampu
   if (typeof buatProperti === 'function') {
     buatProperti('mobilParkir', THREE, g, { x: 9.0, y: 0.07, z: 2.1, warna: 0x334155, putarY: Math.PI });
-    buatProperti('motorParkir', THREE, g, { x: -7.0, y: 0.09, z: 1.65, warna: 0x1d68a8, putarY: Math.PI });
-    buatProperti('skuterMatic', THREE, g, { x: -5.0, y: 0.09, z: 1.65, warna: 0xf1f5f9, aksen: 0xb91c1c, putarY: Math.PI });
+    buatProperti('motorParkir', THREE, g, { x: pusatSlotMotor[0], y: 0.09, z: 1.65, warna: 0x1d68a8, putarY: Math.PI });
+    buatProperti('skuterMatic', THREE, g, { x: pusatSlotMotor[2], y: 0.09, z: 1.65, warna: 0xf1f5f9, aksen: 0xb91c1c, putarY: Math.PI });
 
     buatProperti('rambuParkir', THREE, g, { x: -6.0, y: 0.07, z: 5.5, teks: 'MOTOR', sub: 'PARKIR BARBER' });
     buatProperti('rambuParkir', THREE, g, { x: 6.9, y: 0.07, z: 5.5, teks: 'PARKIR', sub: 'MOBIL BARBER' });

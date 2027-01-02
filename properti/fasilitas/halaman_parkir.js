@@ -54,8 +54,21 @@ tambahProperti('halamanParkir', (g, opsi, { THREE, kotak, tabung }) => {
   }
 
   // 5. Zona parkir motor berkanopi biru transparan digeser ke kanan (x = -11.1 .. -5.3) agar lajur gerbang masuk kiri (-16.1..-11.2) lapang lurus
+  // Empat petak sejajar selebar 1,45 m; pusat petak persis posisi motor
+  // di bawah, hidung motor menghadap -Z dan buritan membuka ke gang z>4,9.
+  const pusatSlotMotor = [-10.15, -8.85, -7.55, -6.25];
   kotak(g, 5.8, 0.020, 4.6, 0x354759, -8.2, 0.070, 2.6);
   kotak(g, 5.8, 0.022, 0.12, garisPutih, -8.2, 0.074, 0.32);
+  for (const gx of [-10.875, -9.425, -7.975, -6.525, -5.075]) {
+    kotak(g, 0.09, 0.024, 4.25, garisPutih, gx, 0.082, 2.52);
+  }
+  kotak(g, 5.8, 0.024, 0.10, kuningStop, -8.2, 0.082, 4.68); // garis buritan/gang keluar
+  for (const sx of pusatSlotMotor) {
+    kotak(g, 0.72, 0.10, 0.14, gelap, sx, 0.125, 1.42); // wheel stop di depan ban depan
+  }
+  // Panah keluar lurus dari gang motor menuju sirkulasi utama (+Z).
+  kotak(g, 0.18, 0.022, 0.95, garisPutih, -8.2, 0.078, 5.35);
+  kotak(g, 0.48, 0.022, 0.48, garisPutih, -8.2, 0.078, 5.92).rotation.y = Math.PI / 4;
   for (const tx of [-10.8, -5.6]) {
     for (const tz of [0.6, 4.5]) {
       tabung(g, 0.06, 0.07, 2.85, 8, gelap, tx, 1.42, tz);
@@ -90,7 +103,7 @@ tambahProperti('halamanParkir', (g, opsi, { THREE, kotak, tabung }) => {
       { jenis: 'motorCub', warna: 0xe8a91f }
     ];
     daftarParkirRoda2.forEach((m, idx) => {
-      buatProperti(m.jenis, THREE, g, { x: -10.15 + idx * 1.30, y: 0.04, z: 2.5, warna: m.warna, aksen: m.aksen, putarY: Math.PI });
+      buatProperti(m.jenis, THREE, g, { x: pusatSlotMotor[idx], y: 0.04, z: 2.5, warna: m.warna, aksen: m.aksen, putarY: Math.PI });
     });
 
     // 4 troli belanja di shelter troli (saling bersarang rapi)

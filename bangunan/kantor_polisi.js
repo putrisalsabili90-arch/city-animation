@@ -42,6 +42,11 @@ tambahBangunan({
       tambahKolisi3D(fx, 0.1, z + 10.8, fw, 1.5, 0.3);
     }
 
+    // Papan parkir motor di kepala timur area impound; gang keluar
+    // selatan (z lokal >14,625) dan sisi barat tetap bebas.
+    rintangan.push([x + 19.7, z + 5.2, 2.7, 0.35, meta]);
+    tambahKolisi3D(x + 19.7, 0.1, z + 5.2, 2.7, 2.5, 0.35);
+
     // Objek interior ruangan bebas tumpang-tindih (meja kerja polisi masing-masing & dinding/terali sel tahanan kanan)
     const objekPolisi = [
       [x - 6.2, z - 2.0, 2.2, 1.15, 1.1], // meja kerja Polisi Patroli
@@ -294,6 +299,40 @@ tambahBangunan({
     for (let bx = 0.2; bx <= 2.2; bx += 0.36)
       kotak(gerbang, 0.07, 1.4, 0.07, 0x39434f, bx, 0.75, 0);
     g.add(gerbang);
+
+    // parkirMotorPolisiRapi: petak impound/parkir motor di halaman timur.
+    // Koordinatnya sengaja persis slot AI barang bukti: dunia
+    // x=158,5 + kolom*1,65 dan z=-169,5 - baris*2,25, rotY=0.
+    // Lokal terhadap kantor (145,-183): pusat kolom 13,5..18,45 dan
+    // pusat baris 13,5..6,75. Hidung motor menghadap +Z (keluar),
+    // sehingga akses selatan dan gang barat tidak tertutup marka/papan.
+    const pusatKolomMotorPolisi = [13.5, 15.15, 16.8, 18.45];
+    const pusatBarisMotorPolisi = [13.5, 11.25, 9.0, 6.75];
+    lodPolisi(kotak(g, 7.2, 0.035, 9.4, 0x39434f, 15.975, 0.115, 10.125), 260);
+    for (const gx of [12.675, 14.325, 15.975, 17.625, 19.275]) {
+      lodPolisi(kotak(g, 0.09, 0.025, 9.0, warna.putih, gx, 0.14, 10.125), 260);
+    }
+    for (const gz of [14.625, 12.375, 10.125, 7.875, 5.625]) {
+      lodPolisi(kotak(g, 6.6, 0.025, 0.09, gz === 14.625 ? 0xf2c230 : warna.putih,
+        15.975, 0.14, gz), 260);
+    }
+    for (const sx of pusatKolomMotorPolisi) {
+      for (const sz of pusatBarisMotorPolisi) {
+        // Wheel stop di buritan (-Z); ujung depan tetap bebas keluar +Z.
+        lodPolisi(kotak(g, 0.72, 0.10, 0.14, 0x1c2430, sx, 0.17, sz - 0.98), 260);
+      }
+    }
+    // Panah keluar di gang selatan, sejajar arah hidung motor.
+    lodPolisi(kotak(g, 0.20, 0.025, 1.15, 0xf2c230, 15.975, 0.14, 15.55), 260);
+    const mataPanahMotorPolisi = kotak(g, 0.55, 0.025, 0.55, 0xf2c230, 15.975, 0.14, 16.28);
+    mataPanahMotorPolisi.rotation.y = Math.PI / 4;
+    lodPolisi(mataPanahMotorPolisi, 260);
+    // Papan di kepala timur laut, di luar petak dan gang keluar.
+    for (const px of [18.65, 20.75]) {
+      lodPolisi(silinder(g, 0.07, 2.35, 0x39434f, px, 1.18, 5.2), 260);
+    }
+    lodPolisi(kotak(g, 2.7, 0.78, 0.14, biruPol, 19.7, 2.15, 5.2), 260);
+    tulisan(g, 'PARKIR MOTOR', 2.45, '#1e3a8a', 19.7, 2.15, 5.29);
 
     tulisan(g, 'SEL TAHANAN', 3.4, '#1e293b', 6.8, 3.35, -0.1);
 
