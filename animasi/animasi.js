@@ -19,6 +19,7 @@ function poseNetral(s) {
   }
   s.pinggul.rotation.set(0, 0, 0);
   s.badan.rotation.set(0, 0, 0);
+  if (s.badan.position) s.badan.position.z = 0; // geser lean gait tidak bocor ke pose lain
   if (s.dada && s.dada.rotation) s.dada.rotation.set(0, 0, 0);
   if (s.leher && s.leher.rotation) s.leher.rotation.set(0, 0, 0);
   s.kepala.rotation.set(0, 0, 0);

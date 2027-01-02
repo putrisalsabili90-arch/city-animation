@@ -353,7 +353,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     // Langkah dari target kadens (~1,65 siklus/dtk jalan, ~1,9 lari):
     // langkah = kec/(2*kadens), dibatasi jangkauan kaki pendek chibi
     // (rentang stance 2*fraksiStance*langkah harus muat di IK kaki).
-    let langkah = _gnJepit(kec / (lari ? 3.2 : 2.8), 0.36, lari ? 0.72 : 0.52); // langkah tengah natural
+    let langkah = _gnJepit(kec / (lari ? 3.2 : 2.8), 0.36, lari ? 0.82 : 0.52); // langkah tengah natural
     if (berbeban) langkah *= 0.78;
     if (g === 'jalan_jongkok') langkah *= 0.62;
     const siklus = langkah * 2;
@@ -461,7 +461,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     const sinF = Math.sin(st.fase * Math.PI * 2);
     const bob = -Math.cos(st.fase * Math.PI * 4); // -1 double-support, +1 midstance
     const jongkok = g === 'jalan_jongkok';
-    const pingY = (jongkok ? 0.72 : (lari ? 0.95 : 0.955)) + bob * (lari ? 0.050 : 0.030) * amp // bob sedang terbaca; pinggul cukup rendah agar langkah dalam jangkauan IK
+    const pingY = (jongkok ? 0.72 : (lari ? 0.90 : 0.955)) + bob * (lari ? 0.040 : 0.030) * amp // bob sedang terbaca; pinggul cukup rendah agar langkah dalam jangkauan IK
       - (berbeban ? 0.02 : 0);
     if (s.pinggul.position) {
       s.pinggul.position.x = sinF * (lari ? 0.024 : 0.036) * amp; // sway sedang ke kaki tumpu
@@ -479,9 +479,9 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
       // Lean dasar selalu condong ke depan kecil saat bergerak maju;
       // pengereman hanya menguranginya, tidak membaliknya ke belakang.
-      const leanDasar = lari ? 0.26 : 0.15; // jalan ~8-9 derajat, lari ~15: terbaca di siluet hoodie
+      const leanDasar = lari ? 0.34 : 0.19; // jalan ~11, lari ~19,5 derajat
       const leanMaju = _gnJepit(leanDasar + velMaju * 0.006 + _gnJepit(akselMaju, -3, 3) * 0.004,
-        velMaju < -0.4 ? -0.03 : (lari ? 0.23 : 0.13), lari ? 0.30 : 0.18);
+        velMaju < -0.4 ? -0.03 : (lari ? 0.30 : 0.16), lari ? 0.38 : 0.22);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
       const dadaRyTarget = -sinF * (lari ? 0.23 : 0.22) * amp; // counter-rotation tengah
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 550, 39, dt); // pegas tengah halus, tidak menyentak
@@ -489,9 +489,13 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // pelvis celana ikut miring, tidak ada kink pinggang yang terbaca
       // rebah, dan tidak ada lapisan yang menimpa rotasi yang sama.
       // IK kaki dikompensasi rotasi pinggul di tahap 2.
-      s.pinggul.rotation.x += leanMaju * 0.35;
+      s.pinggul.rotation.x += leanMaju * 0.40;
       st.pinggulRx = s.pinggul.rotation.x;
-      s.badan.rotation.x = leanMaju * 0.45 - Math.atan(miringTanahX) * 0.3;
+      s.badan.rotation.x = leanMaju * 0.40 - Math.atan(miringTanahX) * 0.3;
+      // Geser rantai torso ke depan: tudung bola raksasa (r~0,47) membuat
+      // garis punggung tetap vertikal walau lean rotasi 15 derajat, jadi
+      // lean harus juga translasi badan (kaki IK tidak ikut bergeser).
+      if (s.badan.position) s.badan.position.z = lari ? 0.16 : 0.08;
       s.badan.rotation.y = dadaRy * 0.55;
       s.badan.rotation.z = (-sinF * 0.025 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25) * 0.6;
       if (s.dada && s.dada.rotation) {
