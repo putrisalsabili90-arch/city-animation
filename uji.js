@@ -167,7 +167,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
   for (const f of ['pasar', 'supermarket', 'barbershop', 'warung', 'pusat_kota',
-    'sekolah', 'masjid', 'kantor_polisi', 'pemadam_kebakaran', 'bandara', 'pom_bensin',
+    'sekolah', 'masjid', 'kantor_polisi', 'pemadam_kebakaran', 'pom_bensin',
     'perumahan']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
     if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
@@ -183,7 +183,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     pabrik: 'jembatanKonveyor', pabrik_daur_ulang: 'atap kupu-kupu',
     insinerator_sampah: 'duct filter miring', kantor_tukang_bangunan: 'perancah baja',
     pos_ronda: 'kentongan', rumah_sakit: 'jembatanPenghubungRS',
-    pos_sar: 'dekObservasiKomandoSar'
+    pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');

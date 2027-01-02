@@ -168,7 +168,7 @@ tambahBangunan({
       }
     },
 
-    terminalBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, benda, tulisan, daftarPintu, daftarAktor, grupInterior , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+    terminalBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, benda, tulisan, daftarPintu, daftarAktor, grupInterior }) {
       const h = 6.2;
       const putih = 0xf1f5f9;
       const navy = 0x16324f;
@@ -261,15 +261,16 @@ tambahBangunan({
       buatPintuGeser('Pintu Utama Bandara', 6.83, 4.80);
       buatPintuGeser('Pintu Gate 1 Bandara', -6.83, 4.40);
 
-      // Kanopi pintu masuk: pelat berlapis, lis merah, 4 kolom, lampu bawah.
-      kotak(g, 15.0, 0.24, 4.4, baja, 0, 4.30, 8.9);
-      kotak(g, 15.4, 0.16, 4.8, aluminium, 0, 4.50, 8.9);
-      kotak(g, 15.4, 0.20, 0.18, merah, 0, 4.38, 11.22);
+      // Drop-off keberangkatan TIDAK berkanopi pelat sendiri: atap sayap
+      // terminal (di bawah) menyapu turun sampai menaungi curb ini, ditopang
+      // dua kolom miring berbentuk V dari titik kolisi kolom lama (±6,2; 9,7).
       for (const px of [-6.2, 6.2]) {
-        silinder(g, 0.20, 4.2, aluminium, px, 2.1, 9.7, 12);
+        silinder(g, 0.20, 5.5, aluminium, px, 2.75, 9.7, 12);
+        const strutV = silinder(g, 0.09, 3.22, baja, px, 6.10, 8.30, 8);
+        strutV.rotation.x = -1.05;
         silinder(g, 0.34, 0.22, baja, px, 0.11, 9.7, 12);
       }
-      for (let lx = -6; lx <= 6; lx += 3) kotak(g, 1.4, 0.06, 0.30, 0xfef9c3, lx, 4.16, 9.4);
+      for (let lx = -6; lx <= 6; lx += 3) kotak(g, 1.4, 0.06, 0.30, 0xfef9c3, lx, 5.02, 9.6);
       tulisan(g, 'KEBERANGKATAN • DEPARTURES', 8.6, '#16324f', 0, 4.95, 7.08);
       // Bollard + planter di depan pintu.
       for (const px of [-3.6, -1.8, 1.8, 3.6]) {
@@ -320,34 +321,61 @@ tambahBangunan({
         kotak(g, 1.7, 1.05, 0.05, warnaB, px + 0.88, 6.85, 10.5);
       }
 
-      // Atap berlapis: slab utama overhang, fascia merah, clerestory kaca,
-      // atap atas lebih kecil, skylight, unit AC dan ventilasi.
-      kotak(g, 30.6, 0.42, 17.0, baja, 0, h + 0.21, 0);
-      kotak(g, 31.0, 0.30, 17.4, merah, 0, h + 0.55, 0);
-      kotak(g, 29.6, 0.22, 16.0, aluminium, 0, h + 0.80, 0);
-      kotakKaca(g, 22.0, 0.85, 10.5, kacaGelap, 0.50, 0, h + 1.32, 0);
-      for (let mx = -10.5; mx <= 10.5; mx += 2.1) {
-        kotak(g, 0.14, 0.9, 0.16, baja, mx, h + 1.32, 5.28);
-        kotak(g, 0.14, 0.9, 0.16, baja, mx, h + 1.32, -5.28);
+      // Queue #3 anti-templating — identitas terminal penumpang: SATU atap
+      // sayap airfoil (atapSayapTerminal), bukan slab clerestory ditumpuk
+      // atap bertingkat template. Profil melengkung dari tepi airside utara,
+      // memuncak di atas lobi check-in, lalu menyapu turun menaungi curb
+      // drop-off selatan; ujung timur-barat meruncing + swept-back seperti
+      // wingtip. Sirip ekor tegak di ujung barat jadi penanda dari apron.
+      const atapSayapTerminal = new THREE.Group();
+      g.add(atapSayapTerminal);
+      const profilSayap = [ // [z, y, lebarStrip]
+        [-8.1, h + 0.55, 1.7], [-6.2, h + 1.25, 2.2], [-3.6, h + 1.85, 3.1],
+        [-0.4, h + 2.12, 3.4], [2.9, h + 1.92, 3.3], [5.9, h + 1.38, 2.8],
+        [8.4, h + 0.55, 2.4], [10.4, h - 0.62, 1.9]
+      ];
+      for (let i = 0; i < profilSayap.length; i++) {
+        const [pz, py, lebar] = profilSayap[i];
+        const berikut = profilSayap[Math.min(i + 1, profilSayap.length - 1)];
+        const sebelum = profilSayap[Math.max(i - 1, 0)];
+        const kemiringan = Math.atan2(-(berikut[1] - sebelum[1]), berikut[0] - sebelum[0]);
+        for (let j = 0; j < 7; j++) {
+          const px = -13.5 + j * 4.5;
+          const runcing = 1 - Math.pow(Math.abs(px) / 15.75, 2) * 0.30;
+          const segmen = kotak(atapSayapTerminal, 4.62, 0.26, lebar * runcing + 0.22,
+            i === profilSayap.length - 1 ? merah : aluminium,
+            px, py - Math.pow(Math.abs(px) / 15.75, 2) * 0.55,
+            pz - Math.pow(Math.abs(px) / 15.75, 2) * 1.9);
+          segmen.rotation.x = kemiringan;
+        }
       }
-      kotak(g, 23.2, 0.34, 11.7, navy, 0, h + 1.92, 0);
-      kotak(g, 23.6, 0.18, 12.1, aluminium, 0, h + 2.16, 0);
-      for (const px of [-7.5, 0, 7.5]) kotakKaca(g, 4.6, 0.10, 3.2, 0x9fd8ef, 0.55, px, h + 2.30, 0);
-      for (const [px, pz] of [[-12.2, -5.6], [12.2, -5.6], [-12.2, 5.6], [12.2, 5.6]]) {
-        kotak(g, 2.2, 0.9, 1.5, 0x9fb0bd, px, h + 1.35, pz);
-        silinder(g, 0.42, 0.18, baja, px, h + 1.88, pz, 14);
+      // Pita clerestory kaca inset menutup celah fasad -> sayap (cahaya lobi).
+      for (const sz of [-6.70, 6.70]) kotakKaca(atapSayapTerminal, 27.4, 1.05, 0.10, kacaGelap, 0.48, 0, h + 0.52, sz);
+      for (const sx of [-13.70, 13.70]) kotakKaca(atapSayapTerminal, 0.10, 0.70, 13.4, kacaGelap, 0.48, sx, h + 0.35, 0);
+      // Tulang punggung skylight mengikuti puncak sayap di atas lobi.
+      for (let j = 0; j < 7; j++) {
+        const px = -13.5 + j * 4.5;
+        const droop = Math.pow(Math.abs(px) / 15.75, 2);
+        const skylight = kotakKaca(atapSayapTerminal, 4.3, 0.10, 1.55, 0x9fd8ef, 0.55,
+          px, h + 2.30 - droop * 0.55, -0.4 - droop * 1.9);
+        skylight.rotation.x = 0.03;
       }
-      // Signage utama di fascia atap depan + sisi apron.
-      kotak(g, 17.5, 1.9, 0.32, merah, 0, h + 0.62, 8.62);
-      sudutBevelHS(g, 28, h, 14, h / 2, navy, { ukuran: 0.95, warnaCap: merah });
-    corniceHS(g, 28.6, 14.6, h + 0.15, navy, { warnaAtas: aluminium });
-    atapBertingkatHS(g, 17, 8.5, h + 2.35, navy, { warnaAlt: aluminium });
-    for (const px of [-10.5, -3.5, 3.5, 10.5]) kolomHS(g, px, 8.6, 5.6, putih, { radius: 0.30, warnaBasis: navy });
-    siripFasadHS(g, 24, h - 1.4, 0, h / 2, 7.02, 13, baja);
-    siripFasadHS(g, 24, h - 1.4, 0, h / 2, -7.02, 13, baja, { rotY: Math.PI });
-    tulisan(g, 'RYULAB AIRPORT', 16.6, '#c81e1e', 0, h + 0.62, 8.82);
-      kotak(g, 17.5, 1.9, 0.32, merah, 0, h + 0.62, -8.62);
-      const papanGate = tulisan(g, 'RYULAB AIRPORT • GATE 1', 13.5, '#c81e1e', 0, h + 0.62, -8.82);
+      // Sirip ekor (vertical stabilizer) di wingtip barat + stripe merah.
+      const siripEkorTerminal = new THREE.Group();
+      siripEkorTerminal.position.set(-14.6, h + 0.9, -3.4);
+      atapSayapTerminal.add(siripEkorTerminal);
+      const sirip = kotak(siripEkorTerminal, 0.34, 3.6, 4.6, navy, 0, 1.7, 0);
+      sirip.rotation.x = 0.16;
+      const siripMiring = kotak(siripEkorTerminal, 0.34, 3.9, 0.85, navy, 0, 1.55, 2.35);
+      siripMiring.rotation.x = 0.62;
+      const stripeSirip = kotak(siripEkorTerminal, 0.40, 0.72, 4.15, merah, 0, 2.55, -0.1);
+      stripeSirip.rotation.x = 0.16;
+      kotak(siripEkorTerminal, 0.40, 0.30, 4.3, putih, 0, 1.95, 0.02).rotation.x = 0.16;
+      // Signage tergantung di leading edge selatan + tepi airside utara.
+      kotak(g, 17.5, 1.55, 0.30, merah, 0, h - 0.72, 11.05);
+      tulisan(g, 'RYULAB AIRPORT', 16.6, '#c81e1e', 0, h - 0.72, 11.24);
+      kotak(g, 17.5, 1.55, 0.30, merah, 0, h + 0.42, -8.85);
+      const papanGate = tulisan(g, 'RYULAB AIRPORT • GATE 1', 13.5, '#c81e1e', 0, h + 0.42, -9.04);
       papanGate.rotation.y = Math.PI;
 
       // Jet bridge dari sudut timur laut terminal ke arah apron.
