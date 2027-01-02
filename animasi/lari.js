@@ -3,7 +3,7 @@
 tambahAnimasi('lari', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const fase = w * 11.2;
-  const ayun = 0.82;
+  const ayun = 0.62;
 
   for (const [k, l, sisiLengan, geser] of [
     [s.kakiKiri, s.lenganKanan, -1, 0],
@@ -12,10 +12,10 @@ tambahAnimasi('lari', (s, t = 0) => {
     const a = Math.sin(fase + geser);
     const c = Math.cos(fase + geser);
     k.paha.rotation.x = -a * ayun;
-    k.lutut.rotation.x = Math.max(0, c) * 1.15 + Math.max(0, -a) * 0.12 + 0.08;
+    k.lutut.rotation.x = Math.max(0, c) * 0.85 + Math.max(0, -a) * 0.12 + 0.08;
 
-    l.bahu.rotation.set(-a * 0.78, sisiLengan * Math.max(0, a) * 0.10, sisiLengan * 0.055); // bahu ~42 derajat
-    l.siku.rotation.set(-1.05 - Math.max(0, a) * 0.16 + Math.max(0, -a) * 0.20, 0, -sisiLengan * 0.05);
+    l.bahu.rotation.set(-a * 0.62, sisiLengan * Math.max(0, a) * 0.10, sisiLengan * 0.055); // bahu ~42 derajat
+    l.siku.rotation.set(-0.85 - Math.max(0, a) * 0.16 + Math.max(0, -a) * 0.20, 0, -sisiLengan * 0.05);
   }
 
   const sinF = Math.sin(fase);
