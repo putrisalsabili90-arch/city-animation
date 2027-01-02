@@ -580,7 +580,7 @@ function buatKarakter(THREE, opsi = {}) {
       const bolaLututKain=bola(lutut,(lebar+ujung)*.52,mat.celana,0,0,0);
       const bolaLututKulit=bola(lutut,.10,mat.kulit,0,0,0);
       // Manset celana menutup pergelangan kaki hingga masuk sepatu.
-      const mansetKaki=tabung(lutut,ujung+.014,ujung+.014,.17,mat.celana,0,-.425,0);
+      const mansetKaki=tabung(lutut,ujung+.02,ujung+.02,.24,mat.celana,0,-.40,0);
       neon.pakaian.push(kain,bolaPinggulKain,bolaLututKain,mansetKaki);
       neon.dasar.push(kulit,bolaPinggulKulit,bolaLututKulit);
       neon.pasang.bottom.push([kain,kulit]);
@@ -589,6 +589,9 @@ function buatKarakter(THREE, opsi = {}) {
       const pergelanganKaki=sendi(lutut,0,-.40,0);
       const jariKaki=sendi(pergelanganKaki,0,-.055,.16);
       const sepatu=kotak(pergelanganKaki,.21,.15,.26,mat.sepatu,0,-.045,.02);
+      // Kerah sepatu tinggi (rangka pergelangan) menelan manset celana:
+      // tumpang tindih besar di semua fase, tidak ada celah kulit/background.
+      tabung(sepatu,.108,.115,.36,mat.sepatu,0,.145,-.03);
       kotak(jariKaki,.20,.13,.12,mat.sepatu,0,.005,.05);
       const telapak=kotak(pergelanganKaki,.18,.11,.24,mat.kulit,0,-.055,.01);
       kotak(jariKaki,.17,.10,.10,mat.kulit,0,-.005,.04);
@@ -619,7 +622,7 @@ function buatKarakter(THREE, opsi = {}) {
     // Betis/celana diperpanjang melewati pergelangan masuk sepatu + manset
     // menutup pergelangan, agar tidak ada celah betis-sepatu saat melangkah.
     tabung(lutut, 0.1, 0.085, 0.48, matTungkai, 0, -0.24, 0);
-    if (!pakaianPantai) tabung(lutut, 0.099, 0.099, 0.17, mat.celana, 0, -0.425, 0);
+    if (!pakaianPantai) tabung(lutut, 0.105, 0.105, 0.24, mat.celana, 0, -0.40, 0);
     // Bangun kedua mesh (telapak telanjang & sepatu) agar alas kaki bisa dilepas/dipakai otomatis (mis. di dalam Masjid)
     // Sendi pergelangan kaki + jari kaki: heel strike / toe-off nyata,
     // sepatu terbelah tumit (pergelangan) dan ujung (jari kaki).
@@ -628,6 +631,7 @@ function buatKarakter(THREE, opsi = {}) {
     const meshTelapak = kotak(pergelanganKaki, 0.18, 0.11, 0.24, mat.kulit, 0, -0.055, 0.01);
     const ujungTelapak = kotak(jariKaki, 0.17, 0.10, 0.10, mat.kulit, 0, -0.005, 0.04);
     const meshSepatu = kotak(pergelanganKaki, 0.21, 0.15, 0.26, mat.sepatu, 0, -0.045, 0.02);
+    tabung(meshSepatu, 0.108, 0.115, 0.36, mat.sepatu, 0, 0.145, -0.03); // kerah tinggi menelan manset
     const ujungSepatu = kotak(jariKaki, 0.20, 0.13, 0.12, mat.sepatu, 0, 0.005, 0.05);
     meshTelapak.visible = !!tanpaAlasKaki;
     ujungTelapak.visible = !!tanpaAlasKaki;

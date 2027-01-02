@@ -189,12 +189,16 @@ function pasangWardrobeLengkap(ctx){
       // Sandal memakai telapak kulit yang tetap terlihat di bawah tali.
       ell(alas,mat.kulit,0,-.435+oy,.065,.097,.058,.17);
       for(let j=0;j<4;j++)ell(alas,mat.kulit,(j-1.5)*.038,-.435+oy,.205,.021,.025,.04);
+      tabung(alas,.10,.105,.30,warna(0xf5f5f0),0,-.33+oy,-.01); // kaus kaki tinggi menutup celah
       const strap=kotak(alas,.21,.06,.085,mat.sepatu,0,-.407+oy,.10);
       if(s===5)strap.rotation.y=.5;
       if(s===9)kotak(alas,.21,.04,.05,aksen,0,-.405+oy,.21);
     }else{
       ell(alas,mat.sepatu,0,-.425+oy,.07,.105,.085,.17);
-      if([1,2,8].includes(s))tabung(alas,.10,.105,s===8?.18:.10,mat.sepatu,0,-.35+oy,0);
+      // Kerah sepatu tinggi di rangka pergelangan menelan manset celana
+      // (tumpang tindih ~0,20) di semua fase langkah: sepatu tidak terlepas.
+      const tinggiKerah=[2,8].includes(s)?.46:.36;
+      tabung(alas,.108,.115,tinggiKerah,mat.sepatu,0,-.40+oy+tinggiKerah/2-.08,-.01);
       if([0,1,6].includes(s))for(let j=0;j<3;j++)
         garis(alas,[[-.06,-.36+oy,.08+j*.035],[0,-.345+oy,.08+j*.035],[.06,-.36+oy,.08+j*.035]],.008,aksen);
     }

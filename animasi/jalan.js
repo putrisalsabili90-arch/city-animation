@@ -42,12 +42,12 @@ tambahAnimasi('jalan', (s, t = 0) => {
   }
   // Pelvic counter-yaw & tilt halus berlawanan bahu/dada
   s.pinggul.rotation.set(0, -sinF * 0.15, sinF * 0.06);
-  s.badan.rotation.set(0.065 + bob * 0.01, sinF * 0.19, -sinF * 0.03);
+  s.badan.rotation.set(0.14 + bob * 0.01, sinF * 0.19, -sinF * 0.03); // condong maju ~8 derajat
 
   // Stabilisasi pandangan kepala melalui sendi leher + kepala
   if (typeof aturTolehLeherKepala === 'function') {
-    aturTolehLeherKepala(s, -0.02 + bob * 0.008, -sinF * 0.055, -sinF * 0.008);
+    aturTolehLeherKepala(s, -0.01 + bob * 0.008, -sinF * 0.055, -sinF * 0.008);
   } else {
-    s.kepala.rotation.set(-0.02, -sinF * 0.055, 0);
+    s.kepala.rotation.set(-0.01, -sinF * 0.055, 0);
   }
 });

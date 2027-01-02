@@ -450,9 +450,9 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       // Counter rotation dada + additive lean + kinetic chain (lag dada).
       // Lean dasar selalu condong ke depan kecil saat bergerak maju;
       // pengereman hanya menguranginya, tidak membaliknya ke belakang.
-      const leanDasar = lari ? 0.10 : 0.055;
-      const leanMaju = _gnJepit(leanDasar + velMaju * 0.014 + _gnJepit(akselMaju, -3, 3) * 0.006,
-        velMaju < -0.4 ? -0.05 : (lari ? 0.075 : 0.04), lari ? 0.17 : 0.10);
+      const leanDasar = lari ? 0.15 : 0.11; // jalan ~8 derajat: terbaca jelas dari samping
+      const leanMaju = _gnJepit(leanDasar + velMaju * 0.012 + _gnJepit(akselMaju, -3, 3) * 0.006,
+        velMaju < -0.4 ? -0.05 : (lari ? 0.14 : 0.12), lari ? 0.22 : 0.165);
       const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
       const dadaRyTarget = -sinF * 0.19 * amp;
       const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 240, 27, dt);
@@ -479,7 +479,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
       }
       // Kepala distabilkan melawan rotasi dada (overlapping lag).
       const kepRy = _gnPegas(st.lag, 'kepalaRy', -dadaRy * 0.55, 160, 21, dt);
-      const kepRx = _gnPegas(st.lag, 'kepalaRx', -leanMaju * 0.25 + bob * 0.015, 160, 21, dt);
+      const kepRx = _gnPegas(st.lag, 'kepalaRx', -leanMaju * 0.08 + bob * 0.015, 160, 21, dt); // kepala ikut condong, tidak melawan
       if (s.leher && s.leher.rotation) {
         s.leher.rotation.set(kepRx * 0.35, kepRy * 0.35, -leanSamping * 0.3);
         s.kepala.rotation.set(kepRx * 0.65, kepRy * 0.65, -leanSamping * 0.2);
@@ -570,7 +570,7 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
   if (st.antisipasi > 0 && !diUdara) {
     const env = Math.sin((1 - st.antisipasi) * Math.PI) * st.antisipasi;
     if (s.pinggul.position) s.pinggul.position.y -= env * 0.045;
-    s.badan.rotation.x -= env * 0.03;
+    // anticipation hanya dip pinggul; badan tidak diputar ke belakang
     s.pinggul.rotation.y -= env * 0.05;
     if (st.poseGait) {
       st.poseGait.badanRot.x = s.badan.rotation.x;
