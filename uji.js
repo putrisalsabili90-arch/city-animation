@@ -363,13 +363,25 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!jenazahUnikSrc.includes(token)) galatBug.push('siluet unik mobil jenazah kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(jenazahUnikSrc))
     galatBug.push('helper seragam kembali di mobil jenazah unik');
+  // Queue kendaraan Mobil Parkir: sedan pribadi keluarga unik (sensor
+  // parkir + kamera mundur, tutup tangki asimetris, dashcam + kartu tol,
+  // kursi anak + tisu, garis karakter pintu, sein spion) wajib ada;
+  // helper seragam panel/ventilasi kendaraan dilarang kembali.
+  const parkirUnikSrc = fs.readFileSync('properti/kendaraan/mobil_parkir.js', 'utf8');
+  for (const token of ['garisKarakterPintuSedan', 'tutupTangkiSedan',
+    'sensorParkirSedan', 'kameraMundurSedan', 'dashcamSedan',
+    'kartuTolKacaSedan', 'kursiAnakSedan', 'kotakTisuSedan',
+    'lampuSeinSpionSedan', 'B 1928 KJY'])
+    if (!parkirUnikSrc.includes(token)) galatBug.push('siluet unik mobil parkir kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(parkirUnikSrc))
+    galatBug.push('helper seragam kembali di mobil parkir unik');
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
     if (!propertiSrc.includes(token)) galatBug.push('helper hard surface properti kehilangan ' + token);
   }
   // Hard surface Tahap 3 kendaraan batch prioritas tidak boleh terlepas
-  for (const f of ['mobil_parkir', 'truk_sampah', 'mobil_polisi', 'mobil_sar']) {
+  for (const f of ['truk_sampah', 'mobil_polisi', 'mobil_sar']) {
     const src = fs.readFileSync('properti/kendaraan/' + f + '.js', 'utf8');
     if (!src.includes('Hard surface Tahap 3') || !/(panelHS|ventilasiHS|lisHS|bautHS)\(/.test(src)) {
       galatBug.push('hard surface Tahap 3 hilang di kendaraan ' + f);

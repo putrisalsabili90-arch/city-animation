@@ -65,7 +65,7 @@ function _ambilGeometriMobil(THREE) {
   return res;
 }
 
-tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, kerucut, cincin, kanvas, panelHS, ventilasiHS }) => {
+tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, kerucut, cincin, kanvas }) => {
   const cat = opsi.warna || 0x2f6fb3;
   const gelap = 0x181c22;
   const trimAbu = 0x2a313a;
@@ -285,9 +285,16 @@ tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, ke
     // Panel luar pintu, garnish, & gagang pintu krom (bentang dz: 0 .. -1.60)
     kotak(engsel, 0.08, 0.50, 1.60, cat, 0, 0.67, -0.80);
     kotak(engsel, 0.025, 0.042, 1.54, trimAbu, sisi * 0.042, 0.63, -0.80);
-    // Hard surface Tahap 3: panel inset pintu ber-seam tengah (ikut engsel pintu)
-    panelHS(engsel, 1.34, 0.30, cat, sisi * 0.02, 0.58, -0.80,
-      { warnaBingkai: trimAbu, tebalBingkai: 0.03, seam: true, baut: false }).rotation.y = sisi * Math.PI / 2;
+    // Garis karakter pintu sedan pribadi: crease menyapu naik dari
+    // fender depan ke gagang belakang (ikut engsel), bukan panel inset
+    // seragam. Dua segmen miring bertemu di pilar B.
+    const garisKarakterPintuSedan = kotak(engsel, 0.018, 0.028, 0.86, trimAbu, sisi * 0.048, 0.60, -0.42);
+    garisKarakterPintuSedan.rotation.x = 0.10;
+    const garisKarakterPintuSedan2 = kotak(engsel, 0.018, 0.028, 0.72, trimAbu, sisi * 0.048, 0.68, -1.20);
+    garisKarakterPintuSedan2.rotation.x = 0.06;
+    // Pelindung tepi pintu anti bentur parkir sempit (strip karet vertikal
+    // di tepi belakang daun pintu depan)
+    kotak(engsel, 0.03, 0.42, 0.035, gelap, sisi * 0.045, 0.66, -0.84);
     kotak(engsel, 0.038, 0.032, 0.14, krom, sisi * 0.048, 0.85, -0.78); // gagang pintu depan
     kotak(engsel, 0.038, 0.032, 0.14, krom, sisi * 0.048, 0.85, -1.42); // gagang pintu belakang
 
@@ -311,6 +318,7 @@ tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, ke
     kotak(engsel, 0.12, 0.04, 0.045, gelap, sisi * 0.05, 0.95, -0.10).rotation.z = sisi * 0.25;
     kotak(engsel, 0.17, 0.095, 0.105, cat, sisi * 0.13, 0.98, -0.12);
     kotak(engsel, 0.13, 0.075, 0.015, 0xdbeafe, sisi * 0.13, 0.98, -0.175);
+    kotak(engsel, 0.15, 0.022, 0.02, 0xf59e0b, sisi * 0.13, 0.945, -0.065, { emissive: 0x92400e }); // lampuSeinSpionSedan
 
     return {
       engsel,
@@ -326,12 +334,40 @@ tambahProperti('mobilParkir', (g, opsi, { THREE, benda, bahan, kotak, tabung, ke
     kiri: buatPintu(1)    // pintu kiri (sisi penumpang +X)
   };
 
-  // Hard surface Tahap 3: ventilasi fender depan + panel quarter belakang
-  for (const sx of [-1, 1]) {
-    ventilasiHS(bodi, 0.36, 0.16, sx * 0.90, 0.74, 1.02, { warnaBingkai: trimAbu, warnaSlat: gelap }).rotation.y = sx * Math.PI / 2;
-    panelHS(bodi, 0.34, 0.26, cat, sx * 0.91, 0.66, -1.94,
-      { warnaBingkai: trimAbu, tebalBingkai: 0.03, baut: false }).rotation.y = sx * Math.PI / 2;
+  // Identitas sedan pribadi yang sering parkir: asimetri fungsi nyata.
+  // Tutup tangki BBM hanya quarter kanan (+X); sisi kiri polos.
+  const tutupTangkiSedan = tabung(bodi, 0.085, 0.085, 0.025, 16, cat, 0.925, 0.78, -1.86);
+  tutupTangkiSedan.rotation.z = Math.PI / 2;
+  const cincinTangkiSedan = cincin(bodi, 0.085, 0.012, 6, 16, trimAbu, 0.935, 0.78, -1.86);
+  cincinTangkiSedan.rotation.y = Math.PI / 2;
+  // Sensor parkir ultrasonik: 4 mata bundar di bumper belakang +
+  // kamera mundur di atas pelat (alasan namanya mobil parkir: manuver
+  // mundur terbantu, bukan panel tempel).
+  for (const px of [-0.66, -0.22, 0.22, 0.66]) {
+    const sensorParkirSedan = tabung(bodi, 0.028, 0.028, 0.025, 10, gelap, px, 0.44, -2.155);
+    sensorParkirSedan.rotation.x = Math.PI / 2;
   }
+  kotak(bodi, 0.11, 0.045, 0.04, gelap, 0, 0.60, -2.15); // rumah kameraMundurSedan
+  const kameraMundurSedan = tabung(bodi, 0.018, 0.022, 0.03, 10, 0x38bdf8, 0, 0.60, -2.175, { emissive: 0x0369a1 });
+  kameraMundurSedan.rotation.x = Math.PI / 2;
+  // Kait derek depan tersembunyi di intake (satu sisi saja) + label arah
+  kotak(bodi, 0.09, 0.09, 0.03, trimAbu, -0.42, 0.34, 2.195);
+  // Dashcam di balik spion tengah + kartu tol di sudut kaca depan:
+  // kebiasaan pemilik mobil pribadi Indonesia.
+  kotak(bodi, 0.16, 0.07, 0.035, gelap, 0, 1.34, 0.52).rotation.x = sudutDepan; // dashcamSedan
+  const lensaDashcamSedan = tabung(bodi, 0.02, 0.02, 0.03, 10, 0x38bdf8, -0.045, 1.345, 0.545, { emissive: 0x075985 });
+  lensaDashcamSedan.rotation.x = Math.PI / 2 + sudutDepan;
+  kotak(bodi, 0.30, 0.09, 0.02, gelap, 0, 1.42, 0.44).rotation.x = sudutDepan; // spion tengah
+  const kartuTolKacaSedan = kotak(bodi, 0.11, 0.07, 0.012, 0xf59e0b, 0.58, 1.02, 0.83);
+  kartuTolKacaSedan.rotation.x = sudutDepan;
+  // Kursi anak di bangku belakang kiri + kotak tisu di parcel shelf:
+  // mobil keluarga, bukan sedan generik etalase.
+  kotak(bodi, 0.40, 0.10, 0.40, 0x7c3aed, -0.38, 0.50, -0.68); // kursiAnakSedan dudukan
+  kotak(bodi, 0.40, 0.46, 0.10, 0x7c3aed, -0.38, 0.72, -0.86).rotation.x = -0.14;
+  kotak(bodi, 0.30, 0.16, 0.08, 0x5b21b6, -0.38, 0.98, -0.90); // sandaran kepala kursi anak
+  for (const px of [-0.48, -0.28]) kotak(bodi, 0.045, 0.34, 0.02, gelap, px, 0.72, -0.80).rotation.x = -0.14; // sabuk harness
+  kotak(bodi, 0.26, 0.07, 0.12, 0xf8fafc, 0.38, 0.93, -0.94); // kotakTisuSedan
+  kotak(bodi, 0.10, 0.05, 0.02, 0xffffff, 0.38, 0.98, -0.94).rotation.z = 0.3; // tisu menjuntai
 
   // 7. 4 Roda independen dengan poros belok (Y) & poros putar ban (X) + pelek 5-palang & kaliper rem
   const radiusRoda = 0.35;
