@@ -656,6 +656,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!masArifUnikSrc.includes(token)) galatBug.push('siluet unik Mas Arif kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(masArifUnikSrc))
     galatBug.push('helper seragam kembali di Mas Arif unik');
+  // Queue karakter Mas Bagas: pemancing tegeg lumut danau —
+  // topi bucket berpelampung bulu merak, panel gelombang nila,
+  // wadah lumut hidup, gunting lumut, gulungan senar angka
+  // delapan, kail cabang lumut, celana gulung asimetris,
+  // slip-on kanvas basah; bukan pemancing indigo beda warna.
+  const masBagasUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_mas_bagas.js', 'utf8');
+  for (const token of ['topiBucketMasBagas', 'pelampungBuluMerakMasBagas',
+    'ikanNilaMasBagas', 'wadahLumutMasBagas', 'isiLumutMasBagas',
+    'tutupWadahLumutMasBagas', 'guntingLumutMasBagas',
+    'gulunganSenarTegegMasBagas', 'kailCabangLumutMasBagas',
+    'botolSelempangMasBagas', 'gulunganCelanaMasBagas',
+    'slipOnMasBagas', 'Mas Bagas (Pemancing)'])
+    if (!masBagasUnikSrc.includes(token)) galatBug.push('siluet unik Mas Bagas kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(masBagasUnikSrc))
+    galatBug.push('helper seragam kembali di Mas Bagas unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
