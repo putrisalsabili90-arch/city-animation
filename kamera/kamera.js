@@ -54,7 +54,7 @@ const ATURAN_KAMERA = {
       jarakMin: 0.65,
       jarakMaks: 260,
       jarakMaksPeta: 2200,
-      tinggiMin: -0.68,
+      tinggiMin: -1.28, // drag ke atas sampai matahari siang (elevasi 78°) masuk bingkai
       tinggiMax: 1.25,
       tinggiDefault: 0.02,
       kemudiKarakter: true
@@ -79,7 +79,7 @@ const ATURAN_KAMERA = {
       jarakMin: 2.6,
       jarakMaks: 60,
       jarakMaksPeta: 2200,
-      tinggiMin: -0.62,
+      tinggiMin: -1.28,
       tinggiMax: 1.12,
       tinggiDefault: 0.06,
       offsetArahKarakter: Math.PI,
@@ -92,7 +92,7 @@ const ATURAN_KAMERA = {
       jarakMin: 0.1,
       jarakMaks: 0.1,
       tinggiMin: -1.15,     // batas menunduk (rad)
-      tinggiMax: 1.15,      // batas mendongak (rad)
+      tinggiMax: 1.35,      // batas mendongak (rad): matahari siang bisa di tengah pandangan
       tinggiDefault: 0.02,
       jarakPandang: 14,
       sembunyikanKepala: true,
@@ -104,7 +104,7 @@ const ATURAN_KAMERA = {
       jarakDefault: 2.8,
       jarakMin: 1.8,
       jarakMaks: 6.5,
-      tinggiMin: -0.55,
+      tinggiMin: -1.15,
       tinggiMax: 0.95,
       tinggiDefault: 0.12,
       geserSamping: 0.55,
@@ -119,7 +119,7 @@ const ATURAN_KAMERA = {
       jarakDefault: 2.8,
       jarakMin: 1.8,
       jarakMaks: 6.5,
-      tinggiMin: -0.55,
+      tinggiMin: -1.15,
       tinggiMax: 0.95,
       tinggiDefault: 0.12,
       geserSamping: -0.55,
@@ -134,7 +134,7 @@ const ATURAN_KAMERA = {
       jarakDefault: 3.4,
       jarakMin: 1.8,
       jarakMaks: 10,
-      tinggiMin: -0.5,
+      tinggiMin: -1.15,
       tinggiMax: 0.9,
       tinggiDefault: 0.1,
       tinggiFokus: 1.55,
@@ -147,7 +147,7 @@ const ATURAN_KAMERA = {
       jarakDefault: 7.2,
       jarakMin: 2.5,
       jarakMaks: 30,
-      tinggiMin: -0.55,
+      tinggiMin: -1.15,
       tinggiMax: 1.0,
       tinggiDefault: 0.08,
       offsetArahKarakter: Math.PI / 2,
@@ -160,7 +160,7 @@ const ATURAN_KAMERA = {
       jarakMin: 2.4,
       jarakMaks: 45,
       jarakMaksPeta: 160,
-      tinggiMin: -0.72,
+      tinggiMin: -1.35,
       tinggiMax: 0.65,
       tinggiDefault: -0.2,
       tinggiFokus: 1.38,
@@ -724,7 +724,16 @@ function buatPengontrolKamera(THREE, kamera, opsiAwal = {}) {
     state.tinggi += (state.targetTinggi - state.tinggi) * fSudut;
     state.jarak += (state.targetJarak - state.jarak) * fJarak;
 
+    // Melihat langit/matahari: drag ke atas melewati -0,45 rad kamera
+    // beralih mulus ke bidikan langit (fokus terangkat + jarak memendek +
+    // FOV melebar di bawah), karena pitch orbit biasa mentok ~39° dan
+    // matahari siang elevasi 78° tidak pernah masuk bingkai.
+    const modeLangit = ['orbit', 'ikuti', 'bahu', 'bahuKiri', 'depan', 'samping', 'rendah'];
+    state.faktorLangit = (karakter && !state.ruanganAktif && state.jarak <= 80
+      && modeLangit.includes(state.mode))
+      ? halusKurva((-state.tinggi - 0.45) / 0.70) : 0;
     let fovTujuan = state.fovKustom ?? (A.proyeksi.fov[state.mode] || A.proyeksi.fov.orbit);
+    if (!state.fovKustom) fovTujuan += state.faktorLangit * 24;
     if (!state.fovKustom && gerak === 'lari' && (state.mode === 'ikuti' || state.mode === 'pov1' || state.mode === 'bahu' || state.mode === 'bahuKiri')) {
       fovTujuan += A.proyeksi.tambahanFovLari;
     }
@@ -786,9 +795,18 @@ function buatPengontrolKamera(THREE, kamera, opsiAwal = {}) {
         fz = konteks.fokusDefault.z;
       }
 
-      kx = fx + Math.sin(state.sudut) * Math.cos(state.tinggi) * state.jarak;
-      kz = fz + Math.cos(state.sudut) * Math.cos(state.tinggi) * state.jarak;
-      ky = fy + Math.sin(state.tinggi) * state.jarak;
+      let jarakEfektif = state.jarak;
+      if (state.faktorLangit > 0 && karakter && state.mode !== 'objek') {
+        // Fokus naik & kamera mendekat-rendah: bidikan menengadah ~60°
+        // dengan karakter tetap di bingkai bawah dan matahari di atas,
+        // bukan kamera menembus tanah lalu dijepit penjaga tanah.
+        fy += state.faktorLangit * Math.min(state.jarak, 12) * 0.42;
+        jarakEfektif = state.jarak * (1 - 0.31 * state.faktorLangit);
+      }
+      kx = fx + Math.sin(state.sudut) * Math.cos(state.tinggi) * jarakEfektif;
+      kz = fz + Math.cos(state.sudut) * Math.cos(state.tinggi) * jarakEfektif;
+      ky = fy + Math.sin(state.tinggi) * jarakEfektif;
+      if (state.faktorLangit > 0 && karakter) ky = Math.max(ky, pKar.y + 0.35 * skala);
 
       if (mAktif.geserSamping) {
         const geserK = mAktif.geserSamping * skala;
@@ -826,6 +844,20 @@ function buatPengontrolKamera(THREE, kamera, opsiAwal = {}) {
 
     terapkanKeKamera(dt, konteks, false);
     state.siap = true;
+    // Arah pandang kursor -> kepala karakter mengikuti (menoleh ke arah
+    // matahari & menengadah) sebanding faktor langit; di luar itu bobot
+    // nol dan kepala kembali ke pose gerak biasa dengan halus.
+    if (karakter && typeof aturPandanganKursorKarakter === 'function') {
+      const dxL = state.fokus.x - state.posisi.x;
+      const dzL = state.fokus.z - state.posisi.z;
+      const yawLihat = Math.atan2(dxL, dzL);
+      const pitchLihat = Math.atan2(state.fokus.y - state.posisi.y, Math.hypot(dxL, dzL) || 1);
+      const bobotLihat = state.ruanganAktif ? 0
+        : state.mode === 'pov1' ? halusKurva((state.tinggi - 0.2) / 0.6)
+        : state.faktorLangit;
+      aturPandanganKursorKarakter(karakter, yawLihat, pitchLihat, bobotLihat);
+      state.arahLihat = { yaw: yawLihat, pitch: pitchLihat, bobot: bobotLihat };
+    }
     return {
       arahMaju: state.sudut + Math.PI,
       kemudiKarakter: !!mAktif.kemudiKarakter,

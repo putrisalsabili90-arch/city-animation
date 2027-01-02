@@ -92,6 +92,19 @@ function aturTargetTangan(karakter, kiri, kanan, sumber) {
   if (!k && !n) { lepasTargetTangan(karakter, sumber); return; }
   karakter.userData.targetTangan = { kiri: k, kanan: n, sumber: sumber || 'tugas' };
 }
+// --- API pandangan kursor: kepala menoleh/menengadah mengikuti arah
+// pandang kamera (mis. drag ke atas melihat matahari). Kamera memanggil
+// ini tiap frame dengan bobot 0..1; bobot 0 = kepala kembali ke pose
+// gerak biasa. Diterapkan di akhir gerakNaturalSesudah agar tidak
+// ditimpa smoothing/inertialization/ragdoll.
+function aturPandanganKursorKarakter(karakter, yawDunia, pitch, bobot) {
+  if (!karakter || !karakter.userData) return;
+  karakter.userData.pandanganKursor = {
+    yaw: Number.isFinite(yawDunia) ? yawDunia : 0,
+    pitch: Number.isFinite(pitch) ? pitch : 0,
+    bobot: _gnJepit(bobot !== undefined ? bobot : 1, 0, 1)
+  };
+}
 function lepasTargetTangan(karakter, sumber) {
   if (!karakter || !karakter.userData) return;
   const t = karakter.userData.targetTangan;
@@ -881,6 +894,38 @@ function gerakNaturalSesudah(karakter, gerak) {
 
   _gnJagaNaN(karakter, s, st);
   if (typeof tangkapPoseSendi === 'function') st.poseAkhir = tangkapPoseSendi(s);
+
+  // Kepala mengikuti kursor/matahari: menoleh ke azimuth pandangan dan
+  // menengadah sebanding pitch kamera, dibagi dada/leher/kepala agar
+  // tidak patah di satu sendi. Hanya pose diam/gait; pose tugas,
+  // kendaraan, dan udara tidak diganggu. Diterapkan setelah poseAkhir
+  // ditangkap agar inertialization tidak menggandakannya.
+  const pk = karakter.userData.pandanganKursor;
+  if (!st.lihatKursor) st.lihatKursor = { x: 0, y: 0 };
+  const aktifLihat = pk && pk.bobot > 0.01 && (kat.diamSaja || kat.gaitPenuh);
+  const yawRel = aktifLihat
+    ? _gnJepit(_gnSelisihSudut(pk.yaw, karakter.rotation ? (karakter.rotation.y || 0) : 0), -0.9, 0.9)
+    : 0;
+  const pitchTujuan = aktifLihat ? _gnJepit(pk.pitch, -0.15, 0.95) : 0;
+  const bobotLihat = aktifLihat ? pk.bobot : 0;
+  const fLihat = 1 - Math.exp(-8 * dt); // halus, bebas FPS, tidak menyentak
+  st.lihatKursor.y += (yawRel * bobotLihat - st.lihatKursor.y) * fLihat;
+  st.lihatKursor.x += (-pitchTujuan * bobotLihat - st.lihatKursor.x) * fLihat;
+  if (Math.abs(st.lihatKursor.x) > 0.001 || Math.abs(st.lihatKursor.y) > 0.001) {
+    if (s.dada && s.dada.rotation) {
+      s.dada.rotation.x += st.lihatKursor.x * 0.15;
+      s.dada.rotation.y += st.lihatKursor.y * 0.15;
+    }
+    if (s.leher && s.leher.rotation) {
+      s.leher.rotation.x += st.lihatKursor.x * 0.35;
+      s.leher.rotation.y += st.lihatKursor.y * 0.35;
+      s.kepala.rotation.x += st.lihatKursor.x * 0.50;
+      s.kepala.rotation.y += st.lihatKursor.y * 0.50;
+    } else {
+      s.kepala.rotation.x += st.lihatKursor.x * 0.85;
+      s.kepala.rotation.y += st.lihatKursor.y * 0.85;
+    }
+  }
 }
 
 function characterSiap(s) {
