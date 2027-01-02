@@ -125,7 +125,7 @@ function _pastikanBlobKontak(entitas, lebar, panjang) {
   if (!_geoBlobKontak) _geoBlobKontak = new THREE.CircleGeometry(0.5, 40);
   if (!_matBlobKontak) {
     _matBlobKontak = new THREE.MeshBasicMaterial({
-      color: 0x0b1410, transparent: true, opacity: 0.30,
+      color: 0x0b1410, transparent: true, opacity: 0.36, // contact shadow terbaca di karpet/lantai terang interior
       depthWrite: false, depthTest: true,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       side: THREE.DoubleSide !== undefined ? THREE.DoubleSide : 2

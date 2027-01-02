@@ -352,8 +352,8 @@ function buatSistemLighting(THREE, scene, renderer) {
     poolLampuJalan.push(pl);
     if (scene && typeof scene.add === 'function') scene.add(pl);
   }
-  for (let i = 0; i < 2; i++) {
-    const pi = new THREE.PointLight(0xfff3db, 0, 22, 1.8);
+  for (let i = 0; i < 4; i++) {
+    const pi = new THREE.PointLight(0xfff3db, 0, 26, 1.15); // poolInteriorMasjid: 4 titik, decay landai agar dinding/karpet jauh dari fixture tetap terang
     poolLampuInterior.push(pi);
     if (scene && typeof scene.add === 'function') scene.add(pi);
   }
@@ -1025,9 +1025,9 @@ function buatSistemLighting(THREE, scene, renderer) {
         }
 
         if (nyala && Array.isArray(ent.posisiLokal)) {
-          const defaultIntenMalam = ent.tipe === 'interior' ? 0.95 : 1.25;
-          const defaultIntenSore = ent.tipe === 'interior' ? 0.45 : 0.62;
-          const faktorEnt = ent.tipe === 'interior' && !otonomAktif ? 0.72 : faktorOtonom;
+          const defaultIntenMalam = ent.tipe === 'interior' ? 1.5 : 1.25;
+          const defaultIntenSore = ent.tipe === 'interior' ? 1.35 : 0.62;
+          const faktorEnt = ent.tipe === 'interior' && !otonomAktif ? 1.0 : faktorOtonom; // interior beratap: siang pun lampu plafon penuh, bukan 0,72
           const inten = (malam ? (ent.intensitasMalam ?? defaultIntenMalam) : (ent.intensitasSore ?? defaultIntenSore)) * faktorEnt;
           const jarakMaks = ent.jarak ?? (ent.tipe === 'interior' ? 22 : 18);
           const batasCari = ent.tipe === 'interior' ? 95 : 75;
@@ -1046,7 +1046,7 @@ function buatSistemLighting(THREE, scene, renderer) {
       kandidatJalan.sort((a, b) => a.dist - b.dist);
       kandidatInterior.sort((a, b) => a.dist - b.dist);
       const batasJalan = modeHematLampu ? 2 : poolLampuJalan.length;
-      const batasInt = modeHematLampu ? 1 : poolLampuInterior.length;
+      const batasInt = modeHematLampu ? 2 : poolLampuInterior.length;
       // Penugasan slot STICKY: lampu pool yang sudah menyala dipertahankan
       // selama kandidatnya masih dalam jangkauan longgar. Mengubah jumlah
       // lampu visible memaksa Three.js me-recompile shader SEMUA material

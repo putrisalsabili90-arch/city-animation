@@ -1093,16 +1093,27 @@ function buatBangunan(THREE, grup) {
       const nz = Math.max(1, Math.min(3, Math.round(ruang.d / 7)));
       const yPlafon = Math.max(2.6, (ruang.tinggiPlafon || 4) - 0.25);
       const posisiLokal = [];
+      const panelMaterialRuang = [];
       const masjid = /masjid/i.test(ruang.nama || '');
       for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) {
         const lx = nx === 1 ? 0 : -ruang.w / 2 + (ix + 0.5) * (ruang.w / nx);
         const lz = nz === 1 ? 0 : -ruang.d / 2 + (iz + 0.5) * (ruang.d / nz);
         if (masjid) {
-          alat.silinder(gLampu, 0.02, 0.7, 0x5c3a21, lx, yPlafon - 0.35, lz, 6);
-          alat.kerucut(gLampu, 0.30, 0.28, 0x1f6e5c, lx, yPlafon - 0.78, lz, 12);
-          const bolaLampu = alat.silinder(gLampu, 0.16, 0.30, 0xffe8a3, lx, yPlafon - 1.02, lz, 12);
+          // lenteraMasjidTerang: fixture gantung besar terlihat dari lantai,
+          // bohlam emissive hangat (panelMaterial) — bukan silinder toon
+          // pucat yang ikut gelap bersama ruangan (temuan browser Jack).
+          alat.silinder(gLampu, 0.025, 0.85, 0x5c3a21, lx, yPlafon - 0.42, lz, 6);
+          alat.kerucut(gLampu, 0.42, 0.34, 0x1f6e5c, lx, yPlafon - 0.98, lz, 14);
+          alat.silinder(gLampu, 0.30, 0.07, 0xd9a62e, lx, yPlafon - 1.16, lz, 14);
+          const matBohlamMasjid = new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0xffdf9e, emissiveIntensity: 1.9 });
+          const bolaLampu = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), matBohlamMasjid);
+          bolaLampu.position.set(lx, yPlafon - 1.38, lz);
+          gLampu.add(bolaLampu);
           bolaLampu.castShadow = false;
-          posisiLokal.push({ x: lx, y: yPlafon - 1.05, z: lz });
+          bolaLampu.receiveShadow = false;
+          bolaLampu.userData.tanpaMerge = true;
+          panelMaterialRuang.push(matBohlamMasjid);
+          posisiLokal.push({ x: lx, y: yPlafon - 1.45, z: lz });
         } else {
           alat.kotak(gLampu, 1.25, 0.09, 0.42, 0x334155, lx, yPlafon, lz);
           const panel = alat.kotak(gLampu, 1.12, 0.05, 0.32, 0xfff3d6, lx, yPlafon - 0.06, lz);
@@ -1115,9 +1126,11 @@ function buatBangunan(THREE, grup) {
       if (typeof daftarkanLampuOtonom === 'function') {
         daftarkanLampuOtonom({
           tipe: 'interior', grup: gLampu, posisiLokal,
+          panelMaterial: panelMaterialRuang.length ? panelMaterialRuang : undefined,
           warnaCahaya: masjid ? 0xffd9a0 : 0xfff1d6,
-          jarak: Math.max(14, Math.min(30, Math.max(ruang.w, ruang.d) * 1.15)),
-          intensitasMalam: 1.15, intensitasSore: 0.95
+          warnaNyala: 0xffdf9e, warnaSore: 0xffdf9e,
+          jarak: masjid ? 32 : Math.max(14, Math.min(30, Math.max(ruang.w, ruang.d) * 1.15)),
+          intensitasMalam: masjid ? 2.1 : 1.5, intensitasSore: masjid ? 1.9 : 1.35
         });
       }
     }

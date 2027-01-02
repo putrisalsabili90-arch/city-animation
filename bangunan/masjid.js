@@ -45,7 +45,7 @@ tambahBangunan({
 
     // 1. Pelataran marmer serambi luas & lantai ruang sholat berkarpet shaf hijau
     kotak(g, 32, 0.12, 26, marmer, 0, 0.06, 2.0);
-    kotak(g, b.w - 0.3, 0.14, b.d - 0.3, 0x166534, 0, 0.09, 0);
+    kotak(g, b.w - 0.3, 0.14, b.d - 0.3, 0x1f9d55, 0, 0.09, 0); // karpetMasjidTerang: hijau jenuh terbaca di bawah lampu plafon, bukan hijau gelap
     // Garis shaf emas rapi melintang ruang sholat
     for (const sz of [-4.2, -1.8, 0.6, 3.0, 5.2]) {
       kotak(g, b.w - 2.6, 0.02, 0.12, emas, 0, 0.17, sz);
@@ -283,7 +283,7 @@ tambahBangunan({
       buatProperti('lampuRuangan', THREE, ig, { x: 0, y: 6.4, z: 0, tinggiTangkai: 1.1 });
 
       // Gelar Sajadah Imam di depan Mihrab & 5 Sajadah Makmum berjajar rapi di shaf utama
-      buatProperti('sajadah', THREE, ig, { x: 0.0, y: 0.165, z: -5.2, warna: 0x14532d, warnaKubah: 0x0f766e, tanpaLOD: modeEtalase });
+      buatProperti('sajadah', THREE, ig, { x: 0.0, y: 0.165, z: -5.2, warna: 0x1b7a43, warnaKubah: 0x14b8a6, tanpaLOD: modeEtalase });
       const warnaSajadah = [0x7f1d1d, 0x1e3a8a, 0x14532d, 0x78350f, 0x1e3a5f];
       [-3.2, -1.6, 0.0, 1.6, 3.2].forEach((sx, idx) => {
         buatProperti('sajadah', THREE, ig, { x: sx, y: 0.165, z: -1.8, warna: warnaSajadah[idx % warnaSajadah.length], tanpaLOD: modeEtalase });

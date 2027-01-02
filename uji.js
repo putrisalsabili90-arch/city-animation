@@ -221,6 +221,18 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!bangunanSrcLampu.includes('lampuPlafonRuangan') || !lightingSrc.includes("ent.tipe === 'interior'")) {
     galatBug.push('lampu plafon ruangan hilang -> interior bangunan gelap lagi');
   }
+  // Interior masjid gelap di browser: fixture harus emissive terlihat,
+  // pool interior 4 titik decay landai, karpet terang, contact shadow pekat.
+  const masjidSrcLampu = fs.readFileSync('bangunan/masjid.js', 'utf8');
+  const renderOptSrcLampu = fs.readFileSync('sistem/render_optimasi.js', 'utf8');
+  for (const tokLampuMasjid of ['lenteraMasjidTerang', 'matBohlamMasjid', 'panelMaterialRuang', 'intensitasMalam: masjid ? 2.1']) {
+    if (!bangunanSrcLampu.includes(tokLampuMasjid)) galatBug.push('fixture masjid kehilangan ' + tokLampuMasjid + ' -> interior masjid gelap lagi');
+  }
+  for (const tokPoolInterior of ['poolInteriorMasjid', '0xfff3db, 0, 26, 1.15']) {
+    if (!lightingSrc.includes(tokPoolInterior)) galatBug.push('pool lampu interior kehilangan ' + tokPoolInterior);
+  }
+  if (!masjidSrcLampu.includes('karpetMasjidTerang')) galatBug.push('karpet masjid gelap lagi');
+  if (!renderOptSrcLampu.includes('opacity: 0.36')) galatBug.push('contact shadow interior terlalu tipis lagi');
   if (!htmlSrcMerge.includes('kendaraan: diPeta') || !htmlSrcMerge.includes('pemainSembunyiBlob')) {
     galatBug.push('kendaraan/pemain tidak diteruskan ke sebelumRender -> contact shadow hilang lagi');
   }
