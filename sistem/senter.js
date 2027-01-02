@@ -288,7 +288,7 @@ function buatLampuPeran(THREE, opsi = {}) {
       x: titikLensa.x, y: titikLensa.y, z: titikLensa.z,
       radiusDekat: jenis === 'lentera' ? 0.10 : 0.06,
       radiusJauh, panjang, warna,
-      opacity: opsi.opacityBerkas || (jenis === 'lentera' ? 0.30 : jenis === 'helm' ? 0.15 : 0.20),
+      opacity: opsi.opacityBerkas || (jenis === 'lentera' ? 0.30 : jenis === 'helm' ? 0.10 : 0.20),
       kemiringan: 0 // pitch sudah dari grup kepala
     });
   }

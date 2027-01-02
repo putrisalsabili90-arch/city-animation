@@ -160,7 +160,7 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
   wadah.add(meshLuar);
 
   const geoInti = new THREE.CylinderGeometry(rDekat * 0.72, rJauh * 0.52, panjang * 0.85, 16, 1, true);
-  const matInti = buatMat(opasitas * 0.78, tex.berkas);
+  const matInti = buatMat(opasitas * 0.55, tex.berkas);
   const meshInti = new THREE.Mesh(geoInti, matInti);
   meshInti.castShadow = false;
   meshInti.receiveShadow = false;
@@ -169,7 +169,7 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
   wadah.add(meshInti);
 
   // Pendar halus langsung di muka lensa lampu (Sprite selalu menghadap kamera jika tersedia)
-  const opLensa = Math.min(0.65, opasitas * 2.1);
+  const opLensa = Math.min(0.42, opasitas * 1.7);
   let pendarLensa, matLensa;
   if (tex.halo && typeof THREE.Sprite === 'function' && typeof THREE.SpriteMaterial === 'function') {
     matLensa = new THREE.SpriteMaterial({
@@ -187,11 +187,11 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
   pendarLensa.receiveShadow = false;
   wadah.add(pendarLensa);
 
-  wadah.userData.opasitasDasar = { luar: opasitas, inti: opasitas * 0.78, lensa: Math.min(0.65, opasitas * 2.1) };
+  wadah.userData.opasitasDasar = { luar: opasitas, inti: opasitas * 0.55, lensa: Math.min(0.42, opasitas * 1.7) };
   wadah.userData.bahanBerkas = [
     { mat: matLuar, rasio: 1.0 },
-    { mat: matInti, rasio: 0.78 },
-    { mat: matLensa, rasio: 2.0 }
+    { mat: matInti, rasio: 0.55 },
+    { mat: matLensa, rasio: 1.7 }
   ];
   return wadah;
 }

@@ -117,12 +117,33 @@ C Wardrobe/weight/PBR: bola kulit sembunyi, sepatu sendi jari, outline
 0,014, torso terdaftar hem lebar, aksesori topi/kumis/apron/ikat/mulut,
 sarung/gaun mekar, pergelangan pose tugas ≥0,11; bind pose netral;
 vertexColors/LED bebas PBR, pondasi/jembatan toon, kelapa tint tunggal.
-Sisa Tahap 2: material Lambert→toon menyeluruh, alpha-cut foliage
-Mogenox setelah push.
+Sisa Tahap 2: alpha-cut foliage Mogenox setelah push.
 
-### Tahap 3 — performa & ketahanan
-Cache-bust menyeluruh 585 script; ambang castShadow; pooling partikel;
-substep kolisi kecepatan tinggi; swept lantai/atap; kurangi alokasi query.
+### Tahap 3 — dieksekusi (belum commit, cache-bust aq)
+1. **Lambert→toon menyeluruh**: `tingkatkanMaterialPBRDunia` tidak lagi
+   mengonversi ke PBR Standard; semua MeshLambertMaterial peta besar
+   (buram/transparan, termasuk vertexColors/LED/kaca) menjadi
+   MeshToonMaterial tangga karakter [150,215,255], warna/map/emissive/
+   alpha/polygonOffset/depthWrite/side/blending dipertahankan, material
+   identik berbagi cache. Subtree karakter/langit/VFX/air dikecualikan.
+   `buatMaterialPBRProsedural` (pohon instanced) kini mengembalikan toon.
+   Jalan di semua tier termasuk HP (gerbang `_adalahPerangkatHP` dicabut).
+   Standard/Phong tersisa hanya kendaraan logam (roket/pesawat/jenazah),
+   terrain shader biome, air mancur — sengaja.
+2. **Cache-bust semua script**: 685/685 `?v=20270102aq` (termasuk
+   vendor/assets); `uji.js` kini menggagalkan script tanpa cache-bust
+   dan mengunci konversi toon (PBR Standard kembali = galat).
+3. **Kerucut pemadam terbaca transparan**: opacity helm 0,15→0,10,
+   lapis inti berkas 0,78→0,55, pendar lensa maks 0,65→0,42 (FrontSide
+   Tahap 1 tetap).
+4. **Lentera lapak hangat**: opacity berkas 0,36, genangan cahaya
+   dipindah ke atas meja dagangan (y 0,92, radius 1,85, opacity 0,38)
+   agar dagangan terbaca hangat malam hari.
+5. **Performa**: toon+cache bersama menggantikan Standard+tekstur
+   prosedural; ambang castShadow helper naik (bangunan kotak h≥0,35 &
+   sisi≥0,45, bola r≥0,30; properti h≥0,30 & sisi≥0,40, bola r≥0,28).
+Sisa Tahap 3: pooling partikel; substep kolisi kecepatan tinggi; swept
+lantai/atap; kurangi alokasi query; stub fake-THREE uji.js.
 
 ## Implementation plan
 1. Induk push Tahap 1+2 sebagai build berikutnya.
@@ -142,6 +163,20 @@ substep kolisi kecepatan tinggi; swept lantai/atap; kurangi alokasi query.
   koridor (500,100) tetap.
 - Mendarat akhir: jetpack & parasut pinggulY 0,96, lutut +0,05.
 - Visual browser belum dicek subagent — induk wajib cek sebelum klaim.
+
+## Verifikasi Tahap 3 (simulasi)
+- THREE asli: 4 Lambert (termasuk transparan & polygonOffset) → 4
+  MeshToonMaterial, 3 unik (merah identik berbagi), subtree karakter
+  tetap Lambert, offset/transparansi utuh; `buatMaterialPBRProsedural`
+  → MeshToonMaterial.
+- `node uji.js`: deteksi bug sintaks 682 file, 0 galat, 1 peringatan
+  (material non-toon di sumber; cache-bust kini 0 hilang), lalu berhenti
+  di error stub lama `sendi.quaternion` yang sama persis di baseline
+  sebelum perubahan — bukan regresi.
+- `node --check` semua file berubah lolos.
+- Visual browser belum dicek subagent — induk wajib: peta besar siang/
+  malam toon menyeluruh tanpa shader berubah, kerucut pemadam transparan,
+  lapak pasar hangat, FPS sebelum/sesudah.
 
 ## Verifikasi Tahap 2 (simulasi)
 - Kelompok A 18/18, B 10/10, C 55 PASS; node --check semua berubah;

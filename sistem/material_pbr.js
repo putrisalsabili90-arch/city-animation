@@ -51,7 +51,8 @@ function _tanggaToonDunia(THREE) {
 function buatMaterialToon(THREE, opsi = {}) {
   const opt = {};
   for (const k of ['color', 'map', 'vertexColors', 'emissive', 'emissiveIntensity',
-    'transparent', 'opacity', 'side', 'alphaTest', 'depthWrite', 'depthTest', 'flatShading',
+    'transparent', 'opacity', 'side', 'alphaTest', 'depthWrite', 'depthTest',
+    'emissiveMap', 'alphaMap', 'blending', 'visible',
     'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits']) {
     if (opsi[k] !== undefined) opt[k] = opsi[k];
   }
@@ -313,41 +314,17 @@ function buatTeksturPBRProsedural(THREE, jenis = 'beton', opsi = {}) {
 }
 
 function buatMaterialPBRProsedural(THREE, jenis = 'beton', opsi = {}) {
-  const cfg = ATURAN_MATERIAL_PBR.preset[jenis] || ATURAN_MATERIAL_PBR.preset.beton;
+  // Audit ekosistem lanjutan: PBR Standard + tekstur prosedural adalah akar
+  // "shader berubah" dan beban GPU terbesar. Semua permukaan dunia kini
+  // toon tangga karakter [150,215,255]; nama fungsi dipertahankan agar
+  // pemanggil lama (pohon instanced dll.) tidak berubah. Warna/vertexColors
+  // apa adanya, tanpa detailMap yang menggeser warna dasar.
   const warna = opsi.color !== undefined ? opsi.color : 0xffffff;
-  const pakaiVertex = Boolean(opsi.vertexColors);
-  const presetLod = typeof ATURAN_LOD !== 'undefined' ? ATURAN_LOD.presetAktif : 'seimbang';
-  const aktifPbr = opsi.paksaPBR || Boolean(ATURAN_MATERIAL_PBR.aktifPadaTier[presetLod]);
-
-  if (!aktifPbr || typeof THREE.MeshStandardMaterial !== 'function') {
-    const matRingan = new THREE.MeshLambertMaterial({ color: warna, vertexColors: pakaiVertex });
-    matRingan.userData = { jenisPBR: jenis, modePBR: 'ringan_lambert' };
-    return matRingan;
-  }
-
-  const tex = buatTeksturPBRProsedural(THREE, jenis, { repeat: opsi.repeat || cfg.repeat });
-  const optMat = {
-    color: warna,
-    vertexColors: pakaiVertex,
-    roughness: opsi.roughness !== undefined ? opsi.roughness : cfg.roughness,
-    metalness: opsi.metalness !== undefined ? opsi.metalness : cfg.metalness
-  };
-  if (tex.normalMap) {
-    optMat.normalMap = tex.normalMap;
-    if (typeof THREE.Vector2 === 'function') {
-      optMat.normalScale = new THREE.Vector2(cfg.normalScale, cfg.normalScale);
-    }
-  }
-  if (tex.roughnessMap) optMat.roughnessMap = tex.roughnessMap;
-  if (tex.detailMap && opsi.pakaiDetailMap !== false) optMat.map = tex.detailMap;
-  if (opsi.side !== undefined) optMat.side = opsi.side;
-  if (opsi.transparent) { optMat.transparent = true; optMat.opacity = opsi.opacity ?? 1; }
-
-  const mat = new THREE.MeshStandardMaterial(optMat);
-  if ('envMapIntensity' in mat) {
-    mat.envMapIntensity = jenis === 'kaca' ? 1.25 : (jenis === 'cat_mobil' ? 0.90 : (jenis === 'logam' ? 0.95 : (jenis === 'aspal' ? 0.35 : 0.25)));
-  }
-  mat.userData = { jenisPBR: jenis, modePBR: 'standard_prosedural', punyaNormal: !!tex.normalMap, punyaRoughness: !!tex.roughnessMap };
+  const mat = buatMaterialToon(THREE, {
+    color: warna, vertexColors: Boolean(opsi.vertexColors),
+    side: opsi.side, transparent: opsi.transparent, opacity: opsi.opacity
+  });
+  if (mat) mat.userData = Object.assign({}, mat.userData, { jenisPBR: jenis, modePBR: 'toon_menyeluruh' });
   return mat;
 }
 
@@ -409,67 +386,55 @@ function _tebakJenisMaterialPBR(mesh, mat, dalamKendaraan = false) {
 }
 
 function tingkatkanMaterialPBRDunia(THREE, root, opsi = {}) {
-  if (!THREE || !root || typeof THREE.MeshStandardMaterial !== 'function') return { ditingkatkan: 0, unik: 0 };
-  const presetLod = opsi.preset || (typeof ATURAN_LOD !== 'undefined' ? ATURAN_LOD.presetAktif : 'seimbang');
-  if (!opsi.paksa && !ATURAN_MATERIAL_PBR.aktifPadaTier[presetLod]) return { ditingkatkan: 0, unik: 0 };
-
+  // Lambert -> toon MENYELURUH (audit ekosistem lanjutan): bukan lagi PBR
+  // Standard. Semua MeshLambertMaterial buram/transparan di peta besar
+  // menjadi MeshToonMaterial tangga karakter, warna/map/emissive/alpha/
+  // polygonOffset/depthWrite/side/blending dipertahankan persis. Material
+  // identik berbagi satu instance (cache) -> program & state GPU lebih
+  // sedikit (performa). Subtree karakter, langit, VFX, air, dan penanda
+  // abaikanPBR/abaikanToon tidak disentuh. Toon murah: jalan di semua tier
+  // termasuk HP. Nama fungsi lama dipertahankan untuk pemanggil index.
+  if (!THREE || !root || typeof THREE.MeshToonMaterial !== 'function') return { ditingkatkan: 0, unik: 0 };
   const cacheMat = _ambilPetaCache(_cacheMaterialPBR, THREE);
   let ditingkatkan = 0;
   let unik = 0;
-
-  const telusur = (node, dalamKendaraan = false) => {
+  const telusur = (node) => {
     if (!node) return;
-    // Hentikan rekursi segera pada seluruh subtree karakter/NPC/hantu agar wajah, rambut & baju bebas motif PBR!
     if (_adalahSubtreeKarakter(node)) return;
     const ud = node.userData;
-    if (ud && (ud.adalahLangit || ud.tipeVfx || ud.adalahPermukaanAir || ud.abaikanPBR)) return;
-    const isKend = dalamKendaraan || Boolean(ud && (ud.kendaraan || ud.jenazah || ud.tipe === 'kendaraan'));
+    if (ud && (ud.adalahLangit || ud.tipeVfx || ud.adalahPermukaanAir || ud.abaikanPBR || ud.abaikanToon)) return;
     if (node.isMesh && !node.isSprite && node.material && !Array.isArray(node.material)) {
       const m = node.material;
-      if (m.type === 'MeshLambertMaterial') {
-        const jenis = _tebakJenisMaterialPBR(node, m, isKend);
-        if (jenis) {
-          let hex = m.color && typeof m.color.getHex === 'function' ? m.color.getHex() : 0xcccccc;
-          // Aturan konservasi energi PBR (3DA-03): dielektrik tidak boleh hitam mati #000000!
-          const rr = (hex >> 16) & 255, gg = (hex >> 8) & 255, bb = hex & 255;
-          if (rr < 56 && gg < 58 && bb < 66) {
-            hex = (Math.max(56, rr) << 16) | (Math.max(60, gg) << 8) | Math.max(68, bb);
-          }
-          const em = m.emissive && typeof m.emissive.getHex === 'function' ? m.emissive.getHex() : 0;
-          const vc = Boolean(m.vertexColors);
-          const kunci = `${jenis}_${hex}_${em}_${vc ? 1 : 0}_${m.side || 0}_${m.polygonOffset ? (m.polygonOffsetFactor || 0) : 'x'}_${m.alphaTest || 0}_${m.depthWrite === false ? 0 : 1}`;
-          let baru = cacheMat.get(kunci);
-          if (!baru) {
-            const pakaiMap = !vc && jenis !== 'kaca' && jenis !== 'kayu' && jenis !== 'cat_mobil';
-            baru = buatMaterialPBRProsedural(THREE, jenis, {
-              color: hex,
-              vertexColors: vc,
-              paksaPBR: true,
-              pakaiDetailMap: pakaiMap // albedo detail terlihat jelas pada beton/aspal/logam/rumput, kayu & cat mobil tetap bersih!
-            });
-            if (em && baru.emissive && typeof baru.emissive.setHex === 'function') {
-              baru.emissive.setHex(em);
-            }
-            if (m.side !== undefined) baru.side = m.side;
-            // Properti permukaan tidak boleh hilang saat konversi (audit
-            // ekosistem): polygonOffset marka jalan, alphaTest, depthWrite.
-            if (m.polygonOffset) { baru.polygonOffset = true; baru.polygonOffsetFactor = m.polygonOffsetFactor || 0; baru.polygonOffsetUnits = m.polygonOffsetUnits || 0; }
-            if (m.alphaTest) baru.alphaTest = m.alphaTest;
-            if (m.depthWrite === false) baru.depthWrite = false;
-            if (m.emissiveIntensity !== undefined && m.emissiveIntensity !== 1) baru.emissiveIntensity = m.emissiveIntensity;
-            cacheMat.set(kunci, baru);
-            unik++;
-          }
-          node.material = baru;
-          ditingkatkan++;
+      if (m.type === 'MeshLambertMaterial' && !(m.userData && m.userData.toonDunia)) {
+        const hex = m.color && typeof m.color.getHex === 'function' ? m.color.getHex() : 0xffffff;
+        const em = m.emissive && typeof m.emissive.getHex === 'function' ? m.emissive.getHex() : 0;
+        const kunci = ['toon', hex, em, m.emissiveIntensity ?? 1, m.vertexColors ? 1 : 0,
+          m.map ? (m.map.uuid || 'map') : '-', m.emissiveMap ? (m.emissiveMap.uuid || 'emap') : '-',
+          m.alphaMap ? (m.alphaMap.uuid || 'amap') : '-', m.side || 0,
+          m.transparent ? 1 : 0, m.opacity ?? 1, m.alphaTest || 0,
+          m.depthWrite === false ? 0 : 1, m.depthTest === false ? 0 : 1,
+          m.polygonOffset ? (m.polygonOffsetFactor || 0) + '/' + (m.polygonOffsetUnits || 0) : 'x',
+          m.flatShading ? 1 : 0, m.blending ?? '-', m.visible === false ? 0 : 1].join('_');
+        let baru = cacheMat.get(kunci);
+        if (!baru) {
+          baru = buatMaterialToon(THREE, {
+            color: hex, map: m.map || undefined, emissiveMap: m.emissiveMap || undefined,
+            alphaMap: m.alphaMap || undefined, vertexColors: Boolean(m.vertexColors),
+            emissive: em, emissiveIntensity: m.emissiveIntensity,
+            transparent: Boolean(m.transparent), opacity: m.opacity, side: m.side,
+            alphaTest: m.alphaTest, depthWrite: m.depthWrite, depthTest: m.depthTest,
+            blending: m.blending, visible: m.visible,
+            polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor,
+            polygonOffsetUnits: m.polygonOffsetUnits
+          });
+          cacheMat.set(kunci, baru);
+          unik++;
         }
+        if (baru) { node.material = baru; ditingkatkan++; }
       }
     }
-    if (Array.isArray(node.children)) {
-      for (let i = 0; i < node.children.length; i++) telusur(node.children[i], isKend);
-    }
+    if (Array.isArray(node.children)) for (const c of node.children) telusur(c);
   };
-  telusur(root, false);
+  telusur(root);
   return { ditingkatkan, unik };
 }
-

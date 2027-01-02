@@ -76,8 +76,8 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     terlihat.add(s);
     if (!fs.existsSync(s)) galatBug.push('script di index.html tapi file hilang: ' + s);
   }
-  const tanpaBust = skripMentah.filter(s => !s.includes('?v=') && !s.startsWith('vendor/') && !s.startsWith('assets/'));
-  if (tanpaBust.length) peringatanBug.push(tanpaBust.length + ' script tanpa cache-bust ?v= (risiko JS basi): ' + tanpaBust.slice(0, 8).join(', ') + (tanpaBust.length > 8 ? ', ...' : ''));
+  const tanpaBust = skripMentah.filter(s => !s.includes('?v='));
+  if (tanpaBust.length) galatBug.push(tanpaBust.length + ' script tanpa cache-bust ?v= (risiko JS basi): ' + tanpaBust.slice(0, 8).join(', ') + (tanpaBust.length > 8 ? ', ...' : ''));
   let jmlSintaks = 0;
   const hitungMaterial = { Lambert: 0, Standard: 0, Phong: 0 };
   for (const folder of ['karakter', 'gaya_rambut', 'properti', 'bangunan', 'animasi', 'face_rig', 'dunia', 'kamera', 'sistem']) {
@@ -94,7 +94,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     }
   }
   if (hitungMaterial.Lambert + hitungMaterial.Standard + hitungMaterial.Phong > 0) {
-    peringatanBug.push('material non-toon tersisa (Lambert ' + hitungMaterial.Lambert + ', Standard ' + hitungMaterial.Standard + ', Phong ' + hitungMaterial.Phong + ') - Lambert peta besar dikonversi PBR, shader bisa berubah');
+    peringatanBug.push('material non-toon di sumber (Lambert ' + hitungMaterial.Lambert + ', Standard ' + hitungMaterial.Standard + ', Phong ' + hitungMaterial.Phong + ') - Lambert peta besar dikonversi toon menyeluruh, Standard/Phong hanya kendaraan/air sengaja');
   }
   // Kolisi & wireframe tidak boleh terlepas dari ekosistem
   const kolisiSrc = fs.readFileSync('sistem/kolisi.js', 'utf8');
@@ -115,6 +115,8 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   const lightingSrc = fs.readFileSync('sistem/lighting.js', 'utf8');
   const potongBerkas = lightingSrc.slice(lightingSrc.indexOf('function buatBerkasVolumetrik'), lightingSrc.indexOf('function buatHaloRem'));
   if (/side:\s*THREE\.DoubleSide/.test(potongBerkas)) galatBug.push('buatBerkasVolumetrik DoubleSide lagi -> kerucut cahaya opak');
+  const pbrSrc = fs.readFileSync('sistem/material_pbr.js', 'utf8');
+  if (!pbrSrc.includes('toon_menyeluruh') || /new THREE\.MeshStandardMaterial/.test(pbrSrc)) galatBug.push('konversi Lambert->toon menyeluruh hilang / PBR Standard kembali di material_pbr.js');
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

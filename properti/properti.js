@@ -294,7 +294,7 @@ function buatAlatProperti(THREE) {
       geometri.computeBoundingSphere();
     }
     const rGeo = geometri && geometri.boundingSphere ? geometri.boundingSphere.radius : 0;
-    o.castShadow = !!buram && rGeo >= 0.15;
+    o.castShadow = !!buram && rGeo >= 0.28; // audit performa
     induk.add(o);
     return o;
   }
@@ -302,7 +302,7 @@ function buatAlatProperti(THREE) {
   function kotak(induk, w, h, d, warna, x = 0, y = 0, z = 0, opsiMat) {
     const o = benda(induk, geoKotak, warna, x, y, z, opsiMat);
     o.scale.set(w, h, d);
-    if (o.castShadow) o.castShadow = h >= 0.10 && Math.max(w, d) >= 0.16;
+    if (o.castShadow) o.castShadow = h >= 0.30 && Math.max(w, d) >= 0.40;
     return o;
   }
 

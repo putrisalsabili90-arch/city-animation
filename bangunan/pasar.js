@@ -94,10 +94,10 @@ tambahBangunan({
           jenis: 'lentera', induk: g,
           posisi: { x: 2.05, y: 1.72, z: 0.95 },
           tinggiTiang: 0.72,
-          panjangBerkas: 3.0, radiusJauh: 1.45, kemiringan: 0.95,
+          panjangBerkas: 2.6, radiusJauh: 1.65, kemiringan: 0.95, opacityBerkas: 0.36,
           jumlahPartikel: 36,
           indukPool: g,
-          pool: { x: 1.55, y: 0.10, z: 1.05, radius: 1.55, skalaZ: 1.25, opacity: 0.30 }
+          pool: { x: 1.30, y: 0.92, z: 0.62, radius: 1.85, skalaZ: 0.62, opacity: 0.38 } // genangan hangat di atas meja dagangan
         });
         daftarkanLampuStatis(lenteraLapak, 0.35);
       }

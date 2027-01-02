@@ -487,7 +487,7 @@ function buatAlatBangunan(THREE, opsi = {}) {
     o.receiveShadow = true;
     if (geo && typeof geo.computeBoundingSphere === 'function' && !geo.boundingSphere) geo.computeBoundingSphere();
     const rGeo = geo && geo.boundingSphere ? geo.boundingSphere.radius : 0;
-    o.castShadow = rGeo >= 0.16;
+    o.castShadow = rGeo >= 0.30; // audit performa: bayangan hanya benda cukup besar
     i.add(o);
     return o;
   }
@@ -499,7 +499,7 @@ function buatAlatBangunan(THREE, opsi = {}) {
     o.receiveShadow = true;
     // Lempeng lantai/apron sangat tipis tidak menjatuhkan bayangan;
     // dinding/atap/perabot menjatuhkan bayangan normal ke tanah.
-    o.castShadow = h >= 0.14 && Math.max(w, d) >= 0.20;
+    o.castShadow = h >= 0.35 && Math.max(w, d) >= 0.45;
     i.add(o);
     return o;
   }
