@@ -59,7 +59,7 @@ tambahBangunan({
     tambahKolisi3D(317.5, 0.08, -28.4, 2.15, 1.65, 4.30, { kategori: 'objek' });
   },
   pembuat: {
-    kantorPom(g, b, { THREE, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu }) {
+    kantorPom(g, b, { THREE, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
       const h = 4.00;
       const merah = 0xdc2626;
       const putih = 0xf8fafc;
@@ -148,7 +148,7 @@ tambahBangunan({
       silinder(g, 0.14, 0.85, warna.gelap, 321.8 - ox, 1.0, -45.8 - oz, 8);
     },
 
-    kanopiPom(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, mobil, tulisan, warna, daftarAktor }) {
+    kanopiPom(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, mobil, tulisan, warna, daftarAktor, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
       const merah = 0xdc2626;
       const putih = 0xf8fafc;
       kotak(g, 23.0, 0.12, 13.0, 0x64748b, 0, 0.06, 0); // pelataran aspal SPBU
@@ -161,7 +161,12 @@ tambahBangunan({
       kotak(g, b.w, 0.85, b.d, putih, 0, 5.45, 0);
       kotak(g, b.w + 0.12, 0.34, b.d + 0.12, merah, 0, 5.20, 0);
       for (const lx of [-6, 0, 6]) kotakKaca(g, 2.2, 0.06, 1.2, 0xfef08a, 0.88, lx, 5.01, 0);
-      tulisan(g, 'POM BENSIN', 10.0, '#b91c1c', 0, 6.35, b.d / 2 + 0.05);
+      sudutBevelHS(g, b.w, 5.9, b.d, 2.95, 0xb91c1c, { ukuran: 0.80 });
+    corniceHS(g, b.w + 0.2, b.d + 0.2, 5.85, 0xb91c1c, { warnaAtas: 0xf8fafc });
+    atapBertingkatHS(g, b.w * 0.55, b.d * 0.6, 6.55, 0xb91c1c, { warnaAlt: 0xf8fafc });
+    for (const px of [-8.5, -4.25, 4.25, 8.5]) kolomHS(g, px, b.d / 2 - 0.6, 5.2, 0xf8fafc, { radius: 0.26, warnaBasis: 0xb91c1c });
+    siripFasadHS(g, b.w - 3, 3.6, 0, 2.8, b.d / 2 + 0.02, 9, 0x475569);
+    tulisan(g, 'POM BENSIN', 10.0, '#b91c1c', 0, 6.35, b.d / 2 + 0.05);
 
       // Totem Papan Harga BBM di depan kiri
       kotak(g, 1.15, 4.20, 0.45, merah, -10.2, 2.10, 4.80);

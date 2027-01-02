@@ -94,7 +94,7 @@ tambahBangunan({
       });
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, jendela, tulisan, warna, daftarPintu, daftarAktor, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, jendela, tulisan, warna, daftarPintu, daftarAktor, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.8;
@@ -235,6 +235,14 @@ tambahBangunan({
     tulisan(g, 'IGD 24 JAM', 6.4, '#c0392b', 0, 5.95, b.d / 2 + 5.72);
     // Papan nama utama berpanel di fasad atap + palang merah pendamping
     kotak(g, 14.6, 2.15, 0.30, toskaRS, 0, tinggi + 0.44, b.d / 2 + 0.10);
+    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, toskaRS, { ukuran: 0.90 });
+    corniceHS(g, b.w + 0.4, b.d + 0.4, tinggi + 0.88, toskaRS, { warnaAtas: warna.putih });
+    atapBertingkatHS(g, b.w * 0.45, b.d * 0.55, tinggi + 1.60, toskaMuda, { x: 8.5, z: -2.0 });
+    for (const px of [-6.6, 6.6]) kolomHS(g, px, b.d / 2 + 5.2, 4.98, warna.putih, { radius: 0.28, warnaBasis: toskaRS });
+    for (const sx of [-1, 1]) {
+      siripFasadHS(g, 9.0, tinggi - 1.8, sx * 9.2, tinggi / 2 + 0.2, b.d / 2 + 0.02, 6, toskaMuda);
+      bukaanInsetHS(g, 4.2, 3.0, sx * (b.w / 2 + 0.02), 3.8, 0, { rotY: sx * Math.PI / 2, warnaBingkai: toskaRS });
+    }
     tulisan(g, 'RUMAH SAKIT', 13.6, '#0f766e', 0, tinggi + 0.44, b.d / 2 + 0.28);
     // Papan tegak (blade) di sudut barat fasad agar terbaca dari jalan samping
     const blade = tulisan(g, 'IGD 24 JAM', 4.6, '#c0392b', -b.w / 2 - 0.35, 4.6, b.d / 2 - 1.2);

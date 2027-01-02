@@ -34,7 +34,7 @@ tambahBangunan({
     }
   },
   pembuat: {
-    gerbangPasar(g, b, { kotak, silinder, tulisan, panelHS, ventilasiHS, lisHS }) {
+    gerbangPasar(g, b, { kotak, silinder, tulisan, panelHS, ventilasiHS, lisHS, corniceHS, kolomHS, massaChamferHS }) {
       const batu = 0xd6d3d1;
       const toska = 0x1f6e5c;
       const atapHijau = 0x2f8f6b;
@@ -57,11 +57,15 @@ tambahBangunan({
       kotak(g, 15.6, 0.22, 2.15, atapHijau, 0, 5.20, 0);
       kotak(g, 8.6, 1.05, 0.48, batu, 0, 5.65, 0);
       kotak(g, 8.8, 0.18, 0.60, atapHijau, 0, 6.24, 0);
+      // Struktural: kolom berkapital di pilar + cornice bertingkat + puncak chamfer
+      for (const px of [-6.8, 6.8]) kolomHS(g, px, 0.55, 4.55, krem, { radius: 0.30, warnaBasis: toska });
+      corniceHS(g, 15.6, 2.15, 5.28, toska, { warnaAtas: krem });
+      massaChamferHS(g, 3.4, 0.55, 1.1, 0, 6.30, 0, atapHijau);
       tulisan(g, 'PASAR TRADISIONAL', 8.2, '#14532d', 0, 5.65, 0.26);
     },
 
     lapak(g, b, alat) {
-      const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor, panelHS, bracketHS } = alat;
+      const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor, panelHS, bracketHS, kolomHS, corniceHS, sudutBevelHS } = alat;
       const kayuGelap = 0x5c3a21;
       const kayuTerang = 0x8f5d38;
       const keramik = 0xaeb9c2;
@@ -85,6 +89,18 @@ tambahBangunan({
       atap.rotation.x = 0.10;
       if(!modeEtalase&&typeof daftarkanAtapTopdown==='function')daftarkanAtapTopdown(atap);
       kotak(g, 5.78, 0.22, 0.10, 0xf8fafc, 0, 2.86, 1.38);
+      // Struktural lapak: atap pelana tingkat-2 mundur + nok + kolom berkapital
+      // (sebelumnya satu lempeng datar kotak di atas 4 tiang polos)
+      for (const s of [-1, 1]) {
+        const bid2 = kotak(g, 4.5, 0.13, 1.35, b.c || 0x2f8f6b, 0, 3.38, s * 0.52);
+        bid2.rotation.x = s * 0.42; bid2.castShadow = false;
+        if (!modeEtalase) bid2.userData.jarakLOD = 220;
+      }
+      kotak(g, 4.6, 0.16, 0.24, trimBesi, 0, 3.66, 0);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1])
+        kolomHS(g, sx * 2.48, sz * 1.02, 2.95, trimBesi, { radius: 0.13, warnaBasis: kayuGelap });
+      corniceHS(g, 5.5, 2.5, 2.78, trimBesi, { warnaAtas: 0xf8fafc });
+      sudutBevelHS(g, 4.55, 0.78, 1.02, 0.43, kayuTerang, { ukuran: 0.30, z: 0.48 });
       // Papan nama spesifik tiap los pedagang di fasad atas
       const papanLapak = tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.36); if (papanLapak.material.color && papanLapak.material.color.multiplyScalar) papanLapak.material.color.multiplyScalar(1.9); // sign HDR bloom
 

@@ -77,7 +77,7 @@ tambahBangunan({
     tambahKolisi3D(x, 0.02, zp, 34.0, 0.15, 13.6, { kategori: 'lantai' });
     tambahKolisi3D(x, 0.05, zp - 5.55, 34.0, 0.20, 2.5, { kategori: 'lantai' });
   },
-  buat(g, b, { THREE, kotak, kotakKaca, tulisan, warna, daftarPintu, daftarAktor, panelHS, ventilasiHS, plinthHS, lisHS }) {
+  buat(g, b, { THREE, kotak, kotakKaca, tulisan, warna, daftarPintu, daftarAktor, panelHS, ventilasiHS, plinthHS, lisHS, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.9;
@@ -171,6 +171,16 @@ tambahBangunan({
     }
     plinthHS(g, b.w - 1.2, 0, 0, b.d / 2 + 0.04);
     lisHS(g, b.w - 0.6, warna.biru, 0, tinggi + 0.02, b.d / 2 + 0.24);
+    // Struktural: sudut bevel keliling, cornice 3 tingkat, atap bertingkat
+    // mundur, kolom portal masuk, sirip fasad + bukaan inset samping
+    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, warna.biru, { ukuran: 0.85 });
+    corniceHS(g, b.w + 0.4, b.d + 0.4, tinggi + 1.02, warna.biru, { warnaAtas: warna.putih });
+    atapBertingkatHS(g, b.w * 0.72, b.d * 0.66, tinggi + 1.72, warna.biru, { warnaAlt: 0xdbeafe });
+    for (const sx of [-1, 1]) {
+      kolomHS(g, sx * 3.55, b.d / 2 + 1.75, 5.45, warna.putih, { radius: 0.26, warnaBasis: warna.merah });
+      siripFasadHS(g, 6.4, tinggi - 1.6, sx * 8.1, tinggi / 2 + 0.3, b.d / 2 + 0.02, 5, warna.biru);
+      bukaanInsetHS(g, 3.2, 2.6, sx * (b.w / 2 + 0.02), 3.4, 0, { rotY: sx * Math.PI / 2, warnaBingkai: warna.biru });
+    }
     tulisan(g, 'SUPERMARKET', 12, '#c0392b', 0, tinggi + 0.45, b.d / 2 + 0.24);
     const matPlafon = buatMaterialToon(THREE, { color: 0xfffdf5, emissive: 0x6b6149 });
     const geoPlafon = new THREE.BoxGeometry(2.8, 0.08, 0.45);

@@ -19,7 +19,7 @@ tambahBangunan({
     tambahKolisi3D(x + 12.2, 0, z - 6.2, 3.6, 17.5, 3.6, { kategori: 'bangunan' });
     tambahKolisi3D(x - 13.0, 0, z + 3.5, 4.5, 2.8, 2.4, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
+  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.6;
@@ -129,6 +129,11 @@ tambahBangunan({
     ventilasiHS(g, 1.3, 0.95, 12.2, 9.15, -6.2 + 1.62, { warnaBingkai: hijauTua, warnaSlat: emas });
 
     // 3. Atap datar + Kubah Utama Zamrud besar + 4 Kubah Sudut + Bulan Sabit Emas
+    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, hijau, { ukuran: 0.85, warnaCap: emas });
+    corniceHS(g, b.w + 0.8, b.d + 0.8, tinggi + 0.55, hijauTua, { warnaAtas: emas });
+    for (const px of [-8.2, -3.2, 3.2, 8.2]) kolomHS(g, px, zDepan + 3.8, 5.2, putih, { radius: 0.30, warnaBasis: emas });
+    for (const sx of [-1, 1]) bukaanInsetHS(g, 4.6, 3.4, sx * (b.w / 2 + 0.02), 3.6, 0, { rotY: sx * Math.PI / 2, warnaBingkai: hijauTua });
+    sudutBevelHS(g, 3.2, 11.5, 3.2, 5.75, hijau, { ukuran: 0.45, x: 12.2, z: -6.2, warnaCap: emas });
     kotak(g, b.w + 0.8, 0.6, b.d + 0.8, putih, 0, tinggi + 0.3, 0);
     kotak(g, b.w + 1.0, 0.32, b.d + 1.0, hijau, 0, tinggi + 0.72, 0);
     // Leher kubah & kubah utama setengah bola

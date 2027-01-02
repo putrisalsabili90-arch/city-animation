@@ -34,7 +34,7 @@ tambahBangunan({
     // Motor sedang tambal ban di apron depan
     tambahKolisi3D(x + 0.2, 0.08, z + 3.0, 0.95, 1.45, 2.0, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, motor, tulisan, warna, daftarAktor, grupDunia }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, motor, tulisan, warna, daftarAktor, grupDunia , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const abu = 0x7c868e;
     const biru = 0x1d4ed8;
     const oranye = 0xea580c;
@@ -101,6 +101,10 @@ tambahBangunan({
     // Bangku tunggu kecil & motor pasien tambal ban pajangan (tersembunyi otomatis saat ada kendaraan bocor aktif)
     kotak(g, 1.80, 0.38, 0.45, warna.kayu, 0.0, 0.28, -2.85);
     const motorPaj = motor(g, 0.20, 3.00, 0x2f8f6b, 0.10, 'skuterMatic');
+    sudutBevelHS(g, 9.2, 3.4, 7.2, 1.7, 0x334155, { ukuran: 0.55 });
+    corniceHS(g, 9.6, 7.6, 3.45, 0x334155, { warnaAtas: 0xfacc15 });
+    atapBertingkatHS(g, 5.5, 4.2, 4.15, 0x475569, { warnaAlt: 0xfacc15 });
+    for (const px of [-3.8, 3.8]) kolomHS(g, px, 3.95, 3.4, 0xf8fafc, { radius: 0.18, warnaBasis: 0x334155 });
     tulisan(g, 'TAMBAL BAN & ISI ANGIN', 7.4, '#1e293b', 0, 3.55, 2.52);
 
     // Spawn karakter Tukang Tambal Ban aktif & daftarkan ke sistem/tambal_ban.js

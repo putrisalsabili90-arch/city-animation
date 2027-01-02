@@ -111,7 +111,7 @@ tambahBangunan({
     tambahKolisi3D(x - 12.5, 0, z + 9.5, 0.35, 8, 0.35, { kategori: 'objek' });
     tambahKolisi3D(x + 9.2, 0, z + 10.5, 3.4, 1.6, 0.9, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
+  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const h = 6.2;
     const oranye = 0xf97316;
     const oranyeTua = 0xc2410c;
@@ -280,6 +280,11 @@ tambahBangunan({
     kotak(g, 12.6, 1.55, 0.35, oranyeTua, 0, h + 1.85, 6.95);       // papan signage
     kotak(g, 12.6, 0.16, 0.42, navy, 0, h + 2.68, 6.95);
     for (const px of [-5.2, 5.2]) kotak(g, 0.22, 1.1, 0.22, abuGelap, px, h + 0.95, 6.95);
+    sudutBevelHS(g, 20, h, 14, h / 2, navy, { ukuran: 0.85, warnaCap: oranye });
+    corniceHS(g, 20.4, 14.4, h + 0.35, navy, { warnaAtas: oranye });
+    atapBertingkatHS(g, 12, 8.5, h + 1.05, oranyeTua, { warnaAlt: navy });
+    for (const px of [-8.10, -0.40, 8.30]) kolomHS(g, px, 7.35, h, putih, { radius: 0.24, warnaBasis: navy });
+    for (const sx of [-1, 1]) bukaanInsetHS(g, 4.4, 3.0, sx * 10.02, 3.4, 0, { rotY: sx * Math.PI / 2, warnaBingkai: navy });
     tulisan(g, 'POSKO TIM SAR', 11.8, '#ea580c', 0, h + 1.85, 7.15);
     tulisan(g, 'RUANG KOMANDO', 3.2, '#1e3a5f', -4.60, 3.86, 7.06);
     // Unit AC, ventilasi, antena radio atap

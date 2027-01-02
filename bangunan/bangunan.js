@@ -552,6 +552,19 @@ function buatAlatBangunan(THREE, opsi = {}) {
       if (!modeEtalase) lis.userData.jarakLOD = 210;
     }
     kotak(i, w - 0.1, d * 0.14, d * 0.55, warna.putih, 0, y + d * 0.07, 0);
+    // Gevel segitiga ujung pelana (siluet atap tertutup, bukan lempeng melayang)
+    if (typeof THREE.Shape === 'function' && typeof THREE.ExtrudeGeometry === 'function') {
+      const shG = new THREE.Shape();
+      shG.moveTo(-d * 0.5, 0); shG.lineTo(d * 0.5, 0); shG.lineTo(0, d * 0.30); shG.closePath();
+      const geoG = new THREE.ExtrudeGeometry(shG, { depth: 0.22, bevelEnabled: false });
+      geoG.translate(0, 0, -0.11); geoG.rotateY(Math.PI / 2);
+      for (const sx of [-1, 1]) {
+        const mg = new THREE.Mesh(geoG, bahan(warna.putih));
+        mg.position.set(sx * (w / 2 - 0.12), y - d * 0.02, 0); mg.castShadow = false;
+        if (!modeEtalase) mg.userData.jarakLOD = 240;
+        i.add(mg);
+      }
+    }
     // Nok / bubungan puncak atap
     const nok = kotak(i, w + 0.98, 0.18, 0.26, warna.gelap, 0, y + d * 0.29, 0);
     if (!modeEtalase) nok.userData.jarakLOD = 220;
@@ -768,7 +781,111 @@ function buatAlatBangunan(THREE, opsi = {}) {
     return g;
   }
 
-  return { THREE, modeEtalase, warna, bahan, bahanKaca, benda, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, atap, jendela, roda, motor, mobil, garasi, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS, bautHS };
+
+  // --- Hard surface STRUKTURAL (audit screenshot 2027-01-02) ---
+  // Bukan panel tempel: mengubah siluet terbaca — sudut bevel oktagonal,
+  // cornice bertingkat keliling, atap bertingkat mundur, kolom berkapital,
+  // bukaan inset dalam (jamb menonjol + kaca mundur), sirip fasad menonjol,
+  // massa chamfer ekstrusi. Semua ber-LOD jauh (siluet) & tanpa castShadow.
+  const _hsStruk = o => { if (o) { o.castShadow = false; if (!modeEtalase) o.userData.jarakLOD = 260; } return o; };
+  function sudutBevelHS(i, w, h, d, y, warnaSudut, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(opsi.x || 0, 0, opsi.z || 0); i.add(g);
+    const s = opsi.ukuran || 0.55;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const px = sx * (w / 2 - s * 0.16), pz = sz * (d / 2 - s * 0.16);
+      const prisma = kotak(g, s, h, s, warnaSudut, px, y, pz);
+      prisma.rotation.y = Math.PI / 4; _hsStruk(prisma); // bidang chamfer 45° menangkap cahaya
+      if (opsi.ringkas) continue;
+      for (const sy of [-1, 1]) { // kapital & basis sudut bertingkat
+        const cap = kotak(g, s * 1.35, 0.30, s * 1.35, opsi.warnaCap ?? warna.putih, px, y + sy * (h / 2 - 0.15), pz);
+        cap.rotation.y = Math.PI / 4; _hsStruk(cap);
+        const cap2 = kotak(g, s * 1.12, 0.22, s * 1.12, warnaSudut, px, y + sy * (h / 2 - 0.42), pz);
+        cap2.rotation.y = Math.PI / 4; _hsStruk(cap2);
+      }
+    }
+    return g;
+  }
+  function corniceHS(i, w, d, y, warnaCornice, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(opsi.x || 0, 0, opsi.z || 0); i.add(g);
+    for (let tier = 0; tier < 3; tier++) { // 3 tingkat menjorok keluar ke atas
+      const out = 0.16 + tier * 0.17, yy = y + tier * 0.24, tebal = 0.34;
+      const wc = tier === 2 ? (opsi.warnaAtas ?? warna.putih) : warnaCornice;
+      for (const sz of [-1, 1]) _hsStruk(kotak(g, w + out * 2, 0.24, tebal, wc, 0, yy, sz * (d / 2 + out - tebal / 2 + 0.10)));
+      for (const sx of [-1, 1]) _hsStruk(kotak(g, tebal, 0.24, d + out * 2, wc, sx * (w / 2 + out - tebal / 2 + 0.10), yy, 0));
+      if (tier < 2) continue;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { // sudut cornice chamfer
+        const c = kotak(g, 0.42, 0.24, 0.42, wc, sx * (w / 2 + out - 0.06), yy, sz * (d / 2 + out - 0.06));
+        c.rotation.y = Math.PI / 4; _hsStruk(c);
+      }
+    }
+    return g;
+  }
+  function atapBertingkatHS(i, w, d, y, warnaAtap, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(opsi.x || 0, 0, opsi.z || 0); i.add(g);
+    const tingkat = opsi.tingkat || 3;
+    for (let tIdx = 0; tIdx < tingkat; tIdx++) { // massa mundur bertingkat, bukan lempeng datar
+      const f = 1 - tIdx * 0.24, hh = 0.55 - tIdx * 0.10;
+      const slab = kotak(g, w * f, hh, d * f, tIdx % 2 ? (opsi.warnaAlt ?? warna.putih) : warnaAtap, 0, y + tIdx * 0.52 + hh / 2, 0);
+      _hsStruk(slab);
+      if (!modeEtalase && typeof daftarkanAtapTopdown === 'function') daftarkanAtapTopdown(slab);
+      sudutBevelHS(g, w * f, hh, d * f, y + tIdx * 0.52 + hh / 2, opsi.warnaSudut ?? warna.gelap, { ukuran: 0.42, ringkas: true });
+    }
+    const nok = kotak(g, w * 0.34, 0.30, d * 0.34, opsi.warnaNok ?? warna.gelap, 0, y + tingkat * 0.52 + 0.15, 0);
+    nok.rotation.y = Math.PI / 4; _hsStruk(nok); // puncak berlian chamfer
+    return g;
+  }
+  function kolomHS(i, x, z, h, warnaKolom, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, opsi.y || 0, z); i.add(g);
+    const r = opsi.radius || 0.24;
+    _hsStruk(kotak(g, r * 3.0, 0.22, r * 3.0, opsi.warnaBasis ?? warna.gelap, 0, 0.11, 0));
+    _hsStruk(kotak(g, r * 2.4, 0.20, r * 2.4, warnaKolom, 0, 0.32, 0));
+    const shaft = benda(g, new THREE.CylinderGeometry(r, r * 1.12, h - 0.85, 8), warnaKolom, 0, 0.42 + (h - 0.85) / 2, 0);
+    _hsStruk(shaft); // batang oktagonal: faset hard-surface, bukan silinder halus/kotak
+    _hsStruk(kotak(g, r * 2.4, 0.20, r * 2.4, warnaKolom, 0, h - 0.32, 0));
+    _hsStruk(kotak(g, r * 3.0, 0.22, r * 3.0, opsi.warnaBasis ?? warna.gelap, 0, h - 0.11, 0));
+    return g;
+  }
+  function bukaanInsetHS(i, w, h, x, y, z, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = opsi.rotY || 0; i.add(g);
+    const wB = opsi.warnaBingkai ?? warna.gelap;
+    _hsStruk(kotak(g, w, h, 0.08, 0x16202b, 0, 0, -0.30)); // rongga gelap mundur
+    const kacaInset = kotakKaca(g, w - 0.16, h - 0.16, 0.06, opsi.warnaKaca ?? warna.kaca, 0.5, 0, 0, -0.22);
+    _hsStruk(kacaInset);
+    for (const sx of [-1, 1]) _hsStruk(kotak(g, 0.24, h + 0.24, 0.62, wB, sx * (w / 2 + 0.12), 0, 0.02)); // jamb dalam menonjol
+    _hsStruk(kotak(g, w + 0.48, 0.26, 0.62, wB, 0, h / 2 + 0.13, 0.02)); // header
+    const sill = kotak(g, w + 0.56, 0.16, 0.78, opsi.warnaSill ?? warna.putih, 0, -h / 2 - 0.10, 0.08);
+    sill.rotation.x = 0.28; _hsStruk(sill); // ambang miring membuang air
+    const nM = opsi.mullion ?? 2;
+    for (let m = 1; m <= nM; m++) _hsStruk(kotak(g, 0.09, h - 0.1, 0.14, wB, -w / 2 + m * w / (nM + 1), 0, -0.16));
+    _hsStruk(kotak(g, w - 0.1, 0.09, 0.14, wB, 0, 0, -0.16));
+    return g;
+  }
+  function siripFasadHS(i, w, h, x, y, z, jumlah, warnaSirip, opsi = {}) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = opsi.rotY || 0; i.add(g);
+    for (let k = 0; k < jumlah; k++) { // sirip vertikal menonjol 0,42 m: bayangan ritme fasad
+      const fx = jumlah === 1 ? 0 : -w / 2 + k * w / (jumlah - 1);
+      _hsStruk(kotak(g, 0.16, h, 0.42, warnaSirip, fx, 0, 0.21));
+      const ujung = kotak(g, 0.20, h, 0.20, opsi.warnaUjung ?? warna.putih, fx, 0, 0.44);
+      ujung.rotation.y = Math.PI / 4; _hsStruk(ujung); // ujung sirip chamfer
+    }
+    return g;
+  }
+  function massaChamferHS(i, w, h, d, x, y, z, warnaMassa, opsi = {}) {
+    // Massa bervolume dengan tapak oktagonal (sudut terpotong nyata)
+    if (typeof THREE.Shape === 'function' && typeof THREE.ExtrudeGeometry === 'function') {
+      const c = Math.min(w, d) * (opsi.potong || 0.22), hw = w / 2, hd = d / 2;
+      const sh = new THREE.Shape();
+      sh.moveTo(-hw + c, -hd); sh.lineTo(hw - c, -hd); sh.lineTo(hw, -hd + c); sh.lineTo(hw, hd - c);
+      sh.lineTo(hw - c, hd); sh.lineTo(-hw + c, hd); sh.lineTo(-hw, hd - c); sh.lineTo(-hw, -hd + c); sh.closePath();
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1 });
+      geo.rotateX(-Math.PI / 2);
+      const m = benda(i, geo, warnaMassa, x, y, z);
+      _hsStruk(m); return m;
+    }
+    const m = kotak(i, w, h, d, warnaMassa, x, y + h / 2, z); _hsStruk(m); return m;
+  }
+
+  return { THREE, modeEtalase, warna, bahan, bahanKaca, benda, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, atap, jendela, roda, motor, mobil, garasi, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS, bautHS, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, bukaanInsetHS, siripFasadHS, massaChamferHS };
 }
 
 function _transformDuniaObjek(obj, batasRoot) {

@@ -260,3 +260,13 @@ radius 2,35 opacity 0,58 di depan lapak; trotoar/plaza/lantai pasar
 digelapkan kontras; exposure malam x0,72 dan saturasi malam x0,80
 agar karakter redup sementara emissive HDR tetap bloom. uji.js
 mengunci threshold/bloom/emissive HDR. Visual browser wajib induk.
+
+### Tahap 10 — hard surface struktural bangunan (belum commit, cache-bust bf)
+Screenshot Jack: bangunan masih kotak low poly. Akar: batch hard
+surface sebelumnya hanya panel tempel; siluet/atap/bukaan tak berubah.
+Helper struktural baru (sudutBevelHS, corniceHS, atapBertingkatHS,
+kolomHS, bukaanInsetHS, siripFasadHS, massaChamferHS, gevel atap
+pelana) diterapkan ke 22 bangunan prioritas terlihat; daftar audit
+per bangunan di docs/plan-hard-surface.md. Sisa: peternakan/TPA
+(kandang), area alam bukan massa. uji.js mengunci helper + penerapan.
+Visual/DC/FPS browser wajib dicek induk sebelum klaim selesai.

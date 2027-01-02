@@ -141,7 +141,7 @@ tambahBangunan({
       });
     });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, mobil, daftarPintu, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, mobil, daftarPintu, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const h1 = 3.80;
     const h2 = 3.40;
     const tp = 2.65;
@@ -717,6 +717,13 @@ tambahBangunan({
       const mAtap = kotak(g, 11.4, 0.22, 5.2, roofCol, -2.0, h1 + h2 + 0.72, -1.3 + s * 2.15);
       if (mAtap && mAtap.rotation) mAtap.rotation.x = s * 0.42;
     }
+    // Struktural rumah: sudut bevel 2 lantai + cornice sabuk lantai + kolom teras/balkon
+    sudutBevelHS(g, 14.4, h1 + h2, 10.4, (h1 + h2) / 2, kayu, { ukuran: 0.65, x: -0.0, warnaCap: roofCol });
+    corniceHS(g, 14.6, 10.6, h1 - 0.05, kayu, { warnaAtas: marmer });
+    corniceHS(g, 11.2, 8.2, h1 + h2 - 0.05, roofCol, { x: -2.0, z: -1.3, warnaAtas: marmer });
+    for (const px of [-6.8, 2.8]) kolomHS(g, px, 5.55, h1, marmer, { radius: 0.22, warnaBasis: kayu });
+    for (const px of [-6.8, -2.0, 2.8]) kolomHS(g, px, 5.55, h2, marmer, { radius: 0.18, warnaBasis: kayu, y: h1 });
+    siripFasadHS(g, 9.6, h2 - 0.6, -2.0, h1 + h2 / 2, 2.62, 7, kayu);
     kotak(g, 10.6, 0.85, 0.32, wallOut, -2.0, h1 + h2 + 0.45, -1.3);
 
     // =========================================================================

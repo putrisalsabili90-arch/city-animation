@@ -42,7 +42,7 @@ tambahBangunan({
     for (const sx of [x + 3.20, x + 6.80]) tambahKolisi3D(sx, 0.08, z - 0.50, 0.45, 3.40, 0.45, { kategori: 'objek' });
     tambahKolisi3D(x + 5.00, 1.35, z - 0.50, 2.20, 1.80, 4.30, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, mobil, tulisan, daftarPintu, daftarAktor }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, mobil, tulisan, daftarPintu, daftarAktor , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const h = 5.20;
     const merah = b.c || 0xc0392b;
     const biruLift = 0x2f6fb3;
@@ -91,6 +91,12 @@ tambahBangunan({
 
     // Atap baja + kanopi + papan nama BENGKEL MOBIL
     kotak(g, 20.6, 0.48, 12.6, merah, 0, h + 0.14, 0);
+    sudutBevelHS(g, 20, 5.2, 12, 5.2/2, 0xc0392b, { ukuran: 0.85 });
+    corniceHS(g, 20+0.4, 12+0.4, 5.2+0.30, 0xc0392b, { warnaAtas: 0xf8fafc });
+    atapBertingkatHS(g, 20*0.58, 12*0.6, 5.2+1.0, 0xc0392b, { warnaAlt: 0x94a3b8 });
+    for (const px of [-20/2+1.2, -20/6, 20/6, 20/2-1.2]) kolomHS(g, px, 12/2+0.55, 5.2, 0xf8fafc, { radius: 0.24, warnaBasis: 0xc0392b });
+    siripFasadHS(g, 20-3, 5.2-1.6, 0, 5.2/2, 12/2+0.02, 9, 0x475569);
+    for (const sx of [-1,1]) bukaanInsetHS(g, 3.8, 2.8, sx*(20/2+0.02), 3.0, 0, { rotY: sx*Math.PI/2, warnaBingkai: 0xc0392b });
     tulisan(g, b.papan || 'BENGKEL MOBIL', 13.0, '#991b1b', 0, h + 0.90, 6.20);
 
     // Ruang Kantor/Tunggu: meja resepsionis, sofa tunggu, rak ban & velg pajangan

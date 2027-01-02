@@ -34,7 +34,7 @@ tambahBangunan({
       tambahKolisi3D(ox, 0.1, oz, ow, oh, od);
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.6;
     const tp = b.tinggiPintu || 4.6;
@@ -123,6 +123,14 @@ tambahBangunan({
     kotak(g, b.w + 0.4, 0.95, b.d + 0.4, 0x475569, 0, tinggi + 0.40, 0);
     kotak(g, 7.6, 0.28, 2.4, lisPol, 0, 4.90, b.d / 2 + 1.2);
     for (const px of [-3.4, 3.4]) silinder(g, 0.16, 4.80, warna.putih, px, 2.40, b.d / 2 + 2.2);
+    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, 0x475569, { ukuran: 0.85 });
+    corniceHS(g, b.w + 0.4, b.d + 0.4, tinggi + 0.82, 0x475569, { warnaAtas: 0xf8fafc });
+    atapBertingkatHS(g, b.w * 0.6, b.d * 0.6, tinggi + 1.55, 0x334155, { warnaAlt: 0x64748b });
+    for (const sx of [-1, 1]) {
+      kolomHS(g, sx * 3.2, b.d / 2 + 1.6, 5.0, 0xf8fafc, { radius: 0.26, warnaBasis: 0x1e3a8a });
+      siripFasadHS(g, 7.2, tinggi - 1.8, sx * 7.0, tinggi / 2 + 0.2, b.d / 2 + 0.02, 5, 0x475569);
+      bukaanInsetHS(g, 3.6, 2.8, sx * (b.w / 2 + 0.02), 3.6, 0, { rotY: sx * Math.PI / 2, warnaBingkai: 0x1e3a8a });
+    }
     tulisan(g, 'KANTOR POLISI', 12, '#1e3a8a', 0, tinggi + 0.44, b.d / 2 + 0.24);
     silinder(g, 0.45, 0.45, warna.merah, -2.2, tinggi + 1.15, 0);
     silinder(g, 0.45, 0.45, warna.biru, 2.2, tinggi + 1.15, 0);

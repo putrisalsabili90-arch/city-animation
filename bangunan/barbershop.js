@@ -116,7 +116,7 @@ tambahBangunan({
     tambahKolisi3D(x, 0.02, zp, 24.0, 0.16, 12.6, { kategori: 'lantai' });
     tambahKolisi3D(x, 0.03, zp - 5.2, 24.0, 0.20, 2.2, { kategori: 'lantai' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.2;
     const tp = b.tinggiPintu || 4.6;
@@ -246,6 +246,16 @@ tambahBangunan({
     }
     kotak(g, 6.4, 0.22, 1.95, 0x2f3e52, 0, 5.05, b.d / 2 + 0.88);
     kotak(g, 6.58, 0.08, 2.08, 0xd4dbe4, 0, 5.18, b.d / 2 + 0.90);
+    // Struktural: sudut bevel, cornice bertingkat, atap mundur bertingkat,
+    // kolom portal, sirip + bukaan inset dinding samping (bukan kotak gelap)
+    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, 0x475569, { ukuran: 0.80, warnaCap: kuningan });
+    corniceHS(g, b.w + 0.5, b.d + 0.5, tinggi + 0.82, 0x2f3e52, { warnaAtas: kuningan });
+    atapBertingkatHS(g, b.w * 0.68, b.d * 0.62, tinggi + 1.55, 0x2f3e52, { warnaAlt: kayuHangat, warnaSudut: kuningan });
+    for (const sx of [-1, 1]) {
+      kolomHS(g, sx * 2.85, b.d / 2 + 1.55, 5.05, marmer, { radius: 0.24, warnaBasis: kuningan });
+      siripFasadHS(g, b.d - 2.4, tinggi - 1.4, sx * (b.w / 2 + 0.02), tinggi / 2, 0, 6, 0x475569, { rotY: sx * Math.PI / 2, warnaUjung: kuningan });
+      bukaanInsetHS(g, 3.4, 2.4, sx * (b.w / 2 + 0.04), 3.7, -0.5, { rotY: sx * Math.PI / 2, warnaBingkai: kuningan });
+    }
     tulisan(g, 'BARBERSHOP', 10.5, '#131d29', 0, tinggi + 0.38, b.d / 2 + 0.32);
 
     // 4. Dua Barber Pole klasik silinder kaca spiral merah-putih-biru dari file properti barber_pole.js

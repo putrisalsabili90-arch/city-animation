@@ -42,7 +42,7 @@ tambahBangunan({
       tambahKolisi3D(mx, 0.08, z + 0.2, 0.95, 1.45, 2.0, { kategori: 'objek' });
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, motor, tulisan, daftarPintu, daftarAktor }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, roda, motor, tulisan, daftarPintu, daftarAktor , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const h = 4.60;
     const biru = b.c || 0x2f6fb3;
     const abuLantai = 0x64748b;
@@ -93,6 +93,12 @@ tambahBangunan({
     // Atap, kanopi depan, & papan nama besar BENGKEL MOTOR
     kotak(g, 16.6, 0.45, 11.6, biru, 0, h + 0.18, 0);
     kotak(g, 16.2, 0.18, 1.80, biru, 0, h - 0.15, 5.90);
+    sudutBevelHS(g, 16, 4.6, 11, 4.6/2, 0x2f6fb3, { ukuran: 0.85 });
+    corniceHS(g, 16+0.4, 11+0.4, 4.6+0.30, 0x2f6fb3, { warnaAtas: 0xf8fafc });
+    atapBertingkatHS(g, 16*0.58, 11*0.6, 4.6+1.0, 0x2f6fb3, { warnaAlt: 0x94a3b8 });
+    for (const px of [-16/2+1.2, -16/6, 16/6, 16/2-1.2]) kolomHS(g, px, 11/2+0.55, 4.6, 0xf8fafc, { radius: 0.24, warnaBasis: 0x2f6fb3 });
+    siripFasadHS(g, 16-3, 4.6-1.6, 0, 4.6/2, 11/2+0.02, 9, 0x475569);
+    for (const sx of [-1,1]) bukaanInsetHS(g, 3.8, 2.8, sx*(16/2+0.02), 3.0, 0, { rotY: sx*Math.PI/2, warnaBingkai: 0x2f6fb3 });
     tulisan(g, b.papan || 'BENGKEL MOTOR', 11.5, '#1d4ed8', 0, h + 0.85, 5.80);
 
     // Ruang Tunggu & Kasir: meja kasir, monitor POS, rak oli warna-warni, & kursi tunggu

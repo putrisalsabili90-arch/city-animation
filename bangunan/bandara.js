@@ -168,7 +168,7 @@ tambahBangunan({
       }
     },
 
-    terminalBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, benda, tulisan, daftarPintu, daftarAktor, grupInterior }) {
+    terminalBandara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, benda, tulisan, daftarPintu, daftarAktor, grupInterior , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
       const h = 6.2;
       const putih = 0xf1f5f9;
       const navy = 0x16324f;
@@ -339,7 +339,13 @@ tambahBangunan({
       }
       // Signage utama di fascia atap depan + sisi apron.
       kotak(g, 17.5, 1.9, 0.32, merah, 0, h + 0.62, 8.62);
-      tulisan(g, 'RYULAB AIRPORT', 16.6, '#c81e1e', 0, h + 0.62, 8.82);
+      sudutBevelHS(g, 28, h, 14, h / 2, navy, { ukuran: 0.95, warnaCap: merah });
+    corniceHS(g, 28.6, 14.6, h + 0.15, navy, { warnaAtas: aluminium });
+    atapBertingkatHS(g, 17, 8.5, h + 2.35, navy, { warnaAlt: aluminium });
+    for (const px of [-10.5, -3.5, 3.5, 10.5]) kolomHS(g, px, 8.6, 5.6, putih, { radius: 0.30, warnaBasis: navy });
+    siripFasadHS(g, 24, h - 1.4, 0, h / 2, 7.02, 13, baja);
+    siripFasadHS(g, 24, h - 1.4, 0, h / 2, -7.02, 13, baja, { rotY: Math.PI });
+    tulisan(g, 'RYULAB AIRPORT', 16.6, '#c81e1e', 0, h + 0.62, 8.82);
       kotak(g, 17.5, 1.9, 0.32, merah, 0, h + 0.62, -8.62);
       const papanGate = tulisan(g, 'RYULAB AIRPORT • GATE 1', 13.5, '#c81e1e', 0, h + 0.62, -8.82);
       papanGate.rotation.y = Math.PI;

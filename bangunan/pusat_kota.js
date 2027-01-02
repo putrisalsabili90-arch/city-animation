@@ -145,7 +145,7 @@ tambahBangunan({
     tambahKolisi3D(60, 0.08, -92, 4.6, 1.6, 4.6);
   },
   pembuat: {
-    menaraUtama(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, lisHS }) {
+    menaraUtama(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, lisHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
       const w = b.w, d = b.d, t = b.t || 38;
       const hLobi = 5.2;
       const yBoss = 31.0;
@@ -334,6 +334,15 @@ tambahBangunan({
       // =====================================================================
       const tinggiTengah = (yBoss - 0.16) - hLobi;
       kotak(g, w, tinggiTengah, d, bajaGelap, 0, hLobi + tinggiTengah / 2, 0);
+      // Struktural menara: sudut bevel penuh + sirip fasad 4 sisi + cornice sabuk
+      sudutBevelHS(g, w, t, d, t / 2, bajaTerang, { ukuran: 1.05, warnaCap: emasHex });
+      siripFasadHS(g, w - 1.6, tinggiTengah, 0, hLobi + tinggiTengah / 2, d / 2 + 0.04, 7, bajaTerang, { warnaUjung: emasHex });
+      siripFasadHS(g, w - 1.6, tinggiTengah, 0, hLobi + tinggiTengah / 2, -d / 2 - 0.04, 7, bajaTerang, { rotY: Math.PI, warnaUjung: emasHex });
+      for (const sx of [-1, 1]) siripFasadHS(g, d - 1.6, tinggiTengah, sx * (w / 2 + 0.04), hLobi + tinggiTengah / 2, 0, 6, bajaTerang, { rotY: sx * Math.PI / 2, warnaUjung: emasHex });
+      corniceHS(g, w, d, hLobi + 0.05, bajaGelap, { warnaAtas: emasHex });
+      corniceHS(g, w, d, yBoss - 0.55, bajaGelap, { warnaAtas: merahHex });
+      corniceHS(g, w, d, yBoss + hBoss - 0.10, bajaGelap, { warnaAtas: emasHex });
+      for (const sx of [-1, 1]) kolomHS(g, sx * 4.0, d / 2 + 2.95, 4.65, marmer, { radius: 0.30, warnaBasis: emasHex });
       for (let y = hLobi + 1.8; y < yBoss - 1.0; y += 3.2) {
         kotakKaca(g, w + 0.14, 2.10, d - 1.2, kacaBiru, 0.56, 0, y, 0);
         kotakKaca(g, w - 1.2, 2.10, d + 0.14, kacaBiru, 0.56, 0, y, 0);
@@ -624,7 +633,7 @@ tambahBangunan({
       }
     },
 
-    menara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, grupInterior, panelHS, plinthHS, bracketHS }) {
+    menara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, grupInterior, panelHS, plinthHS, bracketHS, sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
       const w = b.w, d = b.d, t = b.t || 22, hl = 3.8;
       const baja = 0x1e293b;
       const kaca = 0x7dd3fc;
@@ -708,6 +717,12 @@ tambahBangunan({
       for (const sx of [-w / 2, w / 2]) for (const sz of [-d / 2, d / 2]) {
         kotak(g, 0.62, t + 0.2, 0.62, baja, sx, t / 2, sz);
       }
+      sudutBevelHS(g, w, t, d, t / 2, 0x475569, { ukuran: 0.85 });
+      siripFasadHS(g, w - 1.4, t - hl, 0, hl + (t - hl) / 2, d / 2 + 0.04, 5, 0x475569);
+      siripFasadHS(g, w - 1.4, t - hl, 0, hl + (t - hl) / 2, -d / 2 - 0.04, 5, 0x475569, { rotY: Math.PI });
+      corniceHS(g, w, d, hl + 0.18, baja, { warnaAtas: 0xdc2626 });
+      corniceHS(g, w + 0.68, d + 0.68, t + 0.72, baja, { warnaAtas: marmer });
+      atapBertingkatHS(g, w * 0.55, d * 0.55, t + 1.45, baja, { warnaAlt: 0x64748b, x: 1.8, z: 1.4 });
       kotak(g, w + 0.68, 0.72, d + 0.68, baja, 0, t + 0.36, 0);
       kotak(g, w + 0.90, 0.18, d + 0.90, 0xd4dbe4, 0, t + 0.78, 0); // parapet coping cornice
       kotak(g, 3.2, 1.4, 2.6, 0x64748b, -1.6, t + 1.4, -1.2);

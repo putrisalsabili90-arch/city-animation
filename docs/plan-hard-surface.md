@@ -307,3 +307,58 @@ Berikutnya Tahap 1: bandara terminal, pom bensin, bengkel, TPA,
 pabrik, pos ronda, tambal ban, kantor tukang bangunan, peternakan,
 taman bermain, pemakaman, hutan keramat, pantai, danau pemancingan,
 sawah/kebun, kebun jagung, insinerator, daur ulang.
+
+## Audit mendalam screenshot Jack + hard surface STRUKTURAL (2027-01-02, belum commit)
+
+Jack: bangunan masih kotak-kotak low poly, belum hard surface. Benar:
+batch 1-4 hanya panel/lis/plinth tempel di permukaan kotak lama —
+siluet, atap, dan bukaan tidak berubah sama sekali, jadi dari jauh
+tetap terbaca kotak. Perbaikan struktural, bukan panel tempel:
+
+Helper baru di `buatAlatBangunan` (`bangunan/bangunan.js`), semua
+ber-LOD 260 (siluet terbaca jauh), tanpa castShadow:
+- `sudutBevelHS` — prisma chamfer 45° di 4 sudut volume + kapital/
+  basis bertingkat: sudut kotak jadi oktagonal menangkap cahaya.
+- `corniceHS` — cornice 3 tingkat menjorok keliling 4 sisi + sudut
+  chamfer tingkat atas.
+- `atapBertingkatHS` — massa atap mundur 3 tingkat + puncak berlian
+  chamfer, mengganti lempeng datar/parapet kotak.
+- `kolomHS` — kolom batang oktagonal + basis/kapital bertingkat.
+- `bukaanInsetHS` — bukaan dalam: rongga gelap + kaca mundur 0,22,
+  jamb/header menonjol 0,62, ambang miring, mullion.
+- `siripFasadHS` — sirip vertikal menonjol 0,42 + ujung chamfer:
+  ritme bayangan memecah bidang kaca/dinding polos.
+- `massaChamferHS` — ekstrusi tapak oktagonal ber-bevel.
+- `atap()` pelana lama kini ber-gevel segitiga ujung (siluet tertutup).
+
+### Daftar audit per bangunan (kekurangan -> perbaikan batch ini)
+
+| Bangunan | Kekurangan siluet/atap/fasad/bukaan | Perbaikan |
+|---|---|---|
+| Pasar lapak | lempeng atap datar, 4 tiang polos, meja kotak | atap pelana tingkat-2 + nok, kolom berkapital, cornice, bevel meja |
+| Gerbang pasar | balok datar bertumpuk | kolom portal, cornice 3 tingkat, puncak massa chamfer |
+| Supermarket | kotak putih, atap balok biru datar, fasad kaca rata | bevel sudut, cornice, atap bertingkat, kolom portal, sirip, bukaan inset samping |
+| Barbershop | kotak gelap datar (screenshot), parapet lempeng | bevel + kapital kuningan, cornice, atap bertingkat, kolom portal, sirip+bukaan samping |
+| Warung | badan kotak, bukaan bar rata | bevel badan, kolom bukaan/teras, cornice keliling badan |
+| Menara utama + 4 menara pusat kota | kotak kaca bersabuk tipis, sudut tajam | bevel penuh, sirip 4 sisi, cornice sabuk lobi/penthouse, atap bertingkat, kolom kanopi |
+| Rumah sakit | balok panjang, parapet datar, fasad rata | bevel, cornice, atap bertingkat, kolom drop-off, sirip, bukaan inset |
+| Sekolah | balok 41 m, atap lempeng | bevel, cornice, atap bertingkat, kolom selasar, sirip fasad |
+| Masjid | kotak krem + kubah (kubah sudah baik), menara kotak | bevel badan+menara, cornice, kolom serambi, bukaan inset samping |
+| Kantor polisi / pemadam / pos SAR | balok + parapet datar, bay rata | bevel, cornice, atap bertingkat, kolom pilar bay/portal, sirip/bukaan inset |
+| Terminal bandara | kotak kaca rata, atap lempeng | bevel, cornice, atap bertingkat, kolom drop-off, sirip depan-belakang |
+| Pom bensin (kanopi) | lempeng kanopi kotak | bevel, cornice, atap bertingkat, kolom, sirip |
+| Bengkel mobil/motor, pabrik, kantor tukang, insinerator, daur ulang | gudang kotak + parapet | bevel, cornice, atap bertingkat, kolom fasad, sirip, bukaan inset samping |
+| Pos ronda, tambal ban | kotak kecil atap datar | bevel, cornice, atap bertingkat, kolom |
+| Perumahan (6 rumah) | massa 2 lantai kotak, balkon rata | bevel 2 lantai, cornice sabuk lantai+atap, kolom teras/balkon, sirip lantai 2 |
+| Peternakan, TPA | area terbuka/kandang, bukan massa bangunan | belum: kandang beratap pelana perlu batch sendiri |
+| Taman, lapangan, pemakaman, sawah, kebun, pantai, danau, hutan | area alam/terbuka | bukan target massa; foliage alpha-cut Mogenox terpisah |
+
+Cache-bust `?v=20270102bf` untuk 23 file bangunan berubah + index;
+`uji.js` mengunci helper struktural + bevel/cornice di 22 bangunan.
+Verifikasi: node --check semua file berubah lolos; simulasi THREE
+asli (vendor r128) set helper lengkap 85 mesh, 0 NaN; `node uji.js`
+deteksi bug 682 file 0 galat 1 peringatan lama, lalu berhenti di
+stub fake-THREE lama `sendi.quaternion` (pre-existing).
+Visual browser belum dicek — induk wajib tes pasar/barbershop/
+supermarket/pusat kota dekat+jauh siang/malam dan DC/FPS (detail
+struktural LOD 260 menambah draw call; ukur sebelum lanjut batch).

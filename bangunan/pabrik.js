@@ -51,7 +51,7 @@ tambahBangunan({
       tambahKolisi3D(sx, 0, z - 2.5, 4.8, 11.6, 4.8, { kategori: 'bangunan' });
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, kerucut, tulisan, daftarPintu, daftarAktor, grupInterior }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, kerucut, tulisan, daftarPintu, daftarAktor, grupInterior , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const h = 6.4;
     const dinding = 0xe7e0cc;
     const plint = 0x475569;
@@ -162,6 +162,12 @@ tambahBangunan({
       tabung(g, 1.02, 1.02, 0.65, baja, cx, h + 10.0, -4.2, 10);
       tabung(g, 0.96, 0.96, 0.45, 0xf8fafc, cx, h + 8.6, -4.2, 10);
     }
+    sudutBevelHS(g, 22, 6.4, 14, 6.4/2, 0x14532d, { ukuran: 0.85 });
+    corniceHS(g, 22+0.4, 14+0.4, 6.4+0.30, 0x14532d, { warnaAtas: 0xf8fafc });
+    atapBertingkatHS(g, 22*0.58, 14*0.6, 6.4+1.0, 0x14532d, { warnaAlt: 0x94a3b8 });
+    for (const px of [-22/2+1.2, -22/6, 22/6, 22/2-1.2]) kolomHS(g, px, 14/2+0.55, 6.4, 0xf8fafc, { radius: 0.24, warnaBasis: 0x14532d });
+    siripFasadHS(g, 22-3, 6.4-1.6, 0, 6.4/2, 14/2+0.02, 9, 0x475569);
+    for (const sx of [-1,1]) bukaanInsetHS(g, 3.8, 2.8, sx*(22/2+0.02), 3.0, 0, { rotY: sx*Math.PI/2, warnaBingkai: 0x14532d });
     tulisan(g, 'PABRIK TEH & LOGISTIK', 13.8, '#14532d', 0, h + 1.15, 7.52);
     tulisan(g, 'KANTOR', 2.4, '#1e293b', -7.20, 3.30, 7.05);
 

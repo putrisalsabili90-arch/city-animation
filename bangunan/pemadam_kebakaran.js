@@ -50,7 +50,7 @@ tambahBangunan({
     rintangan.push([x + 9.0, z - 9.4, 4.0, 4.0, meta]);
     tambahKolisi3D(x + 9.0, 0, z - 9.4, 4.0, 13.5, 4.0, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const h = 6.4;
     const merah = 0xdc2626;
     const merahTua = 0x991b1b;
@@ -171,6 +171,11 @@ tambahBangunan({
     // 3. Atap bertingkat merah & parapet + papan nama
     kotak(g, 22.8, 0.65, 14.8, merahTua, 0, h + 0.30, 0);
     kotak(g, 23.0, 0.22, 15.0, kuning, 0, h + 0.66, 0);
+    sudutBevelHS(g, 22, h, 14, h / 2, merahTua, { ukuran: 0.85, warnaCap: kuning });
+    corniceHS(g, 22.4, 14.4, h + 0.35, merahTua, { warnaAtas: putih });
+    atapBertingkatHS(g, 13, 8.5, h + 1.05, merah, { warnaAlt: abu });
+    for (const px of [-9.65, -2.75, 4.20, 9.50]) kolomHS(g, px, 7.35, h, putih, { radius: 0.24, warnaBasis: merahTua });
+    for (const sx of [-1, 1]) bukaanInsetHS(g, 4.4, 3.0, sx * 11.02, 3.4, 0, { rotY: sx * Math.PI / 2, warnaBingkai: merahTua });
     tulisan(g, 'PEMADAM KEBAKARAN 113', 13.8, '#b91c1c', 0, h + 1.48, 7.25);
     tulisan(g, 'KOMANDO 113', 2.8, '#991b1b', 6.80, 3.35, 7.05);
 

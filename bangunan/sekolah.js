@@ -142,7 +142,7 @@ tambahBangunan({
     for (const [cx, cz, cw, cd, ch] of objekHalaman) tambahKotak(cx, cz, cw, cd, ch);
   },
   pembuat: {
-    gedungUtamaSekolah(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
+    gedungUtamaSekolah(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
       const h = 4.80;
       const tp = 2.75;
       const krem = 0xf3e8c8;
@@ -287,6 +287,11 @@ tambahBangunan({
       lisHS(g, 41.8, atapCol, 0, h + 0.02, 5.42, { tinggi: 0.13, dalam: 0.15, warnaAtas: 0xd97757 });
 
       // Atap gedung utama & papan nama besar SEKOLAH
+      sudutBevelHS(g, 41.0, h, 10.0, h / 2, kayu, { ukuran: 0.75 });
+      corniceHS(g, 41.8, 10.8, h + 0.55, atapCol, { warnaAtas: 0xd97757 });
+      atapBertingkatHS(g, 24, 7.5, h + 1.25, atapCol, { warnaAlt: krem });
+      for (const px of [-16, -8, 8, 16]) kolomHS(g, px, 6.1, 3.55, krem, { radius: 0.24, warnaBasis: kayu });
+      siripFasadHS(g, 36, h - 1.2, 0, h / 2, 5.02, 13, kayu);
       kotak(g, 41.8, 0.65, 10.8, atapCol, 0, h + 0.28, 0);
       tulisan(g, b.papan || 'SEKOLAH', 12, '#8a2f24', 0, h + 1.15, 4.8);
 

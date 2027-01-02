@@ -40,7 +40,7 @@ tambahBangunan({
     }
     tambahKolisi3D(x + 4.66, 2.40, z - 1.50, 0.28, h - 2.40, 1.40, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, bracketHS, ventilasiHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, warna, daftarPintu, daftarAktor, panelHS, bracketHS, ventilasiHS, sudutBevelHS, kolomHS, corniceHS }) {
     const h = 3.40;
     const toska = 0x4f9d87;
     const krem = 0xfef3c7;
@@ -248,6 +248,11 @@ tambahBangunan({
       kotak(g, 0.34, h + 0.1, 0.36, kayu, sx, h / 2, 0.75);
     }
     kotak(g, 7.56, 1.48, 0.14, 0x5c341d, 0, 4.10, 1.32);  // bingkai kayu papan nama
+    // Struktural: sudut bevel badan + kolom berkapital bukaan bar & teras
+    sudutBevelHS(g, 9.6, h, 4.55, h / 2, kayu, { ukuran: 0.55, z: -1.50, warnaCap: toska });
+    for (const sx of [-4.52, 4.52]) kolomHS(g, sx, 0.95, h, kayu, { radius: 0.20, warnaBasis: toska });
+    for (const px of [-4.6, 4.6]) kolomHS(g, px, 4.30, 2.66, kayu, { radius: 0.17, warnaBasis: 0x64748b });
+    corniceHS(g, 9.8, 4.7, h - 0.05, kayu, { z: -1.50, warnaAtas: toska });
     tulisan(g, 'WARUNG KOPI', 7.2, '#8a2f24', 0, 4.10, 1.42);
 
     // 6. 2 Set Meja & Bangku Kayu Nongkrong di Teras Depan + Cangkir Kopi di Atas Meja

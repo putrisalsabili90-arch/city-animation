@@ -50,7 +50,7 @@ tambahBangunan({
     tambahKolisi3D(x + 3.70, 4.35, z + 5.84, 5.40, h - 4.35, 0.32, { kategori: 'bangunan' });
     tambahKolisi3D(x + 0.90, 2.70, z, 0.26, h - 2.70, 1.90, { kategori: 'bangunan' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, grupInterior, grupDunia , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
     const h = 5.6;
     const oranye = 0xd97706;
     const kuning = 0xf59e0b;
@@ -163,6 +163,12 @@ tambahBangunan({
     for (const px of [-4.6, 4.6]) kotak(g, 0.16, 1.55, 0.16, gelap, px, h + 1.30, 6.34);
     kotak(g, 11.6, 2.20, 0.14, biruBaja, 0, h + 1.95, 6.44);
     kotak(g, 11.6, 0.14, 0.18, kuning, 0, h + 3.08, 6.44);
+    sudutBevelHS(g, 20, 5.6, 12, 5.6/2, 0xb45309, { ukuran: 0.85 });
+    corniceHS(g, 20+0.4, 12+0.4, 5.6+0.30, 0xb45309, { warnaAtas: 0xf8fafc });
+    atapBertingkatHS(g, 20*0.58, 12*0.6, 5.6+1.0, 0xb45309, { warnaAlt: 0x94a3b8 });
+    for (const px of [-20/2+1.2, -20/6, 20/6, 20/2-1.2]) kolomHS(g, px, 12/2+0.55, 5.6, 0xf8fafc, { radius: 0.24, warnaBasis: 0xb45309 });
+    siripFasadHS(g, 20-3, 5.6-1.6, 0, 5.6/2, 12/2+0.02, 9, 0x475569);
+    for (const sx of [-1,1]) bukaanInsetHS(g, 3.8, 2.8, sx*(20/2+0.02), 3.0, 0, { rotY: sx*Math.PI/2, warnaBingkai: 0xb45309 });
     tulisan(g, 'KANTOR TUKANG BANGUNAN', 11.0, '#b45309', 0, h + 1.95, 6.53);
     tulisan(g, 'CV KARYA KONSTRUKSI', 5.2, '#1e3a5f', -5.20, 3.35, 6.08);
     tulisan(g, 'GUDANG & ALAT COR', 4.6, '#1e293b', 3.70, 4.92, 6.08);

@@ -132,6 +132,22 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   const pasarSrc = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarSrc.includes('y: 0.10, z: 1.85, radius: 2.60, skalaZ: 0.78, opacity: 0.24')) galatBug.push('pool pasar tidak di pondasi y=0.08/opacity rendah lagi');
   if (!pasarSrc.includes("warnaCahaya: 0xffa64d")) galatBug.push('cahaya amber nyata lapak hilang -> hoodie tidak kena amber');
+  // Hard surface STRUKTURAL bangunan (audit screenshot Jack): helper
+  // siluet/cornice/atap/kolom/bukaan/sirip + penerapan batch besar tidak
+  // boleh terlepas kembali ke panel tempel saja
+  const bangunanSrc = fs.readFileSync('bangunan/bangunan.js', 'utf8');
+  for (const token of ['function sudutBevelHS', 'function corniceHS', 'function atapBertingkatHS',
+    'function kolomHS', 'function bukaanInsetHS', 'function siripFasadHS', 'function massaChamferHS', 'Gevel segitiga']) {
+    if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
+  }
+  for (const f of ['pasar', 'supermarket', 'barbershop', 'warung', 'pusat_kota', 'rumah_sakit',
+    'sekolah', 'masjid', 'kantor_polisi', 'pemadam_kebakaran', 'pos_sar', 'bandara', 'pom_bensin',
+    'bengkel_mobil', 'bengkel_motor', 'pabrik', 'kantor_tukang_bangunan', 'insinerator_sampah',
+    'pabrik_daur_ulang', 'pos_ronda', 'tambal_ban', 'perumahan']) {
+    const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
+    if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
+      galatBug.push('hard surface struktural (bevel+cornice) hilang di bangunan ' + f);
+  }
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
