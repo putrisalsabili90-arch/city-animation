@@ -375,13 +375,28 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!parkirUnikSrc.includes(token)) galatBug.push('siluet unik mobil parkir kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(parkirUnikSrc))
     galatBug.push('helper seragam kembali di mobil parkir unik');
+  // Queue kendaraan Mobil Polisi: siluet patroli penangkapan unik (push
+  // bumper tubular + speaker PA, sekat jeruji tahanan, jeruji jendela pintu
+  // belakang, konsol MDT/radio, spotlight pilar A sisi supir, nomor atap,
+  // panah arah amber buritan, loker peralatan asimetris, velg baja pursuit)
+  // wajib ada; helper seragam panel/ventilasi kendaraan dilarang kembali.
+  const polisiUnikSrc = fs.readFileSync('properti/kendaraan/mobil_polisi.js', 'utf8');
+  for (const token of ['pendorongPatroliPolisi', 'speakerPaPolisi', 'platPolisi',
+    'sekatJerujiTahananPolisi', 'bangkuTahananPolisi', 'konsolMdtPolisi',
+    'stripReflektifPatroli', 'jerujiJendelaTahanan', 'lokerPeralatanPolisi',
+    'lampuSorotPilarPolisi', 'antenaRadioPolisi', 'nomorAtapPolisi',
+    'panahArahBelakangPolisi', 'lampuGangLightbarPolisi', 'velgBajaPatroliPolisi',
+    'POLISI 110', 'B 110 POL'])
+    if (!polisiUnikSrc.includes(token)) galatBug.push('siluet unik mobil polisi kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(polisiUnikSrc))
+    galatBug.push('helper seragam kembali di mobil polisi unik');
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
     if (!propertiSrc.includes(token)) galatBug.push('helper hard surface properti kehilangan ' + token);
   }
   // Hard surface Tahap 3 kendaraan batch prioritas tidak boleh terlepas
-  for (const f of ['truk_sampah', 'mobil_polisi', 'mobil_sar']) {
+  for (const f of ['truk_sampah', 'mobil_sar']) {
     const src = fs.readFileSync('properti/kendaraan/' + f + '.js', 'utf8');
     if (!src.includes('Hard surface Tahap 3') || !/(panelHS|ventilasiHS|lisHS|bautHS)\(/.test(src)) {
       galatBug.push('hard surface Tahap 3 hilang di kendaraan ' + f);
