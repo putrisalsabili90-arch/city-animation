@@ -723,6 +723,25 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pakBambangUnikSrc.includes(token)) galatBug.push('siluet unik Pak Bambang kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pakBambangUnikSrc))
     galatBug.push('helper seragam kembali di Pak Bambang unik');
+  // Queue karakter Pak Herman: pemancing fly fishing nila/
+  // gurame permukaan — patch bulu topi, panel loop fly line,
+  // dompet leader, lanyard forceps/nipper/floatant, kotak
+  // fly, keranjang line, serok kayu punggung, sarung jari
+  // penarik line, sepatu trail; bukan pemancing zaitun
+  // beda warna saja.
+  const pakHermanUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_pak_herman.js', 'utf8');
+  for (const token of ['patchBuluPakHerman', 'flyCadanganPakHerman',
+    'mataAyamTopiPakHerman', 'panelKemejaPakHerman',
+    'loopLinePakHerman', 'dompetLeaderPakHerman',
+    'lanyardPakHerman', 'forcepsPakHerman', 'nipperPakHerman',
+    'floatantPakHerman', 'kotakFlyPakHerman', 'isiFlyPakHerman',
+    'keranjangLinePakHerman', 'tiangLinePakHerman',
+    'serokKayuPakHerman', 'jalaSerokPakHerman',
+    'gulunganFlyLinePakHerman', 'sarungJariPakHerman',
+    'sepatuTrailPakHerman', 'Pak Herman (Pemancing)'])
+    if (!pakHermanUnikSrc.includes(token)) galatBug.push('siluet unik Pak Herman kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pakHermanUnikSrc))
+    galatBug.push('helper seragam kembali di Pak Herman unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
