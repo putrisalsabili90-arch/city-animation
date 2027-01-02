@@ -226,9 +226,18 @@ function _gnIKLengan(lengan, sisi, pinggulY, target) {
 
 function _gnPegas(st, kunci, target, k, c, dt) {
   const vK = kunci + 'V';
-  const a = (target - st[kunci]) * k - st[vK] * c;
-  st[vK] += a * dt;
-  st[kunci] += st[vK] * dt;
+  if (!Number.isFinite(st[kunci])) st[kunci] = target;
+  if (!Number.isFinite(st[vK])) st[vK] = 0;
+  // Substep <=1/240 dtk: pegas kaku (k550) dengan Euler eksplisit pada
+  // dt frame rendah (20 FPS = 0,05) menambah energi tiap langkah dan
+  // amplitudo tumbuh tanpa batas sampai lengan/kepala berputar penuh.
+  const langkah = Math.max(1, Math.ceil(dt / (1 / 240)));
+  const h = dt / langkah;
+  for (let i = 0; i < langkah; i++) {
+    const a = (target - st[kunci]) * k - st[vK] * c;
+    st[vK] = _gnJepit(st[vK] + a * h, -14, 14);
+    st[kunci] += st[vK] * h;
+  }
   return st[kunci];
 }
 
@@ -293,6 +302,18 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     if (g === 'jatuh_terpelanting') st.ragdollBobot = 1;
     st.gerak = g; st.waktuGerak = 0;
     st.gantiGerak = true;
+    if (diamSaja) {
+      // Masuk idle: buang sisa kecepatan pegas gait agar lengan/kepala
+      // tidak terus berputar dari momentum langkah terakhir.
+      for (const kunci of Object.keys(st.lag)) {
+        if (kunci.endsWith('V')) st.lag[kunci] = 0;
+      }
+      st.lag.bahuKiri = st.lag.bahuKanan = -0.06;
+      st.lag.sikuBebasKiri = -0.34; st.lag.sikuBebasKanan = -0.24;
+      st.lag.kepalaRy = 0; st.lag.kepalaRx = 0;
+      st.lag.badanRy = 0; st.lag.dadaRx = 0;
+      st.ragdollBobot = 0;
+    }
   }
   st.waktuGerak += dt;
   st.vySebelum = st.velHalus.y;
@@ -522,19 +543,21 @@ function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
     st.gait = null; st.targetTanganAyun = null; st.ayunLenganBebas = null; st.poseGait = null; st.pinggulRx = 0;
     st.kaki[0].stance = st.kaki[1].stance = false;
     if (diamSaja) {
-      // Idle hidup: pindah berat, napas, overlapping kepala; lean dari aksel sisa.
+      // Idle DIAM: napas mikro di dada saja (pose diam), tanpa pindah
+      // berat berputar dan tanpa target sinus global kepala yang
+      // membuat kepala menyapu terus walau tanpa input.
       const tt = Number.isFinite(t) ? t : st.waktuGerak;
-      const berat = Math.sin(tt * 0.55 + st.fase * 6.28);
-      if (s.pinggul.position) {
-        s.pinggul.position.x += berat * 0.012;
-        s.pinggul.position.y += Math.sin(tt * 1.7) * 0.006 - Math.abs(berat) * 0.004;
+      if (s.pinggul.rotation) {
+        s.pinggul.rotation.z += Math.atan(st.normal.x * kananX + st.normal.z * kananZ) * 0.35;
       }
-      s.pinggul.rotation.z += berat * 0.018 + Math.atan(st.normal.x * kananX + st.normal.z * kananZ) * 0.35;
-      s.badan.rotation.x += Math.sin(tt * 1.7 + 0.4) * 0.012 + _gnJepit(akselMaju * 0.012, -0.05, 0.05);
-      s.badan.rotation.z += -berat * 0.014;
-      const kepRy = _gnPegas(st.lag, 'kepalaRy', Math.sin(tt * 0.4 + st.fase * 9) * 0.08, 30, 9, dt);
-      if (s.kepala) s.kepala.rotation.y += kepRy * 0.6;
-      if (s.leher && s.leher.rotation) s.leher.rotation.y += kepRy * 0.4;
+      // Mikro menoleh JARANG: satu lirikan kecil tiap ~9 dtk yang
+      // meluruh kembali ke tengah, bukan ayunan sinus permanen.
+      const siklusLirik = (st.waktuGerak + st.fase * 9) % 9;
+      const envLirik = siklusLirik < 1.6 ? Math.sin(siklusLirik / 1.6 * Math.PI) : 0;
+      const arahLirik = Math.sin(Math.floor((st.waktuGerak + st.fase * 9) / 9) * 2.39 + st.fase * 9) >= 0 ? 1 : -1;
+      const kepRy = _gnPegas(st.lag, 'kepalaRy', envLirik * arahLirik * 0.05, 60, 14, dt);
+      if (s.kepala) s.kepala.rotation.y = _gnJepit(s.kepala.rotation.y + kepRy * 0.6, -0.07, 0.07);
+      if (s.leher && s.leher.rotation) s.leher.rotation.y = _gnJepit(s.leher.rotation.y + kepRy * 0.4, -0.05, 0.05);
       if (g !== 'lambai') st.ayunLenganBebas = { diam: true, tt }; // lengan bebas rileks + napas, bukan IK
       // Langkah kecil penutup: sisa pose gait (kaki tak sejajar, pinggul
       // rendah) dirapatkan ke kaki sejajar rapat telapak rata selama
@@ -674,7 +697,7 @@ function gerakNaturalSesudah(karakter, gerak) {
       if (!lengan || !lengan.bahu) continue;
       let bahuTarget, sikuTarget;
       if (ab.diam) {
-        bahuTarget = -0.06 + Math.sin(ab.tt * 1.7 + (sisi > 0 ? 0 : 2.1)) * 0.035;
+        bahuTarget = -0.06; // diam rileks tetap, napas hanya di dada
         sikuTarget = sisi > 0 ? -0.34 : -0.24; // asimetris rileks
       } else {
         // Maju = negatif rotation.x. Lengan kiri maju saat kaki kanan
@@ -688,10 +711,12 @@ function gerakNaturalSesudah(karakter, gerak) {
           + lajuMaju * 0.12) * ab.amp;
       }
       // Pegas bahu cukup kaku mengikuti gait, siku lebih lunak = lag.
-      lengan.bahu.rotation.x = _gnPegas(st.lag, kunciB, bahuTarget, 550, 39, dt); // pegas tengah follow-through, tidak menyentak
+      lengan.bahu.rotation.x = _gnPegas(st.lag, kunciB, bahuTarget, ab.diam ? 90 : 550, ab.diam ? 17 : 39, dt);
+      if (ab.diam) lengan.bahu.rotation.x = _gnJepit(lengan.bahu.rotation.x, -0.22, 0.12);
       lengan.bahu.rotation.y = sisi * 0.05;
       lengan.bahu.rotation.z = sisi * (0.09 + (ab.diam ? 0.01 : 0.03 * ab.amp));
-      lengan.siku.rotation.x = _gnPegas(st.lag, kunciS, sikuTarget, 200, 22, dt); // lebih lunak dari bahu = follow-through
+      lengan.siku.rotation.x = _gnPegas(st.lag, kunciS, sikuTarget, ab.diam ? 70 : 200, ab.diam ? 15 : 22, dt);
+      if (ab.diam) lengan.siku.rotation.x = _gnJepit(lengan.siku.rotation.x, -0.55, -0.08);
       lengan.siku.rotation.z = -sisi * 0.05;
       if (lengan.telapak && lengan.telapak.rotation) {
         // Telapak tertinggal paling akhir (kinetic chain ujung).

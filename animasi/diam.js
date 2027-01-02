@@ -6,9 +6,9 @@
 tambahAnimasi('diam', (s, t = 0) => {
   const w = Number.isFinite(t) ? t : 0;
   const napas = Math.sin(w * 1.9) * 0.78 + Math.sin(w * 3.8 + 0.4) * 0.22;
-  const geser = Math.sin(w * 0.48);
-  const lirik = Math.sin(w * 0.62) * 0.14 + Math.sin(w * 0.27 + 1.1) * 0.05;
-  const angguk = Math.sin(w * 0.83 + 0.7) * 0.03;
+  const geser = Math.sin(w * 0.48) * 0.35; // pindah berat sangat mikro
+  const lirik = 0; // kepala diam; lirikan jarang diatur lapisan gerak natural
+  const angguk = Math.sin(w * 1.9) * 0.008; // ikut napas mikro saja
 
   if (s.pinggul.position && typeof s.pinggul.position.set === 'function') {
     s.pinggul.position.set(geser * 0.016, 1.0 + napas * 0.004 - Math.abs(geser) * 0.003, 0);
@@ -46,7 +46,7 @@ tambahAnimasi('diam', (s, t = 0) => {
   // Lengan rileks: menjauh badan secukupnya, siku menekuk wajar dan
   // asimetris, berayun mikro mengikuti napas (bukan lurus kaku di sisi).
   for (const [l, sisi, fase] of [[s.lenganKiri, 1, 0], [s.lenganKanan, -1, 2.1]]) {
-    const ayun = Math.sin(w * 1.9 + fase) * 0.02;
+    const ayun = 0; // tangan diam rileks, napas hanya dada
     if (l.selangka && l.selangka.rotation) {
       l.selangka.rotation.set(napas * 0.015, 0, sisi * (0.02 + napas * 0.01));
     }
