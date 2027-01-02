@@ -46,10 +46,14 @@ function animasikan(karakter, gerak, t, dtHalus) {
   poseNetral(s);
   const pembuat = DAFTAR_ANIMASI[gerak] || DAFTAR_ANIMASI.diam;
   if (typeof pembuat === 'function') pembuat(s, t, karakter);
+  // Lapisan gerak natural terpusat (gait jarak, foot locking, lean, dll.)
+  if (typeof gerakNaturalSebelum === 'function') gerakNaturalSebelum(karakter, gerak, t, dtHalus);
   if (pakaiHalus) {
     const target = tangkapPoseSendi(s);
     paduPoseHalus(karakter, target, dtHalus, gerak || 'diam');
   } else if (typeof resetPoseHalus === 'function') {
     resetPoseHalus(karakter);
   }
+  // IK kaki/tangan + inertialization + active ragdoll setelah penghalusan
+  if (typeof gerakNaturalSesudah === 'function') gerakNaturalSesudah(karakter, gerak);
 }

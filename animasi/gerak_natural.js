@@ -1,0 +1,557 @@
+// ============================================================================
+// LAPISAN GERAK NATURAL TERPUSAT (animasi/gerak_natural.js)
+// Diterapkan ke SELURUH karakter (player + NPC) dari animasikan() di
+// animasi.js, di atas pose prosedural yang sudah ada, tanpa mengubah pose
+// khusus (duduk, pikul, sapu, SAR, kendaraan, dsb. hanya menerima sentuhan
+// mikro). Semua parameter diukur per karakter dari jarak tempuh, kecepatan,
+// percepatan, laju belok, dan tanah di bawah kaki — bukan waktu global,
+// sehingga fase antar-karakter tidak sinkron dan kaki tidak meluncur.
+//
+// 15 teknik:
+//  1. Gait            siklus langkah stance/swing dari jarak tempuh nyata
+//  2. Foot locking    kaki stance terkunci di titik tanam dunia (IK 2-tulang)
+//  3. Counter rotation pinggul vs dada berlawanan, kepala distabilkan
+//  4. Overlapping     pegas lag sekunder kepala/lengan mengikuti gerak utama
+//  5. Additive lean   condong dari percepatan, kecepatan, belokan, beban
+//  6. Stride warping  panjang langkah & amplitudo mengikuti kecepatan nyata
+//  7. Anticipation    jongkok/ayun lawan sebelum bergerak/aksi/lepas landas
+//  8. Hangtime        pose membuka & melambat di puncak lompatan
+//  9. Landing recovery serapan lutut/pinggul pegas setelah mendarat
+// 10. Motion warping  titik tanam & yaw pinggul di-warp ke arah kecepatan;
+//                      target tangan di-warp ke titik pegangan tugas
+// 11. Surface normal  normal tanah menilt pinggul & tinggi tanam tiap kaki
+// 12. Hand IK         IK 2-tulang bahu-siku ke target ayun/pegangan
+// 13. Inertialization offset pose lama meluruh pegas saat ganti gerakan
+// 14. Kinetic chain   rantai fase pinggul->dada->kepala, bahu->siku->telapak
+// 15. Active ragdoll  pegas PD sendi + inersia akar saat jatuh/terpukul
+//
+// Target pegangan tangan (opsional, untuk sistem tugas): isi
+//   karakter.userData.targetTangan = { kiri:{x,y,z,bobot}, kanan:{...} }
+// koordinat lokal karakter; tangan di-IK ke titik itu (motion warping).
+// ============================================================================
+
+const _GN = {
+  gaitPenuh: /^(jalan|lari|kabur_hutan|olahraga_jogging|mendaki|terborgol_jalan)$/,
+  gaitKaki: /^(pikul_cuanki_jalan|jalan_jongkok|angkat_sampah_jalan|angkat_tandu|gotong_tandu|gotong_keranda|giring_polisi|dorong_.+)$/,
+  udara: /^(lompat|jatuh_terpelanting|parasut_jatuh_bebas|parasut_membuka)$/,
+  diam: /^(diam|berdiri|lambai|siaga_.+|jaga_.+|antri_.+|ngobrol_.+|terborgol_diam)$/,
+  beban: /^(pikul_.+|dorong_.+|angkat_.+|gotong_.+)$/,
+  aksi: /^(pukul_.+|tendang.*|injak)$/,
+  L1Kaki: 0.44, L2Kaki: 0.455, L1Lengan: 0.34, L2Lengan: 0.365
+};
+
+function _gnJepit(v, a, b) { return Math.max(a, Math.min(b, Number.isFinite(v) ? v : 0)); }
+function _gnHalus(x) { const c = _gnJepit(x, 0, 1); return c * c * (3 - 2 * c); }
+function _gnSelisihSudut(a, b) {
+  let d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+function _gnState(karakter) {
+  const u = karakter.userData;
+  if (!u.gerakNatural) {
+    const p = karakter.position || { x: 0, y: 0, z: 0 };
+    // Benih fase dari posisi: karakter tidak melangkah serempak.
+    const benih = Math.abs(Math.sin((p.x || 0) * 12.9898 + (p.z || 0) * 78.233) * 43758.5453) % 1;
+    u.gerakNatural = {
+      pos: { x: p.x || 0, y: p.y || 0, z: p.z || 0 },
+      yaw: karakter.rotation ? (karakter.rotation.y || 0) : 0,
+      vel: { x: 0, y: 0, z: 0 }, velHalus: { x: 0, y: 0, z: 0 },
+      aksel: { x: 0, z: 0 }, lajuBelok: 0, kecepatan: 0,
+      fase: benih, gerak: '', waktuGerak: 0,
+      kaki: [
+        { tanam: null, ayunDari: null, stance: false },
+        { tanam: null, ayunDari: null, stance: false }
+      ],
+      normal: { x: 0, z: 0 }, normalTimer: 0, tanahY: p.y || 0,
+      antisipasi: 0, mendarat: 0, dampakMendarat: 0, vySebelum: 0,
+      inersia: null, poseAkhir: null,
+      lag: { badanRy: 0, badanRyV: 0, kepalaRx: 0, kepalaRxV: 0, kepalaRy: 0, kepalaRyV: 0,
+             sikuKiri: 0, sikuKiriV: 0, sikuKanan: 0, sikuKananV: 0 },
+      ragdoll: {}, ragdollBobot: 0
+    };
+  }
+  return u.gerakNatural;
+}
+
+function _gnTanah(x, z, yAcuan) {
+  if (typeof tinggiPermukaanPeta === 'function') {
+    try {
+      const h = tinggiPermukaanPeta(x, z);
+      if (Number.isFinite(h) && Math.abs(h - yAcuan) < 0.9) return h;
+    } catch (e) { /* abaikan */ }
+  }
+  return yAcuan;
+}
+
+// IK 2-tulang kaki: target lokal karakter -> sudut paha/lutut.
+function _gnIKKaki(kaki, sisi, pinggulY, target) {
+  const hipX = sisi * 0.14, hipY = pinggulY - 0.05;
+  const dx = target.x - hipX, dy = target.y - hipY, dz = target.z;
+  const L1 = _GN.L1Kaki, L2 = _GN.L2Kaki;
+  const d = _gnJepit(Math.hypot(dy, dz), 0.2, L1 + L2 - 0.012);
+  const alfa = Math.atan2(dz, -dy);
+  const beta = Math.acos(_gnJepit((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+  kaki.paha.rotation.x = -(alfa + beta);
+  kaki.paha.rotation.z = Math.asin(_gnJepit(dx / Math.max(0.3, Math.hypot(dx, dy, dz)), -0.5, 0.5));
+  kaki.lutut.rotation.x = Math.PI - Math.acos(_gnJepit((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
+  kaki.lutut.rotation.z = 0;
+}
+
+// IK 2-tulang lengan: target lokal karakter -> sudut bahu/siku (siku ke belakang).
+function _gnIKLengan(lengan, sisi, pinggulY, target) {
+  const bahuX = sisi * 0.4, bahuY = pinggulY + 0.68;
+  const dx = target.x - bahuX, dy = target.y - bahuY, dz = target.z;
+  const L1 = _GN.L1Lengan, L2 = _GN.L2Lengan;
+  const d = _gnJepit(Math.hypot(dx, dy, dz), 0.15, L1 + L2 - 0.01);
+  const alfa = Math.atan2(dz, -dy);
+  const beta = Math.acos(_gnJepit((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+  lengan.bahu.rotation.x = -(alfa - beta);
+  lengan.bahu.rotation.y = 0;
+  lengan.bahu.rotation.z = Math.asin(_gnJepit(dx / d, -0.85, 0.85));
+  lengan.siku.rotation.x = -(Math.PI - Math.acos(_gnJepit((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)));
+  lengan.siku.rotation.z = -sisi * 0.04;
+}
+
+function _gnPegas(st, kunci, target, k, c, dt) {
+  const vK = kunci + 'V';
+  const a = (target - st[kunci]) * k - st[vK] * c;
+  st[vK] += a * dt;
+  st[kunci] += st[vK] * dt;
+  return st[kunci];
+}
+
+// ---------------------------------------------------------------------------
+// Tahap 1 (sebelum penghalusan pose): ukur gerak nyata + gait/lean/dll.
+// ---------------------------------------------------------------------------
+function gerakNaturalSebelum(karakter, gerak, t, dtMentah) {
+  const s = karakter && karakter.userData && karakter.userData.sendi;
+  if (!s || !s.pinggul || !s.kakiKiri || !s.lenganKiri) return;
+  const st = _gnState(karakter);
+  const dt = _gnJepit(Number.isFinite(dtMentah) && dtMentah > 0 ? dtMentah : 0.016, 0.001, 0.05);
+  st.dt = dt;
+  const pos = karakter.position || { x: 0, y: 0, z: 0 };
+  const yaw = karakter.rotation ? (karakter.rotation.y || 0) : 0;
+  const skala = (karakter.scale && Number.isFinite(karakter.scale.x) && karakter.scale.x > 0) ? karakter.scale.x : 1;
+  st.skala = skala; st.yaw = yaw;
+
+  // --- Ukur kecepatan/percepatan/belokan nyata ---
+  const dx = (pos.x || 0) - st.pos.x, dy = (pos.y || 0) - st.pos.y, dz = (pos.z || 0) - st.pos.z;
+  const jarak = Math.hypot(dx, dz);
+  if (jarak > 3 || Math.abs(dy) > 4) { // teleport: reset, jangan meledak
+    st.vel = { x: 0, y: 0, z: 0 }; st.velHalus = { x: 0, y: 0, z: 0 };
+    st.kaki[0].tanam = st.kaki[1].tanam = null; st.inersia = null;
+  } else {
+    const vx = dx / dt, vy = dy / dt, vz = dz / dt;
+    const aAksel = 1 - Math.exp(-dt * 5);
+    st.aksel.x += (_gnJepit((vx - st.vel.x) / dt, -14, 14) - st.aksel.x) * aAksel;
+    st.aksel.z += (_gnJepit((vz - st.vel.z) / dt, -14, 14) - st.aksel.z) * aAksel;
+    st.vel = { x: vx, y: vy, z: vz };
+    const aVel = 1 - Math.exp(-dt * 9);
+    st.velHalus.x += (vx - st.velHalus.x) * aVel;
+    st.velHalus.y += (vy - st.velHalus.y) * aVel;
+    st.velHalus.z += (vz - st.velHalus.z) * aVel;
+  }
+  st.kecepatan = Math.hypot(st.velHalus.x, st.velHalus.z) / skala;
+  const belok = _gnSelisihSudut(yaw, st.yawLalu !== undefined ? st.yawLalu : yaw) / dt;
+  st.lajuBelok += (_gnJepit(belok, -6, 6) - st.lajuBelok) * (1 - Math.exp(-dt * 7));
+  st.yawLalu = yaw;
+  st.pos = { x: pos.x || 0, y: pos.y || 0, z: pos.z || 0 };
+
+  const g = gerak || 'diam';
+  const gaitPenuh = _GN.gaitPenuh.test(g);
+  const gaitKaki = _GN.gaitKaki.test(g);
+  const diUdara = _GN.udara.test(g);
+  const diamSaja = _GN.diam.test(g);
+  const berbeban = _GN.beban.test(g);
+  st.kategori = { gaitPenuh, gaitKaki, diUdara, diamSaja, berbeban, g };
+
+  // --- Transisi: anticipation, landing recovery, inertialization ---
+  if (g !== st.gerak) {
+    const sebelum = st.gerak;
+    if ((gaitPenuh || gaitKaki) && !_GN.gaitPenuh.test(sebelum) && !_GN.gaitKaki.test(sebelum)) st.antisipasi = 1;
+    if (_GN.aksi.test(g)) st.antisipasi = Math.max(st.antisipasi, 0.8);
+    if (g === 'lompat') st.antisipasi = Math.max(st.antisipasi, 0.9);
+    if (_GN.udara.test(sebelum) && !diUdara) {
+      st.mendarat = 1;
+      st.dampakMendarat = _gnJepit(Math.abs(st.vySebelum) / 6.5, 0.25, 1.15);
+      st.ragdollBobot = Math.max(st.ragdollBobot, st.dampakMendarat * 0.55);
+    }
+    if (g === 'kena_pukul') st.ragdollBobot = Math.max(st.ragdollBobot, 0.75);
+    if (g === 'jatuh_terpelanting') st.ragdollBobot = 1;
+    st.gerak = g; st.waktuGerak = 0;
+    st.gantiGerak = true;
+  }
+  st.waktuGerak += dt;
+  st.vySebelum = st.velHalus.y;
+  st.antisipasi = Math.max(0, st.antisipasi - dt / 0.16);
+  st.mendarat = Math.max(0, st.mendarat - dt / 0.42);
+  if (g !== 'jatuh_terpelanting') st.ragdollBobot = Math.max(0, st.ragdollBobot - dt * 1.6);
+
+  // --- Surface normal (disampel berkala, bukan tiap frame) ---
+  st.normalTimer -= dt;
+  if ((gaitPenuh || gaitKaki || diamSaja) && st.normalTimer <= 0) {
+    st.normalTimer = 0.14;
+    const y0 = pos.y || 0, e = 0.38 * skala;
+    const hx = (_gnTanah(pos.x + e, pos.z, y0) - _gnTanah(pos.x - e, pos.z, y0)) / (2 * e);
+    const hz = (_gnTanah(pos.x, pos.z + e, y0) - _gnTanah(pos.x, pos.z - e, y0)) / (2 * e);
+    st.normal.x += (_gnJepit(hx, -0.55, 0.55) - st.normal.x) * 0.5;
+    st.normal.z += (_gnJepit(hz, -0.55, 0.55) - st.normal.z) * 0.5;
+    st.tanahY = _gnTanah(pos.x, pos.z, y0);
+  }
+
+  const majuX = Math.sin(yaw), majuZ = Math.cos(yaw);
+  const kananX = Math.cos(yaw), kananZ = -Math.sin(yaw);
+  const velMaju = (st.velHalus.x * majuX + st.velHalus.z * majuZ) / skala;
+  const velSamping = (st.velHalus.x * kananX + st.velHalus.z * kananZ) / skala;
+  const akselMaju = (st.aksel.x * majuX + st.aksel.z * majuZ) / skala;
+  st.velMaju = velMaju; st.velSamping = velSamping;
+
+  // =========================================================================
+  // GAIT + STRIDE WARPING + FOOT LOCKING (target kaki dihitung di sini,
+  // IK diterapkan di tahap 2 setelah penghalusan agar tanam tidak meluncur)
+  // =========================================================================
+  st.targetKaki = null;
+  if (gaitPenuh || gaitKaki) {
+    const lari = g === 'lari' || g === 'kabur_hutan' || st.kecepatan > 2.6;
+    const nyata = st.kecepatan > 0.16;
+    const kec = nyata ? st.kecepatan : (lari ? 4.1 : 1.35);
+    // Stride warping: langkah memanjang dengan kecepatan, beban memendekkan.
+    let langkah = _gnJepit(0.30 + kec * 0.15, 0.38, lari ? 0.98 : 0.58);
+    if (berbeban) langkah *= 0.78;
+    if (g === 'jalan_jongkok') langkah *= 0.62;
+    const siklus = langkah * 2;
+    if (nyata) st.fase = (st.fase + (jarak / skala) / siklus) % 1;
+    else st.fase = ((Number.isFinite(t) ? t : 0) * (lari ? 1.78 : 1.02)) % 1;
+    const amp = _gnJepit(0.35 + kec * 0.22, 0.4, 1) * (berbeban ? 0.8 : 1);
+    const fraksiStance = _gnJepit(0.66 - kec * 0.075, 0.36, 0.66);
+    st.gait = { fase: st.fase, amp, lari, kec, nyata, langkah, fraksiStance };
+
+    // Target kaki lokal dari siklus (FK) — diganti tanam dunia bila nyata.
+    const target = [];
+    for (let i = 0; i < 2; i++) {
+      const sisi = i === 0 ? 1 : -1;
+      const f = (st.fase + i * 0.5) % 1;
+      let zLokal, yLokal = 0.055;
+      if (f < fraksiStance) { // stance: kaki bergerak ke belakang relatif badan
+        const u = f / fraksiStance;
+        zLokal = langkah * (0.5 - u);
+      } else { // swing: ayun ke depan dengan busur angkat
+        const u = (f - fraksiStance) / (1 - fraksiStance);
+        zLokal = langkah * (-0.5 + _gnHalus(u));
+        yLokal = 0.055 + Math.sin(u * Math.PI) * (lari ? 0.30 : 0.15) * amp;
+      }
+      target.push({ x: sisi * 0.15, y: yLokal, z: zLokal, f, sisi });
+    }
+
+    if (nyata) {
+      // Foot locking + motion warping titik tanam.
+      for (let i = 0; i < 2; i++) {
+        const kk = st.kaki[i], tg = target[i];
+        const stance = tg.f < fraksiStance;
+        if (stance && !kk.stance) {
+          // Tanam di depan, di-warp oleh kecepatan & belokan (prediksi langkah).
+          const waktuLangkah = siklus / Math.max(0.4, kec) * fraksiStance * 0.5;
+          const prediksi = 0.5 + Math.abs(st.lajuBelok) * 0.12;
+          const wx = pos.x + majuX * skala * langkah * prediksi + kananX * skala * tg.x
+            + st.velHalus.x * waktuLangkah * 0.35;
+          const wz = pos.z + majuZ * skala * langkah * prediksi + kananZ * skala * tg.x
+            + st.velHalus.z * waktuLangkah * 0.35;
+          kk.tanam = { x: wx, y: _gnTanah(wx, wz, pos.y || 0), z: wz };
+          kk.ayunDari = null;
+        }
+        if (!stance && kk.stance && kk.tanam) kk.ayunDari = { x: kk.tanam.x, y: kk.tanam.y, z: kk.tanam.z };
+        kk.stance = stance;
+        let dunia;
+        if (stance && kk.tanam) {
+          dunia = kk.tanam; // terkunci: tidak bergerak selama stance
+        } else {
+          // Swing menuju titik tanam berikutnya (motion warping prediksi).
+          const u = _gnJepit((tg.f - fraksiStance) / (1 - fraksiStance), 0, 1);
+          const waktuAyun = siklus / Math.max(0.4, kec) * (1 - fraksiStance);
+          const tujuanX = pos.x + st.velHalus.x * waktuAyun * (1 - u)
+            + majuX * skala * langkah * 0.5 + kananX * skala * tg.x;
+          const tujuanZ = pos.z + st.velHalus.z * waktuAyun * (1 - u)
+            + majuZ * skala * langkah * 0.5 + kananZ * skala * tg.x;
+          const dari = kk.ayunDari || { x: tujuanX, y: pos.y || 0, z: tujuanZ };
+          const sm = _gnHalus(u);
+          dunia = {
+            x: dari.x + (tujuanX - dari.x) * sm,
+            y: dari.y + ((_gnTanah(tujuanX, tujuanZ, pos.y || 0)) - dari.y) * sm
+              + Math.sin(u * Math.PI) * (lari ? 0.30 : 0.15) * amp * skala,
+            z: dari.z + (tujuanZ - dari.z) * sm
+          };
+        }
+        // Dunia -> lokal karakter.
+        const relX = (dunia.x - pos.x) / skala, relY = (dunia.y - (pos.y || 0)) / skala, relZ = (dunia.z - pos.z) / skala;
+        tg.x = relX * kananX + relZ * kananZ;
+        tg.y = relY;
+        tg.z = relX * majuX + relZ * majuZ;
+      }
+    }
+    st.targetKaki = target;
+
+    // Pinggul: bob 2x siklus, sway lateral, counter-rotation, surface normal.
+    const sinF = Math.sin(st.fase * Math.PI * 2);
+    const bob = Math.abs(Math.cos(st.fase * Math.PI * 2));
+    const jongkok = g === 'jalan_jongkok';
+    const pingY = (jongkok ? 0.72 : 0.95) + (bob - 0.55) * (lari ? 0.05 : 0.022) * amp
+      - (berbeban ? 0.025 : 0);
+    if (s.pinggul.position) {
+      s.pinggul.position.x = sinF * 0.016 * amp;
+      s.pinggul.position.y = pingY;
+      s.pinggul.position.z = 0;
+    }
+    const miringTanahX = (st.normal.x * majuX + st.normal.z * majuZ);   // tanjakan
+    const miringTanahZ = (st.normal.x * kananX + st.normal.z * kananZ); // kemiringan samping
+    s.pinggul.rotation.x = -Math.atan(miringTanahX) * 0.45;
+    s.pinggul.rotation.y = sinF * 0.075 * amp
+      + _gnJepit(Math.atan2(velSamping, Math.max(0.4, Math.abs(velMaju))), -0.45, 0.45) * 0.55; // motion warp strafe
+    s.pinggul.rotation.z = sinF * 0.03 * amp + Math.atan(miringTanahZ) * 0.4;
+
+    if (gaitPenuh) {
+      // Counter rotation dada + additive lean + kinetic chain (lag dada).
+      const leanMaju = _gnJepit(0.03 + kec * 0.028 + akselMaju * 0.022, -0.06, 0.30);
+      const leanSamping = _gnJepit(-st.lajuBelok * kec * 0.045 + velSamping * 0.05, -0.20, 0.20);
+      const dadaRyTarget = -sinF * 0.115 * amp;
+      const dadaRy = _gnPegas(st.lag, 'badanRy', dadaRyTarget, 90, 15, dt);
+      s.badan.rotation.x = leanMaju - Math.atan(miringTanahX) * 0.3;
+      s.badan.rotation.y = dadaRy;
+      s.badan.rotation.z = -sinF * 0.02 * amp + leanSamping + Math.atan(miringTanahZ) * 0.25;
+      // Kepala distabilkan melawan rotasi dada (overlapping lag).
+      const kepRy = _gnPegas(st.lag, 'kepalaRy', -dadaRy * 0.55, 55, 12, dt);
+      const kepRx = _gnPegas(st.lag, 'kepalaRx', -leanMaju * 0.45 - bob * 0.02, 55, 12, dt);
+      if (s.leher && s.leher.rotation) {
+        s.leher.rotation.set(kepRx * 0.35, kepRy * 0.35, -leanSamping * 0.3);
+        s.kepala.rotation.set(kepRx * 0.65, kepRy * 0.65, -leanSamping * 0.2);
+      } else s.kepala.rotation.set(kepRx, kepRy, -leanSamping * 0.4);
+      // Lengan berlawanan kaki; target tangan untuk Hand IK tahap 2.
+      st.targetTanganAyun = [0, 1].map(i => {
+        const sisi = i === 0 ? 1 : -1;
+        const fKakiLawan = (st.fase + (i === 0 ? 0.5 : 0)) % 1;
+        const ayun = Math.sin(fKakiLawan * Math.PI * 2) * (lari ? 0.42 : 0.30) * amp;
+        return { x: sisi * (lari ? 0.40 : 0.43), y: pingY + (lari ? 0.10 : 0.02), z: ayun };
+      });
+    } else {
+      // Gait kaki saja: lengan/torso pose tugas dipertahankan, lean beban saja.
+      st.targetTanganAyun = null;
+      if (berbeban) {
+        s.badan.rotation.x += _gnJepit(0.05 + kec * 0.02 + akselMaju * 0.015, 0, 0.22);
+        s.badan.rotation.z += _gnJepit(-st.lajuBelok * kec * 0.03, -0.12, 0.12);
+      }
+    }
+  } else {
+    st.gait = null; st.targetTanganAyun = null;
+    st.kaki[0].stance = st.kaki[1].stance = false;
+    if (diamSaja) {
+      // Idle hidup: pindah berat, napas, overlapping kepala; lean dari aksel sisa.
+      const tt = Number.isFinite(t) ? t : st.waktuGerak;
+      const berat = Math.sin(tt * 0.55 + st.fase * 6.28);
+      if (s.pinggul.position) {
+        s.pinggul.position.x += berat * 0.012;
+        s.pinggul.position.y += Math.sin(tt * 1.7) * 0.006 - Math.abs(berat) * 0.004;
+      }
+      s.pinggul.rotation.z += berat * 0.018 + Math.atan(st.normal.x * kananX + st.normal.z * kananZ) * 0.35;
+      s.badan.rotation.x += Math.sin(tt * 1.7 + 0.4) * 0.012 + _gnJepit(akselMaju * 0.012, -0.05, 0.05);
+      s.badan.rotation.z += -berat * 0.014;
+      const kepRy = _gnPegas(st.lag, 'kepalaRy', Math.sin(tt * 0.4 + st.fase * 9) * 0.08, 30, 9, dt);
+      if (s.kepala) s.kepala.rotation.y += kepRy * 0.6;
+      if (s.leher && s.leher.rotation) s.leher.rotation.y += kepRy * 0.4;
+      if (g !== 'lambai') {
+        st.targetTanganAyun = [0, 1].map(i => {
+          const sisi = i === 0 ? 1 : -1;
+          return { x: sisi * 0.44, y: (s.pinggul.position ? s.pinggul.position.y : 1) + 0.0,
+                   z: 0.03 + Math.sin(tt * 1.7 + i * 2.1) * 0.015 };
+        });
+      }
+    } else if (!diUdara) {
+      // Pose tugas khusus: mikro overlapping saja (napas + pindah berat),
+      // pegangan tangan/kaki pose tidak disentuh.
+      const tt = Number.isFinite(t) ? t : st.waktuGerak;
+      if (s.pinggul.position && s.pinggul.position.y > 0.55) {
+        s.pinggul.position.y += Math.sin(tt * 1.6 + st.fase * 6.28) * 0.004;
+        s.pinggul.position.x += Math.sin(tt * 0.5 + st.fase * 6.28) * 0.006;
+      }
+      s.badan.rotation.x += Math.sin(tt * 1.6 + 0.5) * 0.008;
+    }
+  }
+
+  // --- Anticipation: dip lawan sebelum bergerak/aksi ---
+  if (st.antisipasi > 0 && !diUdara) {
+    const env = Math.sin((1 - st.antisipasi) * Math.PI) * st.antisipasi;
+    if (s.pinggul.position) s.pinggul.position.y -= env * 0.045;
+    s.badan.rotation.x -= env * 0.07;
+    s.pinggul.rotation.y -= env * 0.05;
+  }
+  if (g === 'lompat' && st.waktuGerak < 0.16) {
+    // Anticipation lepas landas: jongkok cepat lalu memanjang.
+    const env = Math.sin(st.waktuGerak / 0.16 * Math.PI);
+    if (s.pinggul.position) s.pinggul.position.y -= env * 0.06;
+    s.badan.rotation.x += env * 0.10;
+  }
+
+  // --- Hangtime: di puncak, pose membuka ---
+  st.hangtime = 0;
+  if (diUdara && g === 'lompat') {
+    const vy = st.velHalus.y / skala;
+    st.hangtime = _gnJepit(1 - Math.abs(vy) / 1.6, 0, 1);
+    const h = st.hangtime;
+    if (h > 0) {
+      if (s.pinggul.position) s.pinggul.position.y += h * 0.025;
+      s.badan.rotation.x -= h * 0.06;
+      s.lenganKiri.bahu.rotation.z += h * 0.22;
+      s.lenganKanan.bahu.rotation.z -= h * 0.22;
+      s.kakiKiri.lutut.rotation.x += h * 0.18;
+      s.kakiKanan.lutut.rotation.x += h * 0.30;
+      if (s.kepala) s.kepala.rotation.x -= h * 0.08;
+    }
+    // Additive lean udara mengikuti kecepatan horizontal.
+    s.badan.rotation.x += _gnJepit(velMaju * 0.02, -0.08, 0.16);
+    s.badan.rotation.z += _gnJepit(-velSamping * 0.03, -0.14, 0.14);
+  }
+
+  // --- Landing recovery (dip pegas; lutut menekuk lewat IK kaki diam) ---
+  if (st.mendarat > 0) {
+    const env = Math.sin((1 - st.mendarat) * Math.PI) * st.dampakMendarat;
+    if (s.pinggul.position) s.pinggul.position.y -= env * 0.11;
+    s.badan.rotation.x += env * 0.16;
+    if (s.kepala) s.kepala.rotation.x -= env * 0.10;
+    s.lenganKiri.bahu.rotation.x += env * 0.35;
+    s.lenganKanan.bahu.rotation.x += env * 0.35;
+    st.serapMendarat = env;
+  } else st.serapMendarat = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Tahap 2 (setelah penghalusan): IK kaki/tangan, inertialization, ragdoll.
+// ---------------------------------------------------------------------------
+const _GN_KANAL = ['pinggulRot', 'badanRot', 'leherRot', 'kepalaRot',
+  'lenganKiriBahu', 'lenganKiriSiku', 'lenganKananBahu', 'lenganKananSiku',
+  'kakiKiriPaha', 'kakiKiriLutut', 'kakiKananPaha', 'kakiKananLutut'];
+
+function gerakNaturalSesudah(karakter, gerak) {
+  const s = karakter && karakter.userData && karakter.userData.sendi;
+  if (!s || !characterSiap(s)) return;
+  const st = karakter.userData.gerakNatural;
+  if (!st || !st.kategori) return;
+  const dt = st.dt || 0.016;
+  const kat = st.kategori;
+  const pingY = s.pinggul.position ? s.pinggul.position.y : 1;
+
+  // Foot IK gait (tanam dunia / siklus) — setelah smoothing agar tidak meluncur.
+  if (st.targetKaki) {
+    _gnIKKaki(s.kakiKiri, 1, pingY, st.targetKaki[0]);
+    _gnIKKaki(s.kakiKanan, -1, pingY, st.targetKaki[1]);
+  } else if (st.serapMendarat > 0.02 && (kat.diamSaja || kat.gaitPenuh)) {
+    // Kaki tetap di tanah saat pinggul menyerap: lutut menekuk alami.
+    _gnIKKaki(s.kakiKiri, 1, pingY, { x: 0.15, y: 0.055, z: 0.04 });
+    _gnIKKaki(s.kakiKanan, -1, pingY, { x: -0.15, y: 0.055, z: -0.03 });
+  }
+
+  // Hand IK: target pegangan tugas (motion warping) mengalahkan ayun gait.
+  const pegangan = karakter.userData.targetTangan;
+  const tangan = [
+    { lengan: s.lenganKiri, sisi: 1, ayun: st.targetTanganAyun && st.targetTanganAyun[0],
+      pegang: pegangan && pegangan.kiri },
+    { lengan: s.lenganKanan, sisi: -1, ayun: st.targetTanganAyun && st.targetTanganAyun[1],
+      pegang: pegangan && pegangan.kanan }
+  ];
+  for (const tg of tangan) {
+    const target = tg.pegang && Number.isFinite(tg.pegang.x) ? tg.pegang : tg.ayun;
+    if (!target) continue;
+    const sebelum = { bx: tg.lengan.bahu.rotation.x, by: tg.lengan.bahu.rotation.y,
+      bz: tg.lengan.bahu.rotation.z, sx: tg.lengan.siku.rotation.x, sz: tg.lengan.siku.rotation.z };
+    _gnIKLengan(tg.lengan, tg.sisi, pingY, target);
+    const bobot = tg.pegang ? _gnJepit(tg.pegang.bobot !== undefined ? tg.pegang.bobot : 1, 0, 1) : 1;
+    if (bobot < 1) {
+      tg.lengan.bahu.rotation.x = sebelum.bx + (tg.lengan.bahu.rotation.x - sebelum.bx) * bobot;
+      tg.lengan.bahu.rotation.y = sebelum.by + (tg.lengan.bahu.rotation.y - sebelum.by) * bobot;
+      tg.lengan.bahu.rotation.z = sebelum.bz + (tg.lengan.bahu.rotation.z - sebelum.bz) * bobot;
+      tg.lengan.siku.rotation.x = sebelum.sx + (tg.lengan.siku.rotation.x - sebelum.sx) * bobot;
+      tg.lengan.siku.rotation.z = sebelum.sz + (tg.lengan.siku.rotation.z - sebelum.sz) * bobot;
+    }
+    // Kinetic chain siku->telapak: lag pegas kecil pada siku.
+    const kunci = tg.sisi > 0 ? 'sikuKiri' : 'sikuKanan';
+    const lag = _gnPegas(st.lag, kunci, tg.lengan.siku.rotation.x, 120, 16, dt);
+    tg.lengan.siku.rotation.x += (lag - tg.lengan.siku.rotation.x) * 0.35;
+    if (tg.lengan.telapak && tg.lengan.telapak.rotation) {
+      tg.lengan.telapak.rotation.x = (lag - tg.lengan.siku.rotation.x) * 0.8;
+    }
+  }
+
+  // Inertialization: offset pose akhir lama meluruh pegas ke pose baru.
+  if (typeof tangkapPoseSendi === 'function' && typeof terapkanPoseSendi === 'function') {
+    const kini = tangkapPoseSendi(s);
+    if (st.gantiGerak && st.poseAkhir) {
+      st.inersia = { offset: {}, vel: {} };
+      for (const k of _GN_KANAL) {
+        st.inersia.offset[k] = {
+          x: _gnSelisihSudut(st.poseAkhir[k].x, kini[k].x),
+          y: _gnSelisihSudut(st.poseAkhir[k].y, kini[k].y),
+          z: _gnSelisihSudut(st.poseAkhir[k].z, kini[k].z)
+        };
+        st.inersia.vel[k] = { x: 0, y: 0, z: 0 };
+      }
+      st.inersia.pingY = st.poseAkhir.pinggulPos.y - kini.pinggulPos.y;
+      st.inersia.pingYV = 0;
+    }
+    st.gantiGerak = false;
+    if (st.inersia) {
+      let sisa = 0;
+      const terapan = tangkapPoseSendi(s);
+      for (const k of _GN_KANAL) {
+        for (const sumbu of ['x', 'y', 'z']) {
+          const o = st.inersia.offset[k][sumbu];
+          const a = -o * 110 - st.inersia.vel[k][sumbu] * 17; // pegas teredam kritis-ish
+          st.inersia.vel[k][sumbu] += a * dt;
+          st.inersia.offset[k][sumbu] += st.inersia.vel[k][sumbu] * dt;
+          terapan[k][sumbu] += st.inersia.offset[k][sumbu];
+          sisa = Math.max(sisa, Math.abs(st.inersia.offset[k][sumbu]));
+        }
+      }
+      const aY = -st.inersia.pingY * 110 - st.inersia.pingYV * 17;
+      st.inersia.pingYV += aY * dt;
+      st.inersia.pingY += st.inersia.pingYV * dt;
+      terapan.pinggulPos.y += st.inersia.pingY;
+      terapkanPoseSendi(s, terapan);
+      if (sisa < 0.002 && Math.abs(st.inersia.pingY) < 0.002) st.inersia = null;
+    }
+  }
+
+  // Active ragdoll: pegas PD sendi melawan inersia akar + gravitasi bias.
+  if (st.ragdollBobot > 0.01) {
+    const w = st.ragdollBobot;
+    const akselLokalX = (st.aksel.x * Math.cos(st.yaw) - st.aksel.z * Math.sin(st.yaw)) / (st.skala || 1);
+    const akselLokalZ = (st.aksel.x * Math.sin(st.yaw) + st.aksel.z * Math.cos(st.yaw)) / (st.skala || 1);
+    const sendiRag = [
+      ['badan', s.badan, 0.5], ['kepala', s.kepala, 0.8],
+      ['lenganKiriBahu', s.lenganKiri.bahu, 1.0], ['lenganKananBahu', s.lenganKanan.bahu, 1.0],
+      ['lenganKiriSiku', s.lenganKiri.siku, 1.2], ['lenganKananSiku', s.lenganKanan.siku, 1.2],
+      ['kakiKiriPaha', s.kakiKiri.paha, 0.7], ['kakiKananPaha', s.kakiKanan.paha, 0.7],
+      ['kakiKiriLutut', s.kakiKiri.lutut, 0.9], ['kakiKananLutut', s.kakiKanan.lutut, 0.9]
+    ];
+    const tt = st.waktuGerak;
+    for (const [nama, sendi, lentur] of sendiRag) {
+      if (!sendi || !sendi.rotation) continue;
+      if (!st.ragdoll[nama]) st.ragdoll[nama] = { x: 0, z: 0, vx: 0, vz: 0 };
+      const r = st.ragdoll[nama];
+      const kPegas = 26 / lentur, redam = 5.5;
+      const gayaX = (-akselLokalZ * 0.18 + Math.sin(tt * 7 + nama.length) * 1.1) * lentur;
+      const gayaZ = (akselLokalX * 0.18 + Math.cos(tt * 6.3 + nama.length * 2) * 0.95) * lentur;
+      r.vx += (-r.x * kPegas - r.vx * redam + gayaX) * dt;
+      r.vz += (-r.z * kPegas - r.vz * redam + gayaZ) * dt;
+      r.x = _gnJepit(r.x + r.vx * dt, -0.65, 0.65);
+      r.z = _gnJepit(r.z + r.vz * dt, -0.65, 0.65);
+      sendi.rotation.x += r.x * w;
+      sendi.rotation.z += r.z * w;
+    }
+  }
+
+  if (typeof tangkapPoseSendi === 'function') st.poseAkhir = tangkapPoseSendi(s);
+}
+
+function characterSiap(s) {
+  return !!(s.pinggul && s.badan && s.kepala && s.lenganKiri && s.lenganKanan && s.kakiKiri && s.kakiKanan);
+}
