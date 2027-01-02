@@ -236,7 +236,7 @@ function perbaruiVisibilitasLODAktor(aktor, posisiKamera, opsi = {}) {
   const sAdapt = ATURAN_LOD.autoFps ? (ATURAN_LOD.skalaAdaptif || 1.0) : 1.0;
 
   const rOutline = preset.outlineMax * sAdapt;
-  const showOutline = ATURAN_LOD.outlineJauhAktif && dSq <= rOutline * rOutline;
+  const showOutline = ATURAN_LOD.outlineJauhAktif && !(posisiKamera && posisiKamera.y > 80) && dSq <= rOutline * rOutline; // topdown: outline tak terbaca, hemat DC
   _setOutlineAktor(aktor, showOutline);
   if (!showOutline) _statAktorLOD.outlineMati++;
 
@@ -260,10 +260,11 @@ function perbaruiVisibilitasLODAktor(aktor, posisiKamera, opsi = {}) {
 // Distance LOD culling untuk armada kendaraan peta (menghemat ~3.500-4.200 mesh & matriks gerak kendaraan jauh di HP!)
 function perbaruiVisibilitasLODKendaraan(daftarKendaraan, posisiKamera, opsi = {}) {
   if (!Array.isArray(daftarKendaraan) || !daftarKendaraan.length) return { total: 0, terlihat: 0 };
-  const paksaTampil = !ATURAN_LOD.aktif || !posisiKamera || Boolean(opsi.overviewPeta || (posisiKamera.y > 130));
+  const adalahOverviewK = Boolean(opsi.overviewPeta || (posisiKamera && posisiKamera.y > 130));
+  const paksaTampil = !ATURAN_LOD.aktif || !posisiKamera; // overview: kendaraan jauh dicull (topdown 23k DC)
   const preset = ambilPresetLOD();
   const sAdapt = ATURAN_LOD.autoFps ? (ATURAN_LOD.skalaAdaptif || 1.0) : 1.0;
-  const rMaks = Math.max(90, (preset.animJauh + 20) * sAdapt); // Performa ~135m, Seimbang ~210m
+  const rMaks = adalahOverviewK ? 260 : Math.max(90, (preset.animJauh + 20) * sAdapt);
   const rSq = rMaks * rMaks;
   const px = posisiKamera && Number.isFinite(posisiKamera.x) ? posisiKamera.x : 0;
   const pz = posisiKamera && Number.isFinite(posisiKamera.z) ? posisiKamera.z : 0;
@@ -309,7 +310,7 @@ function evaluasiLODAnimasiAktor(aktor, dt, opsi = {}) {
   const sAdapt = ATURAN_LOD.autoFps ? (ATURAN_LOD.skalaAdaptif || 1.0) : 1.0;
 
   const rOutline = preset.outlineMax * sAdapt;
-  const showOutline = ATURAN_LOD.outlineJauhAktif && dSq <= rOutline * rOutline;
+  const showOutline = ATURAN_LOD.outlineJauhAktif && !(posKam && posKam.y > 80) && dSq <= rOutline * rOutline;
   _setOutlineAktor(aktor, showOutline);
   if (!showOutline) _statAktorLOD.outlineMati++;
 
@@ -433,7 +434,9 @@ function buatPengelolaLOD() {
       if (item.tanpaCull) {
         harusTampil = true; // mesh besar sedikit draw call (mis. kebun teh): tidak pernah di-cull
       } else if (!paksaPenuh) {
-        if (item.adalahBangunan && adalahOverview) {
+        if (adalahOverview && !item.adalahBangunan && item.jarak < 300) {
+          harusTampil = false; // topdown: detail kecil tak terbaca, pangkas DC drastis; siluet bangunan tetap
+        } else if (item.adalahBangunan && adalahOverview) {
           harusTampil = true;
         } else {
           const dx = item.wx - px;

@@ -765,9 +765,11 @@ function buatSistemLighting(THREE, scene, renderer) {
     if (langit.groundColor && typeof langit.groundColor.setHex === 'function') {
       langit.groundColor.setHex(p.hemiTanah);
     }
-    langit.intensity = luar ? p.hemiKuat : (malamGelap ? Math.max(p.hemiKuat, 0.20) : Math.max(p.hemiKuat, 0.34));
+    const penguatOverview = (opsi.overviewPeta && malamGelap) ? 1.45 : 1.0; // topdown malam terbaca
+    langit.intensity = (luar ? p.hemiKuat : (malamGelap ? Math.max(p.hemiKuat, 0.20) : Math.max(p.hemiKuat, 0.34))) * penguatOverview;
     _aturWarna(matahari, p.matahariWarna);
-    matahari.intensity = luar ? p.matahariKuat : (malamGelap ? Math.max(p.matahariKuat, 0.16) : Math.max(p.matahariKuat, 0.22));
+    matahari.intensity = (luar ? p.matahariKuat : (malamGelap ? Math.max(p.matahariKuat, 0.16) : Math.max(p.matahariKuat, 0.22))) * penguatOverview;
+    matahari.castShadow = !(malamGelap || opsi.overviewPeta); // shadow pass malam/topdown: DC besar, nyaris tak terlihat
     _aturWarna(cahayaIsi, p.isiWarna);
     cahayaIsi.intensity = luar ? p.isiKuat : Math.min(p.isiKuat, 0.08);
 

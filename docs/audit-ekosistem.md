@@ -207,3 +207,16 @@ lapak unlit 0xff9a3d, berkas lentera 0,38, pool 0,40. DC: Seimbang
 skala 0,72→0,60, DPR 1,25→1,15, outline/anim/faceRig dipangkas,
 jarak LOD bangunan 285→230 (landmark 320), frustum bayangan 36→28,
 castShadow hanya benda besar. Visual/FPS/DC browser wajib dicek induk.
+
+### Tahap 6 — dieksekusi (belum commit, cache-bust at)
+Browser ?v=122 pasar malam terlalu gelap, amber hanya pool, siluet
+hitam, DC 6k FPS20, topdown DC 23k. Perbaikan: malam/dini total
+cahaya 0,44→0,74/0,66 dengan pantulan tanah+isi amber hangat (amber
+dominan, bukan biru dingin), exposure post malam 0,74→0,88; strip
+amber lapak diperlebar + garis fasad unlit, berkas 0,44, pool
+r2,35/0,46 menutup meja. DC: shadow pass mati malam & overview
+(castShadow matahari off), overview detail/properti jarak<300
+disembunyikan (siluet bangunan tetap), kendaraan overview dicull
+>260m (dulu semua paksa tampil), outline aktor mati kamera >80m,
+jarak bayangan aktor 42→30. Topdown malam: cahaya ×1,45.
+Visual/FPS/DC browser wajib dicek induk.

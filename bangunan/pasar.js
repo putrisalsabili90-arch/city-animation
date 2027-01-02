@@ -85,8 +85,11 @@ tambahBangunan({
       tulisan(g, b.judul || 'LAPAK PASAR', 3.4, b.papan || '#1f2937', 0, 2.66, 1.36);
 
       // Lampu gantung warm di bawah atap kanopi lapak
-      const stripAmber = kotak(g, 1.8, 0.06, 0.14, 0xff9a3d, 0, 2.82, 0.35); // amber hangat
-      if (THREE.MeshBasicMaterial) stripAmber.material = new THREE.MeshBasicMaterial({ color: 0xff9a3d }); // unlit: terbaca malam
+      const matAmber = THREE.MeshBasicMaterial ? new THREE.MeshBasicMaterial({ color: 0xff9a3d }) : null; // unlit amber dominan
+      const stripAmber = kotak(g, 3.6, 0.07, 0.16, 0xff9a3d, 0, 2.82, 0.35);
+      if (matAmber) stripAmber.material = matAmber;
+      const stripDepan = kotak(g, 4.6, 0.09, 0.06, 0xff9a3d, 0, 2.78, 1.44); // garis amber fasad terbaca dari koridor/topdown
+      if (matAmber) stripDepan.material = matAmber;
       // Lentera lapak pedagang: menyala otomatis malam (auto deteksi gelap)
       // menerangi dagangan + meja, sama seperti lentera pedagang keliling.
       // Audit ?v=117: lapak pasar gelap tanpa lentera.
@@ -95,10 +98,10 @@ tambahBangunan({
           jenis: 'lentera', induk: g, warna: 0xffa64d, // amber hangat
           posisi: { x: 2.05, y: 1.72, z: 0.95 },
           tinggiTiang: 0.72,
-          panjangBerkas: 2.6, radiusJauh: 1.65, kemiringan: 0.95, opacityBerkas: 0.38,
+          panjangBerkas: 2.8, radiusJauh: 1.90, kemiringan: 0.95, opacityBerkas: 0.44,
           jumlahPartikel: 36,
           indukPool: g,
-          pool: { x: 1.30, y: 0.92, z: 0.62, radius: 1.85, skalaZ: 0.62, opacity: 0.40 } // genangan hangat di atas meja dagangan
+          pool: { x: 0.60, y: 0.92, z: 0.62, radius: 2.35, skalaZ: 0.66, opacity: 0.46 } // genangan hangat di atas meja dagangan
         });
         daftarkanLampuStatis(lenteraLapak, 0.35);
       }
