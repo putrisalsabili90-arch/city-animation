@@ -11,12 +11,12 @@ const ATURAN_PHYSICS = {
   },
   karakter: {
     massa: 68,
-    kecepatanJalan: 2.8,
-    kecepatanLari: 6.5,
-    kecepatanJongkok: 2.4,
+    kecepatanJalan: 1.25, // selaras kadens langkah kaki chibi, bukan shuffle
+    kecepatanLari: 3.1,
+    kecepatanJongkok: 0.9,
     kecepatanTiarap: 1.5,
-    kecepatanJalanDunia: 2.0,
-    kecepatanLariDunia: 5.0,
+    kecepatanJalanDunia: 1.05,
+    kecepatanLariDunia: 2.7,
     kecepatanLompat: 9.2,
     kecepatanBerenang: 3.6,
     kecepatanBerenangCepat: 6.2,
