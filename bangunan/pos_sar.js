@@ -435,12 +435,12 @@ tambahBangunan({
       for (const bz of [-1.7, 0.9]) kotak(trailer, 0.09, 0.22, 0.09, abu, sx, 0.45, bz); // tiang bunk
     }
     kotak(trailer, 0.24, 0.08, 2.6, 0x1f2937, 0, 0.50, 0.4); // bunk tengah keel
-    tabung(trailer, 0.045, 0.045, 2.3, 10, abu, 0, 0.34, -0.9).rotation.z = Math.PI / 2; // as roda trailer
+    tabung(trailer, 0.045, 0.045, 2.3, abu, 0, 0.34, -0.9, 10).rotation.z = Math.PI / 2; // as roda trailer
     for (const sx of [-1.08, 1.08]) {
-      const rodaTrailer = tabung(trailer, 0.34, 0.34, 0.20, 18, 0x171a20, sx, 0.34, -0.9);
+      const rodaTrailer = tabung(trailer, 0.34, 0.34, 0.20, 0x171a20, sx, 0.34, -0.9, 18);
       rodaTrailer.rotation.z = Math.PI / 2;
       rodaTrailer.userData.rodaTrailer = true;
-      const velgTrailer = tabung(trailer, 0.17, 0.17, 0.22, 14, 0xd8dee4, sx, 0.34, -0.9);
+      const velgTrailer = tabung(trailer, 0.17, 0.17, 0.22, 0xd8dee4, sx, 0.34, -0.9, 14);
       velgTrailer.rotation.z = Math.PI / 2;
       kotak(trailer, 0.30, 0.07, 0.95, oranye, sx, 0.72, -0.9); // fender trailer
     }
@@ -450,11 +450,11 @@ tambahBangunan({
     }
     kotak(trailer, 0.22, 0.14, 0.34, 0x171a20, 0, 0.42, 4.55); // coupler hitch
     silinder(trailer, 0.035, 0.52, abu, 0.22, 0.28, 4.05, 8); // tiang roda joki
-    const rodaJoki = tabung(trailer, 0.13, 0.13, 0.09, 14, 0x171a20, 0.22, 0.13, 4.05);
+    const rodaJoki = tabung(trailer, 0.13, 0.13, 0.09, 0x171a20, 0.22, 0.13, 4.05, 14);
     rodaJoki.rotation.z = Math.PI / 2;
     kotak(trailer, 0.10, 0.85, 0.10, abuGelap, 0, 0.85, 2.55); // tiang winch haluan
     kotak(trailer, 0.30, 0.22, 0.24, oranyeTua, 0, 1.18, 2.55); // winch trailer
-    const rolHaluan = tabung(trailer, 0.09, 0.09, 0.30, 12, 0x171a20, 0, 1.34, 2.42);
+    const rolHaluan = tabung(trailer, 0.09, 0.09, 0.30, 0x171a20, 0, 1.34, 2.42, 12);
     rolHaluan.rotation.z = Math.PI / 2; // rol penyangga haluan
     for (const sx of [-0.62, 0.62]) kotak(trailer, 0.16, 0.12, 0.06, merah, sx, 0.48, -2.68); // lampu belakang trailer
 

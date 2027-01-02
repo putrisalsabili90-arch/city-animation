@@ -212,7 +212,7 @@ tambahBangunan({
         const ringAngin = benda(g, new THREE.TorusGeometry(0.17, 0.045, 8, 18), kuningan,
           xcDado + vx * 1.7, 5.85, b.d / 2 + 0.05);
         lodBarber(ringAngin);
-        const lubangAngin = tabung(g, 0.15, 0.15, 0.06, 14, 0x131d29, xcDado + vx * 1.7, 5.85, b.d / 2 + 0.03);
+        const lubangAngin = tabung(g, 0.15, 0.15, 0.06, 0x131d29, xcDado + vx * 1.7, 5.85, b.d / 2 + 0.03, 14);
         lubangAngin.rotation.x = Math.PI / 2;
         lodBarber(lubangAngin);
       }
@@ -319,7 +319,7 @@ tambahBangunan({
         xGunting + sBilah * 0.66, yPoros - 1.12, zSisir);
       lodBarber(cincin, 260);
     }
-    const porosGunting = tabung(g, 0.13, 0.13, 0.20, 14, kuningan, xGunting, yPoros, zSisir);
+    const porosGunting = tabung(g, 0.13, 0.13, 0.20, kuningan, xGunting, yPoros, zSisir, 14);
     porosGunting.rotation.x = Math.PI / 2;
     lodBarber(porosGunting, 260);
 
@@ -336,7 +336,7 @@ tambahBangunan({
       mullionSky.rotation.z = 0.16;
       lodBarber(mullionSky, 230);
     }
-    tabung(g, 0.40, 0.46, 0.75, 14, 0x64748b, 5.9, tinggi + 0.65, -3.9);
+    tabung(g, 0.40, 0.46, 0.75, 0x64748b, 5.9, tinggi + 0.65, -3.9, 14);
     const turbinVent = benda(g, new THREE.SphereGeometry(0.56, 14, 10), 0x94a3b8, 5.9, tinggi + 1.22, -3.9);
     turbinVent.scale.set(1, 0.78, 1);
     lodBarber(benda(g, new THREE.ConeGeometry(0.34, 0.42, 14), kuningan, 5.9, tinggi + 1.78, -3.9), 230);
@@ -348,10 +348,10 @@ tambahBangunan({
       for (const zJendela of [-2.4, 1.4]) {
         const xJendela = sx * (b.w / 2 + 0.04);
         kotak(g, 0.14, 2.55, 1.72, panelBawah, xJendela, 3.35, zJendela);
-        const lengkungBingkai = tabung(g, 0.86, 0.86, 0.14, 18, panelBawah, xJendela, 4.62, zJendela);
+        const lengkungBingkai = tabung(g, 0.86, 0.86, 0.14, panelBawah, xJendela, 4.62, zJendela, 18);
         lengkungBingkai.rotation.z = Math.PI / 2;
         kotakKaca(g, 0.10, 2.35, 1.48, warna.kaca, 0.40, sx * (b.w / 2 + 0.09), 3.35, zJendela);
-        const lengkungKaca = tabung(g, 0.74, 0.74, 0.10, 18, warna.kaca, sx * (b.w / 2 + 0.09), 4.62, zJendela);
+        const lengkungKaca = tabung(g, 0.74, 0.74, 0.10, warna.kaca, sx * (b.w / 2 + 0.09), 4.62, zJendela, 18);
         lengkungKaca.rotation.z = Math.PI / 2;
         lodBarber(kotak(g, 0.08, 2.9, 0.08, kuningan, sx * (b.w / 2 + 0.13), 3.65, zJendela));
         lodBarber(kotak(g, 0.08, 0.08, 1.48, kuningan, sx * (b.w / 2 + 0.13), 3.35, zJendela));
@@ -364,16 +364,16 @@ tambahBangunan({
     // Dinding belakang: jendela lengkung kecil + pintu servis ber-awning
     // garis kecil (motif awning depan diperkecil, khas bangunan ini saja).
     kotak(g, 1.72, 2.55, 0.14, panelBawah, -4.6, 3.35, -b.d / 2 - 0.04);
-    const lengkungBelakang = tabung(g, 0.86, 0.86, 0.14, 18, panelBawah, -4.6, 4.62, -b.d / 2 - 0.04);
+    const lengkungBelakang = tabung(g, 0.86, 0.86, 0.14, panelBawah, -4.6, 4.62, -b.d / 2 - 0.04, 18);
     lengkungBelakang.rotation.x = Math.PI / 2;
     kotakKaca(g, 1.48, 2.35, 0.10, warna.kaca, 0.40, -4.6, 3.35, -b.d / 2 - 0.09);
-    const lengkungKacaBelakang = tabung(g, 0.74, 0.74, 0.10, 18, warna.kaca, -4.6, 4.62, -b.d / 2 - 0.09);
+    const lengkungKacaBelakang = tabung(g, 0.74, 0.74, 0.10, warna.kaca, -4.6, 4.62, -b.d / 2 - 0.09, 18);
     lengkungKacaBelakang.rotation.x = Math.PI / 2;
     lodBarber(kotak(g, 1.95, 0.12, 0.30, marmer, -4.6, 2.02, -b.d / 2 - 0.10));
     kotak(g, 1.34, 2.62, 0.16, kuningan, 5.5, 1.31, -b.d / 2 - 0.05);
     kotak(g, 1.14, 2.44, 0.14, panelBawah, 5.5, 1.22, -b.d / 2 - 0.09);
     kotakKaca(g, 0.62, 0.85, 0.08, warna.kaca, 0.42, 5.5, 1.85, -b.d / 2 - 0.15);
-    lodBarber(tabung(g, 0.035, 0.035, 0.42, 8, kuningan, 5.02, 1.15, -b.d / 2 - 0.20));
+    lodBarber(tabung(g, 0.035, 0.035, 0.42, kuningan, 5.02, 1.15, -b.d / 2 - 0.20, 8));
     for (let ai = 0; ai < 3; ai++) {
       const awningServis = kotak(g, 0.62, 0.07, 1.05, ai % 2 ? 0xf1ede4 : 0xa83a34,
         4.88 + ai * 0.62, 2.86, -b.d / 2 - 0.52);
@@ -391,18 +391,18 @@ tambahBangunan({
       stripAwning.rotation.x = 0.30;
       lodBarber(stripAwning, 260);
       lodBarber(kotak(g, 0.80, 0.34, 0.06, warnaStrip, -2.8 + ai * 0.80, 4.70, b.d / 2 + 1.80), 260);
-      const scallop = tabung(g, 0.40, 0.40, 0.06, 16, warnaStrip, -2.8 + ai * 0.80, 4.53, b.d / 2 + 1.80);
+      const scallop = tabung(g, 0.40, 0.40, 0.06, warnaStrip, -2.8 + ai * 0.80, 4.53, b.d / 2 + 1.80, 16);
       scallop.rotation.x = Math.PI / 2;
       lodBarber(scallop, 260);
     }
     for (const sx of [-1, 1]) {
-      const strutAwning = tabung(g, 0.035, 0.035, 1.65, 8, 0x2f3e52, sx * 2.95, 4.58, b.d / 2 + 0.82);
+      const strutAwning = tabung(g, 0.035, 0.035, 1.65, 0x2f3e52, sx * 2.95, 4.58, b.d / 2 + 0.82, 8);
       strutAwning.rotation.x = 1.29;
       lodBarber(strutAwning, 230);
       // Lampu dinding kuningan mengapit pintu, kap kerucut + bohlam hangat
       lodBarber(kotak(g, 0.10, 0.42, 0.10, kuningan, sx * 2.72, 3.72, b.d / 2 + 0.10));
       lodBarber(benda(g, new THREE.ConeGeometry(0.24, 0.26, 14), panelBawah, sx * 2.72, 3.98, b.d / 2 + 0.24));
-      lodBarber(tabung(g, 0.075, 0.075, 0.14, 10, 0xffe3a3, sx * 2.72, 3.82, b.d / 2 + 0.24));
+      lodBarber(tabung(g, 0.075, 0.075, 0.14, 0xffe3a3, sx * 2.72, 3.82, b.d / 2 + 0.24, 10));
     }
 
     // 4. Dua Barber Pole klasik silinder kaca spiral merah-putih-biru dari file properti barber_pole.js
@@ -423,8 +423,8 @@ tambahBangunan({
     for (const lz of [-3.1, -1.7, 0.7, 2.1]) {
       kotak(g, 0.04, 0.34, 1.15, 0x7d5133, -7.63, 0.78, lz);
       kotak(g, 0.04, 0.42, 1.15, 0x7d5133, -7.63, 0.34, lz);
-      tabung(g, 0.018, 0.018, 0.34, 8, 0xc9a24b, -7.59, 0.78, lz).rotation.x = Math.PI / 2;
-      tabung(g, 0.018, 0.018, 0.34, 8, 0xc9a24b, -7.59, 0.34, lz).rotation.x = Math.PI / 2;
+      tabung(g, 0.018, 0.018, 0.34, 0xc9a24b, -7.59, 0.78, lz, 8).rotation.x = Math.PI / 2;
+      tabung(g, 0.018, 0.018, 0.34, 0xc9a24b, -7.59, 0.34, lz, 8).rotation.x = Math.PI / 2;
     }
     for (const cz of [-2.4, 1.4]) {
       // Cermin besar terang berbingkai kayu gelap, kilau diagonal, deret lampu bohlam hangat
@@ -436,17 +436,17 @@ tambahBangunan({
         kilau.rotation.x = 0.7;
       }
       for (let bIdx = -2; bIdx <= 2; bIdx++) {
-        tabung(g, 0.055, 0.055, 0.07, 10, 0xffe3a3, -8.38, 3.78, cz + bIdx * 0.48).rotation.z = Math.PI / 2;
-        tabung(g, 0.055, 0.055, 0.07, 10, 0xffe3a3, -8.38, 1.16, cz + bIdx * 0.48).rotation.z = Math.PI / 2;
+        tabung(g, 0.055, 0.055, 0.07, 0xffe3a3, -8.38, 3.78, cz + bIdx * 0.48, 10).rotation.z = Math.PI / 2;
+        tabung(g, 0.055, 0.055, 0.07, 0xffe3a3, -8.38, 1.16, cz + bIdx * 0.48, 10).rotation.z = Math.PI / 2;
       }
       // Peralatan rapi di meja tiap stasiun: botol semprot, jar pomade, tumpukan handuk, wadah sisir
-      tabung(g, 0.055, 0.065, 0.24, 12, 0x0ea5e9, -8.25, 1.20, cz - 0.72);
+      tabung(g, 0.055, 0.065, 0.24, 0x0ea5e9, -8.25, 1.20, cz - 0.72, 12);
       kotak(g, 0.05, 0.05, 0.16, 0x1f242c, -8.25, 1.35, cz - 0.66);
-      tabung(g, 0.075, 0.075, 0.09, 12, 0x111827, -8.28, 1.125, cz + 0.62);
-      tabung(g, 0.078, 0.078, 0.025, 12, 0xc9a24b, -8.28, 1.18, cz + 0.62);
+      tabung(g, 0.075, 0.075, 0.09, 0x111827, -8.28, 1.125, cz + 0.62, 12);
+      tabung(g, 0.078, 0.078, 0.025, 0xc9a24b, -8.28, 1.18, cz + 0.62, 12);
       kotak(g, 0.34, 0.07, 0.26, 0xf8fafc, -8.05, 1.115, cz + 0.85);
       kotak(g, 0.32, 0.07, 0.24, 0xbfd9e8, -8.05, 1.185, cz + 0.85);
-      tabung(g, 0.06, 0.05, 0.16, 12, 0x374151, -7.82, 1.16, cz - 0.85);
+      tabung(g, 0.06, 0.05, 0.16, 0x374151, -7.82, 1.16, cz - 0.85, 12);
       for (let sIdx = 0; sIdx < 3; sIdx++) {
         kotak(g, 0.015, 0.22, 0.05, 0x11151b, -7.82, 1.32, cz - 0.89 + sIdx * 0.045).rotation.z = -0.12 + sIdx * 0.12;
       }
@@ -455,7 +455,7 @@ tambahBangunan({
     kotak(g, 4.5, 0.08, 0.82, marmer, 0.0, 1.04, -5.12);
     for (const lz of [-1.5, 0, 1.5]) {
       kotak(g, 1.2, 0.62, 0.04, 0x7d5133, lz, 0.52, -4.72);
-      tabung(g, 0.018, 0.018, 0.4, 8, 0xc9a24b, lz, 0.52, -4.68).rotation.z = Math.PI / 2;
+      tabung(g, 0.018, 0.018, 0.4, 0xc9a24b, lz, 0.52, -4.68, 8).rotation.z = Math.PI / 2;
     }
     const warnaHanduk = [0xf8fafc, 0xbfd9e8, 0xf3d9c8, 0xd8ecd8];
     for (let h = 0; h < 4; h++) kotak(g, 0.42, 0.14, 0.34, warnaHanduk[h], -1.65 + h * 0.52, 1.15, -5.10); // lipatan handuk bersih
@@ -467,17 +467,17 @@ tambahBangunan({
       for (let pIdx = 0; pIdx < 9; pIdx++) {
         const px = -1.15 + pIdx * 0.44;
         if (pIdx % 2 === 0) {
-          tabung(g, 0.07, 0.08, 0.30, 12, warnaProduk[pIdx % warnaProduk.length], px, ry + 0.18, -5.38);
-          tabung(g, 0.035, 0.035, 0.07, 10, 0x1f242c, px, ry + 0.365, -5.38);
+          tabung(g, 0.07, 0.08, 0.30, warnaProduk[pIdx % warnaProduk.length], px, ry + 0.18, -5.38, 12);
+          tabung(g, 0.035, 0.035, 0.07, 0x1f242c, px, ry + 0.365, -5.38, 10);
         } else {
-          tabung(g, 0.085, 0.085, 0.13, 12, 0x1f2937, px, ry + 0.095, -5.38);
-          tabung(g, 0.088, 0.088, 0.03, 12, warnaProduk[pIdx % warnaProduk.length], px, ry + 0.175, -5.38);
+          tabung(g, 0.085, 0.085, 0.13, 0x1f2937, px, ry + 0.095, -5.38, 12);
+          tabung(g, 0.088, 0.088, 0.03, warnaProduk[pIdx % warnaProduk.length], px, ry + 0.175, -5.38, 12);
         }
       }
     }
     // Tanaman pot sudut depan kanan & tempat sampah tertutup rapi
-    tabung(g, 0.30, 0.24, 0.55, 14, 0x9a4a2f, 8.05, 0.38, 4.9);
-    tabung(g, 0.05, 0.07, 0.7, 8, 0x5c3a21, 8.05, 0.95, 4.9);
+    tabung(g, 0.30, 0.24, 0.55, 0x9a4a2f, 8.05, 0.38, 4.9, 14);
+    tabung(g, 0.05, 0.07, 0.7, 0x5c3a21, 8.05, 0.95, 4.9, 8);
     for (let dIdx = 0; dIdx < 6; dIdx++) {
       const daun = kotak(g, 0.16, 0.62, 0.05, dIdx % 2 ? 0x2e7d46 : 0x3d9957, 8.05 + Math.sin(dIdx * 1.05) * 0.24, 1.45, 4.9 + Math.cos(dIdx * 1.05) * 0.24);
       daun.rotation.set(Math.cos(dIdx * 1.05) * 0.55, dIdx * 1.05, Math.sin(dIdx * 1.05) * 0.55);
@@ -490,8 +490,8 @@ tambahBangunan({
       kotak(g, 0.04, 0.07, 1.7 - hIdx * 0.18, 0xf1ede4, 8.46, 3.05 - hIdx * 0.26, -0.95);
       kotak(g, 0.04, 0.07, 0.42, 0xc9a24b, 8.46, 3.05 - hIdx * 0.26, 0.18);
     }
-    tabung(g, 0.24, 0.20, 0.62, 14, 0x4b5563, -7.9, 0.41, 4.9);
-    tabung(g, 0.26, 0.26, 0.06, 14, 0x374151, -7.9, 0.75, 4.9);
+    tabung(g, 0.24, 0.20, 0.62, 0x4b5563, -7.9, 0.41, 4.9, 14);
+    tabung(g, 0.26, 0.26, 0.06, 0x374151, -7.9, 0.75, 4.9, 14);
 
     kotak(g, 0.82, 0.48, 0.82, kayuHangat, 7.4, 0.34, 1.6); // meja sudut area tunggu
     kotak(g, 0.88, 0.06, 0.88, marmer, 7.4, 0.59, 1.6);

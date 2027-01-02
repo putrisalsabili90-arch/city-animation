@@ -79,7 +79,7 @@ tambahBangunan({
     kotak(g, 1.44, ph - 2.40, 0.24, 0xf5f5f4, px, 2.50 + (ph - 2.40) / 2, pz - 1.98);
     kotakKaca(g, 1.0, 1.0, 0.10, 0x9bd3e6, 0.42, px - 1.55, 1.95, pz - 1.98);
     kotakKaca(g, 1.0, 1.0, 0.10, 0x9bd3e6, 0.42, px + 1.55, 1.95, pz - 1.98);
-    const atapPos = kerucut(g, 4.1, 1.55, 4, 0x57534e, px, ph + 0.85, pz);
+    const atapPos = kerucut(g, 4.1, 1.55, 0x57534e, px, ph + 0.85, pz, 4);
     atapPos.rotation.y = Math.PI / 4;
     const plPos = tulisan(g, 'POS PENJAGA', 3.4, '#292524', px, ph + 0.08, pz - 2.18);
     plPos.rotation.y = Math.PI;

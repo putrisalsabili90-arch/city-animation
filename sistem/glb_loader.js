@@ -154,8 +154,24 @@ function uraiGLB(arrayBuffer, THREE) {
         color: opsi.color, side: opsi.side, map: opsi.map || null
       });
     }
+    // Warna Cub terlalu gelap (screenshot Jack): atlas C70 sendiri gelap
+    // dan tangga toon karakter [150,215,255] menenggelamkannya. Tangga
+    // khusus Cub lebih terang + pengali warna 1,30; hue 4 varian utuh.
+    if (mat.isMeshToonMaterial && typeof THREE.DataTexture === 'function') {
+      const tanggaCub = new THREE.DataTexture(
+        new Uint8Array([195, 235, 255]), 3, 1, THREE.LuminanceFormat);
+      if (THREE.NearestFilter !== undefined) {
+        tanggaCub.minFilter = tanggaCub.magFilter = THREE.NearestFilter;
+      }
+      tanggaCub.needsUpdate = true;
+      mat.gradientMap = tanggaCub;
+    }
+    if (mat.color && typeof mat.color.multiplyScalar === 'function') {
+      mat.color.multiplyScalar(1.30);
+    }
     mat.userData = Object.assign({}, mat.userData,
-      { modePBR: 'toon_kendaraan', toonKendaraan: true });
+      { modePBR: 'toon_kendaraan', toonKendaraan: true,
+        toonOutlineCub: true, cerahCub: 1.30 });
     if (def && def.emissiveFactor && mat.emissive) {
       const e = def.emissiveFactor;
       mat.emissive = new THREE.Color(e[0], e[1], e[2]);
@@ -189,6 +205,38 @@ function uraiGLB(arrayBuffer, THREE) {
       return { geo, material: prim.material };
     }));
 
+  // Outline toon seperti karakter: inverted hull BackSide 0x1b1210.
+  // Geometri GLB berkoordinat kendaraan (bukan terpusat), jadi outline
+  // TIDAK diskala dari origin (akan bergeser); vertex digeser sepanjang
+  // normal 0,011 m. Anak mesh agar ikut roda/kemudi berputar.
+  const matOutlineCub = typeof THREE.MeshBasicMaterial === 'function'
+    ? new THREE.MeshBasicMaterial({ color: 0x1b1210, side: THREE.BackSide })
+    : null;
+  const tambahOutlineCub = (mesh) => {
+    if (!matOutlineCub || !mesh.geometry ||
+        typeof mesh.geometry.clone !== 'function') return;
+    const geo = mesh.geometry.clone();
+    const pos = geo.attributes && geo.attributes.position;
+    const nor = geo.attributes && geo.attributes.normal;
+    if (!pos || !nor || pos.count !== nor.count) return;
+    for (let i = 0; i < pos.count; i++) {
+      pos.setXYZ(i,
+        pos.getX(i) + nor.getX(i) * 0.011,
+        pos.getY(i) + nor.getY(i) * 0.011,
+        pos.getZ(i) + nor.getZ(i) * 0.011);
+    }
+    pos.needsUpdate = true;
+    if (typeof geo.computeBoundingSphere === 'function') {
+      geo.computeBoundingSphere();
+    }
+    const outline = new THREE.Mesh(geo, matOutlineCub);
+    outline.name = mesh.name + ':outlineCub';
+    outline.castShadow = false;
+    outline.receiveShadow = false;
+    outline.userData.outlineCub = true;
+    mesh.add(outline);
+  };
+
   const buatNode = (idx) => {
     const def = gltf.nodes[idx];
     const obj = new THREE.Group();
@@ -212,6 +260,7 @@ function uraiGLB(arrayBuffer, THREE) {
           (mat.name ? ':' + mat.name : ':' + i);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        tambahOutlineCub(mesh);
         obj.add(mesh);
       });
     }

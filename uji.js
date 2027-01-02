@@ -175,6 +175,9 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!glbSrc.includes('toon_kendaraan') || glbSrc.includes('new THREE.MeshStandardMaterial(opsi)')) {
     galatBug.push('GLB Motor Cub kembali Standard PBR -> warna asli tercuci pink');
   }
+  for (const tokCub of ['toonOutlineCub', 'outlineCub', 'cerahCub: 1.30', '[195, 235, 255]']) {
+    if (!glbSrc.includes(tokCub)) galatBug.push('Motor Cub toon terang+outline kehilangan ' + tokCub);
+  }
   if (waktuSrc.includes('matahariKuat: 1.34')) {
     galatBug.push('matahari siang keras kembali -> cahaya washout jauh dari toon shader');
   }
@@ -272,6 +275,27 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   const jpoSrc = fs.readFileSync('properti/fasilitas/jembatan_penyeberangan.js', 'utf8');
   for (const token of ['matLedJpo', 'titikLampuJpo', "tipe: 'jembatan', grup: g, posisiLokal: posisiLampuJpo"])
     if (!jpoSrc.includes(token)) galatBug.push('lampu JPO otonom hilang: ' + token);
+  // JPO bisa dinaiki & diseberangi (Jack: tangga/dek tembus): 22 anak
+  // tangga kenaikan <=0,28 + kolisi lantai tangga/bordes/dek di peta.js,
+  // pagar dek hanya antar-bordes agar mulut tangga terbuka.
+  if (!jpoSrc.includes('const nAnak = 22')) galatBug.push('anak tangga JPO bukan 22 -> kenaikan > toleransi, tidak bisa dinaiki');
+  const petaSrcJpo = fs.readFileSync('dunia/peta.js', 'utf8');
+  for (const token of ["nama: 'Anak tangga JPO'", "nama: 'Bordes JPO'", "nama: 'Dek JPO'", "nama: 'Pagar dek JPO'", '14.8 - lebarJpo'])
+    if (!petaSrcJpo.includes(token)) galatBug.push('kolisi JPO hilang: ' + token);
+  // NaN bounding sphere (Jack: console banjir): urutan argumen tabung
+  // bangunan (warna dulu, segmen akhir) tertukar dgn properti membuat
+  // CylinderGeometry segmen pecahan + posisi jutaan. Larang pola itu di
+  // seluruh bangunan/ dan kunci penjaga merge + sanitasi segmen.
+  for (const f of daftarFileRekursif('bangunan')) {
+    const srcB = fs.readFileSync(f, 'utf8');
+    if (/\btabung\([^,()\n]+,[^,()\n]+,[^,()\n]+,[^,()\n]+, *\d+, *(0x[0-9a-fA-F]+|[A-Za-z_][\w.]*),/.test(srcB) && f !== 'bangunan/bangunan.js')
+      galatBug.push('urutan argumen tabung/kerucut tertukar (segmen sebelum warna) di ' + f + ' -> geometri NaN');
+  }
+  if (!renderOptSrc.includes('itemGagal')) galatBug.push('penjaga NaN merge statis hilang');
+  if (!fs.readFileSync('bangunan/bangunan.js', 'utf8').includes('_segmenAman'))
+    galatBug.push('sanitasi segmen bangunan hilang');
+  if (!fs.readFileSync('properti/properti.js', 'utf8').includes('_segAman'))
+    galatBug.push('sanitasi segmen properti hilang');
   for (const token of ['opacity: 0.15', 'intensitasMalam: 1.65', '[-12, 0, 12]'])
     if (!jalanRayaSrc.includes(token)) galatBug.push('glow dek jembatan redup hilang: ' + token);
   if (!fs.readFileSync('sistem/lighting.js', 'utf8').includes('lampu TERDEKAT'))

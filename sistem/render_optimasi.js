@@ -600,7 +600,9 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
     const colArr = new Float32Array(totalVert * 3);
     let gagal = false;
     let tulis = 0;
+    const itemsLolos = [];
     for (const item of grup.items) {
+      const tulisAwal = tulis;
       const mesh = item.mesh;
       const geo = mesh.geometry;
       const p = geo.attributes.position;
@@ -610,7 +612,7 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
       const idx = geo.index ? geo.index.array : null;
       const jumlah = idx ? idx.length : p.count;
       const e = mesh.matrixWorld && mesh.matrixWorld.elements;
-      if (!p || !p.array || !e) { gagal = true; break; }
+      if (!p || !p.array || !e) { hasil.dilewati++; continue; }
       // Matriks normal = kofaktor 3x3 atas matrixWorld (det*inverse-
       // transpose; normalisasi membuang skala det) — jauh lebih murah
       // daripada Matrix3.getNormalMatrix untuk 36k mesh.
@@ -628,14 +630,21 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
       const cb = cMat && Number.isFinite(cMat.b) ? cMat.b : 1;
       const pakaiVertexColorAsli = Boolean(mesh.material.vertexColors && col);
       const det = e[0] * (e[5] * e[10] - e[6] * e[9]) - e[4] * (e[1] * e[10] - e[2] * e[9]) + e[8] * (e[1] * e[6] - e[2] * e[5]);
+      let itemGagal = false;
       for (let k = 0; k < jumlah; k++) {
         let kk = k;
         if (det < 0) { const sisa = k % 3; if (sisa === 1) kk = k + 1; else if (sisa === 2) kk = k - 1; }
         const i = idx ? idx[kk] : kk;
+        // Geometri degenerat (posisi NaN / indeks di luar rentang, mis.
+        // segmen pecahan) TIDAK boleh meracuni grup merged -> banjir
+        // error computeBoundingSphere. Lewati mesh itu saja.
+        if (!(i >= 0 && i < p.count)) { itemGagal = true; break; }
         const lx = p.array[i * 3], ly = p.array[i * 3 + 1], lz = p.array[i * 3 + 2];
+        if (!Number.isFinite(lx) || !Number.isFinite(ly) || !Number.isFinite(lz)) { itemGagal = true; break; }
         const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12];
         const y = e[1] * lx + e[5] * ly + e[9] * lz + e[13];
         const z = e[2] * lx + e[6] * ly + e[10] * lz + e[14];
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) { itemGagal = true; break; }
         posArr[tulis * 3] = x - cx;
         posArr[tulis * 3 + 1] = y;
         posArr[tulis * 3 + 2] = z - cz;
@@ -672,15 +681,17 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
         }
         tulis++;
       }
+      if (itemGagal) { tulis = tulisAwal; hasil.dilewati++; continue; }
+      itemsLolos.push(item);
     }
-    if (gagal) { hasil.sesudah += grup.items.length; continue; }
+    if (gagal || tulis === 0 || itemsLolos.length < 2) { hasil.sesudah += grup.items.length; continue; }
     const geoBaru = new THREE.BufferGeometry();
     const Attr = typeof THREE.Float32BufferAttribute === 'function'
       ? THREE.Float32BufferAttribute : THREE.BufferAttribute;
-    geoBaru.setAttribute('position', new Attr(posArr, 3));
-    geoBaru.setAttribute('normal', new Attr(normArr, 3));
-    geoBaru.setAttribute('uv', new Attr(uvArr, 2));
-    geoBaru.setAttribute('color', new Attr(colArr, 3));
+    geoBaru.setAttribute('position', new Attr(posArr.subarray(0, tulis * 3), 3));
+    geoBaru.setAttribute('normal', new Attr(normArr.subarray(0, tulis * 3), 3));
+    geoBaru.setAttribute('uv', new Attr(uvArr.subarray(0, tulis * 2), 2));
+    geoBaru.setAttribute('color', new Attr(colArr.subarray(0, tulis * 3), 3));
     if (typeof geoBaru.computeBoundingSphere === 'function') geoBaru.computeBoundingSphere();
     if (typeof geoBaru.computeBoundingBox === 'function') geoBaru.computeBoundingBox();
 
@@ -702,7 +713,7 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
     merged.receiveShadow = grup.receive;
     merged.renderOrder = grup.renderOrder;
     merged.name = 'meshGabunganStatis';
-    merged.userData = { hasilMergeStatis: grup.items.length, tanpaMerge: true };
+    merged.userData = { hasilMergeStatis: itemsLolos.length, tanpaMerge: true };
     if (grup.tier > 0) merged.userData.jarakLOD = grup.tier + 16;
     if (grup.bangunan) {
       merged.userData.adalahBangunanPeta = true;
@@ -710,7 +721,7 @@ function gabungMeshStatis(THREE, root, opsi = {}) {
     }
     if (grup.interior) merged.userData.grupInteriorLOD = true;
     root.add(merged);
-    for (const item of grup.items) {
+    for (const item of itemsLolos) {
       const induk = item.mesh.parent;
       if (!induk) continue;
       let set = hapusPerInduk.get(induk);

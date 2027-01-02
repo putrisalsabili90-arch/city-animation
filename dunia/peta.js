@@ -248,8 +248,57 @@ function buatPeta(THREE) {
         x: xJpo, y: yJpo, z: -8, bentang: 14.8, tinggi: 4.95, lebar: 2.3, putarY: 0, tanpaLOD: true
       });
       if (typeof tambahKolisi3D === 'function') {
-        tambahKolisi3D(xJpo, yJpo, -8 - 7.4, 1.35, 5.2, 1.35, { kategori: 'objek' });
-        tambahKolisi3D(xJpo, yJpo, -8 + 7.4, 1.35, 5.2, 1.35, { kategori: 'objek' });
+        // Kolisi JPO mengikuti geometri jembatan_penyeberangan.js persis:
+        // 4 kolom, 22 anak tangga per sisi (kenaikan 0,23 <= toleransi
+        // 0,28), bordes + dek lantai kategori 'lantai' agar bisa dinaiki
+        // dan diseberangi, pagar dek/tangga kategori 'objek'.
+        // (Sebelumnya hanya 2 kotak 1,35 di tengah bordes: tangga/dek
+        // tembus dan bordes justru tertutup kotak tak terlihat.)
+        const lebarJpo = 2.3, tinggiJpo = 4.95, atasDekJpo = tinggiJpo + 0.12;
+        for (const szJ of [-1, 1]) {
+          for (const sxJ of [-1, 1]) {
+            for (const dzKJ of [-0.9, 0.9]) {
+              tambahKolisi3D(xJpo + sxJ * lebarJpo * 0.45, yJpo, -8 + szJ * 7.4 + dzKJ,
+                0.52, tinggiJpo, 0.52, { kategori: 'objek', nama: 'Kolom JPO' });
+            }
+          }
+          const zBordesJ = -8 + szJ * 7.4;
+          const arahXJ = szJ > 0 ? 1 : -1;
+          // Bordes atas (permukaan sama tinggi dengan dek)
+          tambahKolisi3D(xJpo, yJpo + tinggiJpo - 0.06, zBordesJ,
+            lebarJpo + 0.3, 0.18, lebarJpo, { kategori: 'lantai', nama: 'Bordes JPO' });
+          for (let kJ = 0; kJ < 22; kJ++) {
+            const fJ = (kJ + 0.5) / 22;
+            const yTopJ = ((22 - kJ) / 22) * atasDekJpo;
+            const txJ = xJpo + arahXJ * (lebarJpo * 0.55 + fJ * 4.6);
+            tambahKolisi3D(txJ, yJpo, zBordesJ,
+              4.6 / 22 + 0.14, yTopJ, lebarJpo * 0.78,
+              { kategori: 'lantai', nama: 'Anak tangga JPO' });
+            // Pagar tangga per anak: segmen mengikuti kemiringan tangga
+            for (const rZJ of [-lebarJpo * 0.38, lebarJpo * 0.38]) {
+              tambahKolisi3D(txJ, yJpo + yTopJ, zBordesJ + rZJ,
+                4.6 / 22 + 0.14, 0.95, 0.10,
+                { kategori: 'objek', nama: 'Pagar tangga JPO' });
+            }
+          }
+        }
+        // Dek penyeberangan: lantai di atas jalan (kendaraan/pejalan di
+        // bawah tidak terhalang karena kotak mulai di y dek) + pagar sisi
+        tambahKolisi3D(xJpo, yJpo + tinggiJpo, -8,
+          lebarJpo, 0.12, 15.2, { kategori: 'lantai', nama: 'Dek JPO' });
+        for (const sxJ of [-1, 1]) {
+          // Pagar dek hanya antar-bordes agar mulut tangga terbuka
+          tambahKolisi3D(xJpo + sxJ * lebarJpo * 0.48, yJpo + atasDekJpo, -8,
+            0.12, 1.15, 14.8 - lebarJpo, { kategori: 'objek', nama: 'Pagar dek JPO' });
+        }
+        for (const szJ of [-1, 1]) {
+          const zBordesJ = -8 + szJ * 7.4;
+          const arahXJ = szJ > 0 ? 1 : -1;
+          tambahKolisi3D(xJpo, yJpo + atasDekJpo, zBordesJ + szJ * lebarJpo * 0.5,
+            lebarJpo + 0.3, 1.15, 0.12, { kategori: 'objek', nama: 'Pagar bordes JPO' });
+          tambahKolisi3D(xJpo - arahXJ * lebarJpo * 0.55, yJpo + atasDekJpo, zBordesJ,
+            0.12, 1.15, lebarJpo, { kategori: 'objek', nama: 'Pagar bordes JPO' });
+        }
       }
     }
 

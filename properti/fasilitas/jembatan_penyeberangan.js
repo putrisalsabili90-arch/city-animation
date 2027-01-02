@@ -12,24 +12,32 @@ tambahProperti('jembatanPenyeberangan', (g, opsi, { THREE, benda, kotak, tabung,
   const kuningPengaman = 0xf59e0b;
   const atapJPO = 0x38bdf8;
 
-  // 1. Empat kolom baja penopang di kedua tepi luar trotoar (bebas badan jalan aspal!)
+  // 1. Delapan kolom baja penopang di sudut-sudut bordes (bebas badan
+  // jalan aspal DAN mengapit mulut tangga: kolom lama di tengah bordes
+  // persis menutup jalur masuk tangga dari samping).
   const setengahSpan = bentang * 0.5;
   for (const sz of [-1, 1]) {
     for (const sx of [-1, 1]) {
-      kotak(g, 0.52, 0.30, 0.52, 0x64748b, sx * (lebarDek * 0.45), 0.15, sz * setengahSpan);
-      tabung(g, 0.16, 0.18, tinggiDek, 10, baja, sx * (lebarDek * 0.45), tinggiDek * 0.5, sz * setengahSpan);
-      // Hard surface Tahap 5 dunia: flensa baut kaki kolom + collar atas
-      flensaHS(g, 0.30, 0x475569, sx * (lebarDek * 0.45), 0.33, sz * setengahSpan, { baut: 6 });
-      flensaHS(g, 0.24, 0x475569, sx * (lebarDek * 0.45), tinggiDek - 0.55, sz * setengahSpan, { baut: 4 });
+      for (const dzK of [-0.9, 0.9]) {
+        const zK = sz * setengahSpan + dzK;
+        kotak(g, 0.52, 0.30, 0.52, 0x64748b, sx * (lebarDek * 0.45), 0.15, zK);
+        tabung(g, 0.16, 0.18, tinggiDek, 10, baja, sx * (lebarDek * 0.45), tinggiDek * 0.5, zK);
+        // Hard surface Tahap 5 dunia: flensa baut kaki kolom + collar atas
+        flensaHS(g, 0.30, 0x475569, sx * (lebarDek * 0.45), 0.33, zK, { baut: 6 });
+        flensaHS(g, 0.24, 0x475569, sx * (lebarDek * 0.45), tinggiDek - 0.55, zK, { baut: 4 });
+      }
     }
   }
 
   // 2. Gelagar & dek penyeberangan atas + pagar pengaman + atap pelindung hujan
   kotak(g, lebarDek + 0.2, 0.34, bentang + 0.6, aksenToska, 0, tinggiDek - 0.17, 0);
   kotak(g, lebarDek, 0.12, bentang + 0.4, lantaiBeton, 0, tinggiDek + 0.06, 0);
+  // Pagar dek hanya antar-bordes (bentang - lebar bordes): pagar lama
+  // sepanjang bentang penuh menutup mulut tangga di bordes.
+  const panjangPagarDek = bentang - lebarDek;
   for (const sx of [-1, 1]) {
-    kotak(g, 0.10, 1.05, bentang + 0.4, baja, sx * (lebarDek * 0.48), tinggiDek + 0.62, 0);
-    kotak(g, 0.12, 0.09, bentang + 0.4, kuningPengaman, sx * (lebarDek * 0.48), tinggiDek + 1.15, 0);
+    kotak(g, 0.10, 1.05, panjangPagarDek, baja, sx * (lebarDek * 0.48), tinggiDek + 0.62, 0);
+    kotak(g, 0.12, 0.09, panjangPagarDek, kuningPengaman, sx * (lebarDek * 0.48), tinggiDek + 1.15, 0);
     // Hard surface Tahap 5: flensa girder bawah dek + strip panel railing inset
     kotak(g, 0.30, 0.09, bentang + 0.4, 0x94a3b8, sx * (lebarDek * 0.42), tinggiDek - 0.38, 0);
     kotak(g, 0.04, 0.09, bentang + 0.2, 0x94a3b8, sx * (lebarDek * 0.48 - 0.07), tinggiDek + 0.62, 0);
@@ -44,21 +52,32 @@ tambahProperti('jembatanPenyeberangan', (g, opsi, { THREE, benda, kotak, tabung,
   kotak(g, lebarDek + 0.45, 0.10, bentang + 0.7, atapJPO, 0, tinggiDek + 2.42, 0, { opacity: 0.78 });
 
   // 3. Tangga L-shape turun sejajar tepi trotoar (sumbu +-X agar tidak menjulur ke bangunan / tengah jalan)
-  const nAnak = 12;
+  // 22 anak tangga (kenaikan ~0.23m <= toleransiNaikLantai 0.28m) agar karakter bisa naik-turun mulus!
+  // Kolisi tangga/bordes/dek didaftarkan di dunia/peta.js mengikuti geometri ini persis.
+  const nAnak = 22;
+  const tinggiAtasDek = tinggiDek + 0.12;
   for (const sz of [-1, 1]) {
     const zBordes = sz * setengahSpan;
     const arahX = sz > 0 ? 1 : -1;
     // Bordes atas tempat berbelok ke tangga sisi trotoar
     kotak(g, lebarDek + 0.3, 0.24, lebarDek, aksenToska, 0, tinggiDek - 0.06, zBordes);
     kotak(g, lebarDek + 0.1, 0.10, lebarDek - 0.16, lantaiBeton, 0, tinggiDek + 0.07, zBordes);
-    // Tiang penyangga kaki ujung tangga
-    tabung(g, 0.09, 0.10, 0.9, 8, baja, arahX * (lebarDek * 0.5 + panjangTangga), 0.45, zBordes);
+    // Pagar bordes: tepi luar (z) + tepi jauh dari tangga (x berlawanan
+    // arah tangga); sisi mulut tangga dan sisi dek tetap terbuka.
+    kotak(g, lebarDek + 0.3, 1.05, 0.10, baja, 0, tinggiDek + 0.62, zBordes + sz * (lebarDek * 0.5));
+    kotak(g, lebarDek + 0.3, 0.09, 0.12, kuningPengaman, 0, tinggiDek + 1.15, zBordes + sz * (lebarDek * 0.5));
+    kotak(g, 0.10, 1.05, lebarDek, baja, -arahX * (lebarDek * 0.55), tinggiDek + 0.62, zBordes);
+    kotak(g, 0.12, 0.09, lebarDek, kuningPengaman, -arahX * (lebarDek * 0.55), tinggiDek + 1.15, zBordes);
+    // Dua tiang penyangga kaki ujung tangga tepat di bawah stringer samping (tidak menembus anak tangga!)
+    for (const rZ of [-lebarDek * 0.38, lebarDek * 0.38]) {
+      tabung(g, 0.07, 0.08, 0.36, 8, baja, arahX * (lebarDek * 0.55 + panjangTangga - 0.12), 0.18, zBordes + rZ);
+    }
 
     for (let k = 0; k < nAnak; k++) {
       const f = (k + 0.5) / nAnak;
-      const ty = tinggiDek * (1 - f);
+      const yTop = ((nAnak - k) / nAnak) * tinggiAtasDek;
       const tx = arahX * (lebarDek * 0.55 + f * panjangTangga);
-      kotak(g, panjangTangga / nAnak + 0.14, 0.16, lebarDek * 0.78, lantaiBeton, tx, ty, zBordes);
+      kotak(g, panjangTangga / nAnak + 0.14, 0.20, lebarDek * 0.78, lantaiBeton, tx, yTop - 0.10, zBordes);
     }
     const kemiringan = Math.atan2(tinggiDek, panjangTangga);
     const lenRail = Math.hypot(tinggiDek, panjangTangga);

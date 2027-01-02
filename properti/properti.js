@@ -306,23 +306,33 @@ function buatAlatProperti(THREE) {
     return o;
   }
 
+  // Segmen pecahan/<3 membuat geometri degenerat NaN (banjir error
+  // computeBoundingSphere): paksa bilangan bulat >= 3 di semua helper.
+  const _segAman = (s, bawaan) => {
+    const n = Math.floor(Number(s));
+    return Number.isFinite(n) && n >= 3 ? n : bawaan;
+  };
   function tabung(induk, rAtas, rBawah, tinggi, segmen, warna, x = 0, y = 0, z = 0, opsiMat) {
+    segmen = _segAman(segmen, 8);
     const g = geo(`tab:${rAtas}:${rBawah}:${tinggi}:${segmen}`,
       () => new THREE.CylinderGeometry(rAtas, rBawah, tinggi, segmen));
     return benda(induk, g, warna, x, y, z, opsiMat);
   }
 
   function bola(induk, r, segW, segH, warna, x = 0, y = 0, z = 0, opsiMat) {
+    segW = _segAman(segW, 12); segH = _segAman(segH, 8);
     const g = geo(`bola:${r}:${segW}:${segH}`, () => new THREE.SphereGeometry(r, segW, segH));
     return benda(induk, g, warna, x, y, z, opsiMat);
   }
 
   function kerucut(induk, r, tinggi, segmen, warna, x = 0, y = 0, z = 0, opsiMat) {
+    segmen = _segAman(segmen, 8);
     const g = geo(`ker:${r}:${tinggi}:${segmen}`, () => new THREE.ConeGeometry(r, tinggi, segmen));
     return benda(induk, g, warna, x, y, z, opsiMat);
   }
 
   function cincin(induk, r, pipa, segR, segT, warna, x = 0, y = 0, z = 0, arc = Math.PI * 2) {
+    segR = _segAman(segR, 8); segT = _segAman(segT, 12);
     const g = geo(`tor:${r}:${pipa}:${segR}:${segT}:${arc}`,
       () => new THREE.TorusGeometry(r, pipa, segR, segT, arc));
     return benda(induk, g, warna, x, y, z);

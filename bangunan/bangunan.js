@@ -570,14 +570,21 @@ function buatAlatBangunan(THREE, opsi = {}) {
     if (!modeEtalase) nok.userData.jarakLOD = 220;
   }
 
+  // Segmen WAJIB bilangan bulat >= 3: segmen pecahan (mis. tertukar urutan
+  // argumen dengan posisi) membuat CylinderGeometry degenerat berposisi
+  // NaN -> banjir error computeBoundingSphere di console.
+  const _segmenAman = (s, bawaan) => {
+    const n = Math.floor(Number(s));
+    return Number.isFinite(n) && n >= 3 ? n : bawaan;
+  };
   const tabung = (i, a, b, t, w, x, y, z, segmen = 8) =>
-    benda(i, new THREE.CylinderGeometry(a, b, t, segmen), w, x, y, z);
+    benda(i, new THREE.CylinderGeometry(a, b, t, _segmenAman(segmen, 8)), w, x, y, z);
 
   const silinder = (i, r, t, w, x, y, z, segmen = 8) =>
     tabung(i, r, r, t, w, x, y, z, segmen);
 
   const kerucut = (i, r, t, w, x, y, z, segmen = 14) =>
-    benda(i, new THREE.ConeGeometry(r, t, segmen), w, x, y, z);
+    benda(i, new THREE.ConeGeometry(r, t, _segmenAman(segmen, 14)), w, x, y, z);
 
   // Deret jendela di sisi depan berbingkai 3D, ambang bawah (sill), & palang mullion silang
   const jendela = (g, w, d, y, jarak) => {
