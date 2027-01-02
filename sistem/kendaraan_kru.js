@@ -196,6 +196,8 @@ function sinkronKruDiDalamTruk(truk, daftarKru, waktu = 0, dt = 0.016) {
     if (ak.scale && typeof ak.scale.setScalar === 'function') {
       ak.scale.setScalar(Math.min(_ambilSkalaAsliKru(ak), skalaSupir));
     }
+    if (i === 0 && typeof aturPeganganKemudi === 'function') aturPeganganKemudi(ak, kd.sudutStir || 0, kd.jenis || 'mobil');
+    else if (typeof lepasTargetTangan === 'function') lepasTargetTangan(ak, 'kemudi');
     if (slot.terlihat && typeof animasikan === 'function') {
       animasikan(ak, 'duduk', waktu + i * 0.2, dt);
     }
@@ -283,12 +285,12 @@ function perbaruiTransisiNaikTruk(truk, daftarKru, st, dt, waktu = 0) {
       const f = (p - 0.26) / 0.52;
       const sm = f * f * (3 - 2 * f);
       ak.visible = true;
-      _setPosKru(
-        ak,
-        aw.x + (wpKursi.x - aw.x) * sm,
-        aw.y + (wpKursi.y - aw.y) * sm + Math.sin(f * Math.PI) * 0.10,
-        aw.z + (wpKursi.z - aw.z) * sm
-      );
+      // Motion warping naik kendaraan: menapak pijakan ambang pintu lalu
+      // pinggul di-warp ke kursi (anticipation dip + settle di kursi).
+      const _wpNaik = (typeof warpTitikGerak === 'function')
+        ? warpTitikGerak(aw, wpKursi, f, { angkatPijakan: 0.16, dipAntisipasi: 0.05, settle: 0.03 })
+        : { x: aw.x + (wpKursi.x - aw.x) * sm, y: aw.y + (wpKursi.y - aw.y) * sm + Math.sin(f * Math.PI) * 0.10, z: aw.z + (wpKursi.z - aw.z) * sm };
+      _setPosKru(ak, _wpNaik.x, _wpNaik.y, _wpNaik.z);
       if (ak.scale && typeof ak.scale.setScalar === 'function') ak.scale.setScalar(skAsli + (skTarget - skAsli) * sm);
       const rotPintu = ry + (slot.sisi === 'kiri' ? -Math.PI * 0.5 : Math.PI * 0.5);
       if (ak.rotation) ak.rotation.y = rotPintu + _sudutKru(rotPintu, ry) * sm;
@@ -360,12 +362,13 @@ function perbaruiTransisiTurunTruk(truk, daftarKru, st, dt, waktu = 0) {
       const f = (p - 0.24) / 0.50;
       const sm = f * f * (3 - 2 * f);
       ak.visible = true;
-      _setPosKru(
-        ak,
-        wpKursi.x + (wpTurun.x - wpKursi.x) * sm,
-        wpKursi.y + (wpTurun.y - wpKursi.y) * sm + Math.sin(f * Math.PI) * 0.08,
-        wpKursi.z + (wpTurun.z - wpKursi.z) * sm
-      );
+      if (typeof lepasTargetTangan === 'function') lepasTargetTangan(ak, 'kemudi');
+      // Motion warping turun kendaraan: lepas kemudi, menapak pijakan
+      // ambang pintu, lalu settle menapak tanah.
+      const _wpTurun = (typeof warpTitikGerak === 'function')
+        ? warpTitikGerak(wpKursi, wpTurun, f, { angkatPijakan: 0.14, dipAntisipasi: 0.04, settle: 0.05 })
+        : { x: wpKursi.x + (wpTurun.x - wpKursi.x) * sm, y: wpKursi.y + (wpTurun.y - wpKursi.y) * sm + Math.sin(f * Math.PI) * 0.08, z: wpKursi.z + (wpTurun.z - wpKursi.z) * sm };
+      _setPosKru(ak, _wpTurun.x, _wpTurun.y, _wpTurun.z);
       if (ak.scale && typeof ak.scale.setScalar === 'function') ak.scale.setScalar(skSup + (skAsli - skSup) * sm);
       const rotKeluar = ry + (slot.sisi === 'kiri' ? Math.PI * 0.45 : -Math.PI * 0.45);
       if (ak.rotation) ak.rotation.y = ry + _sudutKru(ry, rotKeluar) * sm;

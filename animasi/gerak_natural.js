@@ -49,6 +49,81 @@ function _gnSelisihSudut(a, b) {
   return d;
 }
 
+
+// --- API pegangan tugas (hand IK) untuk sistem tugas ---
+// Sistem tugas memanggil aturTargetTangan() sebelum animasikan() selama
+// pegangan aktif, dan lepasTargetTangan() saat pegangan berakhir, agar
+// target lama tidak menahan tangan selamanya.
+function aturTargetTangan(karakter, kiri, kanan, sumber) {
+  if (!karakter || !karakter.userData) return;
+  const norm = t => (t && Number.isFinite(t.x) && Number.isFinite(t.y) && Number.isFinite(t.z))
+    ? { x: t.x, y: t.y, z: t.z, bobot: _gnJepit(t.bobot !== undefined ? t.bobot : 1, 0, 1) } : null;
+  const k = norm(kiri), n = norm(kanan);
+  if (!k && !n) { lepasTargetTangan(karakter, sumber); return; }
+  karakter.userData.targetTangan = { kiri: k, kanan: n, sumber: sumber || 'tugas' };
+}
+function lepasTargetTangan(karakter, sumber) {
+  if (!karakter || !karakter.userData) return;
+  const t = karakter.userData.targetTangan;
+  if (!t) return;
+  if (sumber && t.sumber && t.sumber !== sumber) return; // milik sistem lain
+  karakter.userData.targetTangan = null;
+}
+// Titik pegangan dunia -> lokal karakter (yaw + skala), untuk tandu/hoist/kemudi.
+function targetTanganDariDunia(karakter, wx, wy, wz, bobot) {
+  const pos = (karakter && karakter.position) || { x: 0, y: 0, z: 0 };
+  const yaw = (karakter && karakter.rotation && karakter.rotation.y) || 0;
+  const skala = (karakter && karakter.scale && karakter.scale.x > 0) ? karakter.scale.x : 1;
+  const relX = (wx - pos.x) / skala, relY = (wy - (pos.y || 0)) / skala, relZ = (wz - pos.z) / skala;
+  const majuX = Math.sin(yaw), majuZ = Math.cos(yaw), kananX = Math.cos(yaw), kananZ = -Math.sin(yaw);
+  return { x: relX * kananX + relZ * kananZ, y: relY, z: relX * majuX + relZ * majuZ,
+           bobot: bobot !== undefined ? bobot : 1 };
+}
+// Motion warping titik-ke-titik: lintasan melengkung lewat titik pijakan
+// (opsi.pijakan {x,y,z} atau titik tengah terangkat), anticipation dip di
+// awal, settle di akhir, yaw di-warp mengikuti progres. Mengembalikan
+// {x,y,z,rotY,sm} untuk progres p 0..1 naik/turun kendaraan & duduk kursi.
+function warpTitikGerak(dari, ke, p, opsi) {
+  const o = opsi || {};
+  const u = _gnJepit(p, 0, 1);
+  const sm = _gnHalus(u);
+  const pijak = o.pijakan || {
+    x: (dari.x + ke.x) / 2, z: (dari.z + ke.z) / 2,
+    y: Math.max(dari.y || 0, ke.y || 0) + (o.angkatPijakan !== undefined ? o.angkatPijakan : 0.10)
+  };
+  // Bezier kuadrat dari -> pijakan -> ke: kaki menapak pijakan di tengah.
+  const a = (1 - sm) * (1 - sm), b = 2 * (1 - sm) * sm, c = sm * sm;
+  const dip = Math.sin(Math.min(1, u / 0.22) * Math.PI) * (o.dipAntisipasi || 0) * (u < 0.22 ? 1 : 0);
+  const settle = Math.sin(Math.max(0, (u - 0.78) / 0.22) * Math.PI) * (o.settle || 0) * (u > 0.78 ? 1 : 0);
+  const rotDari = dari.rotY || 0, rotKe = ke.rotY !== undefined ? ke.rotY : rotDari;
+  return {
+    x: a * dari.x + b * pijak.x + c * ke.x,
+    y: a * (dari.y || 0) + b * (pijak.y || 0) + c * (ke.y || 0) - dip - settle,
+    z: a * dari.z + b * pijak.z + c * ke.z,
+    rotY: rotDari + _gnSelisihSudut(rotKe, rotDari) * sm,
+    sm
+  };
+}
+
+
+// Pegangan kemudi pengemudi: dua tangan terkunci ke lingkar setir (mobil,
+// berputar mengikuti sudutStir) atau grip stang (motor/skuter).
+function aturPeganganKemudi(karakter, sudutStir, jenis) {
+  if (!karakter) return;
+  const stir = _gnJepit(sudutStir || 0, -0.55, 0.55);
+  if (jenis === 'motor' || jenis === 'skuter') {
+    const gx = 0.34 * Math.cos(stir), gz = 0.44 - Math.abs(Math.sin(stir)) * 0.10;
+    aturTargetTangan(karakter,
+      { x: gx, y: 1.14, z: gz - Math.sin(stir) * 0.30, bobot: 1 },
+      { x: -gx, y: 1.14, z: gz + Math.sin(stir) * 0.30, bobot: 1 }, 'kemudi');
+    return;
+  }
+  const putar = stir * 2.4, r = 0.26, cy = 1.20, cz = 0.54;
+  aturTargetTangan(karakter,
+    { x: r * Math.cos(putar), y: cy + r * Math.sin(putar), z: cz, bobot: 1 },
+    { x: -r * Math.cos(putar), y: cy - r * Math.sin(putar), z: cz, bobot: 1 }, 'kemudi');
+}
+
 function _gnState(karakter) {
   const u = karakter.userData;
   if (!u.gerakNatural) {
@@ -441,9 +516,13 @@ function gerakNaturalSesudah(karakter, gerak) {
   const pingY = s.pinggul.position ? s.pinggul.position.y : 1;
 
   // Foot IK gait (tanam dunia / siklus) — setelah smoothing agar tidak meluncur.
+  const _terapkanIKKaki = () => {
+    if (!st.targetKaki) return;
+    _gnIKKaki(s.kakiKiri, 1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[0]);
+    _gnIKKaki(s.kakiKanan, -1, s.pinggul.position ? s.pinggul.position.y : pingY, st.targetKaki[1]);
+  };
   if (st.targetKaki) {
-    _gnIKKaki(s.kakiKiri, 1, pingY, st.targetKaki[0]);
-    _gnIKKaki(s.kakiKanan, -1, pingY, st.targetKaki[1]);
+    _terapkanIKKaki();
   } else if (st.serapMendarat > 0.02 && (kat.diamSaja || kat.gaitPenuh)) {
     // Kaki tetap di tanah saat pinggul menyerap: lutut menekuk alami.
     _gnIKKaki(s.kakiKiri, 1, pingY, { x: 0.15, y: 0.055, z: 0.04 });
@@ -458,7 +537,10 @@ function gerakNaturalSesudah(karakter, gerak) {
     { lengan: s.lenganKanan, sisi: -1, ayun: st.targetTanganAyun && st.targetTanganAyun[1],
       pegang: pegangan && pegangan.kanan }
   ];
+  const _terapkanIKTangan = (hanyaTerkunci) => {
   for (const tg of tangan) {
+    if (hanyaTerkunci && !(tg.pegang && Number.isFinite(tg.pegang.x)
+        && _gnJepit(tg.pegang.bobot !== undefined ? tg.pegang.bobot : 1, 0, 1) > 0.02)) continue;
     const target = tg.pegang && Number.isFinite(tg.pegang.x) ? tg.pegang : tg.ayun;
     if (!target) continue;
     const sebelum = { bx: tg.lengan.bahu.rotation.x, by: tg.lengan.bahu.rotation.y,
@@ -472,14 +554,18 @@ function gerakNaturalSesudah(karakter, gerak) {
       tg.lengan.siku.rotation.x = sebelum.sx + (tg.lengan.siku.rotation.x - sebelum.sx) * bobot;
       tg.lengan.siku.rotation.z = sebelum.sz + (tg.lengan.siku.rotation.z - sebelum.sz) * bobot;
     }
-    // Kinetic chain siku->telapak: lag pegas kecil pada siku.
+    // Kinetic chain siku->telapak: lag pegas kecil pada siku, dimatikan
+    // sebanding bobot pegangan agar genggaman tidak bergeser dari titiknya.
     const kunci = tg.sisi > 0 ? 'sikuKiri' : 'sikuKanan';
     const lag = _gnPegas(st.lag, kunci, tg.lengan.siku.rotation.x, 120, 16, dt);
-    tg.lengan.siku.rotation.x += (lag - tg.lengan.siku.rotation.x) * 0.35;
+    const bebas = tg.pegang ? 1 - bobot : 1;
+    tg.lengan.siku.rotation.x += (lag - tg.lengan.siku.rotation.x) * 0.35 * bebas;
     if (tg.lengan.telapak && tg.lengan.telapak.rotation) {
-      tg.lengan.telapak.rotation.x = (lag - tg.lengan.siku.rotation.x) * 0.8;
+      tg.lengan.telapak.rotation.x = (lag - tg.lengan.siku.rotation.x) * 0.8 * bebas;
     }
   }
+  };
+  _terapkanIKTangan(false);
 
   // Inertialization: offset pose akhir lama meluruh pegas ke pose baru.
   if (typeof tangkapPoseSendi === 'function' && typeof terapkanPoseSendi === 'function') {
@@ -496,6 +582,17 @@ function gerakNaturalSesudah(karakter, gerak) {
       }
       st.inersia.pingY = st.poseAkhir.pinggulPos.y - kini.pinggulPos.y;
       st.inersia.pingYV = 0;
+      // Kaki stance terkunci & tangan menggenggam tidak boleh digeser
+      // inertialization: offset kanal itu dinolkan sejak awal.
+      const _nolkan = k => { st.inersia.offset[k] = { x: 0, y: 0, z: 0 }; };
+      if (st.targetKaki) {
+        if (st.kaki[0].stance) { _nolkan('kakiKiriPaha'); _nolkan('kakiKiriLutut'); }
+        if (st.kaki[1].stance) { _nolkan('kakiKananPaha'); _nolkan('kakiKananLutut'); }
+      }
+      const _pg = karakter.userData.targetTangan;
+      if (_pg && _pg.kiri) { _nolkan('lenganKiriBahu'); _nolkan('lenganKiriSiku'); }
+      if (_pg && _pg.kanan) { _nolkan('lenganKananBahu'); _nolkan('lenganKananSiku'); }
+      if (st.targetKaki && (st.kaki[0].stance || st.kaki[1].stance)) st.inersia.pingY = 0;
     }
     st.gantiGerak = false;
     if (st.inersia) {
@@ -548,6 +645,15 @@ function gerakNaturalSesudah(karakter, gerak) {
       sendi.rotation.z += r.z * w;
     }
   }
+
+  // Kunci ulang kaki stance & tangan pegangan: inertialization/ragdoll
+  // di atas tidak boleh menggeser titik tanam/genggaman.
+  if (st.targetKaki) {
+    const py = s.pinggul.position ? s.pinggul.position.y : pingY;
+    if (st.kaki[0].stance) _gnIKKaki(s.kakiKiri, 1, py, st.targetKaki[0]);
+    if (st.kaki[1].stance) _gnIKKaki(s.kakiKanan, -1, py, st.targetKaki[1]);
+  }
+  _terapkanIKTangan(true);
 
   if (typeof tangkapPoseSendi === 'function') st.poseAkhir = tangkapPoseSendi(s);
 }

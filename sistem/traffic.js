@@ -315,6 +315,7 @@ function _tempatkanPengemudiDiKendaraan(entri, waktu, dt) {
     : (jenis === 'skuter' ? 'duduk_skuter' : 'duduk'));
   if (!pengemudi.userData) pengemudi.userData = {};
   pengemudi.userData.animasiAktifTraffic = animPose;
+  if (typeof aturPeganganKemudi === 'function') aturPeganganKemudi(pengemudi, kd.sudutStir || 0, jenis);
   if (typeof animasikan === 'function') {
     const paramPose = (jenis === 'motor' || jenis === 'skuter')
       ? { miring: -(kd.sudutStir || 0) * 0.42, wheelie: kd.sudutWheelie || 0, sudutStir: kd.sudutStir || 0 }

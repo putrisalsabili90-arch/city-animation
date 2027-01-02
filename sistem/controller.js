@@ -579,19 +579,23 @@ function buatControllerKarakter(opsi = {}) {
         tr.progres = Math.min(1, tr.progres + langkah / tr.durasi);
         const sm = tr.progres * tr.progres * (3 - 2 * tr.progres);
         if (tr.jenis === 'duduk_masuk' && tr.mode !== 'tanah' && tr.tempat && karakter.position) {
-          karakter.position.set(
-            tr.awalX + (tr.tempat.x - tr.awalX) * sm,
-            tr.awalY + (tr.tempat.y - tr.awalY) * sm,
-            tr.awalZ + (tr.tempat.z - tr.awalZ) * sm
-          );
-          if (karakter.rotation) karakter.rotation.y = tr.awalRotY + selisihSudut(tr.tempat.rotY || 0, tr.awalRotY) * sm;
+          // Motion warping duduk kursi: langkah ke pijakan depan kursi,
+          // pinggul melengkung turun ke dudukan dengan settle.
+          const _dari = { x: tr.awalX, y: tr.awalY, z: tr.awalZ, rotY: tr.awalRotY };
+          const _ke = { x: tr.tempat.x, y: tr.tempat.y, z: tr.tempat.z, rotY: tr.tempat.rotY || 0 };
+          const _wp = (typeof warpTitikGerak === 'function')
+            ? warpTitikGerak(_dari, _ke, tr.progres, { angkatPijakan: 0.05, dipAntisipasi: 0.04, settle: 0.035 })
+            : { x: _dari.x + (_ke.x - _dari.x) * sm, y: _dari.y + (_ke.y - _dari.y) * sm, z: _dari.z + (_ke.z - _dari.z) * sm, rotY: tr.awalRotY + selisihSudut(_ke.rotY, tr.awalRotY) * sm };
+          karakter.position.set(_wp.x, _wp.y, _wp.z);
+          if (karakter.rotation) karakter.rotation.y = _wp.rotY;
         } else if (tr.jenis === 'duduk_keluar' && tr.mode !== 'tanah' && tr.tujuan && karakter.position) {
-          karakter.position.set(
-            tr.awalX + (tr.tujuan.x - tr.awalX) * sm,
-            tr.awalY + (tr.tujuan.y - tr.awalY) * sm,
-            tr.awalZ + (tr.tujuan.z - tr.awalZ) * sm
-          );
-          if (karakter.rotation) karakter.rotation.y = tr.awalRotY + selisihSudut(tr.tujuan.rotY || 0, tr.awalRotY) * sm;
+          const _dari = { x: tr.awalX, y: tr.awalY, z: tr.awalZ, rotY: tr.awalRotY };
+          const _ke = { x: tr.tujuan.x, y: tr.tujuan.y, z: tr.tujuan.z, rotY: tr.tujuan.rotY || 0 };
+          const _wp = (typeof warpTitikGerak === 'function')
+            ? warpTitikGerak(_dari, _ke, tr.progres, { angkatPijakan: 0.07, dipAntisipasi: 0.03, settle: 0.04 })
+            : { x: _dari.x + (_ke.x - _dari.x) * sm, y: _dari.y + (_ke.y - _dari.y) * sm, z: _dari.z + (_ke.z - _dari.z) * sm, rotY: tr.awalRotY + selisihSudut(_ke.rotY, tr.awalRotY) * sm };
+          karakter.position.set(_wp.x, _wp.y, _wp.z);
+          if (karakter.rotation) karakter.rotation.y = _wp.rotY;
         }
         const namaAnimTransisi = tr.anim;
         const pTransisi = tr.progres;
@@ -929,6 +933,9 @@ function buatControllerKarakter(opsi = {}) {
       karakter.rotation.x = ((mobil.rotation && mobil.rotation.x) || 0) - (kd.sudutWheelie || 0);
       karakter.rotation.z = (mobil.rotation && mobil.rotation.z) || 0;
     }
+    if (typeof aturPeganganKemudi === 'function') {
+      aturPeganganKemudi(karakter, state.sudutStir || kd.sudutStir || 0, kd.jenis || 'mobil');
+    }
   }
 
   function cariPosisiKeluar(mobil, karakter, konteks = {}) {
@@ -1202,11 +1209,10 @@ function buatControllerKarakter(opsi = {}) {
         const sm = f * f * (3 - 2 * f);
         if (pintuSisi) pintuSisi.target = 1;
         if (karakter && karakter.position) {
-          karakter.position.set(
-            wpAmbang.x + (wpKursi.x - wpAmbang.x) * sm,
-            wpAmbang.y + (wpKursi.y - wpAmbang.y) * sm + Math.sin(f * Math.PI) * 0.06,
-            wpAmbang.z + (wpKursi.z - wpAmbang.z) * sm
-          );
+          const _wpNaik = (typeof warpTitikGerak === 'function')
+            ? warpTitikGerak(wpAmbang, wpKursi, f, { angkatPijakan: 0.14, dipAntisipasi: 0.05, settle: 0.03 })
+            : { x: wpAmbang.x + (wpKursi.x - wpAmbang.x) * sm, y: wpAmbang.y + (wpKursi.y - wpAmbang.y) * sm + Math.sin(f * Math.PI) * 0.06, z: wpAmbang.z + (wpKursi.z - wpAmbang.z) * sm };
+          karakter.position.set(_wpNaik.x, _wpNaik.y, _wpNaik.z);
           const sk = tr.awalSkala + (tr.skalaSupir - tr.awalSkala) * sm;
           if (karakter.scale && typeof karakter.scale.setScalar === 'function') karakter.scale.setScalar(sk);
           const rotPintu = ryMobil + (tr.sisi === 'kiri' ? -Math.PI * 0.5 : Math.PI * 0.5);
@@ -1272,12 +1278,12 @@ function buatControllerKarakter(opsi = {}) {
       const f = (p - 0.28) / 0.46;
       const sm = f * f * (3 - 2 * f);
       if (pintuSisi) pintuSisi.target = 1;
+      if (typeof lepasTargetTangan === 'function') lepasTargetTangan(karakter, 'kemudi');
       if (karakter && karakter.position) {
-        karakter.position.set(
-          wpKursi.x + (targetKeluar.x - wpKursi.x) * sm,
-          wpKursi.y + (targetKeluar.y - wpKursi.y) * sm + Math.sin(f * Math.PI) * 0.06,
-          wpKursi.z + (targetKeluar.z - wpKursi.z) * sm
-        );
+        const _wpTurun = (typeof warpTitikGerak === 'function')
+          ? warpTitikGerak(wpKursi, targetKeluar, f, { angkatPijakan: 0.12, dipAntisipasi: 0.04, settle: 0.05 })
+          : { x: wpKursi.x + (targetKeluar.x - wpKursi.x) * sm, y: wpKursi.y + (targetKeluar.y - wpKursi.y) * sm + Math.sin(f * Math.PI) * 0.06, z: wpKursi.z + (targetKeluar.z - wpKursi.z) * sm };
+        karakter.position.set(_wpTurun.x, _wpTurun.y, _wpTurun.z);
         const sk = tr.skalaSupir + (tr.skalaAsli - tr.skalaSupir) * sm;
         if (karakter.scale && typeof karakter.scale.setScalar === 'function') karakter.scale.setScalar(sk);
         const rotHadap = ryMobil + (tr.sisi === 'kiri' ? Math.PI * 0.4 : -Math.PI * 0.4);

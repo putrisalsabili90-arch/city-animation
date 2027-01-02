@@ -1770,6 +1770,9 @@ function _tempatkanDiKendaraanAI(obj, veh, animMode, paramAnim = 0, dt = 0.016, 
   const modeAkhir = (adalahRoda2 && kunciKursi === 'kursiPenumpang' && animMode === 'duduk_motor')
     ? 'duduk_bonceng'
     : (animMode || 'duduk');
+  if (kunciKursi === 'kursiSupir' && typeof aturPeganganKemudi === 'function') {
+    aturPeganganKemudi(obj, kd.sudutStir || 0, kd.jenis || (adalahRoda2 ? 'motor' : 'mobil'));
+  } else if (typeof lepasTargetTangan === 'function') lepasTargetTangan(obj, 'kemudi');
   if (typeof animasikan === 'function') animasikan(obj, modeAkhir, paramAnim, dt);
 }
 
@@ -1783,6 +1786,9 @@ function _tempatkanDiKursiMobilPolisi(obj, mob, kunciKursi, animMode, waktu, dt 
   const wz = mob.position.z + Math.cos(ry) * kursi.z - Math.sin(ry) * kursi.x;
   obj.visible = true;
   _aturAktorPosisiAI(obj, wx, mob.position.y + kursi.y, wz, ry);
+  if (kunciKursi === 'kursiSupir' && typeof aturPeganganKemudi === 'function') {
+    aturPeganganKemudi(obj, kd.sudutStir || 0, 'mobil');
+  } else if (typeof lepasTargetTangan === 'function') lepasTargetTangan(obj, 'kemudi');
   if (typeof animasikan === 'function') animasikan(obj, animMode || 'duduk', waktu, dt);
 }
 

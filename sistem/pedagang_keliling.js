@@ -692,6 +692,30 @@ function _terapkanTurunPikulan(p, uMentah) {
 
 // Api kompor cuanki hanya menyala saat berhenti melayani (dengan kedip api),
 // padam saat berjalan memikul maupun selama transisi turun/naik.
+
+// Hand IK pegangan pikulan cuanki: tangan kanan terkunci ke batang pikulan
+// mengikuti posisi pikulan (bahu -> tanah), dilepas saat pikulan di tanah
+// dan penjual melayani (tangan kiri memegang mangkok saji). Dipanggil
+// sebelum animasikan(); status lain melepas pegangan.
+function _aturPeganganCuanki(p) {
+  if (!p || !p.aktor || typeof aturTargetTangan !== 'function') return;
+  if (!p.pikulan) { if (typeof lepasTargetTangan === 'function') lepasTargetTangan(p.aktor, 'cuanki'); return; }
+  const u = Math.max(0, Math.min(1, p.turunPikulan || 0));
+  if (p.status === 'melayani') {
+    aturTargetTangan(p.aktor, { x: 0.34, y: 1.04, z: 0.44, bobot: 0.85 }, null, 'cuanki');
+    return;
+  }
+  if (p.status === 'berjalan' || p.status === 'menurunkan' || p.status === 'menaikkan') {
+    const halus = u * u * (3 - 2 * u);
+    const bobot = u < 0.82 ? 1 : Math.max(0, 1 - (u - 0.82) / 0.18);
+    aturTargetTangan(p.aktor, null, {
+      x: -0.42 - halus * 0.62, y: 1.72 - halus * 0.30, z: 0.20 + halus * 0.30, bobot
+    }, 'cuanki');
+    return;
+  }
+  if (typeof lepasTargetTangan === 'function') lepasTargetTangan(p.aktor, 'cuanki');
+}
+
 function _aturApiKomporCuanki(p, nyala, waktu = 0) {
   const api = p.pikulan && p.pikulan.userData ? p.pikulan.userData.apiKompor : null;
   if (!api) return;
@@ -859,6 +883,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
     if (!p || !p.aktor || !p.aktor.position) continue;
 
     if (pemakamanAktif) {
+      if (typeof lepasTargetTangan === 'function') lepasTargetTangan(p.aktor, 'cuanki');
       if (fAnim) fAnim(p.aktor, 'diam', waktu + p.fase, step);
       continue;
     }
@@ -867,6 +892,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
     // Jangan pernah menimpa posisi/rotasi/animasi aktor saat sistem pertarungan/medis memegangnya!
     const infoKondisi = _pedagangSedangTerkendala(p.aktor);
     if (infoKondisi.terkendala) {
+      if (typeof lepasTargetTangan === 'function') lepasTargetTangan(p.aktor, 'cuanki');
       p.tertabrak = true;
       p.status = 'terganggu';
       // Parkirkan gerobak diam di tempat & miringkan ringan bila pedagang terjatuh/pingsan/tewas
@@ -947,6 +973,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
         p.pikulan.rotation.x = Math.sin(waktu * 2.2 + p.fase) * 0.02 * sisa;
         p.pikulan.rotation.z = Math.cos(waktu * 1.7 + p.fase) * 0.014 * sisa;
       }
+      _aturPeganganCuanki(p);
       if (fAnim) fAnim(p.aktor, p.status === 'menurunkan' ? 'turunkan_cuanki' : 'naikkan_cuanki', p.waktuTransisi, step);
       if (progres >= 1) {
         p.waktuTransisi = 0;
@@ -982,6 +1009,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
           p.pikulan.rotation.x = Math.sin(waktu * 2.2 + p.fase) * 0.006;
           p.pikulan.rotation.z = Math.cos(waktu * 1.7 + p.fase) * 0.005;
         }
+        _aturPeganganCuanki(p);
         if (fAnim) fAnim(p.aktor, p.animLayani, waktu + p.fase, step);
         if (p.timerLayani <= 0) {
           // Pilih tujuan ACAK baru di seluruh Pulau Utama!
@@ -1145,6 +1173,7 @@ function perbaruiPedagangKeliling(dt = 0.016, waktu = 0) {
       p.pikulan.rotation.z = Math.sin(waktu * 2.1 + p.fase) * 0.026;
     }
 
+    _aturPeganganCuanki(p);
     if (fAnim) fAnim(p.aktor, p.animJalan, waktu + p.fase, step);
   }
 }

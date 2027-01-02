@@ -69,7 +69,8 @@ function _pasangAlatTukang(aktor, THREE, jenisProp) {
   aktor.userData._alatRenovObj = null;
   aktor.userData._alatRenovNama = jenisProp;
 
-  if (!jenisProp || typeof DAFTAR_PROPERTI === 'undefined' || !DAFTAR_PROPERTI[jenisProp]) return;
+  if (!jenisProp) { if (typeof lepasTargetTangan === 'function') lepasTargetTangan(aktor, 'tukang_bangunan'); return; }
+  if (typeof DAFTAR_PROPERTI === 'undefined' || !DAFTAR_PROPERTI[jenisProp]) return;
   const obj = buatProperti(jenisProp, THREE, sikuKanan, {
     x: 0,
     y: -0.34,
@@ -82,6 +83,39 @@ function _pasangAlatTukang(aktor, THREE, jenisProp) {
   }
   aktor.userData._alatRenovObj = obj;
   aktor.userData.alatTangan = obj;
+}
+
+
+// Hand IK pegangan alat tukang: tangan kanan terkunci ke gagang alat yang
+// terpasang di siku kanan, mengikuti lintasan kerja animasinya; tangan
+// kiri jadi pegangan kedua sekop / penopang beban angkut. Dilepas saat
+// alat dilepas (_pasangAlatTukang null) atau berjalan tanpa alat.
+function _aturPeganganAlatTukang(aktor, anim, waktu) {
+  if (!aktor || typeof aturTargetTangan !== 'function') return;
+  const w = Number.isFinite(waktu) ? waktu : 0;
+  const ayun = Math.sin(w * 2.4), ayun2 = Math.sin(w * 2.4 + 0.9);
+  if (anim === 'aduk_semen') { // sekop: dua tangan di gagang, gerak mengaduk
+    aturTargetTangan(aktor,
+      { x: 0.18 + ayun2 * 0.10, y: 0.86 + Math.abs(ayun) * 0.10, z: 0.52 + ayun * 0.14, bobot: 0.9 },
+      { x: -0.16 + ayun * 0.12, y: 1.02 + Math.abs(ayun2) * 0.08, z: 0.40 + ayun2 * 0.12, bobot: 1 },
+      'tukang_bangunan');
+  } else if (anim === 'pasang_bata' || anim === 'renovasi_bangunan') { // palu memukul
+    const pukul = Math.pow(Math.max(0, Math.sin(w * 3.1)), 1.6);
+    aturTargetTangan(aktor,
+      { x: 0.30, y: 0.98, z: 0.46, bobot: 0.75 },
+      { x: -0.30, y: 1.18 + pukul * 0.42, z: 0.34 + pukul * 0.22, bobot: 1 },
+      'tukang_bangunan');
+  } else if (anim === 'mengecat_dinding') { // kuas roll naik-turun dinding
+    const sapu = Math.sin(w * 1.9);
+    aturTargetTangan(aktor, null,
+      { x: -0.26, y: 1.28 + sapu * 0.34, z: 0.55, bobot: 1 }, 'tukang_bangunan');
+  } else if (anim === 'angkut_material') { // dua tangan menopang tumpukan bata
+    aturTargetTangan(aktor,
+      { x: 0.30, y: 0.88, z: 0.44, bobot: 0.95 },
+      { x: -0.30, y: 0.88, z: 0.44, bobot: 0.95 }, 'tukang_bangunan');
+  } else if (typeof lepasTargetTangan === 'function') {
+    lepasTargetTangan(aktor, 'tukang_bangunan');
+  }
 }
 
 function _pasangPerancahProyek(proyek) {
@@ -483,6 +517,7 @@ function perbaruiTukangBangunan(dt, waktu = 0, opsi = {}) {
         a.position.x += (dx / dist) * s;
         a.position.z += (dz / dist) * s;
         if (a.rotation) a.rotation.y += _sudutRenov(a.rotation.y, Math.atan2(dx, dz)) * Math.min(1, step * 10);
+        if (typeof lepasTargetTangan === 'function') lepasTargetTangan(a, 'tukang_bangunan');
         if (typeof animasikan === 'function') animasikan(a, 'jalan', waktu * 1.15 + k, step);
       } else {
         adaSampai = true;
@@ -513,6 +548,7 @@ function perbaruiTukangBangunan(dt, waktu = 0, opsi = {}) {
           anim = 'mengecat_dinding';
         }
         _pasangAlatTukang(a, p.THREE, prop);
+        _aturPeganganAlatTukang(a, anim, waktu + k * 1.3);
         if (typeof animasikan === 'function') animasikan(a, anim, waktu + k * 1.3, step);
       }
     }
@@ -748,6 +784,7 @@ function _perbaruiSiagaKantor(step, waktu, opsi = {}) {
       _pasangAlatTukang(ak, _markasKonst.THREE, t.alat);
       if (_jalanKruKonst(ak, t.x, t.z, step, waktu + i, 'jalan') < 0.4) {
         _hadapKruKonst(ak, t.hadapX, t.hadapZ, step);
+        _aturPeganganAlatTukang(ak, t.anim, waktu + i * 1.9);
         if (typeof animasikan === 'function') animasikan(ak, t.anim, waktu + i * 1.9, step);
       }
     } else if (fase === 'istirahat') {

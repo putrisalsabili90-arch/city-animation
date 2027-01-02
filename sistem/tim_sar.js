@@ -104,7 +104,30 @@ function _sarGerak(obj, tx, tz, kecepatan, dt, yMengikuti = 'tanah') {
   return jarak - langkah < 0.35;
 }
 function _sarAnim(aktor, gerak, waktu) {
-  if (aktor && typeof animasikan === 'function') {
+  if (!aktor) return;
+  // Hand IK pegangan tugas SAR: rel tandu saat menggotong, tali hoist saat
+  // rappelling/operator hoist, kemudi perahu; dilepas di gerakan lain.
+  if (typeof aturTargetTangan === 'function') {
+    if (gerak === 'gotong_tandu' || gerak === 'angkat_tandu' || gerak === 'angkat_pasien') {
+      aturTargetTangan(aktor,
+        { x: 0.34, y: 0.80, z: 0.16, bobot: 1 },
+        { x: -0.34, y: 0.80, z: 0.16, bobot: 1 }, 'sar');
+    } else if (gerak === 'rappelling') {
+      aturTargetTangan(aktor,
+        { x: 0.13, y: 1.86, z: 0.20, bobot: 1 },
+        { x: -0.15, y: 1.62, z: 0.24, bobot: 1 }, 'sar');
+    } else if (gerak === 'angkat_korban_air') {
+      aturTargetTangan(aktor,
+        { x: 0.16, y: 1.52, z: 0.36, bobot: 0.9 },
+        { x: -0.16, y: 1.38, z: 0.36, bobot: 0.9 }, 'sar');
+    } else if (gerak === 'kemudi_perahu' && typeof aturPeganganKemudi === 'function') {
+      aturPeganganKemudi(aktor, 0, 'mobil');
+    } else if (typeof lepasTargetTangan === 'function') {
+      lepasTargetTangan(aktor, 'sar');
+      if (gerak !== 'kemudi_perahu') lepasTargetTangan(aktor, 'kemudi');
+    }
+  }
+  if (typeof animasikan === 'function') {
     aktor.userData._gerakAktif = gerak;
     animasikan(aktor, gerak, waktu);
   }
