@@ -473,6 +473,24 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!bangkuTamanUnikSrc.includes(token)) galatBug.push('siluet unik bangku taman kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(bangkuTamanUnikSrc))
     galatBug.push('helper seragam kembali di bangku taman unik');
+  // Queue objek JPO: penyeberangan pejalan kaki di atas jalan raya —
+  // truss Warren di luar pagar menahan bentang, pagar jeruji terbuka,
+  // ubin pemandu tunanetra + nosing kuning tiap anak tangga, jalur
+  // dorong sepeda, pegangan ganda dewasa/anak, papan tinggi bebas
+  // menghadap pengemudi, reflektor kolom sisi jalan, atap pelana
+  // bertalang + pipa air hujan; helper seragam flensa/lis dilarang
+  // kembali. Geometri tangga/bordes/dek tidak berubah (kolisi peta.js).
+  const jpoUnikSrc = fs.readFileSync('properti/fasilitas/jembatan_penyeberangan.js', 'utf8');
+  for (const token of ['rangkaTrussJpo', 'jerujiPagarDekJpo', 'jerujiBordesJpo',
+    'ubinPemanduJpo', 'blokPeringatanJpo', 'nosingTanggaJpo',
+    'jalurSepedaTanggaJpo', 'bibirKanalSepedaJpo', 'peganganAnakJpo',
+    'balusterTanggaJpo', 'papanTinggiBebasJpo', 'TINGGI BEBAS 4,8 m',
+    'reflektorKolomJpo', 'sepatuKolomJpo', 'angkurKolomJpo',
+    'gussetKolomJpo', 'kerahKolomJpo', 'atapPelanaJpo', 'talangAtapJpo',
+    'pipaAirHujanJpo', 'sambunganEkspansiJpo'])
+    if (!jpoUnikSrc.includes(token)) galatBug.push('siluet unik JPO kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(jpoUnikSrc))
+    galatBug.push('helper seragam kembali di JPO unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
@@ -482,7 +500,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   if (!fs.readFileSync('karakter/wardrobe.js', 'utf8').includes('Hard surface Tahap 4')) galatBug.push('hard surface Tahap 4 wardrobe hilang');
   if (!senterSrc.includes('Hard surface Tahap 4')) galatBug.push('hard surface Tahap 4 senter hilang');
   // Hard surface Tahap 5 dunia batch prioritas tidak boleh terlepas
-  for (const f of ['dunia/jalan_raya.js', 'properti/fasilitas/jembatan_penyeberangan.js',
+  for (const f of ['dunia/jalan_raya.js',
     'properti/fasilitas/trotoar_jalan.js', 'properti/fasilitas/rambu_parkir.js', 'bangunan/bandara.js']) {
     if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 5')) galatBug.push('hard surface Tahap 5 hilang di ' + f);
   }
