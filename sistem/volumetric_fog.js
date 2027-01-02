@@ -189,6 +189,8 @@ function buatSistemVolumetricFog(THREE, induk) {
     });
     meshAtmosfer = new THREE.Mesh(new THREE.SphereGeometry(2200, 32, 18), matSky);
     meshAtmosfer.frustumCulled = false;
+    meshAtmosfer.castShadow = false;
+    meshAtmosfer.receiveShadow = false;
     meshAtmosfer.userData = { adalahLangit: true, jenisLangit: 'atmosfer_rayleigh_mie' };
     grup.add(meshAtmosfer);
   }
@@ -210,6 +212,8 @@ function buatSistemVolumetricFog(THREE, induk) {
   const geoShaft = new THREE.PlaneGeometry(18, 95);
   for (let i = 0; i < ATURAN_VOLUMETRIC_FOG.jumlahLightShaft; i++) {
     const m = new THREE.Mesh(geoShaft, matShaft);
+    m.castShadow = false;
+    m.receiveShadow = false;
     const sudut = (i / ATURAN_VOLUMETRIC_FOG.jumlahLightShaft) * Math.PI * 2;
     const rad = 52 + (i % 3) * 34;
     m.position.set(Math.cos(sudut) * rad, 36, Math.sin(sudut) * rad);
@@ -230,6 +234,7 @@ function buatSistemVolumetricFog(THREE, induk) {
     transparent: true,
     opacity: 0.18,
     depthWrite: false,
+    depthTest: true,
     side: THREE.DoubleSide
   });
   const lokasiMist = [
@@ -244,6 +249,8 @@ function buatSistemVolumetricFog(THREE, induk) {
   for (let i = 0; i < lokasiMist.length; i++) {
     const L = lokasiMist[i];
     const m = new THREE.Mesh(geoMist, matMist);
+    m.castShadow = false;
+    m.receiveShadow = false;
     m.position.set(L.x, L.y, L.z);
     m.rotation.x = -Math.PI / 2;
     m.scale.set(L.s, L.s, 1);

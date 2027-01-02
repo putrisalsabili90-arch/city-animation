@@ -668,11 +668,36 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
   kerucutSorot.position.set(0, -0.08, 0.12);
   kerucutSorot.rotation.x = -0.62; // berkas condong ke bawah-depan
   searchlight.add(kerucutSorot);
+  // Tekstur gradasi: terang di lensa, pudar habis di ujung kerucut agar
+  // tidak ada lingkaran/oval putih berbatas tegas melayang di jalan.
+  let texKerucutSorot = null;
+  if (typeof document !== 'undefined' && typeof THREE.CanvasTexture === 'function') {
+    const cK = document.createElement('canvas');
+    cK.width = 4; cK.height = 128;
+    const gK = cK.getContext('2d');
+    if (gK && typeof gK.createImageData === 'function') {
+      const imgK = gK.createImageData(4, 128);
+      for (let y = 0; y < 128; y++) {
+        // flipY: y=0 -> v=1 ujung lebar kerucut (jauh dari lensa), y=127 -> v=0 puncak di lensa.
+        const dariLensa = y / 127;
+        const aK = Math.pow(Math.max(0, 1 - dariLensa), 2.4) * Math.min(1, dariLensa / 0.05 + 0.25);
+        for (let x = 0; x < 4; x++) {
+          const idxK = (y * 4 + x) * 4;
+          imgK.data[idxK] = 255; imgK.data[idxK + 1] = 244; imgK.data[idxK + 2] = 200;
+          imgK.data[idxK + 3] = Math.round(Math.max(0, Math.min(1, aK)) * 255);
+        }
+      }
+      gK.putImageData(imgK, 0, 0);
+      texKerucutSorot = new THREE.CanvasTexture(cK);
+      texKerucutSorot.needsUpdate = true;
+    }
+  }
   const buatKerucutCahaya = (radius, panjang, opasitas) => {
     const bahan = new THREE.MeshBasicMaterial({
-      color: 0xfff0b8, transparent: true, opacity: opasitas,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      color: 0xfff0b8, map: texKerucutSorot || null, transparent: true, opacity: opasitas,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, side: THREE.DoubleSide
     });
+    bahan.userData.opasitasDasarSorot = opasitas;
     const kerucut = new THREE.Mesh(new THREE.ConeGeometry(radius, panjang, 26, 1, true), bahan);
     kerucut.position.y = -panjang / 2;
     kerucut.castShadow = false;
@@ -691,14 +716,26 @@ tambahProperti('helikopterSar', (g, opsi, { THREE }) => {
     g.add(lampuSorot);
     g.add(lampuSorot.target);
   }
-  const aturSearchlight = nyala => {
+  const aturSearchlight = (nyala, faktor = 1) => {
     const aktif = !!nyala;
-    kerucutSorot.visible = aktif;
+    // Di siang terang kerucut searchlight hampir tidak terlihat (faktor
+    // kecil dari tim SAR); malam/senja/hujan baru menyala penuh. Tanpa ini
+    // kerucut aditif terbaca oval putih besar melayang di jalan.
+    const f = Math.max(0, Math.min(1, Number.isFinite(faktor) ? faktor : 1));
+    kerucutSorot.visible = aktif && f > 0.02;
     // Skala ~0 saat mati agar kerucut panjang tidak menggelembungkan
     // bounding box model (thumbnail/etalase memakai Box3.setFromObject).
-    kerucutSorot.scale.setScalar(aktif ? 1 : 0.001);
-    if (lampuSorot) lampuSorot.intensity = aktif ? 2.6 : 0;
-    if (g.userData.kendaraan) g.userData.kendaraan.searchlightAktif = aktif;
+    kerucutSorot.scale.setScalar(aktif && f > 0.02 ? 1 : 0.001);
+    for (const kSorot of [kerucutLuar, kerucutDalam]) {
+      if (kSorot && kSorot.material) {
+        kSorot.material.opacity = (kSorot.material.userData.opasitasDasarSorot || 0.1) * f;
+      }
+    }
+    if (lampuSorot) lampuSorot.intensity = aktif ? 2.6 * f : 0;
+    if (g.userData.kendaraan) {
+      g.userData.kendaraan.searchlightAktif = aktif;
+      g.userData.kendaraan.searchlightFaktor = f;
+    }
     return aktif;
   };
 

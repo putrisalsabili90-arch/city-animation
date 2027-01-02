@@ -141,6 +141,7 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
     transparent: true,
     opacity: op,
     depthWrite: false,
+    depthTest: true,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
   });
@@ -149,6 +150,8 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
   const geoLuar = new THREE.CylinderGeometry(rDekat, rJauh, panjang, 20, 1, true);
   const matLuar = buatMat(opasitas, tex.berkas);
   const meshLuar = new THREE.Mesh(geoLuar, matLuar);
+  meshLuar.castShadow = false;
+  meshLuar.receiveShadow = false;
   meshLuar.rotation.x = -Math.PI / 2;
   meshLuar.position.set(0, 0, panjang * 0.5);
   wadah.add(meshLuar);
@@ -156,6 +159,8 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
   const geoInti = new THREE.CylinderGeometry(rDekat * 0.72, rJauh * 0.52, panjang * 0.85, 16, 1, true);
   const matInti = buatMat(opasitas * 0.78, tex.berkas);
   const meshInti = new THREE.Mesh(geoInti, matInti);
+  meshInti.castShadow = false;
+  meshInti.receiveShadow = false;
   meshInti.rotation.x = -Math.PI / 2;
   meshInti.position.set(0, 0, panjang * 0.425);
   wadah.add(meshInti);
@@ -175,6 +180,8 @@ function buatBerkasVolumetrik(THREE, induk, opsi = {}) {
     pendarLensa = new THREE.Mesh(new THREE.PlaneGeometry(rDekat * 4.2, rDekat * 4.2), matLensa);
   }
   pendarLensa.position.set(0, 0, 0.04);
+  pendarLensa.castShadow = false;
+  pendarLensa.receiveShadow = false;
   wadah.add(pendarLensa);
 
   wadah.userData.opasitasDasar = { luar: opasitas, inti: opasitas * 0.78, lensa: Math.min(0.65, opasitas * 2.1) };
@@ -251,12 +258,15 @@ function buatPendarTanahOtonom(THREE, induk, opsi = {}) {
     transparent: true,
     opacity: opasitas,
     depthWrite: false,
+    depthTest: true,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(lebar, panjang), mat);
   m.position.set(opsi.x || 0, opsi.y || 0.045, opsi.z || 0);
   m.rotation.x = -Math.PI / 2;
+  m.castShadow = false;
+  m.receiveShadow = false;
   m.visible = false;
   m.userData.opasitasDasar = opasitas;
   if (induk) induk.add(m);
@@ -827,7 +837,10 @@ function buatSistemLighting(THREE, scene, renderer) {
             const bk = ent.berkas[b];
             if (!bk) continue;
             bk.visible = fxTampil;
-            if (fxTampil) aturIntensitasBerkasVolumetrik(bk, faktorOtonom);
+            if (fxTampil) {
+              const faktorBerkas = malam ? 1.0 : (sunset ? 0.55 : (sore ? 0.16 : (sunrise ? 0.20 : (hujan ? 0.45 : 0))));
+              aturIntensitasBerkasVolumetrik(bk, faktorBerkas);
+            }
           }
         }
         if (Array.isArray(ent.pendar)) {
@@ -836,7 +849,7 @@ function buatSistemLighting(THREE, scene, renderer) {
             if (!pd) continue;
             pd.visible = fxTampil;
             if (fxTampil && pd.material) {
-              pd.material.opacity = (pd.userData.opasitasDasar || 0.32) * faktorOtonom;
+              pd.material.opacity = (pd.userData.opasitasDasar || 0.32) * (malam ? 1.0 : faktorOtonom * 0.45);
             }
           }
         }

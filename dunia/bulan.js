@@ -138,6 +138,8 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
     fog: false
   });
   const bolaBulan = new THREE.Mesh(new THREE.SphereGeometry(rPiringan, 18, 14), matBulan);
+  bolaBulan.castShadow = false;
+  bolaBulan.receiveShadow = false;
   grupBulan.add(bolaBulan);
 
   let haloBulan = null;
@@ -149,11 +151,14 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
       transparent: true,
       opacity: 0.56,
       depthWrite: false,
+      depthTest: true,
       fog: false,
       blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     haloBulan = new THREE.Sprite(matHalo);
     haloBulan.scale.set(rPiringan * 5.2, rPiringan * 5.2, 1);
+    haloBulan.castShadow = false;
+    haloBulan.receiveShadow = false;
     grupBulan.add(haloBulan);
   }
 
@@ -182,6 +187,8 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
     }
     if (mBintang.instanceMatrix) mBintang.instanceMatrix.needsUpdate = true;
     mBintang.frustumCulled = false;
+    mBintang.castShadow = false;
+    mBintang.receiveShadow = false;
     kubahBintang.add(mBintang);
   } else {
     for (let i = 0; i < jmlBintang; i++) {
@@ -221,7 +228,10 @@ function buatSistemBulan(THREE, induk, opsi = {}) {
       );
       grupBulan.scale.set(skalaMode, skalaMode, skalaMode);
       const faktorTerang = modeGelap ? 1.0 : 0.42;
-      if (matHalo) matHalo.opacity = 0.58 * faktorTerang * (hujan ? 0.25 : 1.0);
+      const faktorHorizonBulan = Math.max(0, Math.min(1, (pos.elevasiDerajat - 1.5) / 13));
+      const halusHorizonBulan = faktorHorizonBulan * faktorHorizonBulan * (3 - 2 * faktorHorizonBulan);
+      if (matHalo) matHalo.opacity = 0.58 * faktorTerang * (hujan ? 0.25 : 1.0) * halusHorizonBulan;
+      if (haloBulan) haloBulan.visible = halusHorizonBulan > 0.01;
     }
 
     kubahBintang.visible = tampilBintang;

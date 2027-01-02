@@ -518,6 +518,21 @@ function _sarHud(teks) {
     kirimNotifikasi('tim_sar', teks, { warna: '#fb923c' });
   }
 }
+// Faktor kerucut searchlight menurut terang langit: siang terang hampir
+// mati (kerucut aditif terbaca oval putih besar di jalan), malam penuh.
+function _sarFaktorSearchlight() {
+  const fase = (_sar && _sar.waktuHari) || 'siang';
+  const hujan = Boolean(_sar && _sar.cuacaHujan);
+  if (hujan) return 0.65;
+  if (fase === 'malam' || fase === 'dini_hari') return 1.0;
+  if (fase === 'sunset' || fase === 'sunrise') return 0.75;
+  if (fase === 'sore') return 0.30;
+  return 0.06; // pagi/siang terang
+}
+function _sarAturSearchlight(nyala) {
+  const kd = _sar && _sar.heliSar && _sar.heliSar.userData && _sar.heliSar.userData.kendaraan;
+  if (kd && kd.aturSearchlight) kd.aturSearchlight(nyala, _sarFaktorSearchlight());
+}
 function _sarFase(misi, fase, teksHud) {
   misi.fase = fase; misi.timer = 0;
   misi.ruteSelesai = {};
@@ -603,7 +618,7 @@ function _sarSelesaiMisi(teks) {
   const kdHeliReset = _sar.heliSar.userData.kendaraan;
   if (kdHeliReset) {
     if (kdHeliReset.aturHoist) kdHeliReset.aturHoist(0);
-    if (kdHeliReset.aturSearchlight) kdHeliReset.aturSearchlight(false);
+    _sarAturSearchlight(false);
     if (kdHeliReset.aturPintuGeser) kdHeliReset.aturPintuGeser(0);
   }
   _sarAturStrobo(false);
@@ -841,6 +856,11 @@ function _sarEfekKendaraan(dt, waktu) {
     kdH.kecepatanRotor = Math.max(0, kdH.kecepatanRotor - dt * 10);
     if (kdH.rotorMain) kdH.rotorMain.rotation.y += dt * kdH.kecepatanRotor;
     if (kdH.rotorTail) kdH.rotorTail.rotation.z += dt * kdH.kecepatanRotor * 1.3;
+  }
+  if (kdH && kdH.searchlightAktif) {
+    // Faktor terang langit bisa berubah di tengah misi (siang -> sore).
+    const fKini = _sarFaktorSearchlight();
+    if (Math.abs((kdH.searchlightFaktor ?? -1) - fKini) > 0.01) _sarAturSearchlight(true);
   }
   if (kdH) { // cakram blur tampil selama rotor berputar cepat
     const blur = (kdH.kecepatanRotor || 0) > 7;
@@ -1172,7 +1192,7 @@ function _sarAntarKeRS(misi, dt, waktu) {
   if (misi.fase === 'rs_berangkat') {
     if (modeHeli) {
       const kdH = _sar.heliSar.userData.kendaraan || {};
-      if (kdH.aturSearchlight) kdH.aturSearchlight(true);
+      _sarAturSearchlight(true);
       const asalUdara = misi.jenis === 'tenggelam' ? 'hover_danau' : 'hover_gunung';
       const kruHeli = misi.jenis === 'orang_hilang' ? [2, 3] : null;
       const sampai = _sarTerbangRute(misi, asalUdara, 'helipad_rs', 34, dt, waktu, kruHeli);
@@ -1198,7 +1218,7 @@ function _sarAntarKeRS(misi, dt, waktu) {
     if (Math.abs(_sar.heliSar.position.y - 0.02) < 0.18) {
       const kdH = _sar.heliSar.userData.kendaraan || {};
       if (kdH.aturPintuGeser) kdH.aturPintuGeser(1);
-      if (kdH.aturSearchlight) kdH.aturSearchlight(false);
+      _sarAturSearchlight(false);
       misi.rsDari = null;
       _sarFase(misi, 'rs_turun_tandu', '🛏️ Tandu korban diturunkan dari helikopter di helipad RS');
     }
@@ -1393,6 +1413,8 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
   if (!_sar) return null;
   const waktu = Number.isFinite(opsi.waktu) ? opsi.waktu : (_sar.waktu += dt);
   _sar.waktu = waktu;
+  if (opsi.waktuHari) _sar.waktuHari = opsi.waktuHari;
+  _sar.cuacaHujan = opsi.cuaca === 'hujan';
   const P = _sar.personel;
 
   if (!_sar.misi) {
@@ -1497,7 +1519,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
     _sarSelimutOksigenKorban(misi.fase === 'hoist_naik', false);
     if (misi.fase === 'berangkat') {
       if (_sarFormasi(heli.position.x + 3, heli.position.z, 6.5, dt, 'lari', waktu)) {
-        if (kdH.aturSearchlight) kdH.aturSearchlight(true);
+        _sarAturSearchlight(true);
         if (kdH.aturPintuGeser) kdH.aturPintuGeser(1);
         if (kdH.aturHoist) kdH.aturHoist(0);
         _sarFase(misi, 'terbang_danau', '🚁 Helikopter SAR terbang ke Danau, rotor & searchlight menyala');
@@ -1840,7 +1862,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       if (t > 4.5) {
         misi.anjingDiHeli = false; // anjing bersama tim darat di bak mobil
         _sarAturStrobo(true);
-        if (kdH.aturSearchlight) kdH.aturSearchlight(true);
+        _sarAturSearchlight(true);
         if (kdH.aturPintuGeser) kdH.aturPintuGeser(1);
         _sarFase(misi, 'darat_ke_setapak', '🛻 Tim darat + anjing ke titik setapak kaki gunung — 🚁 helikopter menuju dataran tinggi');
       }
@@ -1911,7 +1933,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarAnim(P[3], 'angkat_korban_air', waktu);
       if (p <= 0) {
         _sar.tandu.visible = true;
-        if (kdH.aturSearchlight) kdH.aturSearchlight(false);
+        _sarAturSearchlight(false);
         _sarMulaiAntarRS(misi, 'heli', '✅ Evakuasi helikopter dataran tinggi & antar RS selesai — siaga kembali');
       }
     }
@@ -1923,7 +1945,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
     _sarAnim(_sar.korban, misi.fase === 'hoist_naik' ? 'terkapar_tandu' : 'lambai', waktu);
     if (misi.fase === 'berangkat') {
       if (_sarFormasi(heli.position.x + 3, heli.position.z, 6.5, dt, 'lari', waktu)) {
-        if (kdH.aturSearchlight) kdH.aturSearchlight(true);
+        _sarAturSearchlight(true);
         if (kdH.aturPintuGeser) kdH.aturPintuGeser(1);
         _sarFase(misi, 'terbang', '🚁 Helikopter SAR lepas landas menuju gunung');
       }
@@ -1952,7 +1974,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarAnim(P[1], 'angkat_korban_air', waktu);
       _sarAnim(P[3], 'pertolongan_pertama', waktu);
       if (p <= 0) {
-        if (kdH.aturSearchlight) kdH.aturSearchlight(false);
+        _sarAturSearchlight(false);
         _sarMulaiAntarRS(misi, 'heli', '✅ Evakuasi udara & antar RS selesai — siaga kembali');
       }
     }
@@ -2008,7 +2030,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
     }[misi.jenis];
     if (misi.fase === 'berangkat') {
       if (_sarFormasi(heli.position.x + 3, heli.position.z, 6.5, dt, 'lari', waktu)) {
-        if (kdH.aturSearchlight) kdH.aturSearchlight(true);
+        _sarAturSearchlight(true);
         if (kdH.aturPintuGeser) kdH.aturPintuGeser(1);
         misi.langkah = 0;
         _sarFase(misi, 'terbang', LEG[0][2] + ' • Kru: ' + SAR_ROLE_HELI.join(', ') + '; ' + SAR_ROLE_MEKANIK + ' siaga di helipad');
@@ -2097,7 +2119,7 @@ function perbaruiTimSar(dt = 0.016, opsi = {}) {
       _sarPersonelDiHeli(waktu, false);
       if (Math.abs(heli.position.y - _sar.posHeliAwal.y) < 0.18) {
         heli.rotation.y = _sar.posHeliAwal.ry;
-        if (kdH.aturSearchlight) kdH.aturSearchlight(false);
+        _sarAturSearchlight(false);
         _sarFase(misi, 'isi_bahan_bakar', '⛽ Isi bahan bakar & perawatan singkat helikopter SAR');
       }
     } else if (misi.fase === 'isi_bahan_bakar') {

@@ -945,7 +945,7 @@
 <script src="sistem/render_optimasi.js?v=20270101o"></script>
 <script src="sistem/material_pbr.js"></script>
 <script src="sistem/water_shader.js?v=20270101a"></script>
-<script src="sistem/volumetric_fog.js"></script>
+<script src="sistem/volumetric_fog.js?v=20270102a"></script>
 <script src="sistem/aturan_warna_ekosistem.js"></script>
 <script src="sistem/post_processing.js"></script>
 <script src="sistem/dslr_cinematography.js"></script>
@@ -953,10 +953,10 @@
 <script src="sistem/cuaca.js"></script>
 <script src="sistem/vfx/vfx_cuaca_global.js"></script>
 <script src="sistem/sampah.js"></script>
-<script src="dunia/matahari.js?v=20270101a"></script>
-<script src="dunia/bulan.js"></script>
-<script src="dunia/awan.js"></script>
-<script src="sistem/lighting.js?v=20270101o"></script>
+<script src="dunia/matahari.js?v=20270102a"></script>
+<script src="dunia/bulan.js?v=20270102a"></script>
+<script src="dunia/awan.js?v=20270102a"></script>
+<script src="sistem/lighting.js?v=20270102a"></script>
 <script src="sistem/senter.js?v=20270101r"></script>
 <script src="sistem/inventory.js?v=20270101r"></script>
 <script src="sistem/notifikasi.js?v=20270101a"></script>
@@ -1025,7 +1025,7 @@
 <script src="properti/kendaraan/mobil_pemadam.js"></script>
 <script src="properti/kendaraan/mobil_molen.js?v=20270102a"></script>
 <script src="properti/kendaraan/mobil_sar.js?v=20270101ab"></script>
-<script src="properti/kendaraan/helikopter_sar.js?v=20270101ae"></script>
+<script src="properti/kendaraan/helikopter_sar.js?v=20270102a"></script>
 <script src="properti/kendaraan/perahu_sar.js?v=20270101ab"></script>
 <script src="properti/kendaraan/motor_parkir.js"></script>
 <script src="properti/kendaraan/motor_hansip.js"></script>
@@ -1216,7 +1216,7 @@
 <script src="sistem/barbershop.js?v=20270101a"></script>
 <script src="sistem/medis.js?v=20270101a"></script>
 <script src="sistem/jalur_sar.js?v=20270101an"></script>
-<script src="sistem/tim_sar.js?v=20270101ao"></script>
+<script src="sistem/tim_sar.js?v=20270102a"></script>
 <script src="sistem/pendakian.js?v=20270101d"></script>
 <script src="sistem/pertarungan.js?v=20270101e"></script>
 <script src="sistem/traffic.js?v=20270101n"></script>
@@ -1620,6 +1620,12 @@
   haloPlanetRoket.frustumCulled = false;
   haloPlanetRoket.renderOrder = 1;
   grupPlanetRoket.add(haloPlanetRoket);
+  // Planet/atmosfer/halo langit: bukan caster bayangan hitam ke tanah.
+  for (const mPlanet of [samudraPlanet, awanPlanetRoket, atmosferPlanetRoket, haloPlanetRoket]) {
+    mPlanet.castShadow = false;
+    mPlanet.receiveShadow = false;
+    if (mPlanet.material) mPlanet.material.depthTest = true;
+  }
   grupPlanetRoket.visible = false;
   scene.add(grupPlanetRoket);
   // Cincin garis pantai tidak beraturan penutup glitch kotak: polar mesh
@@ -4665,7 +4671,7 @@
       const hMedis = typeof perbaruiMedis === 'function'
         ? perbaruiMedis(dt, { pijakanDasar: tinggiTanahNyataPeta, pemain: orang, aktor: typeof AKTOR_BANGUNAN !== 'undefined' ? AKTOR_BANGUNAN : [], waktu })
         : null;
-      if (typeof perbaruiTimSar === 'function') perbaruiTimSar(dt, { waktu });
+      if (typeof perbaruiTimSar === 'function') perbaruiTimSar(dt, { waktu, waktuHari: (sistemLighting && typeof sistemLighting.ambilWaktu === 'function') ? sistemLighting.ambilWaktu() : 'siang', cuaca });
       if (typeof perbaruiPendakian === 'function') perbaruiPendakian(dt, { waktu, cuaca, pemain: orang });
 
       if (typeof perbaruiSemuaAI === 'function') {

@@ -46,9 +46,9 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
   let benih = modeDunia ? 41927 : 83291;
   const acak = () => (benih = (benih * 16807) % 2147483647) / 2147483647;
 
-  const matAtas = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
-  const matBawah = new THREE.MeshLambertMaterial({ color: 0xe2eef8, transparent: true, opacity: 0.90 });
-  const matCirrus = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
+  const matAtas = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false });
+  const matBawah = new THREE.MeshLambertMaterial({ color: 0xe2eef8, transparent: true, opacity: 0.90, depthWrite: false });
+  const matCirrus = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false, depthTest: true });
 
   const geoPuff = typeof THREE.IcosahedronGeometry === 'function'
     ? new THREE.IcosahedronGeometry(1.0, 1)
@@ -101,11 +101,15 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
         }
       } else {
         const mAtas = new THREE.Mesh(geoPuff, matAtas);
+        mAtas.castShadow = false;
+        mAtas.receiveShadow = false;
         mAtas.position.set(px, py + ry * 0.22, pz);
         mAtas.scale.set(rx, ry, rz);
         klaster.add(mAtas);
         if (j % 2 === 0) {
           const mBawah = new THREE.Mesh(geoPuff, matBawah);
+          mBawah.castShadow = false;
+          mBawah.receiveShadow = false;
           mBawah.position.set(px, py - ry * 0.22, pz);
           mBawah.scale.set(rx * 0.94, ry * 0.55, rz * 0.90);
           klaster.add(mBawah);
@@ -161,6 +165,8 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
         puffsCirrus.push(1);
       } else {
         const m = new THREE.Mesh(geoCirrus, matCirrus);
+        m.castShadow = false;
+        m.receiveShadow = false;
         m.position.set(lx, ly, lz);
         m.scale.set(panjang * (0.7 + s * 0.12), 1, panjang * 0.28);
         klaster.add(m);
@@ -187,6 +193,12 @@ function buatSistemAwan(THREE, induk, opsi = {}) {
     meshCumulusAtas.frustumCulled = false;
     meshCumulusBawah.frustumCulled = false;
     meshCirrus.frustumCulled = false;
+    // Awan langit tidak boleh menjatuhkan bayangan hitam ke jalan/tanah.
+    for (const mAwan of [meshCumulusAtas, meshCumulusBawah, meshCirrus]) {
+      mAwan.castShadow = false;
+      mAwan.receiveShadow = false;
+      mAwan.renderOrder = -1;
+    }
     grup.add(meshCumulusAtas, meshCumulusBawah, meshCirrus);
   }
 

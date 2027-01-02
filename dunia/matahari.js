@@ -147,6 +147,8 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
   });
   const inti = new THREE.Mesh(new THREE.SphereGeometry(rPiringan, 36, 24), matInti);
   inti.frustumCulled = false;
+  inti.castShadow = false;
+  inti.receiveShadow = false;
   grup.add(inti);
   // Lidah api/prominensa di tepi piringan agar terbaca bintang hidup.
   if (typeof THREE.TorusGeometry === 'function') {
@@ -164,6 +166,8 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       lidah.position.set(Math.cos(a) * rPiringan * 0.98, Math.sin(a) * rPiringan * 0.98, 0);
       lidah.rotation.z = a - Math.PI / 2;
       lidah.frustumCulled = false;
+      lidah.castShadow = false;
+      lidah.receiveShadow = false;
       grup.add(lidah);
     }
   }
@@ -173,10 +177,13 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
     transparent: true,
     opacity: 0.20,
     depthWrite: false,
+    depthTest: true,
     fog: false
   });
   const korona = new THREE.Mesh(new THREE.SphereGeometry(rPiringan * 1.30, 24, 16), matKorona);
   korona.frustumCulled = false;
+  korona.castShadow = false;
+  korona.receiveShadow = false;
   grup.add(korona);
 
   let halo = null;
@@ -188,12 +195,15 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       transparent: true,
       opacity: 0.72,
       depthWrite: false,
+      depthTest: true,
       fog: false,
       blending: THREE.AdditiveBlending !== undefined ? THREE.AdditiveBlending : (THREE.NormalBlending !== undefined ? THREE.NormalBlending : 1)
     });
     halo = new THREE.Sprite(matHalo);
     halo.scale.set(rPiringan * 3.6, rPiringan * 3.6, 1);
     halo.frustumCulled = false;
+    halo.castShadow = false;
+    halo.receiveShadow = false;
     grup.add(halo);
   }
 
@@ -226,11 +236,15 @@ function buatSistemMatahari(THREE, induk, opsi = {}) {
       grup.scale.set(sk, sk, sk);
       if (matInti.color && typeof matInti.color.setHex === 'function') matInti.color.setHex(warna.inti);
       if (matKorona.color && typeof matKorona.color.setHex === 'function') matKorona.color.setHex(warna.halo);
-      matKorona.opacity = (hujan ? 0.08 : 0.20) * Math.max(0.25, Math.min(1, (pos.elevasiDerajat + 6) / 14));
+      const faktorHorizonMatahari = Math.max(0, Math.min(1, (pos.elevasiDerajat - 1.5) / 13));
+      const halusHorizon = faktorHorizonMatahari * faktorHorizonMatahari * (3 - 2 * faktorHorizonMatahari);
+      matKorona.opacity = (hujan ? 0.08 : 0.20) * halusHorizon;
       if (matHalo) {
         if (matHalo.color && typeof matHalo.color.setHex === 'function') matHalo.color.setHex(warna.halo);
-        matHalo.opacity = (warna.kuatHalo || 0.7) * (hujan ? 0.28 : 1.0) * Math.max(0.2, Math.min(1, (pos.elevasiDerajat + 6) / 12));
+        matHalo.opacity = (warna.kuatHalo || 0.7) * (hujan ? 0.28 : 1.0) * halusHorizon;
       }
+      if (halo) halo.visible = halusHorizon > 0.01;
+      korona.visible = halusHorizon > 0.01;
     }
     statusTerakhir = { ...pos, fase, tampil, hujan, jarakEfektif, posisiDunia: { x: grup.position.x, y: grup.position.y, z: grup.position.z } };
     return statusTerakhir;
