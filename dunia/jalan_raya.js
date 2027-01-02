@@ -32,7 +32,7 @@ function cacahPolylineJalan(titik, panjangLangkah = 2.2, batasX = [], batasZ = [
 }
 
 function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fungsiDiJembatan, fungsiDiPersimpangan, bahan }) {
-  const { benda, segiEmpat, ambilMatJalan } = alat;
+  const { benda, segiEmpat, ambilMatJalan, grup } = alat;
   const segiTiga = alat.segiTiga || ((w, o, a, b, c) => segiEmpat(w, o, a, a, b, c));
   const A = ATURAN_JALAN_RAYA;
 
@@ -62,6 +62,68 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
     const o = benda(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
     o.userData.jarakLOD = 190; o.castShadow = false; return o;
   };
+
+  // Marka dek jembatan (segiEmpat tergabung, tanpa draw call baru) + lampu
+  // jembatan otonom: tiang di parapet, lengan ke dalam, panel LED emissive,
+  // berkas + pendar dek, PointLight pool malam via daftarkanLampuOtonom.
+  const markaDekVertikal = (xj, zj) => {
+    const yM = 0.618, pM = 18.6;
+    for (const s of [-1, 1]) {
+      segiEmpat(0xfacc15, -5, [xj + s * 0.18 - 0.08, yM, zj - pM], [xj + s * 0.18 - 0.08, yM, zj + pM],
+        [xj + s * 0.18 + 0.08, yM, zj - pM], [xj + s * 0.18 + 0.08, yM, zj + pM]); // kuning ganda tengah
+      segiEmpat(0xeef1ec, -5, [xj + s * 3.64 - 0.11, yM, zj - pM], [xj + s * 3.64 - 0.11, yM, zj + pM],
+        [xj + s * 3.64 + 0.11, yM, zj - pM], [xj + s * 3.64 + 0.11, yM, zj + pM]); // marka tepi
+      for (let dz = -16.5; dz <= 14.5; dz += 4.4)
+        segiEmpat(0xf5f5eb, -5, [xj + s * 2.65 - 0.10, yM, zj + dz], [xj + s * 2.65 - 0.10, yM, zj + dz + 2.2],
+          [xj + s * 2.65 + 0.10, yM, zj + dz], [xj + s * 2.65 + 0.10, yM, zj + dz + 2.2]); // putus lajur
+    }
+  };
+  const markaDekHorizontal = (jh, pjg) => {
+    const yM = 0.618, pM = pjg / 2 - 0.8, tepi = jh.setengahLebar - 1.76;
+    for (const s of [-1, 1]) {
+      segiEmpat(0xfacc15, -5, [jh.x - pM, yM, jh.z + s * 0.18 - 0.08], [jh.x + pM, yM, jh.z + s * 0.18 - 0.08],
+        [jh.x - pM, yM, jh.z + s * 0.18 + 0.08], [jh.x + pM, yM, jh.z + s * 0.18 + 0.08]);
+      segiEmpat(0xeef1ec, -5, [jh.x - pM, yM, jh.z + s * tepi - 0.11], [jh.x + pM, yM, jh.z + s * tepi - 0.11],
+        [jh.x - pM, yM, jh.z + s * tepi + 0.11], [jh.x + pM, yM, jh.z + s * tepi + 0.11]);
+      for (let dx = -pM + 1.5; dx <= pM - 3.7; dx += 4.4)
+        segiEmpat(0xf5f5eb, -5, [jh.x + dx, yM, jh.z + s * 2.65 - 0.10], [jh.x + dx + 2.2, yM, jh.z + s * 2.65 - 0.10],
+          [jh.x + dx, yM, jh.z + s * 2.65 + 0.10], [jh.x + dx + 2.2, yM, jh.z + s * 2.65 + 0.10]);
+    }
+  };
+  const lampuJembatan = (titik) => {
+    // titik: [{x, z, arahX, arahZ}] pangkal tiang di parapet, lengan ke arah dek
+    if (!grup || !titik.length) return;
+    const gL = new THREE.Group(); grup.add(gL);
+    const matLed = new THREE.MeshLambertMaterial({ color: 0xfff5d4, emissive: 0x262d38 });
+    const berkas = [], pendar = [], posisiLokal = [];
+    const meshL = (geo, mat, x, y, z) => {
+      const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z);
+      o.castShadow = false; o.userData.jarakLOD = 240; gL.add(o); return o;
+    };
+    for (const t of titik) {
+      const hx = t.x + t.arahX * 1.15, hz = t.z + t.arahZ * 1.15;
+      meshL(new THREE.CylinderGeometry(0.16, 0.20, 0.22, 10), bajaHS, t.x, 1.72, t.z); // flensa parapet
+      meshL(new THREE.CylinderGeometry(0.055, 0.085, 3.5, 8), bajaHS, t.x, 3.45, t.z); // tiang
+      const lengan = meshL(new THREE.BoxGeometry(1.3, 0.07, 0.07), bajaHS,
+        (t.x + hx) / 2, 5.22, (t.z + hz) / 2);
+      lengan.rotation.y = Math.atan2(-(hz - t.z), hx - t.x);
+      const rumah = meshL(new THREE.BoxGeometry(0.62, 0.09, 0.26), bajaHS, hx, 5.26, hz);
+      rumah.rotation.y = lengan.rotation.y;
+      const panel = meshL(new THREE.BoxGeometry(0.50, 0.025, 0.18), matLed, hx, 5.20, hz);
+      panel.rotation.y = lengan.rotation.y;
+      posisiLokal.push({ x: hx, y: 4.95, z: hz });
+      if (typeof buatBerkasVolumetrik === 'function')
+        berkas.push(buatBerkasVolumetrik(THREE, gL, { x: hx, y: 5.18, z: hz, radiusDekat: 0.14,
+          radiusJauh: 2.3, panjang: 4.5, warna: 0xffe4ad, opacity: 0.10, kemiringan: Math.PI / 2 }));
+      if (typeof buatPendarTanahOtonom === 'function')
+        pendar.push(buatPendarTanahOtonom(THREE, gL, { x: hx, y: 0.635, z: hz, lebar: 4.6,
+          panjang: 4.6, warna: 0xffd98e, opacity: 0.10 }));
+    }
+    if (typeof daftarkanLampuOtonom === 'function')
+      daftarkanLampuOtonom({ tipe: 'jembatan', grup: gL, posisiLokal, panelMaterial: [matLed],
+        berkas, pendar, warnaNyala: 0xffe4a3, warnaSore: 0xffcb74, warnaMati: 0x262d38,
+        warnaCahaya: 0xffdca3, jarak: 19, intensitasMalam: 1.35, intensitasSore: 0.65 });
+  };
   for (const xj of xJembatan) {
     const zj = fungsiSungai(xj), m = xj === 0 ? kayu : beton;
     benda(new THREE.BoxGeometry(10.8, 0.5, 38.4), m, xj, 0.35, zj);
@@ -87,6 +149,9 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
       kotakHS(11.2, 0.55, 1.1, beton, xj, -0.12, zj + sz * 19.4); // plinth abutment
       kotakHS(11.5, 0.28, 1.5, trotoarMat, xj, -0.52, zj + sz * 19.4);
     }
+    markaDekVertikal(xj, zj);
+    lampuJembatan([-12, 12].flatMap(dz => [-1, 1].map(s =>
+      ({ x: xj + s * 5.25, z: zj + dz, arahX: -s, arahZ: 0 }))));
   }
   // Jembatan horizontal melintasi anak sungai (mis. Jembatan Pemakaman dekat Pos Ronda)
   const daftarJembatanHor = typeof JEMBATAN_HORISONTAL !== 'undefined' ? JEMBATAN_HORISONTAL : [];
@@ -123,6 +188,19 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
       kotakHS(0.22, 0.07, lbr, bajaHS, jh.x + sx * (pjg / 2 - 0.7), 0.635, jh.z);
       kotakHS(1.1, 0.55, lbr + 0.3, beton, jh.x + sx * (pjg / 2 + 0.3), -0.12, jh.z);
     }
+    markaDekHorizontal(jh, pjg);
+    const titikLampuH = [];
+    if (jh.setengahPanjang <= 22) {
+      titikLampuH.push({ x: jh.x - 9, z: jh.z - (jh.setengahLebar - 0.15), arahX: 0, arahZ: 1 },
+        { x: jh.x + 9, z: jh.z + (jh.setengahLebar - 0.15), arahX: 0, arahZ: -1 });
+    } else {
+      let sisiL = -1;
+      for (let tx = -jh.setengahPanjang + 12; tx <= jh.setengahPanjang - 12; tx += 24) {
+        titikLampuH.push({ x: jh.x + tx, z: jh.z + sisiL * (jh.setengahLebar - 0.15), arahX: 0, arahZ: -sisiL });
+        sisiL = -sisiL;
+      }
+    }
+    lampuJembatan(titikLampuH);
   }
 
   // Kumpulkan semua simpul persimpangan raya/tol untuk disambungkan secara mulus

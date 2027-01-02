@@ -949,10 +949,10 @@
 <script src="face_rig/stoik_tegas.js?v=20270102aq"></script>
 <script src="dunia/pohon.js?v=20270102aq"></script>
 <script src="dunia/bentuk_jalan.js?v=20270102aq"></script>
-<script src="dunia/jalan_raya.js?v=20270102bb"></script>
+<script src="dunia/jalan_raya.js?v=20270102bc"></script>
 <script src="dunia/jalan_setapak.js?v=20270102aq"></script>
 <script src="dunia/dasar_pondasi.js?v=20270102aq"></script>
-<script src="dunia/jalan.js?v=20270102aq"></script>
+<script src="dunia/jalan.js?v=20270102bc"></script>
 <script src="dunia/jalan/tol_utara.js?v=20270102aq"></script>
 <script src="dunia/jalan/raya_utama.js?v=20270102aq"></script>
 <script src="dunia/jalan/raya_utara.js?v=20270102aq"></script>
@@ -1298,8 +1298,8 @@
 <script src="bangunan/pasar.js?v=20270102ay"></script>
 <script src="bangunan/barbershop.js?v=20270102aq"></script>
 <script src="bangunan/supermarket.js?v=20270102ax"></script>
-<script src="bangunan/rumah_sakit.js?v=20270102aq"></script>
-<script src="bangunan/sekolah.js?v=20270102aq"></script>
+<script src="bangunan/rumah_sakit.js?v=20270102bc"></script>
+<script src="bangunan/sekolah.js?v=20270102bc"></script>
 <script src="bangunan/kantor_polisi.js?v=20270102aq"></script>
 <script src="bangunan/pos_ronda.js?v=20270102aq"></script>
 <script src="bangunan/lapangan.js?v=20270102aq"></script>
@@ -1315,7 +1315,7 @@
 <script src="bangunan/pos_sar.js?v=20270102aq"></script>
 <script src="bangunan/sawah_kebun_sayur.js?v=20270102aq"></script>
 <script src="bangunan/kebun_jagung.js?v=20270102aq"></script>
-<script src="bangunan/masjid.js?v=20270102aq"></script>
+<script src="bangunan/masjid.js?v=20270102bc"></script>
 <script src="bangunan/peternakan.js?v=20270102aq"></script>
 <script src="bangunan/pantai.js?v=20270102aq"></script>
 <script src="bangunan/danau_pemancingan.js?v=20270102aq"></script>
@@ -2975,8 +2975,44 @@
       orang.position.set(x, y, z);
       orang.rotation.y = Math.atan2(jx - x, jz - z); // menghadap jetpack
       setModeKamera('orbit', {
-        diPeta: true, jarak: 8.5, tinggi: 0.30,
-        sudut: Math.atan2(x - jx, z - jz), instan: true
+        diPeta: true, jarak: 15, tinggi: 0.02,
+        sudut: Math.atan2(x - jx, z - jz) + 0.35, instan: true // jetpack + menara ATC utuh di bingkai
+      });
+      pilihGerak('diam');
+      perbaruiUiKolisi();
+      return;
+    }
+    if (nama === 'jpo') {
+      // JPO di atas jalan raya (64,-8): spawn di trotoar selatan dekat kaki
+      // tangga menghadap dek + atap JPO, kamera mundur agar bentang utuh.
+      namaAdegan = 'Jembatan Penyeberangan (JPO)';
+      const jx = 64, jz = -8, x = 66.5, z = 3.4;
+      let y = pijakan(x, z);
+      if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
+      if (y === null || y === undefined || !Number.isFinite(y)) y = 0.2;
+      orang.position.set(x, y, z);
+      orang.rotation.y = Math.atan2(jx - x, jz - z); // menghadap JPO
+      setModeKamera('orbit', {
+        diPeta: true, jarak: 18, tinggi: 0.16,
+        sudut: Math.atan2(x - jx, z - jz) + 0.30, instan: true
+      });
+      pilihGerak('diam');
+      perbaruiUiKolisi();
+      return;
+    }
+    if (nama === 'atc') {
+      // Menara ATC (264,-220) tinggi ~22m: spawn tenggara menghadap menara,
+      // kamera jauh + rendah agar kabin/radar utuh, jetpack terlihat di sisi.
+      namaAdegan = 'Menara ATC Bandara';
+      const ax = 264, az = -220, x = 257.5, z = -207.5;
+      let y = pijakan(x, z);
+      if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
+      if (y === null || y === undefined || !Number.isFinite(y)) y = 0.14;
+      orang.position.set(x, y, z);
+      orang.rotation.y = Math.atan2(ax - x, az - z); // menghadap menara ATC
+      setModeKamera('orbit', {
+        diPeta: true, jarak: 34, tinggi: 0.0,
+        sudut: Math.atan2(x - ax, z - az) + 0.28, instan: true
       });
       pilihGerak('diam');
       perbaruiUiKolisi();
@@ -3155,6 +3191,8 @@
       pilihLokasi.add(new Option('Pesawat (Bandara)', 'pesawat'));
       pilihLokasi.add(new Option('Capung (Danau)', 'capung'));
       pilihLokasi.add(new Option('Jetpack (Menara ATC)', 'jetpack'));
+      pilihLokasi.add(new Option('Menara ATC (Bandara)', 'atc'));
+      pilihLokasi.add(new Option('JPO (Jembatan Penyeberangan)', 'jpo'));
       pilihLokasi.onchange = () => keLokasi(pilihLokasi.value);
       // Ransel jetpack terparkir di dudukan depan Menara ATC.
       if (typeof buatModelJetpack === 'function' && controller
@@ -4697,7 +4735,7 @@
   // Akses cepat: ?spawn=helikopter langsung masuk Peta besar di helipad.
   try {
     const _spawnAwal = new URLSearchParams(window.location.search).get('spawn');
-    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket' || _spawnAwal === 'capung' || _spawnAwal === 'pesawat' || _spawnAwal === 'jetpack') {
+    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket' || _spawnAwal === 'capung' || _spawnAwal === 'pesawat' || _spawnAwal === 'jetpack' || _spawnAwal === 'atc' || _spawnAwal === 'jpo') {
       if (!diPeta) tombolPeta.click();
       pilihLokasi.value = _spawnAwal;
       keLokasi(_spawnAwal);

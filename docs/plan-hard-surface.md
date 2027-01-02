@@ -223,3 +223,29 @@ Cache-bust `?v=20270102bb` untuk `dunia/jalan_raya.js`,
 tambat, tiang listrik (belum ada objeknya — perlu inventaris kabel),
 pagar pembatas kawasan, rambu lalu lintas lain, selokan bergrating.
 Foliage alpha-cut Mogenox tetap jalur terpisah.
+
+## Progres Tahap 1 batch 2 + JPO/ATC/jembatan (2027-01-02)
+
+- Masjid: panel dado fasad berbingkai emas, plinth segmen fasad, bracket
+  kanopi serambi, lis tepi serambi, panel + ventilasi menara adzan.
+- Rumah sakit: panel dado bawah kaca fasad, bracket kanopi IGD, lis merah
+  tepi kanopi, ventilasi rumah mesin atap, panel servis unit AC atap.
+- Sekolah: panel dado bawah jendela 5 segmen, ventilasi band atas,
+  plinth fasad bercelah ambang pintu, bracket kanopi selasar, lis atap.
+- Jembatan sungai vertikal/horizontal/TPA: marka dek lengkap (kuning
+  ganda tengah, marka tepi, putus lajur; segiEmpat tergabung) + lampu
+  jembatan otonom di parapet (panel LED emissive, berkas, pendar dek,
+  PointLight pool malam; 4 per jembatan vertikal, 2 Pemakaman,
+  berselang 24 m di Jembatan Laut TPA).
+- Discoverable: menu lokasi + `?spawn=jpo` (trotoar selatan JPO 64,-8
+  menghadap bentang) dan `?spawn=atc` (Menara ATC 264,-220, kamera
+  jarak 34 tinggi 0 — elevasi puncak 23,6° di dalam FOV, jetpack di
+  sisi bingkai); framing spawn jetpack dimundurkan (15 m) agar menara
+  ikut terbaca.
+
+Cache-bust `?v=20270102bc` untuk masjid/rumah_sakit/sekolah/jalan_raya/
+jalan; `uji.js` mengunci batch ini. Berikutnya Tahap 1: bandara terminal,
+pos SAR, pemadam, kantor polisi, perumahan, pusat kota, barbershop,
+pom bensin, bengkel, TPA, pabrik, pos ronda, tambal ban, kantor tukang
+bangunan, peternakan, taman bermain, pemakaman, hutan keramat, pantai,
+danau pemancingan, sawah/kebun, kebun jagung, insinerator, daur ulang.

@@ -94,7 +94,7 @@ tambahBangunan({
       });
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, jendela, tulisan, warna, daftarPintu, daftarAktor, grupDunia }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, jendela, tulisan, warna, daftarPintu, daftarAktor, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.8;
@@ -240,6 +240,18 @@ tambahBangunan({
     const blade = tulisan(g, 'IGD 24 JAM', 4.6, '#c0392b', -b.w / 2 - 0.35, 4.6, b.d / 2 - 1.2);
     if (blade) blade.rotation.y = -Math.PI / 2;
     kotak(g, 0.18, 1.15, 4.9, 0x7f1d1d, -b.w / 2 - 0.28, 4.6, b.d / 2 - 1.2);
+
+    // Hard surface Tahap 1 batch 2: panel dado bawah kaca fasad, bracket
+    // kanopi IGD, lis tepi kanopi, ventilasi rumah mesin + panel AC atap
+    // (palang merah, teks IGD/RUMAH SAKIT, jalur tandu bebas)
+    for (const s of [-1, 1]) {
+      panelHS(g, segDepan - 2.2, 0.58, 0xd7ece9, s * (lp / 2 + segDepan / 2), 0.86, b.d / 2 + 0.03, { seam: true, warnaBingkai: toskaRS });
+      bracketHS(g, s * 4.5, 4.68, b.d / 2 + 0.22, { jangkau: 1.6, turun: 0.9, warna: toskaRS });
+    }
+    lisHS(g, 13.9, warna.merah, 0, 4.44, b.d / 2 + 5.62, { tinggi: 0.12, dalam: 0.14, warnaAtas: 0xffffff });
+    ventilasiHS(g, 2.2, 1.0, -8.5, tinggi + 1.9, -0.18, { warnaBingkai: toskaRS });
+    for (const [ax, az] of [[3.5, -3.5], [7.5, -3.5], [11.0, 1.5], [5.5, 3.0]])
+      panelHS(g, 1.5, 0.72, 0x7d8b99, ax, tinggi + 1.62, az + 0.72, { baut: false, warnaBingkai: 0x475569 });
 
     // Plint pondasi & lis medis keliling fasad depan + jendela dinding barat
     kotak(g, b.w + 0.3, 0.55, 0.30, 0x64748b, 0, 0.28, b.d / 2 + 0.05);

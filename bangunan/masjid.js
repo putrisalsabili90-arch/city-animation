@@ -19,7 +19,7 @@ tambahBangunan({
     tambahKolisi3D(x + 12.2, 0, z - 6.2, 3.6, 17.5, 3.6, { kategori: 'bangunan' });
     tambahKolisi3D(x - 13.0, 0, z + 3.5, 4.5, 2.8, 2.4, { kategori: 'objek' });
   },
-  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior }) {
+  buat(g, b, { THREE, modeEtalase, benda, bahan, kotak, kotakKaca, tabung, silinder, kerucut, tulisan, warna, daftarPintu, daftarAktor, grupInterior, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.6;
@@ -116,6 +116,17 @@ tambahBangunan({
       kotak(g, 0.68, 0.35, 0.68, emas, px, 0.24, zDepan + 3.8);
     }
     tulisan(g, 'MASJID AL-IKHLAS', 11.2, '#14532d', 0, 6.45, zDepan + 4.35);
+    // Hard surface Tahap 1 batch 2: panel dado fasad, plinth, lis serambi,
+    // bracket kanopi, panel + ventilasi menara (teks/pintu/jendela bebas)
+    for (const s of [-1, 1]) {
+      const xcHS = s * (lp / 2 + segDepan / 2);
+      panelHS(g, 3.2, 0.72, hijau, xcHS, 1.52, zDepan + 0.22, { seam: true, warnaBingkai: emas });
+      plinthHS(g, segDepan - 0.5, xcHS, 0.02, zDepan + 0.30, { warna: hijauTua, warnaAtas: emas });
+      bracketHS(g, s * 5.6, 4.92, zDepan + 0.22, { jangkau: 1.5, turun: 0.85, warna: hijauTua });
+    }
+    lisHS(g, b.w + 1.2, hijauTua, 0, 4.90, zDepan + 4.32, { tinggi: 0.12, dalam: 0.14, warnaAtas: emas });
+    panelHS(g, 1.7, 1.9, hijau, 12.2, 2.75, -6.2 + 1.62, { seam: true, warnaBingkai: emas });
+    ventilasiHS(g, 1.3, 0.95, 12.2, 9.15, -6.2 + 1.62, { warnaBingkai: hijauTua, warnaSlat: emas });
 
     // 3. Atap datar + Kubah Utama Zamrud besar + 4 Kubah Sudut + Bulan Sabit Emas
     kotak(g, b.w + 0.8, 0.6, b.d + 0.8, putih, 0, tinggi + 0.3, 0);

@@ -142,7 +142,7 @@ tambahBangunan({
     for (const [cx, cz, cw, cd, ch] of objekHalaman) tambahKotak(cx, cz, cw, cd, ch);
   },
   pembuat: {
-    gedungUtamaSekolah(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, daftarAktor }) {
+    gedungUtamaSekolah(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS }) {
       const h = 4.80;
       const tp = 2.75;
       const krem = 0xf3e8c8;
@@ -272,6 +272,19 @@ tambahBangunan({
         buatPintuSekolah(label, px, -195.64, lw, tp, lw >= 1.9);
         tulisan(g, label, lw + 1.0, '#1e3a8a', lx, tp + 0.42, lz + 0.18);
       }
+
+      // Hard surface Tahap 1 batch 2: panel dado bawah jendela, ventilasi
+      // band atas, plinth fasad, bracket kanopi selasar, lis tepi atap
+      // (pintu, label ruang, papan SEKOLAH bebas)
+      for (const [cxHS, wHS] of [[-15.76, 9.48], [-6.275, 5.41], [0, 3.86], [6.275, 5.41], [15.76, 9.48]])
+        panelHS(g, wHS - 1.3, 0.72, 0xe8dcc0, cxHS, 0.58, 5.02, { seam: true, warnaBingkai: besi });
+      for (const sxHS of [-15.76, 15.76])
+        ventilasiHS(g, 2.1, 0.82, sxHS, 4.18, 5.02, { warnaBingkai: besi });
+      for (const [pxHS, pwHS] of [[-15.65, 9.3], [-6.28, 5.45], [0, 3.9], [6.28, 5.45], [15.65, 9.3]])
+        plinthHS(g, pwHS, pxHS, 0.02, 5.10, { warna: 0x8a6a4a, warnaAtas: 0xd6c9a8 }); // celah di ambang pintu
+      for (const bxHS of [-8, 0, 8])
+        bracketHS(g, bxHS, 3.52, 5.05, { jangkau: 1.7, turun: 0.85, warna: besi });
+      lisHS(g, 41.8, atapCol, 0, h + 0.02, 5.42, { tinggi: 0.13, dalam: 0.15, warnaAtas: 0xd97757 });
 
       // Atap gedung utama & papan nama besar SEKOLAH
       kotak(g, 41.8, 0.65, 10.8, atapCol, 0, h + 0.28, 0);

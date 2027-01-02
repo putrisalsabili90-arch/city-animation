@@ -157,6 +157,16 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     'properti/fasilitas/trotoar_jalan.js', 'properti/fasilitas/rambu_parkir.js', 'bangunan/bandara.js']) {
     if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 5')) galatBug.push('hard surface Tahap 5 hilang di ' + f);
   }
+  // Hard surface Tahap 1 batch 2 + marka/lampu jembatan + menu JPO/ATC
+  for (const f of ['bangunan/masjid.js', 'bangunan/rumah_sakit.js', 'bangunan/sekolah.js'])
+    if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 2'))
+      galatBug.push('hard surface Tahap 1 batch 2 hilang di ' + f);
+  const jalanRayaSrc = fs.readFileSync('dunia/jalan_raya.js', 'utf8');
+  for (const token of ['markaDekVertikal', 'markaDekHorizontal', 'lampuJembatan', "tipe: 'jembatan'"])
+    if (!jalanRayaSrc.includes(token)) galatBug.push('marka/lampu jembatan hilang: ' + token);
+  const indexSrc = fs.readFileSync('index.html', 'utf8');
+  for (const token of ["'JPO (Jembatan Penyeberangan)', 'jpo'", "'Menara ATC (Bandara)', 'atc'", "_spawnAwal === 'jpo'", "_spawnAwal === 'atc'"])
+    if (!indexSrc.includes(token)) galatBug.push('menu lokasi JPO/ATC hilang: ' + token);
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

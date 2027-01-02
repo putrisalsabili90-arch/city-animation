@@ -298,7 +298,7 @@ function buatJaringanJalan(THREE, grup, { tinggiTanah, fungsiSungaiZ, bahan }) {
     return matJalan.get(kunci);
   };
 
-  const alat = { benda, segiEmpat, segiTiga, ambilMatJalan };
+  const alat = { benda, segiEmpat, segiTiga, ambilMatJalan, grup };
 
   if (typeof buatJalanRaya === 'function') {
     buatJalanRaya(THREE, alat, {
