@@ -24,11 +24,14 @@ tambahBangunan({
     // Baris antara (audit v136: pasar terlalu lengang, jarak antar baris
     // 9,6m kosong): 4 lapak tambahan di celah z=-38/-26 kedua sayap,
     // koridor tengah tetap bebas. Tanpa pedagang duplikat.
+    // Tiap kios: nama papan = dagangan properti = pedagang spesialisnya.
+    // Dulu 4 kios ini meminjam spesialis kios lain (rempah menjual sayur,
+    // kopi menjual beras) dan tanpa pedagang — kontradiksi temuan Jack.
     daftarKios.push(
-      { x: 27.5, z: -38.0, spesialis: 'sayur_buah', judul: 'REMPAH & BUMBU', sub: 'Rempah Pilihan', c: 0x9a3412, papan: '#7c2d12', pedagang: null },
-      { x: 52.5, z: -38.0, spesialis: 'tahu_tempe', judul: 'JAJANAN PASAR', sub: 'Kue & Camilan', c: 0xbe185d, papan: '#9d174d', pedagang: null },
-      { x: 27.5, z: -26.0, spesialis: 'kelapa', judul: 'BUAH MUSIMAN', sub: 'Buah Segar Harian', c: 0x15803d, papan: '#14532d', pedagang: null },
-      { x: 52.5, z: -26.0, spesialis: 'beras_telur', judul: 'KOPI & GULA', sub: 'Kopi Bubuk & Gula Aren', c: 0x78350f, papan: '#451a03', pedagang: null }
+      { x: 27.5, z: -38.0, spesialis: 'rempah', judul: 'REMPAH & BUMBU', sub: 'Cabai Kunyit & Ketumbar', c: 0x9a3412, papan: '#7c2d12', pedagang: 'Pedagang Rempah & Bumbu' },
+      { x: 52.5, z: -38.0, spesialis: 'jajanan', judul: 'JAJANAN PASAR', sub: 'Klepon Lapis & Lemper', c: 0xbe185d, papan: '#9d174d', pedagang: 'Pedagang Jajanan Pasar' },
+      { x: 27.5, z: -26.0, spesialis: 'buah_musiman', judul: 'BUAH MUSIMAN', sub: 'Mangga Rambutan Durian', c: 0x15803d, papan: '#14532d', pedagang: 'Pedagang Buah Musiman' },
+      { x: 52.5, z: -26.0, spesialis: 'kopi_gula', judul: 'KOPI & GULA', sub: 'Biji Kopi & Gula Aren', c: 0x78350f, papan: '#451a03', pedagang: 'Pedagang Kopi & Gula' }
     );
     for (const k of daftarKios) {
       tambahUnit('lapak', k.x, k.z, 5.4, 2.4, {
@@ -108,7 +111,7 @@ tambahBangunan({
     },
 
     lapak(g, b, alat) {
-      const { THREE, kotak, silinder, tulisan, modeEtalase, daftarAktor } = alat;
+      const { THREE, kotak, silinder, kerucut, kotakKaca, tulisan, modeEtalase, daftarAktor } = alat;
       const kayuGelap = 0x5c3a21;
       const kayuTerang = 0x8f5d38;
       const keramik = 0xf1f5f9;
@@ -242,15 +245,90 @@ tambahBangunan({
           taruh('berasKarung', -1.25, 0.08, 0.46, { tanpaLOD: modeEtalase });
           taruh('telurTray', 0.30, 0.89, 0.48, { tanpaLOD: modeEtalase });
           taruh('timbanganPasar', 1.72, 0.89, 0.50, { warna: 0xc26d27, tanpaLOD: modeEtalase });
+        } else if (b.spesialis === 'rempah') {
+          taruh('rempahBumbu', -1.05, 0.89, 0.48, { tanpaLOD: modeEtalase });
+          taruh('rempahBumbu', 0.45, 0.89, 0.48, { putarY: Math.PI, tanpaLOD: modeEtalase });
+          taruh('timbanganPasar', 1.72, 0.89, 0.50, { warna: 0x9a3412, tanpaLOD: modeEtalase });
+        } else if (b.spesialis === 'jajanan') {
+          taruh('jajananPasar', -1.05, 0.89, 0.48, { tanpaLOD: modeEtalase });
+          taruh('jajananPasar', 0.45, 0.89, 0.48, { putarY: Math.PI, tanpaLOD: modeEtalase });
+          taruh('timbanganPasar', 1.72, 0.89, 0.50, { warna: 0xbe185d, tanpaLOD: modeEtalase });
+        } else if (b.spesialis === 'buah_musiman') {
+          taruh('buahMusiman', -1.05, 0.89, 0.48, { tanpaLOD: modeEtalase });
+          taruh('buahMusiman', 0.45, 0.89, 0.48, { putarY: Math.PI, tanpaLOD: modeEtalase });
+          taruh('timbanganPasar', 1.72, 0.89, 0.50, { warna: 0x15803d, tanpaLOD: modeEtalase });
+        } else if (b.spesialis === 'kopi_gula') {
+          taruh('kopiGula', -1.05, 0.89, 0.48, { tanpaLOD: modeEtalase });
+          taruh('kopiGula', 0.45, 0.89, 0.48, { putarY: Math.PI, tanpaLOD: modeEtalase });
+          taruh('timbanganPasar', 1.72, 0.89, 0.50, { warna: 0x78350f, tanpaLOD: modeEtalase });
         }
       }
 
-      // Kepadatan visual: peti & karung stok di sisi depan lapak
-      // (tidak menutup tengah meja/akses pembeli).
-      if (typeof buatProperti === 'function') {
-        buatProperti('kardusLogistik', THREE, g, { x: -2.05, y: 0.08, z: 1.62, tanpaLOD: modeEtalase });
-        buatProperti('berasKarung', THREE, g, { x: 2.05, y: 0.08, z: 1.62, tanpaLOD: modeEtalase });
+      // Depan kios BEBAS stok: ruang pembeli/NPC berjalan di depan meja
+      // (dulu semua kios diberi karung beras di depan — kontradiksi nama
+      // dagangan + menutup jalur jalan NPC, temuan Jack).
+
+      // Siluet unik per komoditas (anti copy-paste): tiap kios dikenali
+      // dari perlengkapan dagangnya sendiri, bukan warna terpal saja.
+      const sp = b.spesialis;
+      if (sp === 'ikan') { // keran air + ember es di ujung meja
+        silinder(g, 0.035, 0.55, 0x94a3b8, -2.25, 1.15, 0.15, 8);
+        const keran = silinder(g, 0.03, 0.34, 0x94a3b8, -2.25, 1.42, 0.32, 8); keran.rotation.x = Math.PI / 2;
+        silinder(g, 0.20, 0.34, 0x2563eb, -2.25, 0.25, 0.55, 12);
+        kotak(g, 0.34, 0.06, 0.34, 0xdff6ff, -2.25, 0.44, 0.55);
+      } else if (sp === 'ayam') { // rel gantung ayam + talenan potong
+        const rel = silinder(g, 0.03, 3.4, 0x94a3b8, -0.5, 2.35, -0.55, 8); rel.rotation.z = Math.PI / 2;
+        for (let i = 0; i < 4; i++) {
+          silinder(g, 0.015, 0.22, 0x64748b, -1.9 + i * 0.9, 2.24, -0.55, 6);
+          const ayam = kerucut(g, 0.16, 0.42, 0xf5d0a9, -1.9 + i * 0.9, 1.92, -0.55, 10); ayam.rotation.x = Math.PI;
+        }
+        kotak(g, 0.55, 0.06, 0.40, 0xd6c7a8, 1.15, 0.92, 0.48);
+      } else if (sp === 'sayur_buah') { // rak pajang miring bertingkat
+        for (let t = 0; t < 3; t++) {
+          const rak = kotak(g, 1.5, 0.05, 0.34, 0x65a30d, -1.55, 1.02 + t * 0.30, 0.18 - t * 0.22);
+          rak.rotation.x = -0.28;
+        }
+        for (const sx of [-1, 1]) kotak(g, 0.06, 0.95, 0.06, kayuGelap, -1.55 + sx * 0.72, 1.30, -0.05);
+      } else if (sp === 'tahu_tempe') { // bak rendam tahu + tampah tempe daun
+        kotak(g, 0.95, 0.30, 0.62, 0x38bdf8, -1.85, 1.04, 0.48);
+        kotak(g, 0.85, 0.05, 0.52, 0xbae6fd, -1.85, 1.20, 0.48);
+        silinder(g, 0.34, 0.05, 0xc9a86a, 1.05, 0.94, 0.20, 16);
+        for (let i = 0; i < 4; i++) kotak(g, 0.20, 0.05, 0.14, 0x4d7c0f, 0.92 + (i % 2) * 0.26, 1.00, 0.12 + Math.floor(i / 2) * 0.18);
+      } else if (sp === 'kelapa') { // tumpukan kelapa + parutan kelapa duduk
+        for (let i = 0; i < 6; i++) silinder(g, 0.15, 0.26, i % 2 ? 0x4d7c0f : 0x65a30d, -2.15 + (i % 3) * 0.34, 0.21 + Math.floor(i / 3) * 0.27, -0.55, 10);
+        kotak(g, 0.55, 0.08, 0.30, kayuTerang, 1.55, 0.35, -0.45);
+        kotak(g, 0.08, 0.38, 0.08, kayuGelap, 1.35, 0.55, -0.45);
+        silinder(g, 0.09, 0.05, 0x94a3b8, 1.35, 0.76, -0.45, 12);
+      } else if (sp === 'beras_telur') { // corong takar literan + tumpukan tray kosong
+        kerucut(g, 0.20, 0.34, 0xc26d27, -0.55, 1.35, 0.15, 14);
+        silinder(g, 0.05, 0.30, 0x94a3b8, -0.55, 1.05, 0.15, 8);
+        for (let i = 0; i < 4; i++) kotak(g, 0.52, 0.045, 0.52, 0xd6c7a8, 1.95, 0.12 + i * 0.07, -0.55);
+      } else if (sp === 'rempah') { // untaian cabai & bawang tergantung di balok depan
+        for (let u = 0; u < 3; u++) {
+          const ux = -1.7 + u * 1.1;
+          silinder(g, 0.015, 0.85, 0x5c3a21, ux, 2.35, 1.28, 6);
+          for (let i = 0; i < 5; i++) {
+            const cabai = kotak(g, 0.08, 0.20, 0.08, u === 1 ? 0xf5efe6 : 0xdc2626, ux + (i % 2 ? 0.08 : -0.08), 2.62 - i * 0.16, 1.28);
+            cabai.rotation.z = (i % 2 ? -1 : 1) * 0.45;
+          }
+        }
+      } else if (sp === 'jajanan') { // etalase kaca bertingkat penutup kue
+        kotakKaca(g, 2.6, 0.62, 0.85, 0xbae6fd, 0.28, -0.55, 1.22, 0.48);
+        kotak(g, 2.7, 0.06, 0.92, 0xbe185d, -0.55, 1.56, 0.48);
+        kotak(g, 2.5, 0.04, 0.75, 0xfbcfe8, -0.55, 1.22, 0.48);
+      } else if (sp === 'buah_musiman') { // payung tenda miring + timbangan gantung
+        const tiang = silinder(g, 0.035, 1.5, kayuGelap, 2.15, 1.55, 0.75, 8); tiang.rotation.z = 0.18;
+        const payung = kerucut(g, 1.05, 0.42, 0x16a34a, 2.02, 2.38, 0.75, 12); payung.rotation.z = 0.18;
+        silinder(g, 0.015, 0.40, 0x64748b, -2.2, 2.30, 0.9, 6);
+        silinder(g, 0.20, 0.06, 0xd97706, -2.2, 2.08, 0.9, 14);
+      } else if (sp === 'kopi_gula') { // mesin giling kopi engkol + ceret seduh
+        kotak(g, 0.42, 0.55, 0.42, 0x451a03, 1.95, 1.16, 0.30);
+        kerucut(g, 0.24, 0.30, 0xb45309, 1.95, 1.58, 0.30, 14);
+        const engkol = silinder(g, 0.025, 0.42, 0x94a3b8, 2.28, 1.42, 0.30, 8); engkol.rotation.z = Math.PI / 2.4;
+        silinder(g, 0.11, 0.20, 0x94a3b8, -1.95, 0.99, 0.55, 12);
+        const ceret = silinder(g, 0.025, 0.24, 0x94a3b8, -1.80, 1.02, 0.55, 8); ceret.rotation.z = -0.9;
       }
+
       // 5. Bangun karakter Pedagang Pasar spesialis di balik meja dagang masing-masing
       if (!modeEtalase && b.pedagang && typeof buatKarakter === 'function' && typeof DAFTAR_TOKOH !== 'undefined') {
         const dt = DAFTAR_TOKOH.find(tk => tk.nama === b.pedagang);
@@ -263,6 +341,11 @@ tambahBangunan({
           kar.userData.nama = dt.nama;
           kar.userData.peranPedagangPasar = true;
           kar.userData.spesialisPasar = b.spesialis || '';
+          // Loop tugas pedagang: jalan di belakang meja antar titik
+          // dagangan -> berhenti melayani pembeli -> kembali (dijalankan
+          // perbaruiLoopPedagangPasar di sistem/aktivitas_npc.js).
+          kar.userData.rumahPasar = { x: b.x, z: b.z - 0.52, rentangX: 1.35 };
+          kar.userData.tugasPasar = 'menata dagangan, melayani pembeli, menimbang, menerima pembayaran';
           g.add(kar);
           if (typeof daftarAktor === 'function') daftarAktor(kar);
           if (!g.userData.entitasDunia) g.userData.entitasDunia = [];

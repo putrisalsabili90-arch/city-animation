@@ -455,7 +455,10 @@ function perbaruiBangunan(dt, posisiKarakter, waktu = 0, opsiSensor = {}) {
         dtAnim = stLod.dt;
       }
       if (!bolehAnim) continue;
-      const gerakTugas = typeof ambilGerakTugasAktor === 'function' ? ambilGerakTugasAktor(aktor, konteksAktor) : 'diam';
+      let gerakTugas = typeof ambilGerakTugasAktor === 'function' ? ambilGerakTugasAktor(aktor, konteksAktor) : 'diam';
+      if (aktor.userData.peranPedagangPasar && typeof perbaruiLoopPedagangPasar === 'function') {
+        gerakTugas = perbaruiLoopPedagangPasar(aktor, dtAnim, waktu) || gerakTugas;
+      }
       aktor.userData._gerakAktif = gerakTugas;
       animasikan(aktor, gerakTugas, waktu + idxAk * 0.43, dtAnim);
       // Senter NPC: kunci ulang pose lengan kanan sesudah animasi gerak
@@ -1073,6 +1076,49 @@ function buatBangunan(THREE, grup) {
         ent.position.set(trE.x, trE.y, trE.z);
         if (ent.rotation) ent.rotation.y = trE.rotY;
         grup.add(ent);
+      }
+    }
+  }
+
+  // Lampu penerangan plafon SEMUA ruangan terdaftar (DAFTAR_RUANGAN):
+  // fixture fisik terlihat + PointLight pool interior yang menyala juga
+  // siang, agar tidak ada ruangan bangunan gelap (masjid temuan Jack).
+  // Masjid memakai lentera gantung, ruangan lain panel plafon — jumlah
+  // titik mengikuti luas ruangan, bukan satu pola untuk semua.
+  if (typeof DAFTAR_RUANGAN !== 'undefined' && Array.isArray(DAFTAR_RUANGAN)) {
+    for (const ruang of DAFTAR_RUANGAN) {
+      const gLampu = new THREE.Group();
+      gLampu.position.set(ruang.x, ruang.yDasar || 0, ruang.z);
+      const nx = Math.max(1, Math.min(4, Math.round(ruang.w / 7)));
+      const nz = Math.max(1, Math.min(3, Math.round(ruang.d / 7)));
+      const yPlafon = Math.max(2.6, (ruang.tinggiPlafon || 4) - 0.25);
+      const posisiLokal = [];
+      const masjid = /masjid/i.test(ruang.nama || '');
+      for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) {
+        const lx = nx === 1 ? 0 : -ruang.w / 2 + (ix + 0.5) * (ruang.w / nx);
+        const lz = nz === 1 ? 0 : -ruang.d / 2 + (iz + 0.5) * (ruang.d / nz);
+        if (masjid) {
+          alat.silinder(gLampu, 0.02, 0.7, 0x5c3a21, lx, yPlafon - 0.35, lz, 6);
+          alat.kerucut(gLampu, 0.30, 0.28, 0x1f6e5c, lx, yPlafon - 0.78, lz, 12);
+          const bolaLampu = alat.silinder(gLampu, 0.16, 0.30, 0xffe8a3, lx, yPlafon - 1.02, lz, 12);
+          bolaLampu.castShadow = false;
+          posisiLokal.push({ x: lx, y: yPlafon - 1.05, z: lz });
+        } else {
+          alat.kotak(gLampu, 1.25, 0.09, 0.42, 0x334155, lx, yPlafon, lz);
+          const panel = alat.kotak(gLampu, 1.12, 0.05, 0.32, 0xfff3d6, lx, yPlafon - 0.06, lz);
+          panel.castShadow = false;
+          posisiLokal.push({ x: lx, y: yPlafon - 0.35, z: lz });
+        }
+      }
+      gLampu.userData.lampuPlafonRuangan = ruang.nama;
+      grup.add(gLampu);
+      if (typeof daftarkanLampuOtonom === 'function') {
+        daftarkanLampuOtonom({
+          tipe: 'interior', grup: gLampu, posisiLokal,
+          warnaCahaya: masjid ? 0xffd9a0 : 0xfff1d6,
+          jarak: Math.max(14, Math.min(30, Math.max(ruang.w, ruang.d) * 1.15)),
+          intensitasMalam: 1.15, intensitasSore: 0.95
+        });
       }
     }
   }

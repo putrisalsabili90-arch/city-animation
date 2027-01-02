@@ -298,17 +298,16 @@ function buatSistemLighting(THREE, scene, renderer) {
 
   const presetAwal = _gabungPalet();
 
-  // bayanganCelKeras: BasicShadowMap = satu tap biner, tepi bayangan
-  // tegas satu nada cel seperti outline toon. PCFSoft lama mengaburkan
-  // tepi ~3 texel jadi gradien abu soft-shadow (screenshot heli Jack),
-  // radius 3,8 ikut memperlebar kernel titik/spot. Ketajaman tangga
-  // texel dijaga resolusi shadow preset (render_optimasi) + snap grid
-  // texel di perbarui(), bukan dengan blur. toneMapping dikelola
+  // bayanganHalusToon: PCFShadowMap (bukan PCFSoft blur lebar, bukan
+  // Basic satu tap yang pixelate/bertangga — temuan Jack sapi/karakter).
+  // PCF merata-ratakan texel tetangga secukupnya: tepi tetap tegas cel
+  // satu nada tapi tidak bertangga. Resolusi 4096 preset Seimbang
+  // (texel ~1,8cm) + snap grid texel di perbarui(). toneMapping dikelola
   // tunggal oleh postProcessingHDR (atau fallback ACESFilmic jika bypass)
   if (renderer) {
     if (renderer.shadowMap) {
       renderer.shadowMap.enabled = true;
-      if (THREE.BasicShadowMap !== undefined) renderer.shadowMap.type = THREE.BasicShadowMap;
+      if (THREE.PCFShadowMap !== undefined) renderer.shadowMap.type = THREE.PCFShadowMap; // bayanganHalusToon
     }
     if (THREE.NoToneMapping !== undefined && 'toneMapping' in renderer) {
       renderer.toneMapping = THREE.NoToneMapping;
@@ -324,11 +323,11 @@ function buatSistemLighting(THREE, scene, renderer) {
   matahari.castShadow = true;
   if (matahari.shadow) {
     if (matahari.shadow.mapSize && typeof matahari.shadow.mapSize.set === 'function') {
-      matahari.shadow.mapSize.set(2048, 2048);
+      matahari.shadow.mapSize.set(4096, 4096);
     }
     if ('bias' in matahari.shadow) matahari.shadow.bias = -0.00045; // baseline v1
     if ('normalBias' in matahari.shadow) matahari.shadow.normalBias = 0.02; // v145: 0,06 justru peter-panning, contact shadow kaki/ban hilang
-    if ('radius' in matahari.shadow) matahari.shadow.radius = 1; // bayanganCelKeras: radius minimum, tanpa pelebaran kernel
+    if ('radius' in matahari.shadow) matahari.shadow.radius = 1; // bayanganHalusToon: radius minimum
     if (matahari.shadow.camera) {
       matahari.shadow.camera.near = 1;
       matahari.shadow.camera.far = 190;
@@ -966,7 +965,10 @@ function buatSistemLighting(THREE, scene, renderer) {
         const ent = DAFTAR_LAMPU_OTONOM[i];
         if (!ent || !ent.grup) continue;
         const terlihat = _objekTerlihat(ent.grup, scene);
-        const nyala = otonomAktif && terlihat;
+        // Lampu interior menyala SELALU (siang juga): ruangan beratap
+        // gelap tanpa lampu plafon (masjid temuan Jack). Lampu jalan
+        // tetap hanya saat gelap/sore/hujan.
+        const nyala = terlihat && (otonomAktif || ent.tipe === 'interior');
         // Posisi dunia di-cache: grup lampu statis, hitung sekali saja.
         if (!ent._wpCache && Array.isArray(ent.posisiLokal)) {
           ent._wpCache = ent.posisiLokal.map(lp => _posisiDuniaObjek(ent.grup, lp.x || 0, lp.y || 0, lp.z || 0));
@@ -1025,7 +1027,8 @@ function buatSistemLighting(THREE, scene, renderer) {
         if (nyala && Array.isArray(ent.posisiLokal)) {
           const defaultIntenMalam = ent.tipe === 'interior' ? 0.95 : 1.25;
           const defaultIntenSore = ent.tipe === 'interior' ? 0.45 : 0.62;
-          const inten = (malam ? (ent.intensitasMalam ?? defaultIntenMalam) : (ent.intensitasSore ?? defaultIntenSore)) * faktorOtonom;
+          const faktorEnt = ent.tipe === 'interior' && !otonomAktif ? 0.72 : faktorOtonom;
+          const inten = (malam ? (ent.intensitasMalam ?? defaultIntenMalam) : (ent.intensitasSore ?? defaultIntenSore)) * faktorEnt;
           const jarakMaks = ent.jarak ?? (ent.tipe === 'interior' ? 22 : 18);
           const batasCari = ent.tipe === 'interior' ? 95 : 75;
           for (let pt = 0; pt < ent.posisiLokal.length; pt++) {

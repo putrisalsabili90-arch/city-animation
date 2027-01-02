@@ -172,7 +172,11 @@ const DAFTAR_ROLE = {
       'Pedagang Sayur & Buah',
       'Pedagang Tahu & Tempe',
       'Pedagang Kelapa',
-      'Pedagang Beras & Telur'
+      'Pedagang Beras & Telur',
+      'Pedagang Rempah & Bumbu',
+      'Pedagang Jajanan Pasar',
+      'Pedagang Buah Musiman',
+      'Pedagang Kopi & Gula'
     ],
     lokasiTugas: 'Pasar',
     jamAktif: 'siang',
@@ -183,7 +187,11 @@ const DAFTAR_ROLE = {
       { id: 'sayur_buah', tokoh: 'Pedagang Sayur & Buah', label: 'Sayur & Buah', item: ['sayuranSegar', 'apel', 'jeruk', 'pisang', 'semangka', 'melon', 'timbanganPasar'] },
       { id: 'tahu_tempe', tokoh: 'Pedagang Tahu & Tempe', label: 'Tahu & Tempe', item: ['tahuTempe', 'timbanganPasar'] },
       { id: 'kelapa', tokoh: 'Pedagang Kelapa', label: 'Kelapa Segar', item: ['kelapaSegar', 'timbanganPasar'] },
-      { id: 'beras_telur', tokoh: 'Pedagang Beras & Telur', label: 'Beras & Telur', item: ['berasKarung', 'telurTray', 'timbanganPasar'] }
+      { id: 'beras_telur', tokoh: 'Pedagang Beras & Telur', label: 'Beras & Telur', item: ['berasKarung', 'telurTray', 'timbanganPasar'] },
+      { id: 'rempah', tokoh: 'Pedagang Rempah & Bumbu', label: 'Rempah & Bumbu', item: ['rempahBumbu', 'timbanganPasar'] },
+      { id: 'jajanan', tokoh: 'Pedagang Jajanan Pasar', label: 'Jajanan Pasar', item: ['jajananPasar', 'timbanganPasar'] },
+      { id: 'buah_musiman', tokoh: 'Pedagang Buah Musiman', label: 'Buah Musiman', item: ['buahMusiman', 'timbanganPasar'] },
+      { id: 'kopi_gula', tokoh: 'Pedagang Kopi & Gula', label: 'Kopi & Gula', item: ['kopiGula', 'timbanganPasar'] }
     ],
     tugasUtama: [
       'Menjaga masing-masing los komoditas spesifik di Pasar Tradisional (Ikan, Ayam Potong, Sayur & Buah, Tahu & Tempe, Kelapa, serta Beras & Telur).',

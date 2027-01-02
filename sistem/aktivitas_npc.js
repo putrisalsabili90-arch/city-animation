@@ -17,6 +17,10 @@ const PETA_GERAK_TUGAS_TOKOH = {
   'Pedagang Tahu & Tempe': 'melayani_dagang',
   'Pedagang Kelapa': 'melayani_dagang',
   'Pedagang Beras & Telur': 'melayani_dagang',
+  'Pedagang Rempah & Bumbu': 'melayani_dagang',
+  'Pedagang Jajanan Pasar': 'melayani_dagang',
+  'Pedagang Buah Musiman': 'melayani_dagang',
+  'Pedagang Kopi & Gula': 'melayani_dagang',
   'Tukang Tambal Ban': 'tambal_ban',
   'Montir Motor': 'servis_motor',
   'Montir Mobil': 'servis_mobil',
@@ -197,4 +201,35 @@ function ambilStateFaceRigAktor(aktor) {
     _STATE_WAJAH_CACHE.set(key, { mimik, kedipAuto: true, berbicara: bicara });
   }
   return _STATE_WAJAH_CACHE.get(key);
+}
+
+// Loop tugas pedagang pasar: jalan di belakang meja antar ujung dagangan
+// (menata/mengambil barang), berhenti di tengah melayani pembeli, lalu
+// jalan ke ujung lain. Posisi rumah = titik tengah belakang meja kiosnya;
+// rentang dibatasi agar tidak menembus pagar samping kios.
+function perbaruiLoopPedagangPasar(aktor, dt, waktu) {
+  const ud = aktor && aktor.userData;
+  if (!ud || !ud.peranPedagangPasar || !ud.rumahPasar || !aktor.position) return null;
+  if (!ud._loopPasar) ud._loopPasar = { fase: 'layan', sisa: 2.5, tujuanX: ud.rumahPasar.x };
+  const L = ud._loopPasar, rumah = ud.rumahPasar;
+  L.sisa -= dt;
+  if (L.fase === 'layan') {
+    aktor.rotation.y = 0; // menghadap pembeli di koridor
+    if (L.sisa <= 0) {
+      L.fase = 'jalan';
+      L.tujuanX = rumah.x + (aktor.position.x <= rumah.x ? rumah.rentangX : -rumah.rentangX);
+    }
+    return 'melayani_dagang';
+  }
+  const dx = L.tujuanX - aktor.position.x;
+  const langkah = 0.85 * dt;
+  if (Math.abs(dx) <= langkah) {
+    aktor.position.x = L.tujuanX;
+    L.fase = 'layan'; L.sisa = 2.2 + ((waktu * 7) % 1.6);
+    return 'melayani_dagang';
+  }
+  aktor.position.x += Math.sign(dx) * langkah;
+  aktor.position.z = rumah.z;
+  aktor.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
+  return 'jalan';
 }

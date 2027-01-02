@@ -1,9 +1,9 @@
 // ============================================================================
 // PENGELOLA OPTIMASI RENDER WEBGL & FPS ADAPTIF (sistem/render_optimasi.js)
 // - Mengatur resolusi Shadow Map adaptif per preset LOD (Performa 1024px,
-//   Seimbang/Tinggi/Ultra 2048px; bayangan cel keras BasicShadowMap
-//   butuh texel kecil agar tepi tegasnya tidak bertangga kasar: frustum
-//   peta 72m / 2048 = texel 3,5cm) serta Shadow Map Frame-Cadence
+//   Seimbang/Tinggi/Ultra 4096px; bayangan PCF halus toon butuh texel
+//   kecil agar tepi tegasnya tidak pixelate: frustum peta 72m / 4096
+//   = texel 1,8cm) serta Shadow Map Frame-Cadence
 //   (`shadowMap.autoUpdate = false` pada preset hemat agar tidak me-render
 //   ulang seluruh shadow pass 60x/detik bila fokus tidak berpindah jauh).
 // - Culling `castShadow` aktor yang berada di luar frustum bayangan (> 28m)
@@ -15,10 +15,10 @@
 const ATURAN_RENDER_OPTIMASI = {
   aktif: true,
   shadowMapPerPreset: {
-    ultra: 2048,
-    tinggi: 2048,
-    seimbang: 2048,
-    performa: 1024
+    ultra: 4096,
+    tinggi: 4096,
+    seimbang: 4096, // bayanganHalusToon: texel ~1,8cm, tidak pixelate
+    performa: 2048
   },
   // v144: cadence >1 (autoUpdate=false) membuat shadow map basi/hilang di
   // browser nyata (multi-pass post/planar mengonsumsi needsUpdate dan

@@ -188,24 +188,38 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   }
   // Bayangan cel keras (screenshot heli Jack): PCFSoft + radius 3,8 +
   // blob halo Gaussian membuat bayangan soft-blur bukan toon. Kunci
-  // BasicShadowMap biner + radius 1 + elips kontak geometri tegas +
-  // shadow Seimbang 2048 (texel 3,5cm, tepi tegas tidak bertangga).
-  if (!lightingSrc.includes('bayanganCelKeras') ||
-      !lightingSrc.includes('renderer.shadowMap.type = THREE.BasicShadowMap') ||
+  // PCFShadowMap halus + radius 1 + elips kontak geometri tegas +
+  // shadow Seimbang 4096 (texel 1,8cm, tepi tegas tidak pixelate).
+  if (!lightingSrc.includes('bayanganHalusToon') ||
+      !lightingSrc.includes('renderer.shadowMap.type = THREE.PCFShadowMap') ||
       lightingSrc.includes('type = THREE.PCFSoftShadowMap') ||
       !lightingSrc.includes('matahari.shadow.radius = 1')) {
-    galatBug.push('bayangan kembali soft-blur: lighting harus BasicShadowMap + radius 1 (bayanganCelKeras)');
+    galatBug.push('bayangan kembali soft-blur: lighting harus PCFShadowMap + radius 1 (bayanganHalusToon), bukan Basic pixelate/PCFSoft blur');
   }
   if (!renderOptSrc.includes('bayanganKontakCel') ||
       !renderOptSrc.includes('new THREE.CircleGeometry(0.5, 40)') ||
       renderOptSrc.includes('_ambilCacheTekstur(THREE).halo') ||
-      !renderOptSrc.includes('seimbang: 2048')) {
+      !renderOptSrc.includes('seimbang: 4096')) {
     galatBug.push('blob kontak kembali halo soft / shadow Seimbang turun -> tepi bayangan cel hilang');
   }
   const pasarDepanSrc = fs.readFileSync('bangunan/pasar.js', 'utf8');
   if (!pasarDepanSrc.includes('papanPasarDepanBalok') ||
       !pasarDepanSrc.includes("tulisan(g, 'PASAR TRADISIONAL', 7.9, '#14532d', 0, 5.65, 1.76)")) {
     galatBug.push('papan PASAR TRADISIONAL kembali di belakang balok/cornice -> terpotong');
+  }
+  // Pasar 10 kios: nama = dagangan = pedagang, tanpa pinjam spesialis
+  // kios lain / tanpa pedagang / karung beras generik di depan semua kios.
+  for (const tokenPasar of ["spesialis: 'rempah'", "spesialis: 'jajanan'", "spesialis: 'buah_musiman'", "spesialis: 'kopi_gula'",
+      "'Pedagang Rempah & Bumbu'", "'Pedagang Jajanan Pasar'", "'Pedagang Buah Musiman'", "'Pedagang Kopi & Gula'",
+      "taruh('rempahBumbu'", "taruh('jajananPasar'", "taruh('buahMusiman'", "taruh('kopiGula'", 'rumahPasar']) {
+    if (!pasarDepanSrc.includes(tokenPasar)) galatBug.push('pasar kontradiksi lagi, token hilang: ' + tokenPasar);
+  }
+  if (pasarDepanSrc.includes('pedagang: null') || pasarDepanSrc.includes("x: 2.05, y: 0.08, z: 1.62")) {
+    galatBug.push('pasar kembali ada kios tanpa pedagang / stok generik menutup jalur NPC');
+  }
+  const bangunanSrcLampu = fs.readFileSync('bangunan/bangunan.js', 'utf8');
+  if (!bangunanSrcLampu.includes('lampuPlafonRuangan') || !lightingSrc.includes("ent.tipe === 'interior'")) {
+    galatBug.push('lampu plafon ruangan hilang -> interior bangunan gelap lagi');
   }
   if (!htmlSrcMerge.includes('kendaraan: diPeta') || !htmlSrcMerge.includes('pemainSembunyiBlob')) {
     galatBug.push('kendaraan/pemain tidak diteruskan ke sebelumRender -> contact shadow hilang lagi');
@@ -228,7 +242,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     galatBug.push('matahari siang keras kembali -> cahaya washout jauh dari toon shader');
   }
   const pasarSrc2 = fs.readFileSync('bangunan/pasar.js', 'utf8');
-  if (!pasarSrc2.includes('REMPAH & BUMBU') || !pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar padat (lapak baris antara) hilang');
+  if (!pasarSrc2.includes('REMPAH & BUMBU') || pasarSrc2.includes('kardusLogistik')) galatBug.push('pasar baris antara hilang / kardus generik kembali');
   // Emissive bloom + ACES filmic tidak boleh terlepas, termasuk Performa/HP
   const postSrc = fs.readFileSync('sistem/post_processing.js', 'utf8');
   for (const token of ['toneACES', '_shaderBrightPassFragment', 'gradingPerforma ? 0.25 : 0.5', 'malam ? 0.72', 'malam ? 1.45', 'bloomThreshold: 0.98']) {
@@ -1764,8 +1778,8 @@ if (!gabungUji || gabungUji.langitBg === wkUji.aturan.sore.langitBg || gabungUji
 const adeganUjiLampu = new THREE.Group();
 const rendererTiruan = { shadowMap: { enabled: false, type: -1 }, toneMapping: 0 };
 const sistemCahayaUji = ctx.LT.buatSistemLighting(THREE, adeganUjiLampu, rendererTiruan);
-if (rendererTiruan.shadowMap.type !== THREE.BasicShadowMap) {
-  throw new Error('lighting.js gagal mengaktifkan BasicShadowMap (bayangan cel keras)');
+if (rendererTiruan.shadowMap.type !== THREE.PCFShadowMap) {
+  throw new Error('lighting.js gagal mengaktifkan PCFShadowMap (bayangan halus toon)');
 }
 ctx.LT.bersihkanLampuOtonom();
 ctx.buatProperti('tiangLampu', THREE, adeganUjiLampu, { x: 118.6, y: 0, z: -23.5, duaLengan: true });
@@ -6546,14 +6560,14 @@ ctx.TR.bersihkanTrafficAI();
     setPixelRatio(v) { this.dpr = v; },
     shadowMap: { enabled: true, autoUpdate: true, needsUpdate: false }
   };
-  let mapSizeAF = 2048;
+  let mapSizeAF = 4096;
   const lightingAF = {
     matahari: { shadow: { mapSize: { set(w) { mapSizeAF = w; } }, map: { dispose() {} } } }
   };
   const optAF = RO.buatPengelolaOptimasiRender(rendererAF, lightingAF);
   optAF.terapkanPreset('seimbang', true);
-  if (mapSizeAF !== 2048 || rendererAF.shadowMap.autoUpdate !== true) {
-    throw new Error(`12af: preset seimbang gagal atur shadow 2048px & autoUpdate=true (bayangan cel): size=${mapSizeAF} auto=${rendererAF.shadowMap.autoUpdate}`);
+  if (mapSizeAF !== 4096 || rendererAF.shadowMap.autoUpdate !== true) {
+    throw new Error(`12af: preset seimbang gagal atur shadow 4096px & autoUpdate=true (bayangan cel): size=${mapSizeAF} auto=${rendererAF.shadowMap.autoUpdate}`);
   }
   const akDekatAF = ctx.buatKarakter(THREE, ctx.T[0]); akDekatAF.position.set(3, 0, 2);
   const akJauhAF = ctx.buatKarakter(THREE, ctx.T[0]); akJauhAF.position.set(70, 0, 70);
@@ -6565,8 +6579,8 @@ ctx.TR.bersihkanTrafficAI();
     throw new Error('12af: shadow frame-cadence atau distance shadow culling aktor gagal: ' + JSON.stringify(stOptAF));
   }
   optAF.terapkanPreset('tinggi', true);
-  if (mapSizeAF !== 2048 || rendererAF.shadowMap.autoUpdate !== true) {
-    throw new Error('12af: preset tinggi gagal memulihkan shadow 2048px & autoUpdate=true');
+  if (mapSizeAF !== 4096 || rendererAF.shadowMap.autoUpdate !== true) {
+    throw new Error('12af: preset tinggi gagal memulihkan shadow 4096px & autoUpdate=true');
   }
 
   // 5. Validasi integrasi index.html & katalog 605 file
@@ -6582,7 +6596,7 @@ ctx.TR.bersihkanTrafficAI();
   if (ctx.KAT.DAFTAR_FILE_PROYEK.length < 605) {
     throw new Error('12af: jumlah file katalog_proyek.js kurang dari 605: ' + ctx.KAT.DAFTAR_FILE_PROYEK.length);
   }
-  console.log(`12af OK: Pohon 3D organik (cemara ${gDauCem.userData.jumlahSegitiga} tris, rindang ${gDauRin.userData.jumlahSegitiga} tris), InstancedMesh awan/bintang/sungai/hutan, Spatial Grid (${statGrid.jumlahSel} sel), & Optimasi Render (Shadow 2048px tiap frame, dilewati ${stOptAF.shadowPassDilewati} pass) lulus! file: ${ctx.KAT.DAFTAR_FILE_PROYEK.length}`);
+  console.log(`12af OK: Pohon 3D organik (cemara ${gDauCem.userData.jumlahSegitiga} tris, rindang ${gDauRin.userData.jumlahSegitiga} tris), InstancedMesh awan/bintang/sungai/hutan, Spatial Grid (${statGrid.jumlahSel} sel), & Optimasi Render (Shadow 4096px tiap frame, dilewati ${stOptAF.shadowPassDilewati} pass) lulus! file: ${ctx.KAT.DAFTAR_FILE_PROYEK.length}`);
 }
 
 // 12ag. Uji Smartphone Virtual Controller Web (sistem/smartphone_controller_web.js)
@@ -6830,12 +6844,12 @@ ctx.TR.bersihkanTrafficAI();
     throw new Error('12ai: kontrol toneMapper/presetGrading post_processing.js gagal');
   }
 
-  // 5. Satu tone mapper tunggal (renderer NoToneMapping saat Post-FX HDR aktif!) + BasicShadowMap cel + Volumetric Fog + ambilInfoRender
+  // 5. Satu tone mapper tunggal (renderer NoToneMapping saat Post-FX HDR aktif!) + PCFShadowMap halus toon + Volumetric Fog + ambilInfoRender
   const rLightAI = { shadowMap: { enabled: false, type: -1 }, toneMapping: -1, toneMappingExposure: 1 };
   const sLightAI = new THREE.Group();
   const sisLAI = ctx.LT.buatSistemLighting(THREE, sLightAI, rLightAI);
-  if (rLightAI.toneMapping !== THREE.NoToneMapping || rLightAI.shadowMap.type !== THREE.BasicShadowMap || !sisLAI.sistemVolumetric) {
-    throw new Error('12ai: lighting.js harus pakai NoToneMapping (single tone mapper di Post-FX) + BasicShadowMap cel + sistemVolumetric');
+  if (rLightAI.toneMapping !== THREE.NoToneMapping || rLightAI.shadowMap.type !== THREE.PCFShadowMap || !sisLAI.sistemVolumetric) {
+    throw new Error('12ai: lighting.js harus pakai NoToneMapping (single tone mapper di Post-FX) + PCFShadowMap halus toon + sistemVolumetric');
   }
   if (typeof ppObj.ambilInfoRender !== 'function') {
     throw new Error('12ai: post_processing.js harus menyediakan ambilInfoRender() untuk telemetri DC/Tris akurat');
