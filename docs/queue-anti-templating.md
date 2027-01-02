@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 10, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 27.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 9, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 28.
 
 ## Urutan kerja (prioritas)
 
@@ -44,6 +44,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 18. ~~Mobil Polisi~~ SELESAI-UNIK (queue kendaraan #18, 2027-01-02): identifikasi kendaraan patroli penangkapan — mengejar/menghentikan kendaraan, mengangkut tahanan di kabin belakang, komunikasi dispatch 110, peringatan arah di TKP; blok helper seragam kendaraan (lis pintu + ventilasi fender + panel quarter) dihapus; siluet dari tugas patroli — push bumper tubular berbantalan karet + speaker PA di gril, plat dinas B 110 POL, sekat jeruji tahanan asli berjendela geser + pegangan tangan (menggantikan pelat solid), bangku tahanan bersabuk kuning, konsol MDT/radio + mikrofon gantung di antara kursi depan, strip reflektif kuning + nomor 110 + jeruji jendela di pintu tahanan (ikut engsel), loker PERALATAN hanya quarter kiri, spotlight pilar A hanya sisi supir, antena cambuk VHF + sirip GPS asimetris, nomor unit 110 di atap untuk identifikasi udara, panah arah amber + chevron reflektif buritan, alley/takedown light di ujung lightbar, velg baja pursuit hitam berlubang ventilasi + mur roda. Pintu berengsel, slot supir/tahanan, sirine, roda belok/putar, metadata kendaraan dipertahankan. Berikutnya kendaraan: Mobil SAR → Truk Sampah.
 
 19. ~~Mobil SAR~~ SELESAI-UNIK (queue kendaraan #19, 2027-01-02): identifikasi pikap double-cabin penyelamatan BASARNAS — kru + anjing pelacak + tandu korban di bak, winch/snorkel medan berat, pencarian malam, rescue air; blok helper seragam kendaraan (lis pintu + panel tailgate + ventilasi fender + rivet lis bak) dihapus; siluet dari tugas penyelamatan — pelindung bawah pintu bergerigi sepatu rescue (ikut engsel), rel luncur tandu ber-roller di lantai bak menuju tailgate, tangga lipat tailgate + nomor darurat 115, asimetri fender kanan papan alat ekstrikasi kapak/linggis vs snorkel kiri, cincin pengikat muatan di lis bak, nomor atap SAR 01 untuk identifikasi helikopter, tiang lampu pencari teleskopik belakang kabin, peti peralatan memanjang tengah bak sebagai pembatas tandu/anjing sehingga slot anjing pelacak bebas + alas K9 dan mangkuk, tas lempar tali air di dinding kiri bak, plat B 115 SAR. Pintu berengsel, slot supir/kru/anjing/tandu, strobo, winch, roda belok/putar, metadata kendaraan dipertahankan (tinggi diperbarui mengikuti tiang lampu). Berikutnya kendaraan: Truk Sampah, lalu objek → karakter.
+
+20. ~~Truk Sampah~~ SELESAI-UNIK (queue kendaraan #20, 2027-01-02): identifikasi truk kompaktor rear-loader Dinas Kebersihan — kernet memuat tong dari belakang, pelat pemadat hidrolik memadatkan muatan, rute TPS→TPA, air lindi tidak boleh menetes di jalan; blok helper seragam kendaraan (panel inset pintu kabin + panel bawah bak + panel hopper) dihapus; siluet dari tugas muat-kompaksi — pengangkat tong bersisir berlengan hidrolik di ambang hopper, rel pemandu pelat pemadat, panel tuas kontrol + stop darurat hanya sisi kernet (+X), rak sapu lidi + sekop tumpahan hanya sisi -X, tangki lindi berkeran merah di bawah hopper, bundel selang hidrolik berklem memanjang sisi bak, papan RUTE 07 TPS→TPA sisi kernet vs peringatan AWAS MUNDUR sisi jalan, lampu kerja hopper + kamera mundur di pintu belakang, rantai pengaman + pijakan berusuk kernet, strip reflektif diagonal pintu kabin, tangki BBM hanya sisi supir vs kotak ALAT sisi kernet, nomor unit 07 besar di atap bak untuk timbangan TPA. Pintu belakang berengsel, rotator, roda belok/putar, metadata kendaraan dipertahankan. Kendaraan ANTRE-CEK-HELPER habis; berikutnya objek satu per satu (Showcase Pendingin → Tiang Lampu → Bangku Taman → JPO → Pembatas Jalan → Rambu Parkir → Tempat Sampah → Trotoar → Kardus Logistik), lalu karakter.
 
 ## Bangunan
 
@@ -105,7 +107,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 316 | Pesawat Terbang | `properti/kendaraan/pesawat_terbang.js` | ANTRE-IDENTIFIKASI |
 | 317 | Roket | `properti/kendaraan/roket.js` | ANTRE-IDENTIFIKASI |
 | 318 | Skuter Matic | `properti/kendaraan/skuter_matic.js` | ANTRE-IDENTIFIKASI |
-| 319 | Truk Sampah | `properti/kendaraan/truk_sampah.js` | ANTRE-CEK-HELPER |
+| 319 | Truk Sampah | `properti/kendaraan/truk_sampah.js` | SELESAI-UNIK |
 
 ## Objek
 

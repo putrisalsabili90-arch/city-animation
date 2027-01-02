@@ -5,8 +5,14 @@
 // Bak kompaktor hijau berusuk vertikal + rel horizontal, signage "TRUK SAMPAH" dan
 // "DINAS KEBERSIHAN", hopper belakang berengsel dengan silinder hidrolik, pelat pemadat
 // di dalam bukaan, chevron peringatan, tangga + pegangan kernet, klaster lampu belakang.
+// Queue anti-templating: siluet lahir dari tugas rear-loader kompaktor —
+// pengangkat tong bersisir di ambang hopper, panel tuas kontrol hanya sisi
+// kernet (+X), rak sapu lidi + sekop tumpahan hanya sisi -X, tangki lindi
+// berkeran di bawah hopper, selang hidrolik memanjang sisi bak, papan rute
+// TPS-TPA vs peringatan mundur asimetris, lampu kerja + kamera mundur di
+// pintu belakang, nomor unit atap untuk identifikasi di TPA.
 // 6 roda: ban beralur, velg berlubang, hub + mur roda (`userData.kendaraan`).
-tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bola, cincin, kanvas, panelHS }) => {
+tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bola, cincin, kanvas }) => {
   const hijau = opsi.warna || 0x15803d;
   const hijauTua = 0x14532d;
   const hijauMuda = 0x16a34a;
@@ -73,9 +79,13 @@ tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bol
     kotak(bodi, 0.05, 1.55, 0.05, hijauTua, x, 1.52, 1.54); // garis pintu belakang
     kotak(bodi, 0.05, 0.05, 1.12, hijauTua, x, 0.78, 2.10); // garis bawah pintu
     kotak(bodi, 0.07, 0.05, 0.30, hitam, sx * 1.17, 1.42, 1.72); // gagang pintu
-    // Hard surface Tahap 3: panel inset pintu kabin di bawah gagang
-    panelHS(bodi, 0.92, 0.22, hijau, sx * 1.10, 1.30, 2.10,
-      { warnaBingkai: hijauTua, tebalBingkai: 0.03, baut: false }).rotation.y = sx * Math.PI / 2;
+    // Strip reflektif diagonal pintu kabin: terlihat kendaraan lain saat
+    // truk berhenti memuat tong di tepi jalan (bukan panel inset seragam).
+    const stripReflektifKabinSampah = kotak(bodi, 0.04, 0.20, 0.94, kuning, sx * 1.15, 1.30, 2.10);
+    for (let i = 0; i < 4; i++) {
+      const garis = kotak(bodi, 0.045, 0.24, 0.09, gelap, sx * 1.15, 1.30, 1.76 + i * 0.23);
+      garis.rotation.x = 0.6;
+    }
     kotak(bodi, 0.05, 0.16, 1.82, kuning, sx * 1.13, 1.12, 2.12); // strip kuning kabin
     const logo = kanvas(bodi, 0.86, 0.30, '#14532d', (ctx, cw, ch) => {
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -92,9 +102,22 @@ tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bol
     // Anak tangga kabin dua tingkat
     kotak(bodi, 0.34, 0.06, 0.62, baja, sx * 1.18, 0.62, 2.12);
     kotak(bodi, 0.26, 0.06, 0.54, baja, sx * 1.12, 0.34, 2.12);
-    // Tangki bahan bakar + pelindung samping
-    const tangki = tabung(bodi, 0.27, 0.27, 0.95, 14, perak, sx * 0.92, 0.52, 0.95);
-    tangki.rotation.x = Math.PI / 2;
+    // Asimetri sasis: tangki BBM hanya sisi supir (-X) bertutup pengisi;
+    // sisi kernet (+X) kotak alat berisi kunci roda + dongkrak.
+    if (sx < 0) {
+      const tangki = tabung(bodi, 0.27, 0.27, 0.95, 14, perak, sx * 0.92, 0.52, 0.95);
+      tangki.rotation.x = Math.PI / 2;
+      const tutupTangkiSampah = tabung(bodi, 0.07, 0.07, 0.06, 10, gelap, sx * 1.16, 0.66, 1.18);
+      tutupTangkiSampah.rotation.z = Math.PI / 2;
+    } else {
+      const kotakAlatSampah = kotak(bodi, 0.42, 0.52, 0.95, hijauTua, sx * 0.96, 0.52, 0.95);
+      kotak(bodi, 0.04, 0.08, 0.30, baja, sx * 1.18, 0.62, 0.95); // kait tutup
+      const labelAlat = kanvas(bodi, 0.56, 0.20, '#14532d', (ctx, cw, ch) => {
+        ctx.fillStyle = '#fde68a'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('ALAT', cw / 2, ch * 0.54);
+      }, sx * 1.18, 0.42, 0.95, [180, 64]);
+      labelAlat.rotation.y = Math.PI / 2;
+    }
     kotak(bodi, 0.06, 0.34, 1.70, baja, sx * 1.16, 0.62, -0.55);
     kotak(bodi, 0.07, 0.08, 1.70, kuning, sx * 1.16, 0.82, -0.55);
   }
@@ -135,11 +158,39 @@ tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bol
     batang.rotation.x = 0.62;
     bola(bodi, 0.09, 8, 6, baja, sx * 1.22, 2.66, -2.80); // engsel pintu
   }
-  // Hard surface Tahap 3: panel inset bawah bak kompaktor (di bawah signage, di atas rel)
-  for (const sx of [-1, 1]) {
-    panelHS(bodi, 2.60, 0.34, hijau, sx * 1.17, 1.28, -0.78,
-      { warnaBingkai: hijauTua, tebalBingkai: 0.035, seam: true, baut: false }).rotation.y = sx * Math.PI / 2;
+  // Papan asimetris bawah signage: sisi kernet (+X) rute pengangkutan,
+  // sisi jalan (-X) peringatan bagi pengendara yang menyusul saat memuat.
+  const papanRuteSampah = kanvas(bodi, 2.30, 0.36, '#fef9c3', (ctx, cw, ch) => {
+    ctx.fillStyle = '#14532d'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('RUTE 07 \u2022 TPS \u2192 TPA', cw / 2, ch * 0.54);
+  }, 1.22, 1.28, -0.78, [512, 80]);
+  papanRuteSampah.rotation.y = Math.PI / 2;
+  const peringatanMundurSampah = kanvas(bodi, 2.30, 0.36, '#dc2626', (ctx, cw, ch) => {
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('AWAS MUNDUR \u2022 JAGA JARAK', cw / 2, ch * 0.54);
+  }, -1.22, 1.28, -0.78, [512, 80]);
+  peringatanMundurSampah.rotation.y = -Math.PI / 2;
+  // Bundel selang hidrolik dari pompa di belakang kabin menuju silinder
+  // pintu belakang, memanjang di sisi kernet di bawah rel atas bak.
+  for (const dy of [0, 0.11]) {
+    const selangHidrolikSampah = tabung(bodi, 0.035, 0.035, 3.30, 8, hitam, 1.22, 2.24 + dy, -0.72);
+    selangHidrolikSampah.rotation.x = Math.PI / 2;
   }
+  for (const kz of [0.72, -0.72, -2.16]) kotak(bodi, 0.07, 0.30, 0.09, baja, 1.22, 2.29, kz); // klem selang
+  // Rak sapu lidi + sekop hanya sisi -X: alat kernet membersihkan tumpahan
+  // sampah di titik muat sebelum truk berangkat.
+  const gagangSapu = tabung(bodi, 0.025, 0.025, 1.30, 6, 0x92400e, -1.26, 1.72, 0.74);
+  const rakSapuSekopSampah = kotak(bodi, 0.06, 0.34, 0.20, 0xd6a94f, -1.26, 0.98, 0.74);
+  for (let i = 0; i < 5; i++) kotak(bodi, 0.03, 0.30, 0.025, 0xb45309, -1.26, 0.82, 0.67 + i * 0.035);
+  const gagangSekop = tabung(bodi, 0.022, 0.022, 1.05, 6, 0x92400e, -1.26, 1.82, 0.96);
+  kotak(bodi, 0.05, 0.36, 0.26, baja, -1.26, 1.12, 0.96); // daun sekop
+  kotak(bodi, 0.08, 0.07, 0.52, gelap, -1.24, 2.18, 0.85); // palang rak
+  // Nomor unit besar di atap bak: dibaca petugas timbangan TPA dari atas.
+  const nomorUnitSampah = kanvas(bodi, 1.50, 1.50, '#16a34a', (ctx, cw, ch) => {
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 150px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('07', cw / 2, ch * 0.54);
+  }, 0, 2.95, -0.78, [256, 256]);
+  nomorUnitSampah.rotation.x = -Math.PI / 2;
   // Panel depan bak (di belakang kabin) + jendela inspeksi
   kotak(bodi, 2.30, 2.02, 0.12, hijau, 0, 1.74, 1.08);
   kotak(bodi, 0.70, 0.50, 0.06, 0x2b3f55, 0, 2.15, 1.15, kacaOpt);
@@ -172,10 +223,58 @@ tambahProperti('trukSampah', (g, opsi, { THREE, benda, bahan, kotak, tabung, bol
     const pegangan = tabung(pintuBelakang, 0.025, 0.025, 0.85, 6, kuning, sx * 1.16, -0.95, -0.55);
     kotak(pintuBelakang, 0.30, 0.05, 0.42, baja, sx * 1.05, -1.78, -0.45);
   }
-  // Hard surface Tahap 3: panel inset hopper belakang antara chevron & bukaan
-  panelHS(pintuBelakang, 1.70, 0.24, hijau, 0, -0.78, -0.68,
-    { warnaBingkai: hijauTua, tebalBingkai: 0.03, seam: true, baut: false }).rotation.y = Math.PI;
+  // Pengangkat tong bersisir di ambang hopper: gigi sisir mengait bibir
+  // tong 120L lalu lengan hidrolik mengangkatnya ke bukaan pemadat.
+  const palangSisir = tabung(pintuBelakang, 0.045, 0.045, 1.78, 8, baja, 0, -1.62, -0.78);
+  palangSisir.rotation.z = Math.PI / 2;
+  const pengangkatTongSampah = new THREE.Group();
+  pintuBelakang.add(pengangkatTongSampah);
+  for (let i = 0; i < 9; i++) {
+    const gigi = kotak(pengangkatTongSampah, 0.07, 0.05, 0.30, gelap, -0.80 + i * 0.20, -1.66, -0.92);
+    gigi.rotation.x = 0.35;
+  }
+  for (const sx of [-1, 1]) {
+    const lenganAngkat = kotak(pengangkatTongSampah, 0.09, 0.62, 0.09, kuning, sx * 0.96, -1.34, -0.74);
+    lenganAngkat.rotation.x = 0.30;
+  }
+  // Rel pemandu pelat pemadat di dinding dalam hopper.
+  for (const sx of [-1, 1]) kotak(pintuBelakang, 0.07, 0.80, 0.07, baja, sx * 0.82, -1.12, -0.64);
+  const relPelatPemadat = kotak(pintuBelakang, 1.70, 0.07, 0.07, gelap, 0, -0.74, -0.64);
+  // Panel tuas kontrol kompaktor hanya sisi kernet (+X): tuas pemadat,
+  // pengangkat tong, dan stop darurat merah besar.
+  const panelKontrolKompaktor = kotak(pintuBelakang, 0.10, 0.62, 0.34, gelap, 1.20, -1.02, -0.42);
+  const warnaTuas = [0x16a34a, 0xeab308, 0x2563eb];
+  for (let i = 0; i < 3; i++) {
+    const tuas = tabung(pintuBelakang, 0.018, 0.018, 0.26, 6, baja, 1.28, -0.86 - i * 0.16, -0.42);
+    tuas.rotation.z = -0.7;
+    bola(pintuBelakang, 0.04, 8, 6, warnaTuas[i], 1.36, -0.78 - i * 0.16, -0.42);
+  }
+  const stopDarurat = tabung(pintuBelakang, 0.055, 0.055, 0.05, 12, 0xdc2626, 1.26, -1.38, -0.42);
+  stopDarurat.rotation.z = Math.PI / 2;
+  // Lampu kerja menghadap area muat + kamera mundur di atas chevron:
+  // kernet memuat tong subuh/malam, supir memantau belakang dari kabin.
+  for (const sx of [-1, 1]) {
+    kotak(pintuBelakang, 0.26, 0.16, 0.10, hitam, sx * 0.82, -0.10, -0.70);
+    kotak(pintuBelakang, 0.20, 0.11, 0.05, 0xfff7cc, sx * 0.82, -0.10, -0.76, { emissive: 0x8a7d33 });
+  }
+  const lampuKerjaHopper = kotak(pintuBelakang, 0.30, 0.07, 0.07, kuning, 0, -0.10, -0.72);
+  const kameraMundurSampah = kotak(pintuBelakang, 0.12, 0.10, 0.12, hitam, 0, -0.22, -0.74);
+  const lensaKamera = tabung(pintuBelakang, 0.035, 0.035, 0.05, 10, 0x2b3f55, 0, -0.22, -0.81);
+  lensaKamera.rotation.x = Math.PI / 2;
+  // Rantai pengaman diagonal pegangan kernet ke dinding hopper.
+  for (const sx of [-1, 1]) {
+    const rantaiPengamanKernet = tabung(pintuBelakang, 0.016, 0.016, 0.78, 6, baja, sx * 1.13, -1.28, -0.62);
+    rantaiPengamanKernet.rotation.x = 0.85;
+    for (let i = 0; i < 4; i++) kotak(pintuBelakang, 0.30, 0.025, 0.05, gelap, sx * 1.05, -1.74, -0.58 + i * 0.09);
+  }
   bodi.add(pintuBelakang);
+
+  // Tangki lindi di bawah hopper menampung air sampah agar tidak menetes
+  // di jalan; keran pembuangan dibuka hanya di TPA.
+  const tangkiLindiSampah = tabung(bodi, 0.19, 0.19, 1.55, 14, hijauTua, 0, 0.40, -2.78);
+  tangkiLindiSampah.rotation.z = Math.PI / 2;
+  const keranLindi = tabung(bodi, 0.035, 0.035, 0.22, 8, baja, 0.62, 0.26, -2.78);
+  kotak(bodi, 0.16, 0.05, 0.05, 0xdc2626, 0.62, 0.17, -2.78); // gagang keran
 
   // 5. Spakbor roda belakang + mudflap
   for (const sx of [-1, 1]) {

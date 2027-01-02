@@ -409,13 +409,22 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
     if (!propertiSrc.includes(token)) galatBug.push('helper hard surface properti kehilangan ' + token);
   }
-  // Hard surface Tahap 3 kendaraan batch prioritas tidak boleh terlepas
-  for (const f of ['truk_sampah']) { // mobil_sar sudah redesign unik queue
-    const src = fs.readFileSync('properti/kendaraan/' + f + '.js', 'utf8');
-    if (!src.includes('Hard surface Tahap 3') || !/(panelHS|ventilasiHS|lisHS|bautHS)\(/.test(src)) {
-      galatBug.push('hard surface Tahap 3 hilang di kendaraan ' + f);
-    }
-  }
+  // Queue kendaraan Truk Sampah: siluet rear-loader kompaktor unik
+  // (pengangkat tong bersisir, panel tuas kernet asimetris, rak sapu/sekop,
+  // tangki lindi, selang hidrolik, papan rute vs peringatan mundur, lampu
+  // kerja + kamera mundur hopper, nomor unit atap) wajib ada; helper
+  // seragam panel/ventilasi kendaraan dilarang kembali. Kendaraan
+  // ANTRE-CEK-HELPER habis; berikutnya objek.
+  const trukSampahUnikSrc = fs.readFileSync('properti/kendaraan/truk_sampah.js', 'utf8');
+  for (const token of ['stripReflektifKabinSampah', 'tutupTangkiSampah',
+    'kotakAlatSampah', 'papanRuteSampah', 'peringatanMundurSampah',
+    'selangHidrolikSampah', 'rakSapuSekopSampah', 'nomorUnitSampah',
+    'pengangkatTongSampah', 'relPelatPemadat', 'panelKontrolKompaktor',
+    'lampuKerjaHopper', 'kameraMundurSampah', 'rantaiPengamanKernet',
+    'tangkiLindiSampah', 'TRUK SAMPAH', 'D 9021 SAM'])
+    if (!trukSampahUnikSrc.includes(token)) galatBug.push('siluet unik truk sampah kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(trukSampahUnikSrc))
+    galatBug.push('helper seragam kembali di truk sampah unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
