@@ -521,6 +521,22 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!rambuParkirUnikSrc.includes(token)) galatBug.push('siluet unik rambu parkir kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(rambuParkirUnikSrc))
     galatBug.push('helper seragam kembali di rambu parkir unik');
+  // Queue objek Tempat Sampah: tong pilah organik/anorganik — nama,
+  // warna, piktogram, dan bentuk lubang menunjuk jenis yang sama,
+  // tudung hujan + flap anti-hewan, rangka gantung poros miring +
+  // tuas pengunci untuk petugas, liner kantong, ventilasi anti-bau,
+  // drainase + tatakan tetes, rantai pengaman, asbak puntung; helper
+  // seragam panel/rusuk/lis dilarang kembali.
+  const tempatSampahUnikSrc = fs.readFileSync('properti/fasilitas/tempat_sampah.js', 'utf8');
+  for (const token of ['rangkaGantungTong', 'porosMiringTong',
+    'tuasPengunciTong', 'kantongLinerTong', 'tudungHujanTong',
+    'flapAntiHewanTong', 'lubangBentukPilah', 'labelPilahTong',
+    'ORGANIK', 'ANORGANIK', 'SISA MAKANAN', 'BOTOL',
+    'ventilasiAntiBauTong', 'lubangDrainaseTong', 'tatakanTetesTong',
+    'rantaiPengamanTong', 'asbakPuntungTiang'])
+    if (!tempatSampahUnikSrc.includes(token)) galatBug.push('siluet unik tempat sampah kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(tempatSampahUnikSrc))
+    galatBug.push('helper seragam kembali di tempat sampah unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
