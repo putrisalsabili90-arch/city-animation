@@ -822,6 +822,31 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!hajiUnikSrc.includes(token)) galatBug.push('siluet unik Haji kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(hajiUnikSrc))
     galatBug.push('helper seragam kembali di Haji unik');
+  // Queue karakter Hansip: petugas Linmas Pos Ronda — seragam
+  // hijau berpita pantul, sarung bahu ronda malam, HT + peluit,
+  // buku mutasi + kartu jadwal, borgol + kunci pos, tongkat
+  // kentongan bambu, senter besar, patch/ban lengan, bot ronda;
+  // bukan Polisi/Security beda warna saja.
+  const hansipUnikSrc = fs.readFileSync('karakter/hansip.js', 'utf8');
+  for (const token of ['panelSeragamHansip', 'kerahSeragamHansip',
+    'kancingSeragamHansip', 'sakuMutasiHansip', 'bukuMutasiHansip',
+    'pulpenMutasiHansip', 'sakuJadwalHansip', 'kartuJadwalHansip',
+    'lencanaLinmasHansip', 'papanNamaHansip',
+    'pitaPantulRondaHansip', 'epauletHansip',
+    'sarungBahuHansip', 'garisKotakSarungHansip',
+    'htRondaHansip', 'antenaHtHansip', 'taliPeluitHansip',
+    'peluitRondaHansip', 'patchLenganHansip',
+    'banLenganRondaHansip', 'jamRondaHansip',
+    'pitaTopiHansip', 'emblemTopiHansip',
+    'sabukRondaHansip', 'borgolHansip', 'gelangBorgolHansip',
+    'rantaiBorgolHansip', 'kunciPosHansip', 'anakKunciHansip',
+    'kentonganHansip', 'cincinRotanHansip', 'taliKentonganHansip',
+    'senterRondaHansip', 'lensaSenterHansip',
+    'sakuKargoHansip', 'batangBotHansip', 'pitaBotHansip',
+    'Pos Ronda'])
+    if (!hansipUnikSrc.includes(token)) galatBug.push('siluet unik Hansip kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(hansipUnikSrc))
+    galatBug.push('helper seragam kembali di Hansip unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
