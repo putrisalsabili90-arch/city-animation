@@ -6,7 +6,7 @@
 // Kontrak kendaraan mengikuti pola mobil_polisi.js (rodaSemua/rodaDepan pivot
 // belok+spin, lampuDepan/lampuRem, kursiSupir, titikMasuk, dimensi).
 
-tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, panelHS, ventilasiHS, lisHS, bautHS }) => {
+tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas }) => {
   const oranye = opsi.warna || 0xf97316; // oranye BASARNAS
   const oranyeTua = 0xc2410c;
   const putih = 0xf8fafc;
@@ -182,9 +182,17 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, pan
     kotak(eng, 0.07, 0.10, panjangP, oranye, 0, 1.28, -panjangP * 0.5); // rangka atas
     kotak(eng, 0.07, 0.94, 0.08, hitam, 0, 0.78, -panjangP + 0.05); // rangka belakang
     kotak(eng, 0.05, 0.05, 0.22, hitam, sx * 0.06, 0.20, -panjangP + 0.20); // gagang pintu
-    // Hard surface Tahap 3: lis chamfer pintu di bawah teks (ikut engsel, teks tetap bebas)
-    lisHS(eng, panjangP - 0.10, hitam, sx * 0.03, -0.045, -panjangP * 0.5,
-      { tinggi: 0.04, dalam: 0.06, warnaAtas: abuMuda }).rotation.y = sx * Math.PI / 2;
+    // Pelindung bawah pintu SAR: pelat injak bergerigi untuk sepatu rescue
+    // berlumpur, tersegmentasi mengikuti pintu dan ikut engsel.
+    const pelindungBawahPintuSar = new THREE.Group();
+    pelindungBawahPintuSar.position.set(sx * 0.055, -0.045, -panjangP * 0.5);
+    eng.add(pelindungBawahPintuSar);
+    kotak(pelindungBawahPintuSar, 0.025, 0.055, panjangP - 0.12, hitam, 0, 0, 0);
+    for (let i = 0; i < 7; i++) {
+      const gerigi = kotak(pelindungBawahPintuSar, 0.018, 0.018, 0.055, abuMuda,
+        sx * 0.018, 0.018, -panjangP * 0.38 + i * (panjangP * 0.76 / 6));
+      gerigi.rotation.x = 0.55;
+    }
     if (depan) { // spion samping ikut pintu depan: pelat dudukan + lengan ganda
       kotak(eng, 0.06, 0.36, 0.16, hitam, sx * 0.05, 0.94, -0.08); // pelat dudukan di rangka pintu
       kotak(eng, 0.32, 0.045, 0.045, hitam, sx * 0.19, 1.06, -0.08); // lengan atas
@@ -231,14 +239,40 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, pan
     chev.rotation.z = 0.6;
   }
   kotak(bodi, 0.30, 0.06, 0.05, hitam, 0, 1.34, -2.72); // gagang tailgate
-  // Hard surface Tahap 3: panel inset tailgate + ventilasi fender + rivet lis bak
-  panelHS(bodi, 1.60, 0.18, oranye, 0, 0.95, -2.70,
-    { warnaBingkai: oranyeTua, tebalBingkai: 0.03, seam: true, baut: false }).rotation.y = Math.PI;
+  // Rel luncur tandu di lantai bak menuju tailgate: korban dimuat dari
+  // belakang tanpa mengangkat tandu melewati dinding bak.
+  const relLuncurTanduSar = new THREE.Group();
+  bodi.add(relLuncurTanduSar);
+  for (const rx of [-0.62, -0.14]) {
+    kotak(relLuncurTanduSar, 0.07, 0.035, 1.58, perak, rx, 0.80, -1.84);
+    for (let i = 0; i < 6; i++) pipaX(relLuncurTanduSar, 0.055, 0.026, hitam, rx, 0.835, -2.48 + i * 0.27);
+  }
+  // Tangga lipat + pijakan penyelamat di tailgate, di bawah tulisan BASARNAS.
+  const tanggaTailgateSar = new THREE.Group();
+  bodi.add(tanggaTailgateSar);
+  for (const tx of [0.58, 0.92]) pipaY(tanggaTailgateSar, 0.52, 0.028, perak, tx, 0.78, -2.76);
+  for (const ty of [0.58, 0.78, 0.98]) pipaX(tanggaTailgateSar, 0.36, 0.024, hitam, 0.75, ty, -2.76);
+  tulisan(bodi, 0.62, 0.16, '115', '#161b22', '#facc15', -0.68, 0.96, -2.725, Math.PI, 72);
+  // Asimetri fender dari tugas: kiri jalur snorkel air, kanan papan alat
+  // ekstrikasi (kapak + linggis) yang bisa diambil tanpa membuka bak.
+  const papanAlatEkstrikasiSar = new THREE.Group();
+  papanAlatEkstrikasiSar.position.set(1.115, 1.02, 2.20);
+  bodi.add(papanAlatEkstrikasiSar);
+  kotak(papanAlatEkstrikasiSar, 0.035, 0.34, 0.62, hitam, 0, 0, 0);
+  const gagangKapak = pipaZ(papanAlatEkstrikasiSar, 0.48, 0.022, 0x92400e, 0.045, -0.07, 0);
+  kotak(papanAlatEkstrikasiSar, 0.045, 0.16, 0.14, abuMuda, 0.05, 0.02, 0.22); // mata kapak
+  const linggisSar = pipaZ(papanAlatEkstrikasiSar, 0.52, 0.018, merah, 0.045, 0.11, 0);
+  linggisSar.rotation.x = Math.PI / 2;
+  for (const kz of [-0.18, 0.18]) kotak(papanAlatEkstrikasiSar, 0.055, 0.07, 0.055, kuning, 0.04, 0, kz); // klem alat
+  // Cincin pengikat muatan di lis bak (lashing point) menggantikan rivet
+  // generik: tali tandu/peti diikat ke titik ini.
+  const cincinPengikatBakSar = [];
   for (const sx of [-1, 1]) {
-    ventilasiHS(bodi, 0.50, 0.24, sx * 1.09, 1.06, 2.25, { warnaBingkai: hitam, warnaSlat: abu }).rotation.y = sx * Math.PI / 2;
-    for (const rz of [-2.45, -2.05, -1.65, -1.25]) {
-      const rivet = bautHS(bodi, sx * 1.11, 1.40, rz, perak, 0.02);
-      rivet.rotation.set(0, 0, Math.PI / 2); // sumbu baut menghadap keluar samping
+    for (const rz of [-2.42, -1.82, -1.22]) {
+      const cincinIkat = cincin(bodi, 0.055, 0.014, 6, 14, perak, sx * 1.12, 1.34, rz);
+      cincinIkat.rotation.y = Math.PI / 2;
+      cincinPengikatBakSar.push(cincinIkat);
+      kotak(bodi, 0.035, 0.07, 0.07, hitam, sx * 1.10, 1.42, rz);
     }
   }
 
@@ -261,10 +295,11 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, pan
     kotak(bodi, 0.30, 0.05, 0.05, hitam, x, 0.90 + h, z); // gagang tutup
     tulisan(bodi, w * 0.72, 0.20, 'SAR', '#161b22', '#facc15', x, 0.78 + h / 2, z + d / 2 + 0.012, 0, 64);
   };
-  buatPeti(0.48, -1.30, 0.82, 0.42, 0.60, abuMuda);
-  buatPeti(0.48, -2.06, 0.82, 0.34, 0.52, oranyeTua);
+  // Peti memanjang di tengah bak sebagai pembatas tandu (kiri) dan anjing
+  // pelacak (kanan): slot anjing x=0,72 bebas, tidak menembus peti.
+  buatPeti(0.19, -1.82, 0.48, 0.42, 1.35, abuMuda);
   // Gulungan tali penyelamat di atas peti besar
-  const tali = cincin(bodi, 0.20, 0.055, 8, 18, kuning, 0.48, 1.30, -1.30);
+  const tali = cincin(bodi, 0.17, 0.05, 8, 18, kuning, 0.19, 1.30, -1.55);
   tali.rotation.x = Math.PI / 2;
 
   // Tandu (spine board) oranye memanjang di kiri bak: papan, tepi, strap, pegangan
@@ -316,6 +351,7 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, pan
     lampuSorot.push(kotak(bodi, 0.20, 0.16, 0.04, 0xfff7cc, sx, 1.38, 2.85, { emissive: 0x44403c }));
   }
   for (const sx of [-0.55, 0.55]) kotak(bodi, 0.08, 0.16, 0.05, merah, sx, 0.40, 2.74); // tow hook merah
+  const platSar = tulisan(bodi, 0.58, 0.17, 'B 115 SAR', '#161b22', '#ffffff', 0, 0.56, 2.725, 0, 52);
 
   // Winch elektrik di tengah bumper: drum, gulungan kabel, motor, fairlead
   kotak(bodi, 0.86, 0.10, 0.30, abu, 0, 0.50, 2.68); // dudukan winch
@@ -427,6 +463,36 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, pan
     glowBiru.visible = nyalaBiru;
   }
 
+  // Identitas udara + pencarian malam: nomor atap dibaca helikopter SAR,
+  // tiang lampu pencari teleskopik di belakang kabin menghadap bak/TKP.
+  const nomorAtapSar = tulisan(bodi, 1.05, 0.42, 'SAR 01', '#f97316', '#ffffff', 0, 2.325, 0.42, 0, 64);
+  nomorAtapSar.rotation.x = -Math.PI / 2;
+  const tiangLampuPencariSar = new THREE.Group();
+  tiangLampuPencariSar.position.set(-0.88, 1.42, -1.08);
+  bodi.add(tiangLampuPencariSar);
+  pipaY(tiangLampuPencariSar, 0.92, 0.032, hitam, 0, 0.46, 0);
+  pipaY(tiangLampuPencariSar, 0.55, 0.022, perak, 0, 1.05, 0);
+  kotak(tiangLampuPencariSar, 0.30, 0.20, 0.12, hitam, 0, 1.38, -0.05);
+  kotak(tiangLampuPencariSar, 0.24, 0.15, 0.035, 0xfff7cc, 0, 1.38, -0.125, { emissive: 0x44403c });
+  pipaZ(tiangLampuPencariSar, 0.34, 0.018, hitam, 0, 1.18, 0.10); // pegangan arah lampu
+  // Alas + mangkuk anjing pelacak di sisi kanan bak (slot anjing tim SAR),
+  // berdampingan dengan peti peralatan, bukan kandang tertutup.
+  const alasAnjingPelacakSar = new THREE.Group();
+  alasAnjingPelacakSar.position.set(0.72, 0.805, -1.55);
+  bodi.add(alasAnjingPelacakSar);
+  kotak(alasAnjingPelacakSar, 0.58, 0.04, 1.05, 0x14532d, 0, 0, 0);
+  kotak(alasAnjingPelacakSar, 0.50, 0.02, 0.97, kuning, 0, 0.03, 0);
+  const mangkukAnjingSar = tabung(alasAnjingPelacakSar, 0.10, 0.07, 0.07, 14, perak, 0.16, 0.07, -0.62);
+  tulisan(bodi, 0.52, 0.15, 'K9 SAR', '#14532d', '#ffffff', 1.115, 0.82, -1.55, Math.PI / 2, 54);
+  // Tas lempar tali air (throw bag) merah di dinding kiri bak untuk rescue air.
+  const tasLemparTaliSar = new THREE.Group();
+  tasLemparTaliSar.position.set(-1.12, 1.18, -1.18);
+  bodi.add(tasLemparTaliSar);
+  kotak(tasLemparTaliSar, 0.10, 0.34, 0.24, merah, 0, 0, 0);
+  kotak(tasLemparTaliSar, 0.11, 0.07, 0.26, kuning, 0, 0.12, 0);
+  const taliLempar = cincin(tasLemparTaliSar, 0.09, 0.022, 6, 16, kuning, -0.065, -0.02, 0);
+  taliLempar.rotation.y = Math.PI / 2;
+
   // ------------------------------------------------------------------
   // 8. Ban offroad besar berpola + fender flare (pivot belok + spin)
   // ------------------------------------------------------------------
@@ -516,7 +582,7 @@ tambahProperti('mobilSar', (g, opsi, { THREE, kotak, tabung, cincin, kanvas, pan
     nama: 'Mobil SAR',
     lebar: 2.44,
     panjang: 5.95, // termasuk bullbar, kabel & kait winch di depan
-    tinggi: 2.62, // termasuk lightbar & ban serep roof rack
+    tinggi: 2.91, // termasuk tiang lampu pencari teleskopik
     massa: 2350,
     radiusRoda: rBan,
     panjangSumbu: 3.34,
