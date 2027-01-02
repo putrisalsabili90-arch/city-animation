@@ -70,7 +70,7 @@ function buatAlam(THREE, grup) {
     const matPohonVC = () => new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
     sebar(buatGeometriBatangCemara(THREE), matPohonVC(), batang);
     const mDaunCemara = sebar(buatGeometriDaunCemara(THREE), matPohonVC(), daun, ATURAN_POHON.cemara.paletVariasi);
-    if (typeof pasangDaunKartu === 'function') pasangDaunKartu(THREE, mDaunCemara, 240);
+    if (typeof pasangDaunKartu === 'function') pasangDaunKartu(THREE, mDaunCemara, 300, true);
   } else {
     sebar(new THREE.CylinderGeometry(0.25, 0.35, 2.4, 6), 0x6b4a31, batang);
     sebar(new THREE.ConeGeometry(2.1, 5.4, 7), 0x23593a, daun);
