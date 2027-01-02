@@ -174,8 +174,8 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   const jpoSrc = fs.readFileSync('properti/fasilitas/jembatan_penyeberangan.js', 'utf8');
   for (const token of ['matLedJpo', 'titikLampuJpo', "tipe: 'jembatan', grup: g, posisiLokal: posisiLampuJpo"])
     if (!jpoSrc.includes(token)) galatBug.push('lampu JPO otonom hilang: ' + token);
-  for (const token of ['opacity: 0.26', 'intensitasMalam: 2.3', '[-12, 0, 12]'])
-    if (!jalanRayaSrc.includes(token)) galatBug.push('glow dek jembatan hilang: ' + token);
+  for (const token of ['opacity: 0.15', 'intensitasMalam: 1.65', '[-12, 0, 12]'])
+    if (!jalanRayaSrc.includes(token)) galatBug.push('glow dek jembatan redup hilang: ' + token);
   if (!fs.readFileSync('sistem/lighting.js', 'utf8').includes('lampu TERDEKAT'))
     galatBug.push('jarak grup lampu terdekat hilang -> glow jembatan panjang mati');
   if (!fs.readFileSync('bangunan/bandara.js', 'utf8').includes('matBeaconAtc'))
@@ -183,6 +183,13 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   for (const f of ['bangunan/pos_sar.js', 'bangunan/pemadam_kebakaran.js', 'bangunan/kantor_polisi.js'])
     if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 3'))
       galatBug.push('hard surface Tahap 1 batch 3 hilang di ' + f);
+  // Spawn jembatan sungai + hard surface Tahap 1 batch 4
+  for (const token of ["'Jembatan Sungai', 'jembatan'", "_spawnAwal === 'jembatan'",
+    'const jx = 0, jz = 40, x = 4.55, z = 25'])
+    if (!indexSrc.includes(token)) galatBug.push('spawn jembatan sungai hilang: ' + token);
+  for (const f of ['bangunan/perumahan.js', 'bangunan/pusat_kota.js', 'bangunan/barbershop.js'])
+    if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 4'))
+      galatBug.push('hard surface Tahap 1 batch 4 hilang di ' + f);
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
   console.log('deteksi bug otomatis: sintaks lolos ' + jmlSintaks + ' file, ' + galatBug.length + ' galat, ' + peringatanBug.length + ' peringatan');
   if (galatBug.length) throw new Error('DETEKSI BUG (' + galatBug.length + '):\n- ' + galatBug.join('\n- '));

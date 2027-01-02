@@ -116,7 +116,7 @@ tambahBangunan({
     tambahKolisi3D(x, 0.02, zp, 24.0, 0.16, 12.6, { kategori: 'lantai' });
     tambahKolisi3D(x, 0.03, zp - 5.2, 24.0, 0.20, 2.2, { kategori: 'lantai' });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, tulisan, warna, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.2;
     const tp = b.tinggiPintu || 4.6;
@@ -176,6 +176,19 @@ tambahBangunan({
       kotak(g, lebarJen + 0.08, 0.12, t + 0.05, warna.gelap, xJen, 1.15, zd);
       kotak(g, lebarJen + 0.08, 0.12, t + 0.05, warna.gelap, xJen, tp, zd);
     }
+
+    // Hard surface Tahap 1 batch 4: panel dado hijau bawah etalase,
+    // plinth segmen fasad (celah pintu geser bebas), bracket kanopi,
+    // ventilasi band atas, lis kuningan tepi atas fasad (papan
+    // BARBERSHOP di parapet tidak tertutup).
+    for (const s of [-1, 1]) {
+      const xcHS = s * (lp / 2 + segDepan / 2);
+      panelHS(g, 5.6, 0.72, panelBawah, xcHS, 0.58, b.d / 2 + 0.02, { seam: true, baut: false, warnaBingkai: kuningan });
+      plinthHS(g, 6.4, xcHS, 0.02, b.d / 2 + 0.04, { warna: 0x2f3e52, warnaAtas: kuningan });
+      bracketHS(g, s * 2.6, 4.93, b.d / 2, { jangkau: 1.7, turun: 0.75, warna: 0x2f3e52 });
+      ventilasiHS(g, 2.4, 0.7, xcHS, 5.75, b.d / 2 + 0.02, { warnaBingkai: kuningan, warnaSlat: 0x94a3b8 });
+    }
+    lisHS(g, 17.4, kuningan, 0, 6.62, b.d / 2 + 0.04, { tinggi: 0.13, dalam: 0.15, warnaAtas: 0xd4dbe4 });
 
     const zPintu = b.d / 2 - t / 2;
     const tinggiAmbang = tinggi - tp;

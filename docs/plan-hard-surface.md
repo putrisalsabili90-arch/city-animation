@@ -281,3 +281,29 @@ bandara terminal, perumahan, pusat kota, barbershop, pom bensin,
 bengkel, TPA, pabrik, pos ronda, tambal ban, kantor tukang bangunan,
 peternakan, taman bermain, pemakaman, hutan keramat, pantai, danau
 pemancingan, sawah/kebun, kebun jagung, insinerator, daur ulang.
+
+## Spawn jembatan + dek redup + Tahap 1 batch 4 (2027-01-02)
+
+- Discoverable: menu lokasi + `?spawn=jembatan` — trotoar dek selatan
+  jembatan sungai (4,55/25, dek y=0,60) menghadap bentang ke utara,
+  kamera tenggara jarak 26 tinggi 0,30; bebas lajur kendaraan/parapet.
+- Dek sungai malam diredupkan dari batch sebelumnya yang terlalu
+  menyala: pool glow opacity 0,26→0,15 lebar 6,4→5,6, berkas
+  0,17→0,11, PointLight malam 2,3→1,65 jarak 24→20, sore 1,0→0,8.
+  Panel LED emissive tetap (bloom terbaca, dek tidak menyala).
+  Lampu JPO tidak diubah.
+- Hard surface Tahap 1 batch 4: perumahan (panel dado bawah jendela,
+  plinth segmen bercelah pintu/garasi, bracket kanopi teras,
+  ventilasi ambang garasi, lis atas fasad; baut panel mati karena
+  6 rumah), pusat kota (menara utama + 4 gedung kantor: panel dado
+  bawah kaca lobi, plinth segmen bercelah pintu, bracket kanopi,
+  lis merah lobi, panel servis penthouse), barbershop (panel dado
+  hijau bawah etalase, plinth segmen, bracket kanopi, ventilasi band
+  atas, lis kuningan; papan BARBERSHOP bebas).
+
+Cache-bust `?v=20270102be` untuk jalan_raya/perumahan/pusat_kota/
+barbershop; `uji.js` mengunci spawn jembatan, dek redup, batch 4.
+Berikutnya Tahap 1: bandara terminal, pom bensin, bengkel, TPA,
+pabrik, pos ronda, tambal ban, kantor tukang bangunan, peternakan,
+taman bermain, pemakaman, hutan keramat, pantai, danau pemancingan,
+sawah/kebun, kebun jagung, insinerator, daur ulang.

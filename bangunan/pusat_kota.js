@@ -145,7 +145,7 @@ tambahBangunan({
     tambahKolisi3D(60, 0.08, -92, 4.6, 1.6, 4.6);
   },
   pembuat: {
-    menaraUtama(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, daftarAktor }) {
+    menaraUtama(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, daftarAktor, panelHS, plinthHS, bracketHS, lisHS }) {
       const w = b.w, d = b.d, t = b.t || 38;
       const hLobi = 5.2;
       const yBoss = 31.0;
@@ -186,6 +186,16 @@ tambahBangunan({
         kotak(g, 4.96, 1.00, 0.36, bajaGelap, xc, hLobi - 0.50, zd);
         kotakKaca(g, 4.40, hLobi - 1.80, 0.10, kacaLobi, 0.30, xc, hLobi / 2, zd);
       }
+      // Hard surface Tahap 1 batch 4: panel dado bawah kaca lobi,
+      // plinth segmen fasad (celah pintu geser bebas), bracket kanopi
+      // kaca, lis merah tepi atas lobi (signage tidak tertutup).
+      for (const s of [-1, 1]) {
+        panelHS(g, 4.2, 0.55, bajaTerang, s * 4.50, 0.42, d / 2 + 0.02, { seam: true, baut: false, warnaBingkai: emasHex });
+        plinthHS(g, 4.6, s * 4.50, 0.02, d / 2 + 0.04, { warna: bajaGelap, warnaAtas: emasHex });
+        bracketHS(g, s * 3.6, 4.53, d / 2, { jangkau: 1.9, turun: 0.80, warna: bajaGelap });
+      }
+      lisHS(g, 13.6, merahHex, 0, 5.05, d / 2 + 0.04, { tinggi: 0.13, dalam: 0.15, warnaAtas: emasHex });
+
       // Ambang atas pintu lobi + Kanopi kaca depan bertiang marmer
       kotak(g, 4.0, hLobi - 3.45, 0.36, bajaGelap, 0, 3.45 + (hLobi - 3.45) / 2, d / 2 - 0.18);
       kotak(g, 8.8, 0.24, 3.2, bajaGelap, 0, 4.65, d / 2 + 1.55);
@@ -614,7 +624,7 @@ tambahBangunan({
       }
     },
 
-    menara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, grupInterior }) {
+    menara(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, grupInterior, panelHS, plinthHS, bracketHS }) {
       const w = b.w, d = b.d, t = b.t || 22, hl = 3.8;
       const baja = 0x1e293b;
       const kaca = 0x7dd3fc;
@@ -633,6 +643,14 @@ tambahBangunan({
         kotakKaca(g, 3.1, 2.0, 0.10, kaca, 0.38, s * 3.20, 1.9, 4.86);
       }
       kotak(g, 2.86, hl - 2.75, 0.28, baja, 0, 2.75 + (hl - 2.75) / 2, 4.86);
+      // Hard surface Tahap 1 batch 4: panel dado bawah kaca lobi,
+      // plinth segmen (celah pintu bebas), bracket kanopi merah,
+      // panel servis penthouse atap (label gedung tidak tertutup).
+      for (const s of [-1, 1]) {
+        panelHS(g, 3.0, 0.55, 0x334155, s * 3.20, 0.45, 5.02, { seam: true, baut: false, warnaBingkai: 0x94a3b8 });
+        plinthHS(g, 3.4, s * 3.20, 0.02, 5.04, { warna: baja, warnaAtas: 0x94a3b8 });
+        bracketHS(g, s * 1.9, 3.34, 5.0, { jangkau: 1.6, turun: 0.60, warna: baja });
+      }
       kotak(g, 4.8, 0.22, 1.8, 0xdc2626, 0, 3.45, d / 2 + 0.9);
       tulisan(g, label, 5.4, '#1e293b', 0, 3.92, d / 2 + 1.15);
       // Pintu kaca geser otomatis
@@ -694,6 +712,7 @@ tambahBangunan({
       kotak(g, w + 0.90, 0.18, d + 0.90, 0xd4dbe4, 0, t + 0.78, 0); // parapet coping cornice
       kotak(g, 3.2, 1.4, 2.6, 0x64748b, -1.6, t + 1.4, -1.2);
       kotak(g, 3.4, 0.16, 2.8, 0xd4dbe4, -1.6, t + 2.15, -1.2);
+      panelHS(g, 2.2, 0.9, 0x94a3b8, -1.6, t + 1.4, 0.12, { seam: true, baut: false, warnaBingkai: baja }); // panel servis penthouse
       silinder(g, 0.10, 4.4, 0xd4d8de, 2.4, t + 2.8, 1.8, 8);
       kotak(g, 0.32, 0.32, 0.32, 0xef4444, 2.4, t + 5.1, 1.8);
     },

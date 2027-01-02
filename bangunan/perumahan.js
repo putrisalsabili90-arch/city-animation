@@ -141,7 +141,7 @@ tambahBangunan({
       });
     });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, mobil, daftarPintu }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, mobil, daftarPintu, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS }) {
     const h1 = 3.80;
     const h2 = 3.40;
     const tp = 2.65;
@@ -437,6 +437,19 @@ tambahBangunan({
     kotak(g, 1.60, 1.75, tw, wallOut, -2.88, 1.825, 5.06);
     kotak(g, 2.40, 1.75, tw, wallOut, 2.28, 1.825, 5.06);
     buatJendelaBerbingkai(-0.50, 1.825, 5.06, 3.16, 1.75, 0);
+
+    // Hard surface Tahap 1 batch 4: panel dado bawah jendela depan,
+    // plinth segmen fasad (celah pintu utama/garasi bebas), bracket
+    // kanopi teras, ventilasi ambang garasi, lis atas fasad depan.
+    // Baut panel dimatikan (6 rumah) demi draw call; seam tetap.
+    panelHS(g, 1.5, 0.62, pagarCol, -6.13, 0.48, 5.22, { seam: true, baut: false, warnaBingkai: kayu });
+    panelHS(g, 3.0, 0.62, pagarCol, -0.50, 0.48, 5.22, { seam: true, baut: false, warnaBingkai: kayu });
+    plinthHS(g, 1.68, -6.36, 0.02, 5.24, { warna: 0x64748b, warnaAtas: pagarCol });
+    plinthHS(g, 7.0, -0.10, 0.02, 5.24, { warna: 0x64748b, warnaAtas: pagarCol });
+    for (const bx of [-5.7, -3.5])
+      bracketHS(g, bx, 3.07, 5.20, { jangkau: 1.25, turun: 0.65, warna: kayu });
+    ventilasiHS(g, 1.6, 0.55, 5.10, 3.35, 5.22, { warnaBingkai: kayu, warnaSlat: 0x94a3b8 });
+    lisHS(g, 13.8, kayu, -0.1, 3.72, 5.24, { tinggi: 0.12, dalam: 0.14, warnaAtas: pagarCol });
 
     // Pintu Garasi Geser Fungsional + Lampu Indikator Sensor
     kotak(g, 0.48, h1, tw, wallOut, 6.96, h1 / 2, 5.06);

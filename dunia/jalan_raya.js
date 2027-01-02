@@ -114,15 +114,15 @@ function buatJalanRaya(THREE, alat, { daftarJalan, aturanJenis, tinggiTanah, fun
       posisiLokal.push({ x: hx, y: 4.95, z: hz });
       if (typeof buatBerkasVolumetrik === 'function')
         berkas.push(buatBerkasVolumetrik(THREE, gL, { x: hx, y: 5.18, z: hz, radiusDekat: 0.14,
-          radiusJauh: 3.1, panjang: 4.5, warna: 0xffe4ad, opacity: 0.17, kemiringan: Math.PI / 2 }));
+          radiusJauh: 3.1, panjang: 4.5, warna: 0xffe4ad, opacity: 0.11, kemiringan: Math.PI / 2 }));
       if (typeof buatPendarTanahOtonom === 'function')
-        pendar.push(buatPendarTanahOtonom(THREE, gL, { x: hx, y: 0.635, z: hz, lebar: 6.4,
-          panjang: 6.4, warna: 0xffd98e, opacity: 0.26 })); // pool glow dek malam (soft falloff, batas aman 0,26)
+        pendar.push(buatPendarTanahOtonom(THREE, gL, { x: hx, y: 0.635, z: hz, lebar: 5.6,
+          panjang: 5.6, warna: 0xffd98e, opacity: 0.15 })); // pool dek sungai redup malam (soft falloff, tidak menyala)
     }
     if (typeof daftarkanLampuOtonom === 'function')
       daftarkanLampuOtonom({ tipe: 'jembatan', grup: gL, posisiLokal, panelMaterial: [matLed],
         berkas, pendar, warnaNyala: 0xffe4a3, warnaSore: 0xffcb74, warnaMati: 0x262d38,
-        warnaCahaya: 0xffdca3, jarak: 24, intensitasMalam: 2.3, intensitasSore: 1.0 });
+        warnaCahaya: 0xffdca3, jarak: 20, intensitasMalam: 1.65, intensitasSore: 0.8 });
   };
   for (const xj of xJembatan) {
     const zj = fungsiSungai(xj), m = xj === 0 ? kayu : beton;

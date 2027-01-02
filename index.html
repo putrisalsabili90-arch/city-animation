@@ -949,7 +949,7 @@
 <script src="face_rig/stoik_tegas.js?v=20270102aq"></script>
 <script src="dunia/pohon.js?v=20270102aq"></script>
 <script src="dunia/bentuk_jalan.js?v=20270102aq"></script>
-<script src="dunia/jalan_raya.js?v=20270102bd"></script>
+<script src="dunia/jalan_raya.js?v=20270102be"></script>
 <script src="dunia/jalan_setapak.js?v=20270102aq"></script>
 <script src="dunia/dasar_pondasi.js?v=20270102aq"></script>
 <script src="dunia/jalan.js?v=20270102bc"></script>
@@ -1292,11 +1292,11 @@
 <script src="kamera/kamera_ruangan.js?v=20270102aq"></script>
 <script src="bangunan/bangunan.js?v=20270102ax"></script>
 <script src="bangunan/model_prosedural.js?v=20270102aq"></script>
-<script src="bangunan/pusat_kota.js?v=20270102aw"></script>
-<script src="bangunan/perumahan.js?v=20270102aq"></script>
+<script src="bangunan/pusat_kota.js?v=20270102be"></script>
+<script src="bangunan/perumahan.js?v=20270102be"></script>
 <script src="bangunan/warung.js?v=20270102ax"></script>
 <script src="bangunan/pasar.js?v=20270102ay"></script>
-<script src="bangunan/barbershop.js?v=20270102aq"></script>
+<script src="bangunan/barbershop.js?v=20270102be"></script>
 <script src="bangunan/supermarket.js?v=20270102ax"></script>
 <script src="bangunan/rumah_sakit.js?v=20270102bc"></script>
 <script src="bangunan/sekolah.js?v=20270102bc"></script>
@@ -3025,6 +3025,26 @@
       perbaruiUiKolisi();
       return;
     }
+    if (nama === 'jembatan') {
+      // Jembatan sungai vertikal x=0, sungaiZ(0)=40, dek z 20,8..59,2
+      // y=0,60, trotoar dek x=±4,55 di dalam parapet x=±5,25. Spawn di
+      // trotoar selatan (4.55, 25) menghadap bentang ke utara: marka,
+      // lampu parapet, girder, dan sungai terbaca; bebas lajur kendaraan.
+      namaAdegan = 'Jembatan Sungai';
+      const jx = 0, jz = 40, x = 4.55, z = 25;
+      let y = pijakan(x, z);
+      if (y === null || y === undefined) y = tinggiTanahNyataPeta(x, z);
+      if (y === null || y === undefined || !Number.isFinite(y)) y = 0.6;
+      orang.position.set(x, y, z);
+      orang.rotation.y = Math.atan2(jx - x, jz - z); // menghadap bentang jembatan
+      setModeKamera('orbit', {
+        diPeta: true, jarak: 26, tinggi: 0.30,
+        sudut: Math.atan2(x - jx, z - jz) - 0.25, instan: true // kamera tenggara di atas sungai, dek utuh
+      });
+      pilihGerak('diam');
+      perbaruiUiKolisi();
+      return;
+    }
     if (nama === 'capung') {
       // Spawn di daratan kering tepi barat danau menghadap ranting utama
       // capung (-248,140). Garis x=-240 di utara danau seluruhnya air dalam
@@ -3200,6 +3220,7 @@
       pilihLokasi.add(new Option('Jetpack (Menara ATC)', 'jetpack'));
       pilihLokasi.add(new Option('Menara ATC (Bandara)', 'atc'));
       pilihLokasi.add(new Option('JPO (Jembatan Penyeberangan)', 'jpo'));
+      pilihLokasi.add(new Option('Jembatan Sungai', 'jembatan'));
       pilihLokasi.onchange = () => keLokasi(pilihLokasi.value);
       // Ransel jetpack terparkir di dudukan depan Menara ATC.
       if (typeof buatModelJetpack === 'function' && controller
@@ -4742,7 +4763,7 @@
   // Akses cepat: ?spawn=helikopter langsung masuk Peta besar di helipad.
   try {
     const _spawnAwal = new URLSearchParams(window.location.search).get('spawn');
-    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket' || _spawnAwal === 'capung' || _spawnAwal === 'pesawat' || _spawnAwal === 'jetpack' || _spawnAwal === 'atc' || _spawnAwal === 'jpo') {
+    if (_spawnAwal === 'helikopter' || _spawnAwal === 'roket' || _spawnAwal === 'capung' || _spawnAwal === 'pesawat' || _spawnAwal === 'jetpack' || _spawnAwal === 'atc' || _spawnAwal === 'jpo' || _spawnAwal === 'jembatan') {
       if (!diPeta) tombolPeta.click();
       pilihLokasi.value = _spawnAwal;
       keLokasi(_spawnAwal);
