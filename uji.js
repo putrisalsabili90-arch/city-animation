@@ -580,6 +580,18 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!anakUnikSrc.includes(token)) galatBug.push('siluet unik anak kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(anakUnikSrc))
     galatBug.push('helper seragam kembali di anak unik');
+  // Queue karakter Bodyguard: pengawal dekat Boss Raden — kabel
+  // spiral earpiece, PTT lapel, radio HT belakang berantena, kartu
+  // akses pinggang, pin lapel, jepit dasi, jam tangan, garis
+  // setrika celana; bukan Boss/Security beda warna saja.
+  const bodyguardUnikSrc = fs.readFileSync('karakter/bodyguard.js', 'utf8');
+  for (const token of ['kabelSpiralEarpieceBodyguard', 'tombolPttLapelBodyguard',
+    'kabelPttBodyguard', 'pinLapelBodyguard', 'kartuAksesPinggangBodyguard',
+    'radioHtPunggungBodyguard', 'antenaHtBodyguard', 'tutupSakuJasBodyguard',
+    'jamTanganBodyguard', 'garisSetrikaCelanaBodyguard', 'RYULAB CITY TOWER'])
+    if (!bodyguardUnikSrc.includes(token)) galatBug.push('siluet unik bodyguard kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(bodyguardUnikSrc))
+    galatBug.push('helper seragam kembali di bodyguard unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
