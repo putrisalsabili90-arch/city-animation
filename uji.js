@@ -704,6 +704,25 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!mbakNisaUnikSrc.includes(token)) galatBug.push('siluet unik Mbak Nisa kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(mbakNisaUnikSrc))
     galatBug.push('helper seragam kembali di Mbak Nisa unik');
+  // Queue karakter Pak Bambang: pemancing baung/gabus umpan
+  // udang hidup — topi ember bertali dagu + pin udang, kemeja
+  // kerah terbuka berkikir kail, lengan gulung asimetris,
+  // ember aerator berisi udang, leader kawat anti-gigi,
+  // sabuk pisau umpan, pelindung ibu jari, sepatu wading;
+  // bukan pemancing teal beda warna saja.
+  const pakBambangUnikSrc = fs.readFileSync('karakter/danau/pemancing_danau_pak_bambang.js', 'utf8');
+  for (const token of ['pitaTopiPakBambang', 'taliDaguPakBambang',
+    'pinUdangPakBambang', 'kerahKemejaPakBambang', 'kikirKailPakBambang',
+    'gulunganLenganPakBambang', 'emberUdangPakBambang',
+    'udangHidupPakBambang', 'aeratorPakBambang', 'selangAerator',
+    'leaderKawatPakBambang', 'kailLingkaranPakBambang',
+    'sabukPakBambang', 'sarungPisauPakBambang',
+    'pelindungIbuJariPakBambang', 'perbanJariPakBambang',
+    'tambalLututPakBambang', 'spoolCadanganPakBambang',
+    'sepatuWadingPakBambang', 'Pak Bambang (Pemancing)'])
+    if (!pakBambangUnikSrc.includes(token)) galatBug.push('siluet unik Pak Bambang kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(pakBambangUnikSrc))
+    galatBug.push('helper seragam kembali di Pak Bambang unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
