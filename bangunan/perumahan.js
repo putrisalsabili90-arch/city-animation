@@ -141,7 +141,7 @@ tambahBangunan({
       });
     });
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, mobil, daftarPintu, panelHS, plinthHS, bracketHS, ventilasiHS, lisHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, kerucut, mobil, daftarPintu, tulisan }) {
     const h1 = 3.80;
     const h2 = 3.40;
     const tp = 2.65;
@@ -438,18 +438,30 @@ tambahBangunan({
     kotak(g, 2.40, 1.75, tw, wallOut, 2.28, 1.825, 5.06);
     buatJendelaBerbingkai(-0.50, 1.825, 5.06, 3.16, 1.75, 0);
 
-    // Hard surface Tahap 1 batch 4: panel dado bawah jendela depan,
-    // plinth segmen fasad (celah pintu utama/garasi bebas), bracket
-    // kanopi teras, ventilasi ambang garasi, lis atas fasad depan.
-    // Baut panel dimatikan (6 rumah) demi draw call; seam tetap.
-    panelHS(g, 1.5, 0.62, pagarCol, -6.13, 0.48, 5.22, { seam: true, baut: false, warnaBingkai: kayu });
-    panelHS(g, 3.0, 0.62, pagarCol, -0.50, 0.48, 5.22, { seam: true, baut: false, warnaBingkai: kayu });
-    plinthHS(g, 1.68, -6.36, 0.02, 5.24, { warna: 0x64748b, warnaAtas: pagarCol });
-    plinthHS(g, 7.0, -0.10, 0.02, 5.24, { warna: 0x64748b, warnaAtas: pagarCol });
-    for (const bx of [-5.7, -3.5])
-      bracketHS(g, bx, 3.07, 5.20, { jangkau: 1.25, turun: 0.65, warna: kayu });
-    ventilasiHS(g, 1.6, 0.55, 5.10, 3.35, 5.22, { warnaBingkai: kayu, warnaSlat: 0x94a3b8 });
-    lisHS(g, 13.8, kayu, -0.1, 3.72, 5.24, { tinggi: 0.12, dalam: 0.14, warnaAtas: pagarCol });
+    // Queue cek-helper Perumahan (anti-templating): fasad rumah keluarga
+    // Indonesia — dado batu alam tempel di bawah jendela depan, skirting
+    // batu keliling kaki dinding (celah pintu utama/garasi bebas), roster
+    // beton berlubang belah ketupat di atas pintu garasi (ventilasi garasi
+    // khas rumah tropis), talang + pipa air hujan di sudut fasad.
+    const batuAlamRumah = 0x78716c;
+    for (const [dx0, dw] of [[-6.13, 1.5], [-0.50, 3.0]]) {
+      kotak(g, dw, 0.62, 0.06, batuAlamRumah, dx0, 0.48, 5.23);
+      for (let bx = -dw / 2 + 0.25; bx < dw / 2; bx += 0.5)
+        kotak(g, 0.42, 0.24, 0.03, 0x57534e, dx0 + bx, 0.36 + ((bx * 10) % 2 ? 0.24 : 0), 5.27);
+    }
+    kotak(g, 1.68, 0.34, 0.08, batuAlamRumah, -6.36, 0.17, 5.24);
+    kotak(g, 7.0, 0.34, 0.08, batuAlamRumah, -0.10, 0.17, 5.24);
+    kotak(g, 0.48, 0.34, 0.08, batuAlamRumah, 6.96, 0.17, 5.24);
+    // rosterGarasiRumah: 6 lubang belah ketupat roster beton
+    for (let rx = 0; rx < 6; rx++) {
+      const lubang = kotak(g, 0.20, 0.20, 0.05, 0x292524, 4.35 + rx * 0.30, 3.35, 5.22);
+      if (lubang && lubang.rotation) lubang.rotation.z = Math.PI / 4;
+    }
+    kotak(g, 1.9, 0.08, 0.10, kayu, 5.10, 3.62, 5.22);
+    kotak(g, 1.9, 0.08, 0.10, kayu, 5.10, 3.08, 5.22);
+    // talangAirRumah + pipa turun di dua sudut fasad depan
+    kotak(g, 14.4, 0.14, 0.22, 0x475569, 0, h1 - 0.02, 5.32);
+    for (const px of [-7.0, 7.0]) silinder(g, 0.055, h1 - 0.1, 0x64748b, px, (h1 - 0.1) / 2, 5.32, 8);
 
     // Pintu Garasi Geser Fungsional + Lampu Indikator Sensor
     kotak(g, 0.48, h1, tw, wallOut, 6.96, h1 / 2, 5.06);
@@ -717,14 +729,25 @@ tambahBangunan({
       const mAtap = kotak(g, 11.4, 0.22, 5.2, roofCol, -2.0, h1 + h2 + 0.72, -1.3 + s * 2.15);
       if (mAtap && mAtap.rotation) mAtap.rotation.x = s * 0.42;
     }
-    // Struktural rumah: sudut bevel 2 lantai + cornice sabuk lantai + kolom teras/balkon
-    sudutBevelHS(g, 14.4, h1 + h2, 10.4, (h1 + h2) / 2, kayu, { ukuran: 0.65, x: -0.0, warnaCap: roofCol });
-    corniceHS(g, 14.6, 10.6, h1 - 0.05, kayu, { warnaAtas: marmer });
-    corniceHS(g, 11.2, 8.2, h1 + h2 - 0.05, roofCol, { x: -2.0, z: -1.3, warnaAtas: marmer });
-    for (const px of [-6.8, 2.8]) kolomHS(g, px, 5.55, h1, marmer, { radius: 0.22, warnaBasis: kayu });
-    for (const px of [-6.8, -2.0, 2.8]) kolomHS(g, px, 5.55, h2, marmer, { radius: 0.18, warnaBasis: kayu, y: h1 });
-    siripFasadHS(g, 9.6, h2 - 0.6, -2.0, h1 + h2 / 2, 2.62, 7, kayu);
+    // Queue cek-helper Perumahan: sabuk lantai berupa lisplang kayu di
+    // bawah tritisan balkon (bukan cornice generik), tiang teras/balkon
+    // kayu berprofil kotak dengan kapital sederhana, bubungan genteng
+    // roll + mahkota ujung, dan identitas tiap rumah (di bawah).
+    kotak(g, 10.6, 0.18, 0.30, kayu, -2.0, h1 - 0.02, 5.55);
+    for (const px of [-6.8, 2.8]) {
+      kotak(g, 0.24, h1, 0.24, kayu, px, h1 / 2, 5.55);
+      kotak(g, 0.40, 0.16, 0.40, batuAlamRumah, px, 0.08, 5.55);
+      kotak(g, 0.36, 0.14, 0.36, kayu, px, h1 - 0.18, 5.55);
+    }
+    for (const px of [-6.8, -2.0, 2.8]) {
+      kotak(g, 0.20, h2, 0.20, kayu, px, h1 + h2 / 2, 5.55);
+      kotak(g, 0.32, 0.12, 0.32, kayu, px, h1 + h2 - 0.16, 5.55);
+    }
     kotak(g, 10.6, 0.85, 0.32, wallOut, -2.0, h1 + h2 + 0.45, -1.3);
+    // bubunganGentengRumah: roll genteng sepanjang puncak + mahkota ujung
+    const bubungan = silinder(g, 0.16, 11.0, roofCol, -2.0, h1 + h2 + 0.92, -1.3, 10);
+    if (bubungan && bubungan.rotation) bubungan.rotation.z = Math.PI / 2;
+    for (const sx of [-7.45, 3.45]) kerucut(g, 0.22, 0.42, roofCol, sx, h1 + h2 + 1.05, -1.3, 8);
 
     // =========================================================================
     // 8. RUANG JEMUR PAKAIAN (Lantai 2 atas Garasi: pergola fiber transparan & jemuran baju)
@@ -755,5 +778,59 @@ tambahBangunan({
     };
     buatJemuran(4.6, 1.4);
     buatJemuran(5.8, -1.8);
+
+    // =========================================================================
+    // 9. IDENTITAS TIAP RUMAH (anti-klon): 6 rumah dihuni keluarga berbeda,
+    //    penanda lahir dari kebiasaan penghuninya, bukan beda warna saja.
+    // =========================================================================
+    const idxRumah = (typeof b.indeksRumah === 'number' ? b.indeksRumah : 0) % 6;
+    // plangNomorRumah + kotak surat di pilar gerbang orang
+    kotak(g, 1.14, 0.28, 0.06, 0x14532d, -5.56, 1.95, 9.20);
+    tulisan(g, 'A' + (idxRumah + 1), 1.10, '#14532d', -5.56, 1.95, 9.24);
+    kotak(g, 0.34, 0.42, 0.22, 0xb91c1c, -3.84, 1.05, 9.24);
+    kotak(g, 0.38, 0.06, 0.26, 0x7f1d1d, -3.84, 1.29, 9.24);
+    if (idxRumah === 0) {
+      // torenAirRumah: tandon air hitam di menara baja atas ruang jemur
+      for (const [tx, tz] of [[6.35, -4.35], [6.95, -4.35], [6.35, -3.75], [6.95, -3.75]])
+        kotak(g, 0.08, 1.1, 0.08, besi, tx, h1 + 3.2, tz);
+      silinder(g, 0.42, 0.85, 0x1c1917, 6.65, h1 + 4.15, -4.05, 14);
+      kerucut(g, 0.46, 0.30, 0x292524, 6.65, h1 + 4.72, -4.05, 14);
+    } else if (idxRumah === 1) {
+      // parabolaRumah: antena parabola di dak balkon menghadap langit
+      silinder(g, 0.05, 0.9, besi, 2.6, h1 + 0.45, 4.9, 8);
+      const piring = silinder(g, 0.62, 0.10, 0xe2e8f0, 2.6, h1 + 1.05, 4.9, 16);
+      if (piring && piring.rotation) piring.rotation.x = -0.7;
+      kotak(g, 0.05, 0.05, 0.55, besi, 2.6, h1 + 1.18, 5.12);
+    } else if (idxRumah === 2) {
+      // antenaTvRumah + sangkarBurungTeras (hobi burung kicau)
+      silinder(g, 0.035, 3.2, besi, -6.6, h1 + h2 + 1.6, -4.4, 6);
+      for (let ay = 0; ay < 3; ay++) kotak(g, 1.1 - ay * 0.25, 0.04, 0.04, besi, -6.6, h1 + h2 + 2.5 + ay * 0.35, -4.4);
+      silinder(g, 0.30, 0.55, 0xd6a35c, -5.9, 2.35, 6.35, 10);
+      kerucut(g, 0.32, 0.24, 0xb45309, -5.9, 2.74, 6.35, 10);
+      kotak(g, 0.16, 0.16, 0.16, 0x2563eb, -5.9, 2.30, 6.35);
+    } else if (idxRumah === 3) {
+      // tanamanRambatPergola + pot gantung balkon (penghuni suka berkebun)
+      for (let px = 3.6; px <= 6.8; px += 0.8)
+        silinder(g, 0.30, 0.22, 0x2f7d32, px, h1 + 2.78, 4.55, 8);
+      for (const px of [-6.2, -4.4, -0.6, 1.4]) {
+        silinder(g, 0.17, 0.24, 0x9a3412, px, h1 + 0.92, 5.95, 8);
+        silinder(g, 0.20, 0.20, 0x43a047, px, h1 + 1.12, 5.95, 8);
+      }
+    } else if (idxRumah === 4) {
+      // bangkuTerasRumah + rak sepatu + lampu gantung teras
+      kotak(g, 1.7, 0.09, 0.48, kayu, -2.6, 0.52, 5.85);
+      kotak(g, 1.7, 0.40, 0.09, kayu, -2.6, 0.82, 5.62);
+      for (const sx of [-3.35, -1.85]) kotak(g, 0.09, 0.52, 0.44, besi, sx, 0.26, 5.85);
+      kotak(g, 0.85, 0.55, 0.32, kayu, -5.95, 0.32, 5.55);
+      for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 3; sx++)
+        kotak(g, 0.20, 0.10, 0.26, [0xdc2626, 0x2563eb, 0xf8fafc][sx], -6.22 + sx * 0.27, 0.18 + sy * 0.28, 5.58);
+      silinder(g, 0.16, 0.24, 0xfde68a, -4.6, 2.85, 5.95, 10);
+    } else {
+      // tiangBenderaRumah + bendera merah putih di taman depan
+      silinder(g, 0.04, 4.6, 0xe2e8f0, -6.7, 2.3, 8.2, 8);
+      kotak(g, 0.95, 0.30, 0.04, 0xdc2626, -6.2, 4.35, 8.2);
+      kotak(g, 0.95, 0.30, 0.04, 0xf8fafc, -6.2, 4.05, 8.2);
+      kotak(g, 0.55, 0.35, 0.55, batuAlamRumah, -6.7, 0.18, 8.2);
+    }
   }
 });

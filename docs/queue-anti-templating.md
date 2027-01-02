@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 18, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 19.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 17, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 20.
 
 ## Urutan kerja (prioritas)
 
@@ -28,6 +28,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 10. ~~Masjid~~ SELESAI-UNIK (queue cek-helper #10, 2027-01-02): identifikasi rumah ibadah — lepas alas kaki di serambi, wudhu pelataran barat, shalat ber-shaf menghadap kiblat (mihrab+mimbar), bedug + menara adzan; blok helper seragam batch 2 + struktural (panel/plinth/bracket/lis/ventilasi/bevel/cornice/kolom dobel tiang serambi/bukaan inset di atas jendela samping) dihapus; siluet dari fungsi ibadah — kisi geometris mashrabiya belah ketupat hijau-emas di jendela fasad, lengkung runcing membingkai pintu utama, kapital muqarnas bertingkat + usuk kayu terbuka serambi, ambang strip lepas alas kaki, papan JADWAL SHALAT berdiri di serambi, merlon parapet bertingkat keliling dak, 12 jendela lengkung leher kubah utama, celah tangga menara bergeser mengikuti tangga putar (selatan+timur), balustrade balkon muadzin terbuka menggantikan balok emas solid, bukaan lengkung lentera menara. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Perumahan → Pusat kota → Warung.
 
 11. ~~Pasar~~ SELESAI-UNIK (queue cek-helper #11, 2027-01-02): identifikasi pasar tradisional — gapura koridor tengah, 10 los komoditas spesialis berterpal (ikan/ayam/sayur/tahu-tempe/kelapa/beras-telur + rempah/jajanan/buah/kopi), pedagang di balik meja, lentera amber malam; blok helper seragam gerbang (panel/ventilasi/lis/cornice/kolom/massa chamfer) + lapak (panel/bracket/kolom/cornice/bevel) dan atap lapak tingkat-2 tumpuk dihapus; siluet dari fungsi pasar — gapura beratap joglo terangkat berbubungan + mustaka, pilar beranyaman gedek bambu bertudung tumpeng berkerucut, papan petunjuk komoditas kiri/kanan koridor tergantung di bawah balok, untaian cabai tergantung di sisi gapura, papan PASAR TRADISIONAL tetap di depan atap; tiap los satu terpal miring berjahitan sambungan kain + gulungan terpal di tepi belakang, rumbai scallop bergantian warna komoditas/putih, tiang bambu beruas + penyangga diagonal, muka meja anyaman gedek, kantong belanja tergantung di ujung meja. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Perumahan → Pusat kota → Warung.
+
+12. ~~Perumahan~~ SELESAI-UNIK (queue cek-helper #12, 2027-01-02): identifikasi klaster 6 rumah keluarga 2 lantai — sebelumnya 6 klon identik hanya beda warna palet + blok helper seragam batch 4/struktural (panel/plinth/bracket/ventilasi/lis/bevel/cornice/kolom/sirip); helper dihapus, fasad lahir dari rumah tropis Indonesia — dado batu alam tempel bawah jendela, skirting batu kaki dinding, roster beton belah ketupat di atas garasi, talang + pipa air hujan sudut fasad, lisplang kayu bawah tritisan balkon, tiang teras/balkon kayu berkapital, bubungan genteng roll bermahkota ujung; tiap rumah beridentitas penghuni sendiri via indeksRumah — plang nomor A1–A6 + kotak surat di gerbang, A1 toren air di menara baja, A2 parabola dak balkon, A3 antena TV + sangkar burung teras, A4 tanaman rambat pergola + pot gantung balkon, A5 bangku teras + rak sepatu + lampu gantung, A6 tiang bendera merah putih taman depan. Interior/pintu/kolisi tidak berubah. Berikutnya ANTRE-CEK-HELPER bangunan sisa: Pusat kota → Warung.
 
 ## Bangunan
 
@@ -53,7 +55,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 18 | Pasar | `bangunan/pasar.js` | SELESAI-UNIK |
 | 19 | Pemadam kebakaran | `bangunan/pemadam_kebakaran.js` | SELESAI-UNIK |
 | 20 | Pemakaman | `bangunan/pemakaman.js` | ANTRE-IDENTIFIKASI |
-| 21 | Perumahan | `bangunan/perumahan.js` | ANTRE-CEK-HELPER |
+| 21 | Perumahan | `bangunan/perumahan.js` | SELESAI-UNIK |
 | 22 | Peternakan | `bangunan/peternakan.js` | ANTRE-IDENTIFIKASI |
 | 23 | Pom bensin | `bangunan/pom_bensin.js` | SELESAI-UNIK |
 | 24 | Pos ronda | `bangunan/pos_ronda.js` | SELESAI-UNIK |

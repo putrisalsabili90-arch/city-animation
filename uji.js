@@ -228,7 +228,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     'function kolomHS', 'function bukaanInsetHS', 'function siripFasadHS', 'function massaChamferHS', 'Gevel segitiga']) {
     if (!bangunanSrc.includes(token)) galatBug.push('helper hard surface struktural kehilangan ' + token);
   }
-  for (const f of ['warung', 'pusat_kota', 'perumahan']) {
+  for (const f of ['warung', 'pusat_kota']) {
     const srcB = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
     if (!/sudutBevelHS\(g/.test(srcB) || !/corniceHS\(g/.test(srcB))
       galatBug.push('hard surface struktural (bevel+cornice) hilang di bangunan ' + f);
@@ -246,7 +246,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     pos_sar: 'dekObservasiKomandoSar', bandara: 'atapSayapTerminal',
     barbershop: 'gigiSisirAtap', kantor_polisi: 'lencanaPerisaiPolisi',
     supermarket: 'keranjangTroliKanopi', sekolah: 'menaraJamSekolah', pom_bensin: 'tetesBbmKanopi',
-    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid', pasar: 'atapJogloGerbangPasar'
+    pemadam_kebakaran: 'menaraSelangDamkar', masjid: 'kisiBintangMasjid', pasar: 'atapJogloGerbangPasar', perumahan: 'plangNomorRumah'
   };
   for (const [f, token] of Object.entries(unikBangunan)) {
     const srcU = fs.readFileSync('bangunan/' + f + '.js', 'utf8');
@@ -277,6 +277,15 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!pasarUnikSrc.includes(token)) galatBug.push('siluet unik pasar kehilangan ' + token);
   if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS|massaChamferHS)\(g/.test(pasarUnikSrc))
     galatBug.push('helper seragam kembali di pasar unik');
+  // Queue cek-helper Perumahan: identitas per rumah anti-klon + roster
+  // garasi + batu alam wajib ada, helper seragam dilarang kembali
+  const perumahanSrc = fs.readFileSync('bangunan/perumahan.js', 'utf8');
+  for (const token of ['rosterGarasiRumah', 'talangAirRumah', 'bubunganGentengRumah',
+    'torenAirRumah', 'parabolaRumah', 'antenaTvRumah', 'sangkarBurungTeras',
+    'tanamanRambatPergola', 'bangkuTerasRumah', 'tiangBenderaRumah', 'indeksRumah'])
+    if (!perumahanSrc.includes(token)) galatBug.push('siluet unik perumahan kehilangan ' + token);
+  if (/(panelHS|plinthHS|ventilasiHS|bracketHS|lisHS|kolomHS|bukaanInsetHS|massaChamferHS)\(g/.test(perumahanSrc))
+    galatBug.push('helper seragam kembali di perumahan unik');
   // Hard surface Tahap 2 helper properti
   const propertiSrc = fs.readFileSync('properti/properti.js', 'utf8');
   for (const token of ['function panelHS', 'function rusukHS', 'function flensaHS', 'function lisHS', 'function ventilasiHS', 'function bracketHS']) {
@@ -347,7 +356,7 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
   for (const token of ["'Jembatan Sungai', 'jembatan'", "_spawnAwal === 'jembatan'",
     'const jx = 0, jz = 40, x = 4.55, z = 25'])
     if (!indexSrc.includes(token)) galatBug.push('spawn jembatan sungai hilang: ' + token);
-  for (const f of ['bangunan/perumahan.js', 'bangunan/pusat_kota.js'])
+  for (const f of ['bangunan/pusat_kota.js'])
     if (!fs.readFileSync(f, 'utf8').includes('Hard surface Tahap 1 batch 4'))
       galatBug.push('hard surface Tahap 1 batch 4 hilang di ' + f);
   for (const p of peringatanBug) console.log('PERINGATAN BUG: ' + p);
