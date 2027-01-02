@@ -785,6 +785,24 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!dokterUnikSrc.includes(token)) galatBug.push('siluet unik Dokter kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(dokterUnikSrc))
     galatBug.push('helper seragam kembali di Dokter unik');
+  // Queue karakter Guru: guru pengajar Kelas A beranimasi
+  // mengajar memegang buku+spidol — blus batik mega mendung,
+  // pin Tut Wuri + papan nama, lanyard ID + peluit piket, saku
+  // spidol cadangan + penghapus papan, tas absensi selempang,
+  // tongkat penunjuk punggung, jam bel, rok span, pantofel;
+  // bukan Kepala Sekolah/murid beda warna saja.
+  const guruUnikSrc = fs.readFileSync('karakter/guru.js', 'utf8');
+  for (const token of ['panelBatikMegaMendungGuru', 'motifAwanGuru',
+    'kerahShanghaiGuru', 'pinTutWuriGuru', 'papanNamaGuru',
+    'lanyardIdGuru', 'kartuIdGuru', 'peluitPiketGuru',
+    'sakuSpidolGuru', 'spidolCadanganGuru', 'penghapusPapanGuru',
+    'taliSelempangGuru', 'tasAbsensiGuru', 'bukuAbsensiGuru',
+    'lembarTugasGuru', 'tongkatPenunjukGuru', 'jepitRambutGuru',
+    'jamBelGuru', 'gelangGuru', 'rokSpanGuru', 'hemRokGuru',
+    'pantofelGuru', 'Sekolah'])
+    if (!guruUnikSrc.includes(token)) galatBug.push('siluet unik Guru kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(guruUnikSrc))
+    galatBug.push('helper seragam kembali di Guru unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');

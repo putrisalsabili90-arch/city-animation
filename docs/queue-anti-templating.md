@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 334, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 49.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 333, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 50.
 
 ## Urutan kerja (prioritas)
 
@@ -90,6 +90,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 41. ~~Pak Jono (Pemancing)~~ SELESAI-UNIK (queue karakter #41, 2027-01-02): identifikasi pemancing dewasa berkumis bercaping spesialis microfishing ikan betok/sepat umpan kroto duduk bersila di tikar bawah payung amber memegang joran (spot sudut 18°, koja di sisinya) — bukan Kakek Maman yang juga bercaping (lansia bersarung dan tongkat), bukan Mas Bagas tegeg lumut nila, bukan Mbak Nisa pelampung waggler; siluet dari berburu ikan kecil berkail mikro — anyaman caping bilah radial berikat keliling + klip pelampung mikro cadangan di tepi depan, panel dada cokelat tua bergambar betok pipih bersirip punggung berduri dan garis gelap melintang, loupe pembesar bertali di dada untuk memasang kail mikro dan kroto, wadah kroto bambu bertutup anyaman terbuka berisi daun + gumpalan kroto + pinset terjepit di sisi, tank observasi bening pinggul kiri berisi air/betok/tanaman air berpenanda ukur sentimeter untuk foto-ukur-lepas, kartu kail mikro tiga rangkaian senar tipis berpemberat butir, meteran mini depan pinggang, tabung bambu joran tanago pendek diagonal di punggung bertali selempang, gelang karet senar pergelangan kiri berisi pelampung mikro + pemberat cadangan, sepatu karet kebun berstrap pergelangan dan sol beralur. Pemancing danau selesai; berikutnya karakter Dokter.
 
 42. ~~Dokter~~ SELESAI-UNIK (queue karakter #42, 2027-01-02): identifikasi dokter IGD Rumah Sakit yang memeriksa pasien di ranjang kamar periksa (animasi dokter_stetoskop) dan menerima serah terima korban — bukan Perawat berkerudung teal palang merah pemasang infus, bukan Tim Medis berhelm garis pantul penggotong tandu, bukan jas putih + stetoskop generik aksesori bersama; siluet dari perlengkapan pemeriksaan — jas putih terbuka berlapel di atas scrub teal V-neck, bordir nama + palang merah dada kiri, saku dada kanan berisi penlight + dua pulpen, stetoskop lengkap melingkar leher (pipa teal U, pipa logam ke earpiece, sambungan Y, diafragma bermembran + bel kecil, label nama pemilik), masker bedah berlipit diturunkan ke bawah dagu bertali telinga, tangkai kacamata sampai telinga + jepit rambut, kartu identitas ber-reel pinggang kiri, saku jas kiri berisi palu refleks berkepala segitiga + spatel lidah dan saku kanan pulse oximeter berkabel, botol sanitizer berklip pinggang kanan, folder rekam medis terselip punggung jas + sabuk setengah belakang, jam analog berjarum detik merah pergelangan kiri untuk menghitung nadi, tali serut celana scrub + saku kargo betis berisi gulungan plester, clog medis berstrap + lubang ventilasi + tali tumit. Berikutnya karakter: Guru.
+
+43. ~~Guru~~ SELESAI-UNIK (queue karakter #43, 2027-01-02): identifikasi guru pengajar Sekolah yang berdiri di depan Kelas A (animasi mengajar multi-fase menjelaskan/menulis papan/mengecek buku, memegang buku pelajaran + spidol di tangan kiri) dan menyiapkan materi di Ruang Guru — bukan Kepala Sekolah berjas gelap + clipboard kerja kantor, bukan murid berseragam beransel, bukan jaket biru + kacamata generik; siluet dari perlengkapan mengajar — blus batik mega mendung berkerah Shanghai berkancing batok, pin Tut Wuri Handayani emas + papan nama dada kiri, kartu identitas guru ber-lanyard + peluit piket merah, saku pinggang kanan berisi dua spidol cadangan + penghapus papan, tas selempang kulit cokelat berisi buku absensi + lembar tugas siswa menyembul, tongkat penunjuk diagonal di punggung, jepit rambut perak + tangkai kacamata sampai telinga, jam bel pelajaran pergelangan kanan + gelang emas kiri, rok span gelap berhem krem berbelahan belakang, pantofel hitam berhak rendah berstrap gesper. Berikutnya karakter: Haji.
 
 ## Bangunan
 
@@ -374,7 +376,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 46 | Pak Herman (Pemancing) | `karakter/danau/pemancing_danau_pak_herman.js` | SELESAI-UNIK |
 | 47 | Pak Jono (Pemancing) | `karakter/danau/pemancing_danau_pak_jono.js` | SELESAI-UNIK |
 | 48 | Dokter | `karakter/dokter.js` | SELESAI-UNIK |
-| 49 | Guru | `karakter/guru.js` | ANTRE-IDENTIFIKASI |
+| 49 | Guru | `karakter/guru.js` | SELESAI-UNIK |
 | 50 | Haji | `karakter/haji.js` | ANTRE-IDENTIFIKASI |
 | 51 | Hansip | `karakter/hansip.js` | ANTRE-IDENTIFIKASI |
 | 52 | Banaspati | `karakter/hantu/banaspati.js` | ANTRE-IDENTIFIKASI |
