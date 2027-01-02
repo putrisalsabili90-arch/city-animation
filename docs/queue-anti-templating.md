@@ -10,7 +10,7 @@ Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraa
 4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
 5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
 
-Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 2, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 35.
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 1, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 0, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 36.
 
 ## Urutan kerja (prioritas)
 
@@ -64,6 +64,8 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 27. ~~Tempat Sampah~~ SELESAI-UNIK (queue objek #27, 2027-01-02): identifikasi tong pilah ganda publik — warga memilah sebelum membuang, hujan tidak boleh jadi lindi, hewan tidak boleh mengacak isi, petugas mengosongkan tanpa mengangkat beban penuh; blok helper seragam (panel depan ber-baut + rusuk samping + lis rim) dihapus; siluet dari kerja memilah/mengosongkan — nama/warna/piktogram/bentuk lubang menunjuk jenis yang sama (ORGANIK hijau berdaun + lubang lebar sisa makanan vs ANORGANIK kuning berbotol-kaleng + lubang bulat seukuran botol), papan petunjuk pilah di palang rangka, tudung hujan miring + flap ayun anti-hewan menutup sendiri, rangka gantung berporos miring + tuas pengunci merah sisi luar agar petugas menuang isi ke gerobak, kantong liner hitam melipat keluar bibir tong, badan tirus agar isi turun sendiri, ventilasi anti-bau sisi tong, lubang drainase + tatakan tetes berstrip reflektif, rantai pengaman anti-angkat, asbak puntung di tiang tengah agar puntung menyala tidak masuk tong organik, kaki rangka berpelat angkur. Berikutnya objek: Trotoar → Kardus Logistik, lalu karakter.
 
 28. ~~Trotoar~~ SELESAI-UNIK (queue objek #28, 2027-01-02): identifikasi ruang aman pejalan kaki di tepi jalan — zona bebas tidak terhalang perabot, tunanetra mengikuti jalur pemandu, kursi roda turun lewat ramp, air hujan ke talang/inlet, kendaraan ditahan bollard, utilitas bawah tanah diakses tanpa membongkar jalur jalan; blok helper seragam (flensa baut kaki bollard + lis chamfer kanstin) dihapus; siluet dari kerja trotoar — zona perabot paving berpori bercelah resapan terpisah dari zona bebas, sambungan muai melintang + nat memanjang, kanstin pracetak bersegmen bercelah gelap berbibir miring + reflektor amber menghadap pengemudi, talang aspal kaki kanstin bergaris larangan parkir kuning putus, inlet drainase menembus kanstin berambang baja + jeruji talang, jalur pemandu beralur memanjang asli, blok peringatan berkubah terpotong di ujung utara + kepala ramp, ramp kursi roda landai bersayap flare + alur anti-slip + saluran drainase berjeruji di kaki ramp, bollard lepas-pasang bersoket tanam/kubah/pita reflektif putih-merah/mata angkat + gembok, tutup utilitas dua daun berengsel silinder + lubang angkat + pola anti-slip rata paving. Opsi panjang/lebar pemanggil lama dipertahankan. Berikutnya objek: Kardus Logistik, lalu karakter.
+
+29. ~~Kardus Logistik~~ SELESAI-UNIK (queue objek #29, 2027-01-02): identifikasi karton distribusi teh kering dari ruang produksi ke gudang logistik — pekerja mengangkat dari konveyor, QC membaca label lot, lalu karton ditumpuk di rak palet; isi menyerap lembap sehingga harus tetap kering, arah atas benar, dan tumpukan dibatasi; blok helper seragam (rusuk sisi + pelindung sudut + panel seam depan ala peti) dihapus; siluet dari karton lipat asli — empat flap atas (minor di bawah, mayor bertemu di tengah, satu ujung sedikit terangkat), lakban pola H mengunci pertemuan dan tepi flap, sambungan pabrik berstaples di sisi belakang, lubang tangan die-cut berfluting corrugated di kedua sisi, cetakan muka TEH KERING 24 × 250 g + daun teh + panah sisi atas + payung SIMPAN KERING + MAX 5 TUMPUK, label sisi GUDANG LOGISTIK/LOT TEH-07/QC LULUS/barcode, strap PP hijau bersegel gesper untuk tumpukan palet, garis skor sudut, bekas gesekan alas, dan perforasi sobek pembuka. Opsi ukuran/warna pemanggil lama dipertahankan. Objek ANTRE-CEK-HELPER habis; berikutnya karakter satu per satu, lalu ANTRE-IDENTIFIKASI.
 
 ## Bangunan
 
@@ -277,7 +279,7 @@ Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Sta
 | 339 | Gerobak Mie Ayam | `properti/peralatan/gerobak_mie_ayam.js` | ANTRE-IDENTIFIKASI |
 | 340 | Gerobak Sampah | `properti/peralatan/gerobak_sampah.js` | ANTRE-IDENTIFIKASI |
 | 341 | Kacamata Hitam Duka | `properti/peralatan/kacamata_hitam_duka.js` | ANTRE-IDENTIFIKASI |
-| 342 | Kardus Logistik | `properti/peralatan/kardus_logistik.js` | ANTRE-CEK-HELPER |
+| 342 | Kardus Logistik | `properti/peralatan/kardus_logistik.js` | SELESAI-UNIK |
 | 343 | Keranjang Bunga Tabur | `properti/peralatan/keranjang_bunga_tabur.js` | ANTRE-IDENTIFIKASI |
 | 344 | Keranjang Teh | `properti/peralatan/keranjang_teh.js` | ANTRE-IDENTIFIKASI |
 | 345 | Kuas Cat Roll | `properti/peralatan/kuas_cat_roll.js` | ANTRE-IDENTIFIKASI |

@@ -553,6 +553,21 @@ const skripHtml = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m 
     if (!trotoarUnikSrc.includes(token)) galatBug.push('siluet unik trotoar kehilangan ' + token);
   if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(trotoarUnikSrc))
     galatBug.push('helper seragam kembali di trotoar unik');
+  // Queue objek Kardus Logistik: karton teh kering produksi→gudang —
+  // empat flap lipat + lakban pola H, sambungan pabrik berstaples,
+  // lubang tangan die-cut berfluting, cetakan isi/tanda penanganan
+  // sesuai teh (kering, sisi atas, batas tumpuk), label lot/barcode
+  // QC, strap PP bersegel; helper peti rusuk/panel dilarang kembali.
+  const kardusLogistikUnikSrc = fs.readFileSync('properti/peralatan/kardus_logistik.js', 'utf8');
+  for (const token of ['flapMinorKardus', 'flapMayorKardus',
+    'ujungFlapTerangkat', 'lakbanPolaHKardus',
+    'sambunganPabrikKardus', 'lubangTanganKardus',
+    'cetakanTehKardus', 'TEH KERING', 'SIMPAN KERING', 'MAX 5',
+    'labelLotKardus', 'GUDANG LOGISTIK', 'LOT TEH-07', 'QC LULUS',
+    'strapPpKardus', 'segelStrapKardus'])
+    if (!kardusLogistikUnikSrc.includes(token)) galatBug.push('siluet unik kardus logistik kehilangan ' + token);
+  if (/(panelHS|ventilasiHS|lisHS|bautHS|rusukHS|flensaHS|bracketHS)\(/.test(kardusLogistikUnikSrc))
+    galatBug.push('helper seragam kembali di kardus logistik unik');
   // Hard surface Tahap 4 aksesori karakter + cek weight paint:
   // detail rigid hitam/emas di luar meshPakaian, sepatu anak daftarSepatu
   const karSrc = fs.readFileSync('karakter/karakter.js', 'utf8');
