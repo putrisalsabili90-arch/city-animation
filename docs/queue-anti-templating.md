@@ -1,0 +1,432 @@
+# Queue Anti-Templating — city-animation
+
+Aturan Jack (2027-01-02): **haram templating**. Setiap bangunan, objek, kendaraan, dan karakter diidentifikasi dulu satu per satu — apa namanya, apa fungsinya — lalu didesain unik sesuai fungsi/perannya. Dilarang blok helper seragam yang ditempel ke banyak item hanya beda warna/angka. Kerja bertahap step by step mengikuti antrean ini: satu item selesai + terverifikasi, baru item berikutnya.
+
+## Sistem queue
+
+1. **Identifikasi**: nama, fungsi/peran, siluet/penanda khas yang membedakannya dari item lain.
+2. **Redesign unik**: bentuk lahir dari fungsi item itu sendiri; helper generik hanya boleh untuk konstruksi dasar (kotak/tabungs), bukan komposisi siluet yang sama antar-item.
+3. **Kunci anti-templating** di `uji.js`: item SELESAI-UNIK dilarang memakai blok helper seragam dan wajib punya token penanda uniknya.
+4. **Verifikasi**: syntax, `node uji.js`, lalu cek browser siang/malam di spawn terdekat sebelum item ditandai selesai.
+5. Status: `SELESAI-UNIK` → `ANTRE-TEMPLATE (prioritas)` (terbukti blok seragam/atap dobel) → `ANTRE-CEK-HELPER` (memakai helper HS, wajib cek visual satu per satu) → `ANTRE-IDENTIFIKASI` (belum diaudit) → `INFRASTRUKTUR` (file sistem/helper, bukan item visual).
+
+Inventaris: 393 file — Bangunan 34, Karakter 143, Kendaraan 18, Objek 198. Status: ANTRE-CEK-HELPER 20, ANTRE-IDENTIFIKASI 347, ANTRE-TEMPLATE (prioritas) 8, INFRASTRUKTUR (bukan item visual) 9, SELESAI-UNIK 9.
+
+## Urutan kerja (prioritas)
+
+1. ~~Rumah Sakit~~ SELESAI-UNIK (queue #1, 2027-01-02): blok template-6 + atap dobel dihapus; siluet dari fungsi — jembatan penghubung kaca ke sayap Ruang Jenazah, menara lift blankar silinder, portal lengkung IGD, sirip peneduh hanya sayap rawat barat, satu dak parapet asli.
+2. Pos SAR (atap dobel) → 3. Bandara terminal (atap dobel) → 4. Barbershop → 5. Kantor polisi → 6. Supermarket → 7. Sekolah → 8. Pom bensin → 9. Pemadam kebakaran. Setelah itu ANTRE-CEK-HELPER per kategori (bangunan sisa → kendaraan → objek → karakter), lalu ANTRE-IDENTIFIKASI.
+
+
+## Bangunan
+
+| # | Identifikasi | File | Status |
+|---|---|---|---|
+| 1 | Bandara | `bangunan/bandara.js` | ANTRE-TEMPLATE (prioritas) |
+| 2 | Bangunan | `bangunan/bangunan.js` | INFRASTRUKTUR (bukan item visual) |
+| 3 | Barbershop | `bangunan/barbershop.js` | ANTRE-TEMPLATE (prioritas) |
+| 4 | Bengkel mobil | `bangunan/bengkel_mobil.js` | SELESAI-UNIK |
+| 5 | Bengkel motor | `bangunan/bengkel_motor.js` | SELESAI-UNIK |
+| 6 | Pemancingan Danau | `bangunan/danau_pemancingan.js` | ANTRE-IDENTIFIKASI |
+| 7 | Hutan Keramat | `bangunan/hutan_keramat.js` | ANTRE-IDENTIFIKASI |
+| 8 | Insinerator Sampah | `bangunan/insinerator_sampah.js` | SELESAI-UNIK |
+| 9 | Kantor polisi | `bangunan/kantor_polisi.js` | ANTRE-TEMPLATE (prioritas) |
+| 10 | Kantor tukang bangunan | `bangunan/kantor_tukang_bangunan.js` | SELESAI-UNIK |
+| 11 | Kebun jagung | `bangunan/kebun_jagung.js` | ANTRE-IDENTIFIKASI |
+| 12 | Lapangan | `bangunan/lapangan.js` | ANTRE-IDENTIFIKASI |
+| 13 | Masjid | `bangunan/masjid.js` | ANTRE-CEK-HELPER |
+| 14 | Model Prosedural | `bangunan/model_prosedural.js` | INFRASTRUKTUR (bukan item visual) |
+| 15 | Pabrik | `bangunan/pabrik.js` | SELESAI-UNIK |
+| 16 | Pabrik Daur Ulang | `bangunan/pabrik_daur_ulang.js` | SELESAI-UNIK |
+| 17 | Pantai | `bangunan/pantai.js` | ANTRE-IDENTIFIKASI |
+| 18 | Pasar | `bangunan/pasar.js` | ANTRE-CEK-HELPER |
+| 19 | Pemadam kebakaran | `bangunan/pemadam_kebakaran.js` | ANTRE-TEMPLATE (prioritas) |
+| 20 | Pemakaman | `bangunan/pemakaman.js` | ANTRE-IDENTIFIKASI |
+| 21 | Perumahan | `bangunan/perumahan.js` | ANTRE-CEK-HELPER |
+| 22 | Peternakan | `bangunan/peternakan.js` | ANTRE-IDENTIFIKASI |
+| 23 | Pom bensin | `bangunan/pom_bensin.js` | ANTRE-TEMPLATE (prioritas) |
+| 24 | Pos ronda | `bangunan/pos_ronda.js` | SELESAI-UNIK |
+| 25 | Posko Tim SAR | `bangunan/pos_sar.js` | ANTRE-TEMPLATE (prioritas) |
+| 26 | Pusat kota | `bangunan/pusat_kota.js` | ANTRE-CEK-HELPER |
+| 27 | Rumah sakit | `bangunan/rumah_sakit.js` | SELESAI-UNIK |
+| 28 | Sawah & kebun sayur | `bangunan/sawah_kebun_sayur.js` | ANTRE-IDENTIFIKASI |
+| 29 | Sekolah | `bangunan/sekolah.js` | ANTRE-TEMPLATE (prioritas) |
+| 30 | Supermarket | `bangunan/supermarket.js` | ANTRE-TEMPLATE (prioritas) |
+| 31 | Taman bermain | `bangunan/taman_bermain.js` | ANTRE-IDENTIFIKASI |
+| 32 | Tambal ban | `bangunan/tambal_ban.js` | SELESAI-UNIK |
+| 33 | TPA Sampah | `bangunan/tpa_sampah.js` | ANTRE-IDENTIFIKASI |
+| 34 | Warung | `bangunan/warung.js` | ANTRE-CEK-HELPER |
+
+## Kendaraan
+
+| # | Identifikasi | File | Status |
+|---|---|---|---|
+| 302 | hidung | `properti/kendaraan/helikopter.js` | ANTRE-IDENTIFIKASI |
+| 303 | Helikopter SAR | `properti/kendaraan/helikopter_sar.js` | ANTRE-IDENTIFIKASI |
+| 304 | Mobil Ambulan | `properti/kendaraan/mobil_ambulan.js` | ANTRE-CEK-HELPER |
+| 305 | Mobil Jenazah | `properti/kendaraan/mobil_jenazah.js` | ANTRE-CEK-HELPER |
+| 306 | Mobil Molen | `properti/kendaraan/mobil_molen.js` | ANTRE-IDENTIFIKASI |
+| 307 | Mobil Parkir | `properti/kendaraan/mobil_parkir.js` | ANTRE-CEK-HELPER |
+| 308 | Mobil Pemadam | `properti/kendaraan/mobil_pemadam.js` | ANTRE-IDENTIFIKASI |
+| 309 | Mobil Polisi | `properti/kendaraan/mobil_polisi.js` | ANTRE-CEK-HELPER |
+| 310 | Mobil Polisi Lalu Lintas (Derek/Angkut Laka) | `properti/kendaraan/mobil_polisi_lalulintas.js` | ANTRE-IDENTIFIKASI |
+| 311 | Mobil SAR | `properti/kendaraan/mobil_sar.js` | ANTRE-CEK-HELPER |
+| 312 | merah | `properti/kendaraan/motor_cub.js` | ANTRE-IDENTIFIKASI |
+| 313 | Motor Patroli Hansip | `properti/kendaraan/motor_hansip.js` | ANTRE-IDENTIFIKASI |
+| 314 | Motor Parkir | `properti/kendaraan/motor_parkir.js` | ANTRE-IDENTIFIKASI |
+| 315 | Perahu SAR | `properti/kendaraan/perahu_sar.js` | ANTRE-IDENTIFIKASI |
+| 316 | Pesawat Terbang | `properti/kendaraan/pesawat_terbang.js` | ANTRE-IDENTIFIKASI |
+| 317 | Roket | `properti/kendaraan/roket.js` | ANTRE-IDENTIFIKASI |
+| 318 | Skuter Matic | `properti/kendaraan/skuter_matic.js` | ANTRE-IDENTIFIKASI |
+| 319 | Truk Sampah | `properti/kendaraan/truk_sampah.js` | ANTRE-CEK-HELPER |
+
+## Objek
+
+| # | Identifikasi | File | Status |
+|---|---|---|---|
+| 178 | Bedengan Sayur | `properti/alam/bedengan_sayur.js` | ANTRE-IDENTIFIKASI |
+| 179 | Bunga Liar | `properti/alam/bunga_liar.js` | ANTRE-IDENTIFIKASI |
+| 180 | Daun Eceng Gondok | `properti/alam/daun_eceng_gondok.js` | ANTRE-IDENTIFIKASI |
+| 181 | Daun Teratai | `properti/alam/daun_teratai.js` | ANTRE-IDENTIFIKASI |
+| 182 | Gelembung Air | `properti/alam/gelembung_air.js` | ANTRE-IDENTIFIKASI |
+| 183 | Kambing Ternak | `properti/alam/kambing_ternak.js` | ANTRE-IDENTIFIKASI |
+| 184 | Padi Sawah | `properti/alam/padi_sawah.js` | ANTRE-IDENTIFIKASI |
+| 185 | Pohon Jalan | `properti/alam/pohon_jalan.js` | ANTRE-IDENTIFIKASI |
+| 186 | Pohon Kamboja | `properti/alam/pohon_kamboja.js` | ANTRE-IDENTIFIKASI |
+| 187 | Pohon Kelapa | `properti/alam/pohon_kelapa.js` | ANTRE-IDENTIFIKASI |
+| 188 | Rumput Pinggir Danau | `properti/alam/rumput_pinggir_danau.js` | ANTRE-IDENTIFIKASI |
+| 189 | Sapi Ternak | `properti/alam/sapi_ternak.js` | ANTRE-IDENTIFIKASI |
+| 190 | Tanaman Jagung | `properti/alam/tanaman_jagung.js` | ANTRE-IDENTIFIKASI |
+| 191 | Tanaman Jalan | `properti/alam/tanaman_jalan.js` | ANTRE-IDENTIFIKASI |
+| 192 | Tumpukan Sampah | `properti/alam/tumpukan_sampah.js` | ANTRE-IDENTIFIKASI |
+| 193 | Anggur | `properti/buah/anggur.js` | ANTRE-IDENTIFIKASI |
+| 194 | Apel | `properti/buah/apel.js` | ANTRE-IDENTIFIKASI |
+| 195 | Buah | `properti/buah/buah.js` | ANTRE-IDENTIFIKASI |
+| 196 | Jeruk | `properti/buah/jeruk.js` | ANTRE-IDENTIFIKASI |
+| 197 | Melon | `properti/buah/melon.js` | ANTRE-IDENTIFIKASI |
+| 198 | Pisang | `properti/buah/pisang.js` | ANTRE-IDENTIFIKASI |
+| 199 | Semangka | `properti/buah/semangka.js` | ANTRE-IDENTIFIKASI |
+| 200 | Alat Cukur | `properti/elektronik/alat_cukur.js` | ANTRE-IDENTIFIKASI |
+| 201 | Barber Pole | `properti/elektronik/barber_pole.js` | ANTRE-IDENTIFIKASI |
+| 202 | Colokan Listrik | `properti/elektronik/colokan_listrik.js` | ANTRE-IDENTIFIKASI |
+| 203 | Komputer | `properti/elektronik/komputer.js` | ANTRE-IDENTIFIKASI |
+| 204 | Lampu Lalu Lintas | `properti/elektronik/lampu_lalu_lintas.js` | ANTRE-IDENTIFIKASI |
+| 205 | Lampu Ruangan | `properti/elektronik/lampu_ruangan.js` | ANTRE-IDENTIFIKASI |
+| 206 | Monitor Medis | `properti/elektronik/monitor_medis.js` | ANTRE-IDENTIFIKASI |
+| 207 | Palang Parkir | `properti/elektronik/palang_parkir.js` | ANTRE-IDENTIFIKASI |
+| 208 | JUS MANGGA | `properti/elektronik/showcase_pendingin.js` | ANTRE-CEK-HELPER |
+| 209 | Smartphone | `properti/elektronik/smartphone.js` | ANTRE-IDENTIFIKASI |
+| 210 | Tiang Lampu | `properti/elektronik/tiang_lampu.js` | ANTRE-CEK-HELPER |
+| 211 | Air Mancur Plaza | `properti/fasilitas/air_mancur_plaza.js` | ANTRE-IDENTIFIKASI |
+| 212 | Alat Periksa | `properti/fasilitas/alat_periksa.js` | ANTRE-IDENTIFIKASI |
+| 213 | Api | `properti/fasilitas/api.js` | ANTRE-IDENTIFIKASI |
+| 214 | Api Unggun | `properti/fasilitas/api_unggun.js` | ANTRE-IDENTIFIKASI |
+| 215 | Ayunan Taman | `properti/fasilitas/ayunan_taman.js` | ANTRE-IDENTIFIKASI |
+| 216 | Bangku Taman | `properti/fasilitas/bangku_taman.js` | ANTRE-CEK-HELPER |
+| 217 | Bank Rambut | `properti/fasilitas/bank_rambut.js` | ANTRE-IDENTIFIKASI |
+| 218 | Batang Duduk | `properti/fasilitas/batang_duduk.js` | ANTRE-IDENTIFIKASI |
+| 219 | Batu Nisan | `properti/fasilitas/batu_nisan.js` | ANTRE-IDENTIFIKASI |
+| 220 | Batu Unggun | `properti/fasilitas/batu_unggun.js` | ANTRE-IDENTIFIKASI |
+| 221 | Bedug Masjid | `properti/fasilitas/bedug_masjid.js` | ANTRE-IDENTIFIKASI |
+| 222 | Bendera Kuning | `properti/fasilitas/bendera_kuning.js` | ANTRE-IDENTIFIKASI |
+| 223 | Blankar | `properti/fasilitas/blankar.js` | ANTRE-IDENTIFIKASI |
+| 224 | Borgol | `properti/fasilitas/borgol.js` | ANTRE-IDENTIFIKASI |
+| 225 | Gawang Bola | `properti/fasilitas/gawang_bola.js` | ANTRE-IDENTIFIKASI |
+| 226 | Gazebo Taman | `properti/fasilitas/gazebo_taman.js` | ANTRE-IDENTIFIKASI |
+| 227 | Gubuk Panen | `properti/fasilitas/gubuk_panen.js` | ANTRE-IDENTIFIKASI |
+| 228 | Halaman Parkir | `properti/fasilitas/halaman_parkir.js` | ANTRE-IDENTIFIKASI |
+| 229 | Hiasan Dinding | `properti/fasilitas/hiasan_dinding.js` | ANTRE-IDENTIFIKASI |
+| 230 | Hidran Air | `properti/fasilitas/hidran_air.js` | ANTRE-IDENTIFIKASI |
+| 231 | Jembatan Penyeberangan | `properti/fasilitas/jembatan_penyeberangan.js` | ANTRE-CEK-HELPER |
+| 232 | Jenazah Kafan | `properti/fasilitas/jenazah_kafan.js` | ANTRE-IDENTIFIKASI |
+| 233 | Joran Pancing | `properti/fasilitas/joran_pancing.js` | ANTRE-IDENTIFIKASI |
+| 234 | Jungkat Jungkit | `properti/fasilitas/jungkat_jungkit.js` | ANTRE-IDENTIFIKASI |
+| 235 | Kain Keranda Hijau | `properti/fasilitas/kain_keranda_hijau.js` | ANTRE-IDENTIFIKASI |
+| 236 | Kandang Ternak | `properti/fasilitas/kandang_ternak.js` | ANTRE-IDENTIFIKASI |
+| 237 | Karangan Bunga Duka | `properti/fasilitas/karangan_bunga_duka.js` | ANTRE-IDENTIFIKASI |
+| 238 | Keranda Jenazah | `properti/fasilitas/keranda_jenazah.js` | ANTRE-IDENTIFIKASI |
+| 239 | Kerucut Parkir | `properti/fasilitas/kerucut_parkir.js` | ANTRE-IDENTIFIKASI |
+| 240 | Koja | `properti/fasilitas/koja.js` | ANTRE-IDENTIFIKASI |
+| 241 | Komidi Putar | `properti/fasilitas/komidi_putar.js` | ANTRE-IDENTIFIKASI |
+| 242 | Kompresor Angin | `properti/fasilitas/kompresor_angin.js` | ANTRE-IDENTIFIKASI |
+| 243 | Kursi Pelayat | `properti/fasilitas/kursi_pelayat.js` | ANTRE-IDENTIFIKASI |
+| 244 | Lampu Stadion | `properti/fasilitas/lampu_stadion.js` | ANTRE-IDENTIFIKASI |
+| 245 | Lemari Medis | `properti/fasilitas/lemari_medis.js` | ANTRE-IDENTIFIKASI |
+| 246 | Lemari Pendingin Jenazah | `properti/fasilitas/lemari_pendingin_jenazah.js` | ANTRE-IDENTIFIKASI |
+| 247 | Loker Petugas | `properti/fasilitas/loker_petugas.js` | ANTRE-IDENTIFIKASI |
+| 248 | Lubang Kuburan | `properti/fasilitas/lubang_kuburan.js` | ANTRE-IDENTIFIKASI |
+| 249 | Meja Checkin | `properti/fasilitas/meja_checkin.js` | ANTRE-IDENTIFIKASI |
+| 250 | Meja Jenazah | `properti/fasilitas/meja_jenazah.js` | ANTRE-IDENTIFIKASI |
+| 251 | Meja Komando | `properti/fasilitas/meja_komando.js` | ANTRE-IDENTIFIKASI |
+| 252 | Meja Mandikan Jenazah | `properti/fasilitas/meja_mandikan_jenazah.js` | ANTRE-IDENTIFIKASI |
+| 253 | Menara Pantau Sar | `properti/fasilitas/menara_pantau_sar.js` | ANTRE-IDENTIFIKASI |
+| 254 | Menara Penjaga Pantai | `properti/fasilitas/menara_penjaga_pantai.js` | ANTRE-IDENTIFIKASI |
+| 255 | Mesin Konveyor | `properti/fasilitas/mesin_konveyor.js` | ANTRE-IDENTIFIKASI |
+| 256 | Mimbar Masjid | `properti/fasilitas/mimbar_masjid.js` | ANTRE-IDENTIFIKASI |
+| 257 | Nisan Ukiran | `properti/fasilitas/nisan_ukiran.js` | ANTRE-IDENTIFIKASI |
+| 258 | Papan Antrian Servis | `properti/fasilitas/papan_antrian_servis.js` | ANTRE-IDENTIFIKASI |
+| 259 | Papan Liang Lahat | `properti/fasilitas/papan_liang_lahat.js` | ANTRE-IDENTIFIKASI |
+| 260 | Papan Selancar | `properti/fasilitas/papan_selancar.js` | ANTRE-IDENTIFIKASI |
+| 261 | Papan Skor | `properti/fasilitas/papan_skor.js` | ANTRE-IDENTIFIKASI |
+| 262 | Parkiran Barbershop | `properti/fasilitas/parkiran_barbershop.js` | ANTRE-IDENTIFIKASI |
+| 263 | Payung Pantai | `properti/fasilitas/payung_pantai.js` | ANTRE-IDENTIFIKASI |
+| 264 | Pembatas Jalan | `properti/fasilitas/pembatas_jalan.js` | ANTRE-CEK-HELPER |
+| 265 | Perancah Bangunan | `properti/fasilitas/perancah_bangunan.js` | ANTRE-IDENTIFIKASI |
+| 266 | Perosotan Taman | `properti/fasilitas/perosotan_taman.js` | ANTRE-IDENTIFIKASI |
+| 267 | Plang Jalan | `properti/fasilitas/plang_jalan.js` | ANTRE-IDENTIFIKASI |
+| 268 | Poster Rambut | `properti/fasilitas/poster_rambut.js` | ANTRE-IDENTIFIKASI |
+| 269 | Puing Kebakaran | `properti/fasilitas/puing_kebakaran.js` | ANTRE-IDENTIFIKASI |
+| 270 | Rak Palet | `properti/fasilitas/rak_palet.js` | ANTRE-IDENTIFIKASI |
+| 271 | Rak Peralatan Sar | `properti/fasilitas/rak_peralatan_sar.js` | ANTRE-IDENTIFIKASI |
+| 272 | Rak Selang Damkar | `properti/fasilitas/rak_selang_damkar.js` | ANTRE-IDENTIFIKASI |
+| 273 | Rambu Paku Bahaya | `properti/fasilitas/rambu_paku_bahaya.js` | ANTRE-IDENTIFIKASI |
+| 274 | Rambu Parkir | `properti/fasilitas/rambu_parkir.js` | ANTRE-CEK-HELPER |
+| 275 | Rangkaian Bunga Keranda | `properti/fasilitas/rangkaian_bunga_keranda.js` | ANTRE-IDENTIFIKASI |
+| 276 | Sajadah | `properti/fasilitas/sajadah.js` | ANTRE-IDENTIFIKASI |
+| 277 | Saung Sawah | `properti/fasilitas/saung_sawah.js` | ANTRE-IDENTIFIKASI |
+| 278 | Sel Penjara | `properti/fasilitas/sel_penjara.js` | ANTRE-IDENTIFIKASI |
+| 279 | Silo Industri | `properti/fasilitas/silo_industri.js` | ANTRE-IDENTIFIKASI |
+| 280 | Tabung Apar | `properti/fasilitas/tabung_apar.js` | ANTRE-IDENTIFIKASI |
+| 281 | Taburan Bunga Makam | `properti/fasilitas/taburan_bunga_makam.js` | ANTRE-IDENTIFIKASI |
+| 282 | Tandu Medis | `properti/fasilitas/tandu_medis.js` | ANTRE-IDENTIFIKASI |
+| 283 | Tempat Sampah | `properti/fasilitas/tempat_sampah.js` | ANTRE-CEK-HELPER |
+| 284 | Tempat Wudhu | `properti/fasilitas/tempat_wudhu.js` | ANTRE-IDENTIFIKASI |
+| 285 | Tenda | `properti/fasilitas/tenda.js` | ANTRE-IDENTIFIKASI |
+| 286 | Tenda Duka | `properti/fasilitas/tenda_duka.js` | ANTRE-IDENTIFIKASI |
+| 287 | Tikar Payung Mancing | `properti/fasilitas/tikar_payung_mancing.js` | ANTRE-IDENTIFIKASI |
+| 288 | Tribun Penonton | `properti/fasilitas/tribun_penonton.js` | ANTRE-IDENTIFIKASI |
+| 289 | Trotoar Jalan | `properti/fasilitas/trotoar_jalan.js` | ANTRE-CEK-HELPER |
+| 290 | Tumpukan Rambut | `properti/fasilitas/tumpukan_rambut.js` | ANTRE-IDENTIFIKASI |
+| 291 | Tumpukan Semen Bata | `properti/fasilitas/tumpukan_semen_bata.js` | ANTRE-IDENTIFIKASI |
+| 292 | Xray Bagasi | `properti/fasilitas/xray_bagasi.js` | ANTRE-IDENTIFIKASI |
+| 293 | Zebra Cross | `properti/fasilitas/zebra_cross.js` | ANTRE-IDENTIFIKASI |
+| 294 | Ikan | `properti/ikan/ikan.js` | ANTRE-IDENTIFIKASI |
+| 295 | Ikan Bawal | `properti/ikan/ikan_bawal.js` | ANTRE-IDENTIFIKASI |
+| 296 | Ikan Lele | `properti/ikan/ikan_lele.js` | ANTRE-IDENTIFIKASI |
+| 297 | Ikan Mas Biasa | `properti/ikan/ikan_mas_biasa.js` | ANTRE-IDENTIFIKASI |
+| 298 | Ikan Mas Orange | `properti/ikan/ikan_mas_orange.js` | ANTRE-IDENTIFIKASI |
+| 299 | Ikan Nila | `properti/ikan/ikan_nila.js` | ANTRE-IDENTIFIKASI |
+| 300 | Ikan Nilem | `properti/ikan/ikan_nilem.js` | ANTRE-IDENTIFIKASI |
+| 301 | Ikan Patin | `properti/ikan/ikan_patin.js` | ANTRE-IDENTIFIKASI |
+| 320 | Ayam Potong | `properti/pasar/ayam_potong.js` | ANTRE-IDENTIFIKASI |
+| 321 | Beras Karung | `properti/pasar/beras_karung.js` | ANTRE-IDENTIFIKASI |
+| 322 | Ikan Segar | `properti/pasar/ikan_segar.js` | ANTRE-IDENTIFIKASI |
+| 323 | Kelapa Segar | `properti/pasar/kelapa_segar.js` | ANTRE-IDENTIFIKASI |
+| 324 | Sayuran Segar | `properti/pasar/sayuran_segar.js` | ANTRE-IDENTIFIKASI |
+| 325 | Tahu Tempe | `properti/pasar/tahu_tempe.js` | ANTRE-IDENTIFIKASI |
+| 326 | Telur Tray | `properti/pasar/telur_tray.js` | ANTRE-IDENTIFIKASI |
+| 327 | Timbangan Pasar | `properti/pasar/timbangan_pasar.js` | ANTRE-IDENTIFIKASI |
+| 328 | Alat Press Tambal | `properti/peralatan/alat_press_tambal.js` | ANTRE-IDENTIFIKASI |
+| 329 | Ban Dalam Bocor | `properti/peralatan/ban_dalam_bocor.js` | ANTRE-IDENTIFIKASI |
+| 330 | Bendera Kuning Tangan | `properti/peralatan/bendera_kuning_tangan.js` | ANTRE-IDENTIFIKASI |
+| 331 | Buku Spidol | `properti/peralatan/buku_spidol.js` | ANTRE-IDENTIFIKASI |
+| 332 | Cangkul | `properti/peralatan/cangkul.js` | ANTRE-IDENTIFIKASI |
+| 333 | Clipboard Medis | `properti/peralatan/clipboard_medis.js` | ANTRE-IDENTIFIKASI |
+| 334 | Corong Oli | `properti/peralatan/corong_oli.js` | ANTRE-IDENTIFIKASI |
+| 335 | Dongkrak Mobil | `properti/peralatan/dongkrak_mobil.js` | ANTRE-IDENTIFIKASI |
+| 336 | Ember Gayung Jenazah | `properti/peralatan/ember_gayung_jenazah.js` | ANTRE-IDENTIFIKASI |
+| 337 | Gerobak Bakso | `properti/peralatan/gerobak_bakso.js` | ANTRE-IDENTIFIKASI |
+| 338 | Gerobak Es Krim | `properti/peralatan/gerobak_es_krim.js` | ANTRE-IDENTIFIKASI |
+| 339 | Gerobak Mie Ayam | `properti/peralatan/gerobak_mie_ayam.js` | ANTRE-IDENTIFIKASI |
+| 340 | Gerobak Sampah | `properti/peralatan/gerobak_sampah.js` | ANTRE-IDENTIFIKASI |
+| 341 | Kacamata Hitam Duka | `properti/peralatan/kacamata_hitam_duka.js` | ANTRE-IDENTIFIKASI |
+| 342 | Kardus Logistik | `properti/peralatan/kardus_logistik.js` | ANTRE-CEK-HELPER |
+| 343 | Keranjang Bunga Tabur | `properti/peralatan/keranjang_bunga_tabur.js` | ANTRE-IDENTIFIKASI |
+| 344 | Keranjang Teh | `properti/peralatan/keranjang_teh.js` | ANTRE-IDENTIFIKASI |
+| 345 | Kuas Cat Roll | `properti/peralatan/kuas_cat_roll.js` | ANTRE-IDENTIFIKASI |
+| 346 | Kunci Pas | `properti/peralatan/kunci_pas.js` | ANTRE-IDENTIFIKASI |
+| 347 | Meja Gambar Proyek | `properti/peralatan/meja_gambar_proyek.js` | ANTRE-IDENTIFIKASI |
+| 348 | Nampan Kopi | `properti/peralatan/nampan_kopi.js` | ANTRE-IDENTIFIKASI |
+| 349 | Nozzle Bbm | `properti/peralatan/nozzle_bbm.js` | ANTRE-IDENTIFIKASI |
+| 350 | Pahat Nisan | `properti/peralatan/pahat_nisan.js` | ANTRE-IDENTIFIKASI |
+| 351 | Palu Tambal | `properti/peralatan/palu_tambal.js` | ANTRE-IDENTIFIKASI |
+| 352 | Palu Tukang | `properti/peralatan/palu_tukang.js` | ANTRE-IDENTIFIKASI |
+| 353 | Payung Hitam | `properti/peralatan/payung_hitam.js` | ANTRE-IDENTIFIKASI |
+| 354 | Pikulan Cuanki | `properti/peralatan/pikulan_cuanki.js` | ANTRE-IDENTIFIKASI |
+| 355 | Radio Ht | `properti/peralatan/radio_ht.js` | ANTRE-IDENTIFIKASI |
+| 356 | Ranjau Paku | `properti/peralatan/ranjau_paku.js` | ANTRE-IDENTIFIKASI |
+| 357 | Sapu Jalan | `properti/peralatan/sapu_jalan.js` | ANTRE-IDENTIFIKASI |
+| 358 | Sapu Lidi | `properti/peralatan/sapu_lidi.js` | ANTRE-IDENTIFIKASI |
+| 359 | Scanner Kasir | `properti/peralatan/scanner_kasir.js` | ANTRE-IDENTIFIKASI |
+| 360 | Sekop Kubur | `properti/peralatan/sekop_kubur.js` | ANTRE-IDENTIFIKASI |
+| 361 | Selang Damkar | `properti/peralatan/selang_damkar.js` | ANTRE-IDENTIFIKASI |
+| 362 | Selang Hisap Air | `properti/peralatan/selang_hisap_air.js` | ANTRE-IDENTIFIKASI |
+| 363 | Stik Parkir | `properti/peralatan/stik_parkir.js` | ANTRE-IDENTIFIKASI |
+| 364 | Tas Belanja | `properti/peralatan/tas_belanja.js` | ANTRE-IDENTIFIKASI |
+| 365 | Teropong | `properti/peralatan/teropong.js` | ANTRE-IDENTIFIKASI |
+| 366 | Tongkat Pendaki | `properti/peralatan/tongkat_pendaki.js` | ANTRE-IDENTIFIKASI |
+| 367 | Properti | `properti/properti.js` | INFRASTRUKTUR (bukan item visual) |
+| 368 | Cangkir Kopi | `properti/rumah_tangga/cangkir_kopi.js` | ANTRE-IDENTIFIKASI |
+| 369 | Kemoceng | `properti/rumah_tangga/kemoceng.js` | ANTRE-IDENTIFIKASI |
+| 370 | Keranjang | `properti/rumah_tangga/keranjang.js` | ANTRE-IDENTIFIKASI |
+| 371 | Kursi Cukur | `properti/rumah_tangga/kursi_cukur.js` | ANTRE-IDENTIFIKASI |
+| 372 | Kursi Standby | `properti/rumah_tangga/kursi_standby.js` | ANTRE-IDENTIFIKASI |
+| 373 | Kursi Tunggu | `properti/rumah_tangga/kursi_tunggu.js` | ANTRE-IDENTIFIKASI |
+| 374 | Majalah | `properti/rumah_tangga/majalah.js` | ANTRE-IDENTIFIKASI |
+| 375 | Meja | `properti/rumah_tangga/meja.js` | ANTRE-IDENTIFIKASI |
+| 376 | Meja Polisi | `properti/rumah_tangga/meja_polisi.js` | ANTRE-IDENTIFIKASI |
+| 377 | Meja Resepsionis | `properti/rumah_tangga/meja_resepsionis.js` | ANTRE-IDENTIFIKASI |
+| 378 | Penanda Harga | `properti/rumah_tangga/penanda_harga.js` | ANTRE-IDENTIFIKASI |
+| 379 | Pot Tanaman | `properti/rumah_tangga/pot_tanaman.js` | ANTRE-IDENTIFIKASI |
+| 380 | KRIPIK | `properti/rumah_tangga/rak_gondola.js` | ANTRE-IDENTIFIKASI |
+| 381 | Rak Sepatu Masjid | `properti/rumah_tangga/rak_sepatu_masjid.js` | ANTRE-IDENTIFIKASI |
+| 382 | Ranjang Pasien | `properti/rumah_tangga/ranjang_pasien.js` | ANTRE-IDENTIFIKASI |
+| 383 | Sapu Barbershop | `properti/rumah_tangga/sapu_barbershop.js` | ANTRE-IDENTIFIKASI |
+| 384 | APEL FUJI | `properti/rumah_tangga/showcase_buah.js` | ANTRE-IDENTIFIKASI |
+| 385 | Troli | `properti/rumah_tangga/troli.js` | ANTRE-IDENTIFIKASI |
+| 386 | Botol | `properti/snack/botol.js` | ANTRE-IDENTIFIKASI |
+| 387 | Cokelat | `properti/snack/cokelat.js` | ANTRE-IDENTIFIKASI |
+| 388 | Kaleng | `properti/snack/kaleng.js` | ANTRE-IDENTIFIKASI |
+| 389 | Kotak Susu | `properti/snack/kotak_susu.js` | ANTRE-IDENTIFIKASI |
+| 390 | Roti | `properti/snack/roti.js` | ANTRE-IDENTIFIKASI |
+| 391 | Snack | `properti/snack/snack.js` | ANTRE-IDENTIFIKASI |
+| 392 | Snack Tabung | `properti/snack/snack_tabung.js` | ANTRE-IDENTIFIKASI |
+| 393 | Wafer | `properti/snack/wafer.js` | ANTRE-IDENTIFIKASI |
+
+## Karakter
+
+| # | Identifikasi | File | Status |
+|---|---|---|---|
+| 35 | Anak | `karakter/anak.js` | ANTRE-IDENTIFIKASI |
+| 36 | Aturan Warna Neon | `karakter/aturan_warna_neon.js` | INFRASTRUKTUR (bukan item visual) |
+| 37 | Bodyguard | `karakter/bodyguard.js` | ANTRE-IDENTIFIKASI |
+| 38 | Bu Wati (Pemancing) | `karakter/danau/pemancing_danau_bu_wati.js` | ANTRE-IDENTIFIKASI |
+| 39 | Kakek Maman (Pemancing) | `karakter/danau/pemancing_danau_kakek_maman.js` | ANTRE-IDENTIFIKASI |
+| 40 | Kang Ujang (Pemancing) | `karakter/danau/pemancing_danau_kang_ujang.js` | ANTRE-IDENTIFIKASI |
+| 41 | Mas Arif (Pemancing) | `karakter/danau/pemancing_danau_mas_arif.js` | ANTRE-IDENTIFIKASI |
+| 42 | Mas Bagas (Pemancing) | `karakter/danau/pemancing_danau_mas_bagas.js` | ANTRE-IDENTIFIKASI |
+| 43 | Mas Rizky (Pemancing) | `karakter/danau/pemancing_danau_mas_rizky.js` | ANTRE-IDENTIFIKASI |
+| 44 | Mbak Nisa (Pemancing) | `karakter/danau/pemancing_danau_mbak_nisa.js` | ANTRE-IDENTIFIKASI |
+| 45 | Pak Bambang (Pemancing) | `karakter/danau/pemancing_danau_pak_bambang.js` | ANTRE-IDENTIFIKASI |
+| 46 | Pak Herman (Pemancing) | `karakter/danau/pemancing_danau_pak_herman.js` | ANTRE-IDENTIFIKASI |
+| 47 | Pak Jono (Pemancing) | `karakter/danau/pemancing_danau_pak_jono.js` | ANTRE-IDENTIFIKASI |
+| 48 | Dokter | `karakter/dokter.js` | ANTRE-IDENTIFIKASI |
+| 49 | Guru | `karakter/guru.js` | ANTRE-IDENTIFIKASI |
+| 50 | Haji | `karakter/haji.js` | ANTRE-IDENTIFIKASI |
+| 51 | Hansip | `karakter/hansip.js` | ANTRE-IDENTIFIKASI |
+| 52 | Banaspati | `karakter/hantu/banaspati.js` | ANTRE-IDENTIFIKASI |
+| 53 | Genderewo | `karakter/hantu/genderewo.js` | ANTRE-IDENTIFIKASI |
+| 54 | Hantu Suster Ngesot | `karakter/hantu/hantu_suster_ngesot.js` | ANTRE-IDENTIFIKASI |
+| 55 | Kuntilanak | `karakter/hantu/kuntilanak.js` | ANTRE-IDENTIFIKASI |
+| 56 | Kuyang | `karakter/hantu/kuyang.js` | ANTRE-IDENTIFIKASI |
+| 57 | Lampor | `karakter/hantu/lampor.js` | ANTRE-IDENTIFIKASI |
+| 58 | Pocong | `karakter/hantu/pocong.js` | ANTRE-IDENTIFIKASI |
+| 59 | Sundel Bolong | `karakter/hantu/sundelbolong.js` | ANTRE-IDENTIFIKASI |
+| 60 | Tengkorak | `karakter/hantu/tengkorak.js` | ANTRE-IDENTIFIKASI |
+| 61 | Tuyul | `karakter/hantu/tuyul.js` | ANTRE-IDENTIFIKASI |
+| 62 | Capung | `karakter/hewan/capung.js` | ANTRE-IDENTIFIKASI |
+| 63 | Ibu | `karakter/ibu.js` | ANTRE-IDENTIFIKASI |
+| 64 | Ibu Warung | `karakter/ibu_warung.js` | ANTRE-IDENTIFIKASI |
+| 65 | Jamaah | `karakter/jamaah.js` | ANTRE-IDENTIFIKASI |
+| 66 | Kakek | `karakter/kakek.js` | ANTRE-IDENTIFIKASI |
+| 67 | Karakter | `karakter/karakter.js` | INFRASTRUKTUR (bukan item visual) |
+| 68 | Boss Raden | `karakter/karakter_boss_raden.js` | ANTRE-IDENTIFIKASI |
+| 69 | Kasir | `karakter/kasir.js` | ANTRE-IDENTIFIKASI |
+| 70 | Kepala Sekolah | `karakter/kepala_sekolah.js` | ANTRE-IDENTIFIKASI |
+| 71 | Mahasiswi | `karakter/mahasiswi.js` | ANTRE-IDENTIFIKASI |
+| 72 | Marbot | `karakter/marbot.js` | ANTRE-IDENTIFIKASI |
+| 73 | Model Neon 2027 | `karakter/model_neon_2027.js` | INFRASTRUKTUR (bukan item visual) |
+| 74 | Montir Mobil | `karakter/montir_mobil.js` | ANTRE-IDENTIFIKASI |
+| 75 | Montir Motor | `karakter/montir_motor.js` | ANTRE-IDENTIFIKASI |
+| 76 | Muadzin | `karakter/muadzin.js` | ANTRE-IDENTIFIKASI |
+| 77 | Murid Adit | `karakter/murid/murid_adit.js` | ANTRE-IDENTIFIKASI |
+| 78 | Murid Alya | `karakter/murid/murid_alya.js` | ANTRE-IDENTIFIKASI |
+| 79 | Murid Bayu | `karakter/murid/murid_bayu.js` | ANTRE-IDENTIFIKASI |
+| 80 | Murid Citra | `karakter/murid/murid_citra.js` | ANTRE-IDENTIFIKASI |
+| 81 | Murid Dani | `karakter/murid/murid_dani.js` | ANTRE-IDENTIFIKASI |
+| 82 | Murid Elsa | `karakter/murid/murid_elsa.js` | ANTRE-IDENTIFIKASI |
+| 83 | Murid Farhan | `karakter/murid/murid_farhan.js` | ANTRE-IDENTIFIKASI |
+| 84 | Murid Hana | `karakter/murid/murid_hana.js` | ANTRE-IDENTIFIKASI |
+| 85 | Murid Ilham | `karakter/murid/murid_ilham.js` | ANTRE-IDENTIFIKASI |
+| 86 | Murid Intan | `karakter/murid/murid_intan.js` | ANTRE-IDENTIFIKASI |
+| 87 | Murid Kevin | `karakter/murid/murid_kevin.js` | ANTRE-IDENTIFIKASI |
+| 88 | Murid Kirana | `karakter/murid/murid_kirana.js` | ANTRE-IDENTIFIKASI |
+| 89 | Murid Lukman | `karakter/murid/murid_lukman.js` | ANTRE-IDENTIFIKASI |
+| 90 | Murid Melati | `karakter/murid/murid_melati.js` | ANTRE-IDENTIFIKASI |
+| 91 | Murid Naufal | `karakter/murid/murid_naufal.js` | ANTRE-IDENTIFIKASI |
+| 92 | Murid Putri | `karakter/murid/murid_putri.js` | ANTRE-IDENTIFIKASI |
+| 93 | Murid Rendi | `karakter/murid/murid_rendi.js` | ANTRE-IDENTIFIKASI |
+| 94 | Murid Salma | `karakter/murid/murid_salma.js` | ANTRE-IDENTIFIKASI |
+| 95 | Murid Tegar | `karakter/murid/murid_tegar.js` | ANTRE-IDENTIFIKASI |
+| 96 | Murid Zahra | `karakter/murid/murid_zahra.js` | ANTRE-IDENTIFIKASI |
+| 97 | Murid | `karakter/murid.js` | ANTRE-IDENTIFIKASI |
+| 98 | Nenek | `karakter/nenek.js` | ANTRE-IDENTIFIKASI |
+| 99 | Neon Hoodie | `karakter/neon_hoodie.js` | INFRASTRUKTUR (bukan item visual) |
+| 100 | Pak RT | `karakter/pak_rt.js` | ANTRE-IDENTIFIKASI |
+| 101 | Agus (Berenang) | `karakter/pantai/pengunjung_pantai_berenang_agus.js` | ANTRE-IDENTIFIKASI |
+| 102 | Bimo (Anak Berenang) | `karakter/pantai/pengunjung_pantai_berenang_bimo.js` | ANTRE-IDENTIFIKASI |
+| 103 | Caca (Anak Berenang) | `karakter/pantai/pengunjung_pantai_berenang_caca.js` | ANTRE-IDENTIFIKASI |
+| 104 | Dewi (Berenang) | `karakter/pantai/pengunjung_pantai_berenang_dewi.js` | ANTRE-IDENTIFIKASI |
+| 105 | Kakek Hasan (Lansia Berenang) | `karakter/pantai/pengunjung_pantai_berenang_kakek_hasan.js` | ANTRE-IDENTIFIKASI |
+| 106 | Maya (Berenang) | `karakter/pantai/pengunjung_pantai_berenang_maya.js` | ANTRE-IDENTIFIKASI |
+| 107 | Nenek Murni (Lansia Berenang) | `karakter/pantai/pengunjung_pantai_berenang_nenek_murni.js` | ANTRE-IDENTIFIKASI |
+| 108 | Rafi (Anak Berenang) | `karakter/pantai/pengunjung_pantai_berenang_rafi.js` | ANTRE-IDENTIFIKASI |
+| 109 | Tono (Berenang) | `karakter/pantai/pengunjung_pantai_berenang_tono.js` | ANTRE-IDENTIFIKASI |
+| 110 | Andi (Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_andi.js` | ANTRE-IDENTIFIKASI |
+| 111 | Budi (Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_budi.js` | ANTRE-IDENTIFIKASI |
+| 112 | Dika (Anak Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_dika.js` | ANTRE-IDENTIFIKASI |
+| 113 | Fajar (Anak Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_fajar.js` | ANTRE-IDENTIFIKASI |
+| 114 | Kakek Darma (Lansia Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_kakek_darma.js` | ANTRE-IDENTIFIKASI |
+| 115 | Kakek Slamet (Lansia Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_kakek_slamet.js` | ANTRE-IDENTIFIKASI |
+| 116 | Lala (Anak Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_lala.js` | ANTRE-IDENTIFIKASI |
+| 117 | Nenek Sari (Lansia Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_nenek_sari.js` | ANTRE-IDENTIFIKASI |
+| 118 | Rina (Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_rina.js` | ANTRE-IDENTIFIKASI |
+| 119 | Sinta (Berjemur) | `karakter/pantai/pengunjung_pantai_berjemur_sinta.js` | ANTRE-IDENTIFIKASI |
+| 120 | Bang Dimas (Penjaga Pantai) | `karakter/pantai/penjaga_pantai_bang_dimas.js` | ANTRE-IDENTIFIKASI |
+| 121 | Pak Teguh (Penjaga Pantai) | `karakter/pantai/penjaga_pantai_pak_teguh.js` | ANTRE-IDENTIFIKASI |
+| 122 | Bintang (Peselancar) | `karakter/pantai/peselancar_bintang.js` | ANTRE-IDENTIFIKASI |
+| 123 | Gita (Peselancar) | `karakter/pantai/peselancar_gita.js` | ANTRE-IDENTIFIKASI |
+| 124 | Raka (Peselancar) | `karakter/pantai/peselancar_raka.js` | ANTRE-IDENTIFIKASI |
+| 125 | Vina (Peselancar) | `karakter/pantai/peselancar_vina.js` | ANTRE-IDENTIFIKASI |
+| 126 | Pedagang | `karakter/pedagang.js` | ANTRE-IDENTIFIKASI |
+| 127 | Pedagang Ayam Potong | `karakter/pedagang_ayam.js` | ANTRE-IDENTIFIKASI |
+| 128 | Pedagang Beras & Telur | `karakter/pedagang_beras_telur.js` | ANTRE-IDENTIFIKASI |
+| 129 | Pedagang Ikan | `karakter/pedagang_ikan.js` | ANTRE-IDENTIFIKASI |
+| 130 | Pedagang Kelapa | `karakter/pedagang_kelapa.js` | ANTRE-IDENTIFIKASI |
+| 131 | Pedagang Sayur & Buah | `karakter/pedagang_sayur_buah.js` | ANTRE-IDENTIFIKASI |
+| 132 | Pedagang Tahu & Tempe | `karakter/pedagang_tahu_tempe.js` | ANTRE-IDENTIFIKASI |
+| 133 | Pegawai Pom Bensin | `karakter/pegawai_pom_bensin.js` | ANTRE-IDENTIFIKASI |
+| 134 | Pekerja Pabrik | `karakter/pekerja_pabrik.js` | ANTRE-IDENTIFIKASI |
+| 135 | Pemadam | `karakter/pemadam.js` | ANTRE-IDENTIFIKASI |
+| 136 | Pemetik teh | `karakter/pemetik_teh.js` | ANTRE-IDENTIFIKASI |
+| 137 | Pemuda | `karakter/pemuda.js` | ANTRE-IDENTIFIKASI |
+| 138 | Pemudi | `karakter/pemudi.js` | ANTRE-IDENTIFIKASI |
+| 139 | Penarik Sampah | `karakter/penarik_sampah.js` | ANTRE-IDENTIFIKASI |
+| 140 | Pendaki | `karakter/pendaki.js` | ANTRE-IDENTIFIKASI |
+| 141 | Pengelola Sampah | `karakter/pengelola_sampah.js` | ANTRE-IDENTIFIKASI |
+| 142 | Pengurus Jenazah | `karakter/pengurus_jenazah.js` | ANTRE-IDENTIFIKASI |
+| 143 | Penjaga Makam | `karakter/penjaga_makam.js` | ANTRE-IDENTIFIKASI |
+| 144 | Penjaga Pantai | `karakter/penjaga_pantai.js` | ANTRE-IDENTIFIKASI |
+| 145 | Penjahat | `karakter/penjahat.js` | ANTRE-IDENTIFIKASI |
+| 146 | Penyapu Jalan | `karakter/penyapu_jalan.js` | ANTRE-IDENTIFIKASI |
+| 147 | Perawat | `karakter/perawat.js` | ANTRE-IDENTIFIKASI |
+| 148 | Peselancar | `karakter/peselancar.js` | ANTRE-IDENTIFIKASI |
+| 149 | Petani | `karakter/petani.js` | ANTRE-IDENTIFIKASI |
+| 150 | Petugas Bandara | `karakter/petugas_bandara.js` | ANTRE-IDENTIFIKASI |
+| 151 | Pilot | `karakter/pilot.js` | ANTRE-IDENTIFIKASI |
+| 152 | Polisi | `karakter/polisi.js` | ANTRE-IDENTIFIKASI |
+| 153 | Polisi Lalu Lintas | `karakter/polisi_lalulintas.js` | ANTRE-IDENTIFIKASI |
+| 154 | Receptionist | `karakter/receptionist.js` | ANTRE-IDENTIFIKASI |
+| 155 | Resepsionis | `karakter/resepsionis.js` | ANTRE-IDENTIFIKASI |
+| 156 | Resepsionis Bengkel | `karakter/resepsionis_bengkel.js` | ANTRE-IDENTIFIKASI |
+| 157 | Rig Visual | `karakter/rig_visual.js` | INFRASTRUKTUR (bukan item visual) |
+| 158 | Security | `karakter/security.js` | ANTRE-IDENTIFIKASI |
+| 159 | Supir Ambulan | `karakter/supir_ambulan.js` | ANTRE-IDENTIFIKASI |
+| 160 | Supir Damkar | `karakter/supir_damkar.js` | ANTRE-IDENTIFIKASI |
+| 161 | Supir Mobil Jenazah | `karakter/supir_jenazah.js` | ANTRE-IDENTIFIKASI |
+| 162 | Tim Medis | `karakter/tim_medis.js` | ANTRE-IDENTIFIKASI |
+| 163 | Tim SAR | `karakter/tim_sar.js` | ANTRE-IDENTIFIKASI |
+| 164 | Tokoh | `karakter/tokoh.js` | ANTRE-IDENTIFIKASI |
+| 165 | Tukang Bakso | `karakter/tukang_bakso.js` | ANTRE-IDENTIFIKASI |
+| 166 | Tukang Bangunan | `karakter/tukang_bangunan.js` | ANTRE-IDENTIFIKASI |
+| 167 | Tukang Cuanki | `karakter/tukang_cuanki.js` | ANTRE-IDENTIFIKASI |
+| 168 | Tukang Es Krim | `karakter/tukang_es_krim.js` | ANTRE-IDENTIFIKASI |
+| 169 | Tukang Gali Kubur | `karakter/tukang_gali_kubur.js` | ANTRE-IDENTIFIKASI |
+| 170 | Tukang Mie Ayam | `karakter/tukang_mie_ayam.js` | ANTRE-IDENTIFIKASI |
+| 171 | Tukang Parkir | `karakter/tukang_parkir.js` | ANTRE-IDENTIFIKASI |
+| 172 | Tukang Tambal Ban | `karakter/tukang_tambalban.js` | ANTRE-IDENTIFIKASI |
+| 173 | Tukang Ukir Nisan | `karakter/tukang_ukir_nisan.js` | ANTRE-IDENTIFIKASI |
+| 174 | Tukang Cukur | `karakter/tukangcukur.js` | ANTRE-IDENTIFIKASI |
+| 175 | Ustadz | `karakter/ustadz.js` | ANTRE-IDENTIFIKASI |
+| 176 | Wardrobe | `karakter/wardrobe.js` | INFRASTRUKTUR (bukan item visual) |
+| 177 | Weight Paint | `karakter/weight_paint.js` | ANTRE-IDENTIFIKASI |

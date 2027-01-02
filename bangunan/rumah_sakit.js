@@ -94,7 +94,7 @@ tambahBangunan({
       });
     }
   },
-  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, jendela, tulisan, warna, daftarPintu, daftarAktor, grupDunia, panelHS, lisHS, ventilasiHS, bracketHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+  buat(g, b, { THREE, modeEtalase, kotak, kotakKaca, tabung, silinder, jendela, tulisan, warna, daftarPintu, daftarAktor, grupDunia,  }) {
     const t = b.tebalDinding || 0.4;
     const lp = b.lebarPintu || 4.8;
     const tp = b.tinggiPintu || 4.8;
@@ -235,13 +235,37 @@ tambahBangunan({
     tulisan(g, 'IGD 24 JAM', 6.4, '#c0392b', 0, 5.95, b.d / 2 + 5.72);
     // Papan nama utama berpanel di fasad atap + palang merah pendamping
     kotak(g, 14.6, 2.15, 0.30, toskaRS, 0, tinggi + 0.44, b.d / 2 + 0.10);
-    sudutBevelHS(g, b.w, tinggi, b.d, tinggi / 2, toskaRS, { ukuran: 0.90 });
-    corniceHS(g, b.w + 0.4, b.d + 0.4, tinggi + 0.88, toskaRS, { warnaAtas: warna.putih });
-    atapBertingkatHS(g, b.w * 0.45, b.d * 0.55, tinggi + 1.60, toskaMuda, { x: 8.5, z: -2.0 });
-    for (const px of [-6.6, 6.6]) kolomHS(g, px, b.d / 2 + 5.2, 4.98, warna.putih, { radius: 0.28, warnaBasis: toskaRS });
-    for (const sx of [-1, 1]) {
-      siripFasadHS(g, 9.0, tinggi - 1.8, sx * 9.2, tinggi / 2 + 0.2, b.d / 2 + 0.02, 6, toskaMuda);
-      bukaanInsetHS(g, 4.2, 3.0, sx * (b.w / 2 + 0.02), 3.8, 0, { rotY: sx * Math.PI / 2, warnaBingkai: toskaRS });
+    // Queue anti-templating #1 Rumah Sakit: siluet dari fungsi medis,
+    // bukan blok helper seragam. Satu dak parapet asli di atas; penanda
+    // vertikal hanya menara palang merah. Identitas khas RS:
+    // (a) jembatanPenghubungRS kaca lantai 2 ke sayap Ruang Jenazah timur
+    //     (lokal x 15..19,5), jalur tandu tertutup di atas halaman;
+    kotak(g, 5.2, 0.28, 2.6, toskaRS, 17.2, 4.55, 0);
+    kotak(g, 5.2, 0.24, 2.9, 0xe2e8f0, 17.2, 7.05, 0);
+    kotakKaca(g, 5.0, 2.1, 0.10, warna.kaca, 0.38, 17.2, 5.85, 1.22);
+    kotakKaca(g, 5.0, 2.1, 0.10, warna.kaca, 0.38, 17.2, 5.85, -1.22);
+    for (const jx of [15.2, 16.7, 18.2, 19.4]) {
+      kotak(g, 0.16, 2.5, 0.16, toskaRS, jx, 5.8, 1.28);
+      kotak(g, 0.16, 2.5, 0.16, toskaRS, jx, 5.8, -1.28);
+    }
+    kotak(g, 5.0, 0.34, 0.12, warna.merah, 17.2, 6.72, 1.30);
+    // (b) menara lift kaca silinder di sudut timur laut untuk blankar;
+    silinder(g, 1.55, tinggi + 1.4, 0xbfe3ea, b.w / 2 + 0.4, (tinggi + 1.4) / 2, -b.d / 2 + 1.2, 18);
+    silinder(g, 1.72, 0.35, toskaRS, b.w / 2 + 0.4, tinggi + 1.55, -b.d / 2 + 1.2, 18);
+    kotak(g, 0.18, tinggi, 0.18, toskaRS, b.w / 2 + 1.85, tinggi / 2, -b.d / 2 + 1.2);
+    // (c) portal lengkung IGD: busur segmen di atas kanopi drop-off,
+    //     jalur tengah tetap bebas kolom dan tandu.
+    for (let ai = 0; ai <= 8; ai++) {
+      const aa = (ai / 8) * Math.PI;
+      const seg = kotak(g, 1.55, 0.34, 0.34, warna.merah,
+        Math.cos(aa) * 6.4, 5.35 + Math.sin(aa) * 2.15, b.d / 2 + 5.62);
+      seg.rotation.z = aa + Math.PI / 2;
+    }
+    // (d) sirip peneduh hanya di sayap kamar rawat barat, miring mengikuti
+    //     matahari sore, bukan keliling fasad.
+    for (let fi = 0; fi < 5; fi++) {
+      const fin = kotak(g, 0.10, 5.6, 0.85, toskaMuda, -b.w / 2 - 0.35, 3.9, -5.6 + fi * 2.8);
+      fin.rotation.y = 0.5;
     }
     tulisan(g, 'RUMAH SAKIT', 13.6, '#0f766e', 0, tinggi + 0.44, b.d / 2 + 0.28);
     // Papan tegak (blade) di sudut barat fasad agar terbaca dari jalan samping
@@ -249,17 +273,12 @@ tambahBangunan({
     if (blade) blade.rotation.y = -Math.PI / 2;
     kotak(g, 0.18, 1.15, 4.9, 0x7f1d1d, -b.w / 2 - 0.28, 4.6, b.d / 2 - 1.2);
 
-    // Hard surface Tahap 1 batch 2: panel dado bawah kaca fasad, bracket
-    // kanopi IGD, lis tepi kanopi, ventilasi rumah mesin + panel AC atap
-    // (palang merah, teks IGD/RUMAH SAKIT, jalur tandu bebas)
-    for (const s of [-1, 1]) {
-      panelHS(g, segDepan - 2.2, 0.58, 0xd7ece9, s * (lp / 2 + segDepan / 2), 0.86, b.d / 2 + 0.03, { seam: true, warnaBingkai: toskaRS });
-      bracketHS(g, s * 4.5, 4.68, b.d / 2 + 0.22, { jangkau: 1.6, turun: 0.9, warna: toskaRS });
-    }
-    lisHS(g, 13.9, warna.merah, 0, 4.44, b.d / 2 + 5.62, { tinggi: 0.12, dalam: 0.14, warnaAtas: 0xffffff });
-    ventilasiHS(g, 2.2, 1.0, -8.5, tinggi + 1.9, -0.18, { warnaBingkai: toskaRS });
+    // Detail fungsi RS: kisi ventilasi rumah mesin + tutup servis AC
+    // digambar langsung mengikuti ukuran unitnya, bukan panel tempel.
+    for (let vi = 0; vi < 5; vi++)
+      kotak(g, 2.0, 0.09, 0.08, 0x475569, -8.5, tinggi + 1.55 + vi * 0.18, -0.16);
     for (const [ax, az] of [[3.5, -3.5], [7.5, -3.5], [11.0, 1.5], [5.5, 3.0]])
-      panelHS(g, 1.5, 0.72, 0x7d8b99, ax, tinggi + 1.62, az + 0.72, { baut: false, warnaBingkai: 0x475569 });
+      kotak(g, 1.55, 0.10, 0.06, 0x475569, ax, tinggi + 1.95, az + 0.72);
 
     // Plint pondasi & lis medis keliling fasad depan + jendela dinding barat
     kotak(g, b.w + 0.3, 0.55, 0.30, 0x64748b, 0, 0.28, b.d / 2 + 0.05);
