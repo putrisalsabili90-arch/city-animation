@@ -142,7 +142,7 @@ tambahBangunan({
     for (const [cx, cz, cw, cd, ch] of objekHalaman) tambahKotak(cx, cz, cw, cd, ch);
   },
   pembuat: {
-    gedungUtamaSekolah(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu, daftarAktor, panelHS, lisHS, ventilasiHS, bracketHS, plinthHS , sudutBevelHS, corniceHS, atapBertingkatHS, kolomHS, siripFasadHS, bukaanInsetHS }) {
+    gedungUtamaSekolah(g, b, { THREE, modeEtalase, benda, kotak, kotakKaca, silinder, kerucut, tulisan, daftarPintu, daftarAktor }) {
       const h = 4.80;
       const tp = 2.75;
       const krem = 0xf3e8c8;
@@ -222,8 +222,9 @@ tambahBangunan({
       // Lantai keramik gedung utama & teras selasar depan
       kotak(g, 41.0, 0.12, 10.0, keramik, 0, 0.06, 0);
       kotak(g, 28.0, 0.10, 2.40, 0xd6d3cd, 0, 0.05, 6.2); // lantai selasar depan
-      // Kanopi selasar depan + 4 tiang putih
-      kotak(g, 28.0, 0.18, 2.40, atapCol, 0, 3.65, 6.2);
+      // Kanopi selasar depan miring ke halaman + 4 tiang putih
+      const kanopiSelasar = kotak(g, 28.0, 0.18, 2.55, atapCol, 0, 3.68, 6.2);
+      kanopiSelasar.rotation.x = 0.10;
       for (const tx of [-11.5, -4.5, 4.5, 11.5]) kotak(g, 0.26, 3.60, 0.26, 0xf8fafc, tx, 1.80, 7.15);
 
       // Dinding luar utara, barat, timur, & sekat 4 ruangan
@@ -273,27 +274,76 @@ tambahBangunan({
         tulisan(g, label, lw + 1.0, '#1e3a8a', lx, tp + 0.42, lz + 0.18);
       }
 
-      // Hard surface Tahap 1 batch 2: panel dado bawah jendela, ventilasi
-      // band atas, plinth fasad, bracket kanopi selasar, lis tepi atap
-      // (pintu, label ruang, papan SEKOLAH bebas)
-      for (const [cxHS, wHS] of [[-15.76, 9.48], [-6.275, 5.41], [0, 3.86], [6.275, 5.41], [15.76, 9.48]])
-        panelHS(g, wHS - 1.3, 0.72, 0xe8dcc0, cxHS, 0.58, 5.02, { seam: true, warnaBingkai: besi });
-      for (const sxHS of [-15.76, 15.76])
-        ventilasiHS(g, 2.1, 0.82, sxHS, 4.18, 5.02, { warnaBingkai: besi });
-      for (const [pxHS, pwHS] of [[-15.65, 9.3], [-6.28, 5.45], [0, 3.9], [6.28, 5.45], [15.65, 9.3]])
-        plinthHS(g, pwHS, pxHS, 0.02, 5.10, { warna: 0x8a6a4a, warnaAtas: 0xd6c9a8 }); // celah di ambang pintu
-      for (const bxHS of [-8, 0, 8])
-        bracketHS(g, bxHS, 3.52, 5.05, { jangkau: 1.7, turun: 0.85, warna: besi });
-      lisHS(g, 41.8, atapCol, 0, h + 0.02, 5.42, { tinggi: 0.13, dalam: 0.15, warnaAtas: 0xd97757 });
+      // Queue anti-templating #7 Sekolah: identifikasi kampus berbentuk U —
+      // belajar (kelas/perpus), pimpinan & guru di tengah, UKS/toilet di
+      // sayap barat, halaman upacara di selatan. Blok helper seragam dan
+      // atap bertingkat tumpuk dihapus; bentuk lahir dari fungsi sekolah.
+      // Skirting hijau tua per segmen dinding (celah pintu tetap bebas)
+      // memisahkan dinding krem dari lantai selasar yang terang.
+      for (const [cxDado, wDado] of [[-15.76, 9.48], [-6.275, 5.41], [0, 3.86], [6.275, 5.41], [15.76, 9.48]])
+        tandaiLOD(kotak(g, wDado - 0.12, 0.72, 0.08, 0x2f6f5e, cxDado, 0.42, 5.03), 170);
+      // Papan mading di selasar antara Ruang Guru dan Kelas B: karya siswa
+      // ditempel di bawah kanopi, tidak menutup pintu/jendela.
+      tandaiLOD(kotak(g, 2.30, 1.25, 0.10, kayu, 6.28, 1.72, 5.10), 150);
+      tandaiLOD(kotak(g, 2.08, 1.03, 0.05, 0xfef9c3, 6.28, 1.72, 5.17), 150);
+      tulisan(g, 'MADING', 1.15, '#166534', 6.28, 2.02, 5.21);
 
-      // Atap gedung utama & papan nama besar SEKOLAH
-      sudutBevelHS(g, 41.0, h, 10.0, h / 2, kayu, { ukuran: 0.75 });
-      corniceHS(g, 41.8, 10.8, h + 0.55, atapCol, { warnaAtas: 0xd97757 });
-      atapBertingkatHS(g, 24, 7.5, h + 1.25, atapCol, { warnaAlt: krem });
-      for (const px of [-16, -8, 8, 16]) kolomHS(g, px, 6.1, 3.55, krem, { radius: 0.24, warnaBasis: kayu });
-      siripFasadHS(g, 36, h - 1.2, 0, h / 2, 5.02, 13, kayu);
-      kotak(g, 41.8, 0.65, 10.8, atapCol, 0, h + 0.28, 0);
-      tulisan(g, b.papan || 'SEKOLAH', 12, '#8a2f24', 0, h + 1.15, 4.8);
+      // Satu atap pelana genteng panjang di atas gedung utama (bukan slab
+      // ditumpuk atap bertingkat): dua bidang miring bertemu di bubungan,
+      // gevel segitiga menutup kedua ujung di atas Kelas A dan Kelas B.
+      kotak(g, 41.8, 0.42, 10.8, krem, 0, h + 0.18, 0); // ring balok/plafon
+      for (const sAtap of [-1, 1]) {
+        const bidangAtap = kotak(g, 42.6, 0.22, 6.25, atapCol, 0, h + 1.28, sAtap * 2.68);
+        bidangAtap.rotation.x = sAtap * 0.32;
+        if (!modeEtalase && typeof daftarkanAtapTopdown === 'function') daftarkanAtapTopdown(bidangAtap);
+        // Lisplang kayu di tepi tritisan, mengikuti ujung bidang atap.
+        tandaiLOD(kotak(g, 42.7, 0.24, 0.14, kayu, 0, h + 0.34, sAtap * 5.62), 210);
+      }
+      tandaiLOD(kotak(g, 42.7, 0.28, 0.44, 0x7c2d12, 0, h + 2.24, 0), 220); // bubungan
+      if (typeof THREE.Shape === 'function' && typeof THREE.ExtrudeGeometry === 'function') {
+        const bentukGevel = new THREE.Shape();
+        bentukGevel.moveTo(-5.35, 0); bentukGevel.lineTo(5.35, 0); bentukGevel.lineTo(0, 1.86); bentukGevel.closePath();
+        const geoGevel = new THREE.ExtrudeGeometry(bentukGevel, { depth: 0.24, bevelEnabled: false });
+        geoGevel.translate(0, 0, -0.12); geoGevel.rotateY(Math.PI / 2);
+        for (const sxGevel of [-1, 1]) {
+          const gevel = benda(g, geoGevel, krem, sxGevel * 20.36, h + 0.38, 0);
+          gevel.castShadow = false;
+          tandaiLOD(gevel, 240);
+          // Lubang angin bulat khas gevel sekolah di bawah puncak pelana.
+          const lubangAngin = silinder(g, 0.34, 0.10, besi, sxGevel * 20.52, h + 1.45, 0, 16);
+          lubangAngin.rotation.z = Math.PI / 2;
+          tandaiLOD(lubangAngin, 190);
+        }
+      }
+      // Dormer ventilasi kecil hanya di atas dua ruang kelas (panas kelas
+      // keluar di bubungan), bukan deret seragam sepanjang fasad.
+      for (const dxDormer of [-15.5, 15.5]) {
+        tandaiLOD(kotak(g, 2.15, 0.78, 1.15, krem, dxDormer, h + 1.72, 1.72), 190);
+        const atapDormer = tandaiLOD(kotak(g, 2.45, 0.16, 1.42, 0x7c2d12, dxDormer, h + 2.18, 1.72), 190);
+        atapDormer.rotation.x = 0.28;
+        tandaiLOD(kotak(g, 1.55, 0.48, 0.08, besi, dxDormer, h + 1.72, 2.32), 170);
+      }
+
+      // menaraJamSekolah: menara jam + lonceng di sumbu tengah di atas
+      // Ruang Kepsek/Guru — penanda waktu masuk, istirahat, dan upacara,
+      // terbaca dari gerbang dan halaman. Papan SEKOLAH di fascia tritisan
+      // selatan di bawahnya, utuh tidak tertutup bidang atap.
+      kotak(g, 3.30, 2.05, 3.10, krem, 0, h + 2.55, 0);
+      kotak(g, 3.62, 0.28, 3.42, kayu, 0, h + 3.68, 0);
+      const mukaJam = silinder(g, 0.82, 0.14, 0xfffbeb, 0, h + 2.78, 1.60, 24);
+      mukaJam.rotation.x = Math.PI / 2;
+      const ringJam = silinder(g, 0.92, 0.08, besi, 0, h + 2.78, 1.55, 24);
+      ringJam.rotation.x = Math.PI / 2;
+      tandaiLOD(kotak(g, 0.09, 0.58, 0.06, besi, 0, h + 2.98, 1.70), 190); // jarum menit ke 12
+      const jarumJam = tandaiLOD(kotak(g, 0.09, 0.44, 0.06, besi, 0.15, h + 2.68, 1.70), 190);
+      jarumJam.rotation.z = -0.9; // jarum pendek mendekati jam 7 pagi
+      kotak(g, 1.15, 0.92, 0.12, 0x292524, 0, h + 1.78, 1.58); // bukaan lonceng
+      silinder(g, 0.30, 0.52, 0xd97706, 0, h + 1.78, 1.66, 12); // lonceng kuningan
+      const atapMenara = kerucut(g, 2.55, 1.55, atapCol, 0, h + 4.58, 0, 4);
+      atapMenara.rotation.y = Math.PI / 4;
+      silinder(g, 0.09, 0.72, 0xd97706, 0, h + 5.68, 0, 8); // puncak menara
+      kotak(g, 13.2, 1.12, 0.18, 0x14532d, 0, h + 0.62, 5.68);
+      tulisan(g, b.papan || 'SEKOLAH', 12, '#14532d', 0, h + 0.62, 5.79);
 
       // Papan tulis & meja guru Kelas A (barat) & Kelas B (timur)
       for (const [xPapan, xMeja, xRak, xKursiG] of [
@@ -390,7 +440,7 @@ tambahBangunan({
       }
     },
 
-    sayapUksToilet(g, b, { THREE, kotak, kotakKaca, silinder, tulisan, daftarPintu }) {
+    sayapUksToilet(g, b, { THREE, modeEtalase, kotak, kotakKaca, silinder, tulisan, daftarPintu }) {
       const h = 4.60;
       const krem = 0xf3e8c8;
       const atapCol = 0xa6452f;
@@ -451,7 +501,14 @@ tambahBangunan({
       // Simbol Palang Merah di luar UKS + Atap sayap barat
       kotak(g, 0.10, 0.90, 0.28, merah, 3.54, 3.3, -193.5 - oz);
       kotak(g, 0.10, 0.28, 0.90, merah, 3.54, 3.3, -193.5 - oz);
-      kotak(g, 7.6, 0.55, 17.6, atapCol, 0, h + 0.22, 0);
+      // Atap sayap UKS/toilet mono-pitch miring turun ke halaman: air hujan
+      // dibuang ke selasar timur, sisi barat tinggi untuk ventilasi toilet.
+      kotak(g, 7.3, 0.36, 17.3, krem, 0, h + 0.14, 0);
+      const atapUks = kotak(g, 8.15, 0.22, 17.9, atapCol, 0, h + 0.78, 0);
+      atapUks.rotation.z = -0.13;
+      if (!modeEtalase && typeof daftarkanAtapTopdown === 'function') daftarkanAtapTopdown(atapUks);
+      kotak(g, 0.18, 0.30, 17.9, kayu, -3.95, h + 1.28, 0); // lisplang sisi tinggi
+      kotak(g, 0.18, 0.30, 17.9, kayu, 3.95, h + 0.26, 0); // lisplang sisi halaman
 
       // Perabot Ruang UKS (2 Ranjang UKS putih, lemari obat P3K, meja periksa)
       for (const rz of [-193.60, -190.20]) {
@@ -481,7 +538,7 @@ tambahBangunan({
       }
     },
 
-    sayapKelasTimur(g, b, { THREE, kotak, kotakKaca, tulisan, daftarPintu }) {
+    sayapKelasTimur(g, b, { THREE, modeEtalase, kotak, kotakKaca, tulisan, daftarPintu }) {
       const h = 4.60;
       const tp = 2.75;
       const krem = 0xf3e8c8;
@@ -522,7 +579,16 @@ tambahBangunan({
       const lblC = tulisan(g, 'KELAS C & PERPUS', 2.8, '#1e3a8a', -3.55, 3.15, -187.00 - oz);
       if (lblC && lblC.rotation) lblC.rotation.y = -Math.PI / 2;
 
-      kotak(g, 7.6, 0.55, 17.6, atapCol, 0, h + 0.22, 0);
+      // Atap sayap Kelas C/perpustakaan pelana memanjang utara-selatan,
+      // berbeda dari mono-pitch UKS: bubungan di atas lorong baca tengah.
+      kotak(g, 7.3, 0.36, 17.3, krem, 0, h + 0.14, 0);
+      for (const sPerpus of [-1, 1]) {
+        const bidangPerpus = kotak(g, 4.35, 0.22, 17.9, atapCol, sPerpus * 1.88, h + 0.92, 0);
+        bidangPerpus.rotation.z = -sPerpus * 0.30;
+        if (!modeEtalase && typeof daftarkanAtapTopdown === 'function') daftarkanAtapTopdown(bidangPerpus);
+        kotak(g, 0.16, 0.28, 17.9, kayu, sPerpus * 3.92, h + 0.30, 0);
+      }
+      kotak(g, 0.42, 0.26, 17.95, 0x7c2d12, 0, h + 1.58, 0); // bubungan perpus
 
       // Rak perpustakaan, 2 meja baca panjang, papan tulis & meja guru
       const [rx, rz] = rel(76.8, -194.2);
